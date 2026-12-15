@@ -42,7 +42,7 @@ describe('import-export service', () => {
       'SKU-1,Product 1,10000,8000',
       'SKU-2,Product 2,5000,6000', // Error: selling > mrp
       'SKU-1,Product 1 Dup,10000,8000', // Error: duplicate SKU
-      ',Product Missing SKU,1000,800', // Error: missing SKU
+      ',Product Missing SKU,1000,800', // Valid base product
     ].join('\n');
 
     const fakeDb = {
@@ -64,6 +64,7 @@ describe('import-export service', () => {
     });
 
     expect(preview.totalRows).toBe(4);
+    expect(preview.previewRows[3].status).toBe('valid');
     expect(preview.validRows).toBe(1);
     expect(preview.invalidRows).toBe(3);
     expect(preview.errors.length).toBeGreaterThanOrEqual(3);

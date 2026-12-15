@@ -462,3 +462,37 @@ pending business decision and does not authorize Phase 3 authentication
 implementation, product features, production provisioning, or deployment.
 Keep issue #2 open until its acceptance criteria and approval evidence are
 satisfied.
+
+## Bounded quotation remediation approval — 2026-12-15
+
+The owner authorized quotation integrity fixes and reuse of shared pricing logic,
+retaining the existing application structure. D-08 transitions approved in chat:
+submitted → draft/issued/rejected; draft → issued/rejected; issued → delivered.
+Delivered and rejected are terminal; same-status requests are no-ops. Other
+pending D-08 decisions remain pending. Existing pricing arithmetic is preserved.
+
+Quotation lines now capture product name/slug and variant model/SKU at creation;
+reads use stored descriptions rather than live master joins. Migration 0011 freezes
+legacy descriptions from current master records: original historical descriptions
+cannot be reconstructed. Apply the migration before deploying the new code, with
+old writers stopped; it has not been applied to any database by this change.
+Concurrent status updates use a previous-status predicate and return conflict.
+UI consolidation and infrastructure changes are outside this remediation.
+
+### Remediation validation — 2026-12-15
+
+Validation used an ephemeral PostgreSQL 17 Alpine container bound only to
+127.0.0.1:55439, with separate test and migration-validation databases and synthetic
+data. No production connection or data was used. Migration 0011 was applied to
+this disposable environment only. An upgrade from migrations 0000–0010 with
+legacy quotation lines verified descriptive backfill, nullable variant fields,
+unchanged monetary amounts, NOT NULL enforcement, and snapshot stability after
+master product/variant edits. The normal migration runner also passed its repeat
+application check in the PostgreSQL suite.
+
+The full suite passed 477 tests across 80 files, including database tests. Frozen
+installation, workspace checks, formatting, builds, and type checks passed. Lint
+reported no errors and ten complexity warnings. Dependency audit findings
+were resolved by pinning cross-spawn 7.1.1 and minimatch 11.0.10 in workspace
+overrides and regenerating the lockfile. The audit reports no known vulnerabilities
+under the existing configured exclusions; no exclusions were added or changed.

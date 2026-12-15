@@ -52,6 +52,7 @@ export function parseCsv(content: string): ParsedCsvResult {
     i++;
   }
 
+  verifyQuotes(inQuotes);
   if (currentField.length > 0 || currentRow.length > 0) {
     currentRow.push(currentField);
     lines.push(currentRow);
@@ -66,7 +67,7 @@ export function parseCsv(content: string): ParsedCsvResult {
   const rawHeaders = nonEmptyLines[0];
   const headers = rawHeaders.map((h) => h.trim());
   const dataLines = nonEmptyLines.slice(1);
-
+  validateColumns(headers, dataLines);
   const rows: Record<string, string>[] = dataLines.map((row) => {
     const rowObj: Record<string, string> = {};
     headers.forEach((h, idx) => {
@@ -93,4 +94,14 @@ export function stringifyCsv(headers: string[], rows: Record<string, unknown>[])
   const headerLine = headers.map(escapeCsvField).join(',');
   const rowLines = rows.map((row) => headers.map((h) => escapeCsvField(row[h])).join(','));
   return [headerLine, ...rowLines].join('\r\n');
+}
+
+function verifyQuotes(inQuotes: boolean) {
+  if (inQuotes) throw new Error('Unclosed CSV quote');
+}
+function validateColumns(headers: string[], dataLines: string[][]) {
+  if (new Set(headers.map((h) => h.toLowerCase())).size !== headers.length)
+    throw new Error('Duplicate CSV columns');
+  if (dataLines.some((row) => row.length > headers.length))
+    throw new Error('CSV row contains extra columns');
 }

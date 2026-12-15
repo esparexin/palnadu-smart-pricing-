@@ -14,8 +14,6 @@ import {
   createProduct,
   deleteProduct,
   fetchProductDetail,
-  findBrandById,
-  findCategoryById,
   findProductById,
   findProductByNormalizedSlug,
   listProducts,
@@ -24,7 +22,13 @@ import {
 } from '@palnadu/persistence';
 import { errorResponse, requireAdminAuth, requireAdminPermission } from '../auth/auth.guards.js';
 import { bumpCatalogueRevision } from './catalogue-revision.js';
-import { IdParamSchema, toProductDetailDto } from './catalogue.helpers.js';
+import {
+  IdParamSchema,
+  missingProductReference,
+  toProductDetailDto,
+  validateProductAndVariantsPricing,
+  validateProductPatchPricing,
+} from './catalogue.helpers.js';
 
 export interface CatalogueRouteOptions {
   database: DatabaseClient;
@@ -59,24 +63,25 @@ export const productsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (
     },
     async (request, reply) => {
       const { brandId, categoryIds, ...data } = request.body;
-      if (brandId && !(await findBrandById(database.db, brandId))) {
-        return reply
-          .status(404)
-          .send(errorResponse('BRAND_NOT_FOUND', 'Brand not found', request.id));
-      }
-      if (categoryIds?.length) {
-        for (const catId of categoryIds) {
-          if (!(await findCategoryById(database.db, catId))) {
-            return reply
-              .status(404)
-              .send(errorResponse('CATEGORY_NOT_FOUND', `Category ${catId} not found`, request.id));
-          }
-        }
-      }
+      const missing = await missingProductReference(database.db, request.body, request.id);
+      if (missing) return reply.status(404).send(missing);
       if (await findProductByNormalizedSlug(database.db, data.slug)) {
         return reply
           .status(409)
           .send(errorResponse('DUPLICATE_PRODUCT', 'Product slug already exists', request.id));
+      }
+
+      const pricingError = validateProductAndVariantsPricing(
+        {
+          mrpPaise: data.mrpPaise,
+          offerPricePaise: data.offerPricePaise,
+          discountType: data.discountType,
+          discountValue: data.discountValue,
+        },
+        data.variants,
+      );
+      if (pricingError) {
+        return reply.status(400).send(errorResponse('INVALID_PRICING', pricingError, request.id));
       }
 
       try {
@@ -174,33 +179,17 @@ export const productsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (
           .status(404)
           .send(errorResponse('PRODUCT_NOT_FOUND', 'Product not found', request.id));
 
-      if (brandId && !(await findBrandById(database.db, brandId))) {
-        return reply
-          .status(404)
-          .send(errorResponse('BRAND_NOT_FOUND', 'Brand not found', request.id));
-      }
-      if (categoryIds?.length) {
-        for (const catId of categoryIds) {
-          if (!(await findCategoryById(database.db, catId))) {
-            return reply
-              .status(404)
-              .send(errorResponse('CATEGORY_NOT_FOUND', `Category ${catId} not found`, request.id));
-          }
-        }
-      }
+      const missing = await missingProductReference(database.db, request.body, request.id);
+      if (missing) return reply.status(404).send(missing);
       if (slug && (await findProductByNormalizedSlug(database.db, slug, id))) {
         return reply
           .status(409)
           .send(errorResponse('DUPLICATE_PRODUCT', 'Product slug already exists', request.id));
       }
 
-      const effMrp = data.mrpPaise !== undefined ? data.mrpPaise : existing.mrpPaise;
-      const effOffer =
-        data.offerPricePaise !== undefined ? data.offerPricePaise : existing.offerPricePaise;
-      if (effMrp > 0 && effOffer > effMrp) {
-        return reply
-          .status(400)
-          .send(errorResponse('INVALID_PRICING', 'Offer price cannot exceed MRP', request.id));
+      const pricingError = await validateProductPatchPricing(database.db, id, existing, data);
+      if (pricingError) {
+        return reply.status(400).send(errorResponse('INVALID_PRICING', pricingError, request.id));
       }
 
       try {

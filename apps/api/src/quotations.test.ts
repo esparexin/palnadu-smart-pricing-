@@ -358,5 +358,106 @@ describe('Quotations API & Financial Calculation Engine', () => {
       expect(res.json()).toHaveProperty('totalQuotationValuePaise');
       expect(res.json()).toHaveProperty('frequentlyRequestedProducts');
     });
+
+    it('returns 409 INVALID_QUOTATION_TRANSITION on disallowed status change', async () => {
+      const adminUser = {
+        id: randomUUID(),
+        email: 'admin@palnadu.dev',
+        name: 'Admin',
+        status: 'active' as const,
+        permissions: ['quotations:manage'],
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+      const authRow = [
+        {
+          session: {
+            id: randomUUID(),
+            userId: adminUser.id,
+            expiresAt: new Date(Date.now() + 100000),
+          },
+          user: adminUser,
+        },
+      ];
+      const quotationId = randomUUID();
+      const db = createMockDatabase({
+        db: {
+          select: vi.fn().mockReturnValue({
+            from: () => ({
+              innerJoin: () => ({ where: () => ({ limit: () => authRow }) }),
+              where: () => ({ limit: () => [{ id: quotationId, status: 'issued' }] }),
+            }),
+          }),
+        } as unknown as DatabaseClient['db'],
+      });
+      const server = await buildServer({ config, database: db });
+      servers.push(server);
+
+      const res = await server.inject({
+        method: 'PATCH',
+        url: `/api/v1/admin/quotations/${quotationId}/status`,
+        headers: {
+          host: 'localhost:3000',
+          origin: 'http://localhost:3000',
+          cookie: `${SESSION_COOKIE_NAME}=${server.signCookie('valid-token')}`,
+        },
+        payload: { status: 'draft' },
+      });
+      expect(res.statusCode).toBe(409);
+      expect(res.json()).toMatchObject({
+        error: { code: 'INVALID_QUOTATION_TRANSITION' },
+      });
+    });
+
+    it('does not re-dispatch WhatsApp on idempotent enquiry replay', async () => {
+      const existing = {
+        id: randomUUID(),
+        referenceNumber: 'ENQ-20261215-REPLAY',
+        customerName: 'Replay Customer',
+        customerEmail: null,
+        customerPhone: '+919876543210',
+        customerNotes: null,
+        status: 'submitted',
+        deliveryStatus: 'sent',
+        idempotencyKey: 'replay-key-1',
+        subtotalPaise: 10000,
+        discountTotalPaise: 0,
+        grandTotalPaise: 10000,
+        companySnapshot: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+      const selectSpy = vi.fn().mockReturnValue({
+        from: () => ({
+          where: () => ({ limit: () => [existing] }),
+        }),
+      });
+      const db = createMockDatabase({
+        db: {
+          select: selectSpy,
+          insert: vi.fn(),
+        } as unknown as DatabaseClient['db'],
+      });
+      const server = await buildServer({ config, database: db });
+      servers.push(server);
+
+      const res = await server.inject({
+        method: 'POST',
+        url: '/api/v1/public/enquiries',
+        payload: {
+          customerName: 'Replay Customer',
+          customerPhone: '+919876543210',
+          idempotencyKey: 'replay-key-1',
+          items: [{ productId: randomUUID(), quantity: 1 }],
+        },
+      });
+      expect(res.statusCode).toBe(201);
+      expect(res.json()).toMatchObject({
+        referenceNumber: 'ENQ-20261215-REPLAY',
+        deliveryStatus: 'sent',
+      });
+      // Only the idempotency lookup select should run; WhatsApp dispatch must not query quotation_items or configs
+      expect(selectSpy).toHaveBeenCalledTimes(1);
+    });
   });
 });

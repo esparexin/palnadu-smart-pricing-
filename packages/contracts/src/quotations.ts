@@ -143,3 +143,15 @@ export type AdminQuotationListResponse = z.infer<typeof AdminQuotationListRespon
 export type AdminQuotationStatusUpdate = z.infer<typeof AdminQuotationStatusUpdateSchema>;
 export type FrequentlyRequestedProduct = z.infer<typeof FrequentlyRequestedProductSchema>;
 export type QuotationMetricsResponse = z.infer<typeof QuotationMetricsResponseSchema>;
+
+const quotationTransitions: Record<QuotationStatus, readonly QuotationStatus[]> = {
+  submitted: ['draft', 'issued', 'rejected'],
+  draft: ['issued', 'rejected'],
+  issued: ['delivered'],
+  delivered: [],
+  rejected: [],
+};
+
+export function canTransitionQuotation(from: QuotationStatus, to: QuotationStatus): boolean {
+  return from === to || quotationTransitions[from].includes(to);
+}

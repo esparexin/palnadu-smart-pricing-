@@ -1,0 +1,17 @@
+{
+  "name": "@palnadu/api-client",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/api-client.ts",
+    "./request": "./src/request.ts",
+    "./*-client": "./src/*-client.ts",
+    "./transport": "./src/transport.ts"
+  },
+  "dependencies": {
+    "@palnadu/contracts": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2"
+  }
+}

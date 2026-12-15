@@ -1,235 +1,119 @@
+import { isDeepStrictEqual } from 'node:util';
 import { eq } from 'drizzle-orm';
-import { resolveCanonicalBrand } from '@palnadu/contracts';
+import { ImportModeSchema } from '@palnadu/contracts';
 import type { DbExecutor } from './client.js';
-import {
-  getImportBatchById,
-  getImportRowsByBatchId,
-  updateImportBatchStatus,
-} from './catalogue-import-export.js';
-import { createBrand, findBrandByNormalizedNameOrSlug } from './catalogue-brands.js';
-import { createCategory, findCategoryByNormalizedNameOrSlug } from './catalogue-categories.js';
-import { createProduct } from './catalogue-products.js';
-import { importRows, productImages, products, productVariants } from './schema.js';
+import { getImportRowsByBatchId, updateImportBatchStatus } from './catalogue-import-export.js';
+import { createProduct, updateProduct } from './catalogue-products.js';
+import { updateVariant } from './catalogue-variants.js';
+import { importBatches, importRows, productImages } from './schema.js';
+import { resolveBrand, resolveCategory } from './import-metadata.js';
+import { planImport, previewIdentity } from './import-service.js';
+import { prices, type PlannedRow } from './import-validation.js';
 
-function slugify(text: string): string {
-  return text
-    .toLowerCase()
-    .trim()
-    .replace(/[^\w\s-]/g, '')
-    .replace(/[\s_-]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-}
-
-async function resolveBrand(db: DbExecutor, name?: string): Promise<string | null> {
-  const trimmed = name?.trim();
-  if (!trimmed) return null;
-
-  const resolution = resolveCanonicalBrand(trimmed);
-
-  if (resolution.status === 'ambiguous') {
-    throw new Error(`Ambiguous brand '${trimmed}'. ${resolution.reason}`);
-  }
-
-  if (resolution.status === 'canonical' || resolution.status === 'alias') {
-    const canonical = resolution.brand;
-    const existing =
-      (await findBrandByNormalizedNameOrSlug(db, canonical.name, canonical.slug)) ||
-      (await findBrandByNormalizedNameOrSlug(db, trimmed));
-
-    if (existing) return existing.id;
-
-    const created = await createBrand(db, {
-      name: canonical.name,
-      slug: canonical.slug,
-    });
-    return created.id;
-  }
-
-  const existing = await findBrandByNormalizedNameOrSlug(db, trimmed);
-  if (existing) return existing.id;
-
-  const cleanSlug = slugify(trimmed);
-  if (!cleanSlug) {
-    throw new Error(`Cannot generate valid slug for brand '${trimmed}'`);
-  }
-
-  const created = await createBrand(db, {
-    name: trimmed,
-    slug: cleanSlug,
-  });
-  return created.id;
-}
-
-async function resolveCategory(db: DbExecutor, name?: string): Promise<string | null> {
-  if (!name) return null;
-  const existing = await findCategoryByNormalizedNameOrSlug(db, name);
-  if (existing) return existing.id;
-  const created = await createCategory(db, {
-    name,
-    slug: slugify(name) || 'category-' + Date.now(),
-  });
-  return created.id;
-}
-
-interface NormalizedRowData {
-  sku: string;
-  name: string;
-  slug?: string;
-  brandName?: string;
-  categoryName?: string;
-  description?: string;
-  status?: 'draft' | 'published' | 'archived';
-  mrpPaise?: number;
-  sellingPricePaise?: number;
-  imageUrls?: string[];
-}
-
-async function updateExistingProductRow(
-  db: DbExecutor,
-  productId: string,
-  norm: NormalizedRowData,
-  brandId: string | null,
-): Promise<string> {
-  await db
-    .update(products)
-    .set({
-      name: norm.name,
-      description: norm.description ?? null,
-      status: norm.status ?? 'draft',
-      brandId: brandId ?? undefined,
-      updatedAt: new Date(),
-    })
-    .where(eq(products.id, productId));
-
-  await db
-    .update(productVariants)
-    .set({
-      mrpPaise: norm.mrpPaise ?? null,
-      offerPricePaise: norm.sellingPricePaise ?? null,
-    })
-    .where(eq(productVariants.productId, productId));
-
-  if (norm.imageUrls && norm.imageUrls.length > 0) {
-    await db.delete(productImages).where(eq(productImages.productId, productId));
-    await db.insert(productImages).values(
-      norm.imageUrls.map((url, idx) => ({
-        productId,
-        url,
-        altText: `${norm.name} image ${idx + 1}`,
-        sortOrder: idx,
-        isPrimary: idx === 0,
-        rightsStatus: 'manual_upload' as const,
-      })),
-    );
-  }
-
-  return productId;
-}
-
-async function createNewProductRow(
-  db: DbExecutor,
-  norm: NormalizedRowData,
-  brandId: string | null,
-  categoryId: string | null,
-): Promise<string> {
-  const generatedSlug =
-    norm.slug || slugify(norm.name) || `product-${norm.sku.toLowerCase()}-${Date.now()}`;
-
-  const images = norm.imageUrls?.map((url, idx) => ({
+function imagesFor(row: PlannedRow) {
+  return row.data.imageUrls?.map((url, sortOrder) => ({
     url,
-    altText: `${norm.name} image ${idx + 1}`,
-    sortOrder: idx,
-    isPrimary: idx === 0,
+    altText: `${row.data.name ?? row.target?.product.name} image ${sortOrder + 1}`,
+    sortOrder,
+    isPrimary: sortOrder === 0,
     rightsStatus: 'manual_upload' as const,
   }));
+}
 
+async function createRow(db: DbExecutor, row: PlannedRow) {
+  const data = row.data;
+  const brandId = await resolveBrand(db, data.brandName);
+  const categoryId = await resolveCategory(db, data.categoryName);
   const product = await createProduct(db, {
-    name: norm.name,
-    slug: generatedSlug,
-    brandId: brandId ?? null,
+    name: data.name!,
+    slug: data.slug!,
+    brandId,
     categoryIds: categoryId ? [categoryId] : [],
-    description: norm.description ?? null,
-    status: norm.status ?? 'draft',
-    images: images && images.length > 0 ? images : undefined,
-    variants: [
-      {
-        sku: norm.sku,
-        mrpPaise: norm.mrpPaise ?? null,
-        offerPricePaise: norm.sellingPricePaise ?? null,
-      },
-    ],
+    description: data.description,
+    status: data.status ?? 'draft',
+    images: imagesFor(row),
+    ...(data.sku ? { variants: [{ sku: data.sku, ...prices(data) }] } : prices(data)),
   });
   return product.id;
 }
 
-async function applyImportRow(
-  db: DbExecutor,
-  mode: string,
-  productId: string | null,
-  norm: NormalizedRowData,
-  brandId: string | null,
-  categoryId: string | null,
-): Promise<string | null> {
-  if (mode === 'update_existing' && productId) {
-    return updateExistingProductRow(db, productId, norm, brandId);
+async function applyRow(db: DbExecutor, row: PlannedRow) {
+  const { data, target, changes } = row;
+  if (!target) return createRow(db, row);
+  const id = target.product.id;
+  if (!changes.length) return id;
+  if (target.variant) {
+    const updated = await updateVariant(db, id, target.variant.id, prices(data));
+    if (!updated) throw new Error('Variant changed. Preview again.');
+    return id;
   }
-  return createNewProductRow(db, norm, brandId, categoryId);
+  const images = imagesFor(row);
+  if (images) {
+    await db.delete(productImages).where(eq(productImages.productId, id));
+    await db.insert(productImages).values(images.map((img) => ({ ...img, productId: id })));
+  }
+  await updateProduct(db, id, {
+    name: data.name,
+    description: data.description,
+    status: data.status,
+    brandId: changes.includes('brandName') ? await resolveBrand(db, data.brandName) : undefined,
+    ...prices(data),
+  });
+  return id;
 }
 
-export async function commitImportBatch(db: DbExecutor, batchId: string) {
-  const batch = await getImportBatchById(db, batchId);
-  if (!batch) throw new Error(`Import batch '${batchId}' not found`);
-  if (batch.status === 'completed') {
+async function commitLocked(db: DbExecutor, batchId: string) {
+  const [batch] = await db
+    .select()
+    .from(importBatches)
+    .where(eq(importBatches.id, batchId))
+    .for('update');
+  if (!batch) throw new Error('Import batch not found');
+  if (batch.status === 'completed')
     return {
-      batchId: batch.id,
+      batchId,
       appliedRows: batch.appliedRows,
       skippedRows: batch.totalRows - batch.appliedRows,
       status: batch.status,
     };
+  if (
+    batch.templateVersion !== 'v2' ||
+    batch.status !== 'previewing' ||
+    batch.invalidRows ||
+    !batch.totalRows
+  )
+    throw new Error('A fresh preview with every row valid is required');
+  const stored = await getImportRowsByBatchId(db, batchId);
+  if (stored.length !== batch.totalRows || stored.some((r) => r.status !== 'valid'))
+    throw new Error('Incomplete preview. Preview again.');
+  const snapshots = stored.map(
+    (r) => r.rawData as { _source: Record<string, string>; _identity: unknown },
+  );
+  const rows = await planImport(
+    db,
+    snapshots.map((r) => r._source),
+    ImportModeSchema.parse(batch.mode),
+    true,
+  );
+  for (const [i, row] of rows.entries()) {
+    if (row.errors.length || !isDeepStrictEqual(snapshots[i]._identity, previewIdentity(row)))
+      throw new Error(`Row ${row.rowNumber} changed after preview. Preview again.`);
   }
-
-  const rows = await getImportRowsByBatchId(db, batchId);
-  const validRows = rows.filter((r: { status: string }) => r.status === 'valid');
-  let appliedCount = 0;
-
-  for (const row of validRows) {
-    const rawData = row.rawData as Record<string, unknown>;
-    const norm = (rawData._normalized ?? rawData) as NormalizedRowData;
-
-    const brandId = await resolveBrand(db, norm.brandName);
-    const categoryId = await resolveCategory(db, norm.categoryName);
-
-    const resultingId = await applyImportRow(
-      db,
-      batch.mode,
-      row.productId,
-      norm,
-      brandId,
-      categoryId,
-    );
-
+  let appliedRows = 0;
+  for (const [i, row] of rows.entries()) {
+    const productId = await applyRow(db, row);
+    const changed = row.changes.length > 0;
+    if (changed) appliedRows++;
     await db
       .update(importRows)
-      .set({
-        status: 'applied',
-        productId: resultingId,
-      })
-      .where(eq(importRows.id, row.id));
-
-    appliedCount++;
+      .set({ status: changed ? 'applied' : 'skipped', productId })
+      .where(eq(importRows.id, stored[i].id));
   }
+  const status = 'completed' as const;
+  await updateImportBatchStatus(db, batchId, { status, appliedRows });
+  return { batchId, appliedRows, skippedRows: rows.length - appliedRows, status };
+}
 
-  const finalStatus = appliedCount > 0 || batch.totalRows === 0 ? 'completed' : 'failed';
-
-  await updateImportBatchStatus(db, batchId, {
-    status: finalStatus,
-    appliedRows: appliedCount,
-  });
-
-  return {
-    batchId: batch.id,
-    appliedRows: appliedCount,
-    skippedRows: batch.totalRows - appliedCount,
-    status: finalStatus,
-  };
+export async function commitImportBatch(db: DbExecutor, batchId: string) {
+  return db.transaction((tx) => commitLocked(tx, batchId));
 }

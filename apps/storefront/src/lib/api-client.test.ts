@@ -12,6 +12,13 @@ describe('Storefront ApiClient', () => {
     globalThis.fetch = originalFetch;
   });
 
+  it('keeps browser credential defaults for public catalogue requests', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json([]));
+    globalThis.fetch = fetchMock;
+    await new ApiClient().storefront.listCategories();
+    expect(fetchMock.mock.calls[0]?.[1]).not.toHaveProperty('credentials');
+  });
+
   it('initializes with default or custom base URL', () => {
     const defaultClient = new ApiClient();
     expect(defaultClient).toBeInstanceOf(ApiClient);

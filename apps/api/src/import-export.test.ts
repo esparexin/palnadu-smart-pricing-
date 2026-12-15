@@ -77,6 +77,8 @@ describe('Import & Export API Routes', () => {
     expect(res.statusCode).toBe(200);
     expect(res.headers['content-type']).toContain('text/csv');
     expect(res.payload).toContain('sku,name');
+    expect(res.payload).not.toContain('cost_price_paise');
+    expect(res.payload).not.toContain('min_selling_price_paise');
   });
 
   it('previews an import batch', async () => {
@@ -124,50 +126,24 @@ describe('Import & Export API Routes', () => {
     expect(body.batchId).toBe(batchId);
   });
 
-  it('confirms and commits an import batch', async () => {
+  it('requires a fresh preview for legacy batches without verified targets', async () => {
     const batchId = randomUUID();
     const db: DatabaseClient = {
       close: vi.fn(),
       ping: vi.fn().mockResolvedValue(undefined),
       db: {
-        select: vi.fn().mockReturnValue({
-          from: () => ({
-            innerJoin: () => ({ where: () => ({ limit: vi.fn().mockResolvedValue(AUTH_ROW) }) }),
-            where: () => ({
-              limit: vi.fn().mockResolvedValue([
-                {
-                  id: batchId,
-                  mode: 'create_only',
-                  status: 'previewing',
-                  totalRows: 1,
-                  appliedRows: 0,
-                },
-              ]),
-              orderBy: vi.fn().mockResolvedValue([
-                {
-                  id: randomUUID(),
-                  batchId,
-                  rowNumber: 2,
-                  status: 'valid',
-                  rawData: { sku: 'SKU-1', name: 'Prod 1' },
-                },
-              ]),
+        transaction: (run: (tx: unknown) => Promise<unknown>) =>
+          run({
+            select: () => ({
+              from: () => ({
+                where: () => ({
+                  for: async () => [{ id: batchId, status: 'previewing', templateVersion: 'v1' }],
+                }),
+              }),
             }),
           }),
-        }),
-        insert: vi.fn().mockReturnValue({
-          values: () => ({
-            returning: vi.fn().mockResolvedValue([{ id: randomUUID() }]),
-          }),
-        }),
-        update: vi.fn().mockReturnValue({
-          set: () => ({
-            where: () => ({
-              returning: vi
-                .fn()
-                .mockResolvedValue([{ id: batchId, status: 'completed', appliedRows: 1 }]),
-            }),
-          }),
+        select: () => ({
+          from: () => ({ innerJoin: () => ({ where: () => ({ limit: async () => AUTH_ROW }) }) }),
         }),
       } as unknown as DatabaseClient['db'],
     };
@@ -177,10 +153,8 @@ describe('Import & Export API Routes', () => {
       url: `/api/v1/admin/imports/${batchId}/confirm`,
       headers: reqHeaders(server),
     });
-    expect(res.statusCode).toBe(200);
-    const body = res.json();
-    expect(body.appliedRows).toBe(1);
-    expect(body.status).toBe('completed');
+    expect(res.statusCode).toBe(400);
+    expect(res.json().error.message).toMatch(/fresh preview/);
   });
 
   it('exports products CSV', async () => {
@@ -200,6 +174,7 @@ describe('Import & Export API Routes', () => {
                       name: 'Widget X',
                       slug: 'widget-x',
                       status: 'published',
+                      variantId: randomUUID(),
                       sku: 'WX-1',
                       brandName: 'Acme',
                       mrpPaise: 1000,
@@ -224,5 +199,44 @@ describe('Import & Export API Routes', () => {
     expect(res.headers['content-type']).toContain('text/csv');
     expect(res.payload).toContain('Widget X');
     expect(res.payload).toContain('1000');
+  });
+
+  it('forbids pricing export for catalogue:read-only users while allowing non-pricing export', async () => {
+    const readOnlyUser = { ...TEST_ADMIN, permissions: ['catalogue:read'] };
+    const readAuthRow = [{ ...AUTH_ROW[0], user: readOnlyUser }];
+    const db: DatabaseClient = {
+      close: vi.fn(),
+      ping: vi.fn().mockResolvedValue(undefined),
+      db: {
+        select: vi.fn().mockReturnValue({
+          from: () => ({
+            innerJoin: () => ({ where: () => ({ limit: vi.fn().mockResolvedValue(readAuthRow) }) }),
+            leftJoin: () => ({
+              leftJoin: () => ({
+                where: () => ({ orderBy: vi.fn().mockResolvedValue([]) }),
+              }),
+            }),
+          }),
+        }),
+      } as unknown as DatabaseClient['db'],
+    };
+    server = await buildServer({ config, database: db });
+
+    const forbiddenRes = await server.inject({
+      method: 'POST',
+      url: '/api/v1/admin/exports/products',
+      headers: { ...reqHeaders(server), origin: 'http://localhost:3000' },
+      payload: { includePricing: true },
+    });
+    expect(forbiddenRes.statusCode).toBe(403);
+
+    const allowedRes = await server.inject({
+      method: 'POST',
+      url: '/api/v1/admin/exports/products',
+      headers: { ...reqHeaders(server), origin: 'http://localhost:3000' },
+      payload: { includePricing: false },
+    });
+    expect(allowedRes.statusCode).toBe(200);
+    expect(allowedRes.payload).not.toContain('mrp_paise');
   });
 });

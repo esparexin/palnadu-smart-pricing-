@@ -53,6 +53,7 @@ function resolveApiUrl(): string {
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  transpilePackages: ['@palnadu/storefront-features', '@palnadu/ui', '@palnadu/api-client'],
   async rewrites() {
     const apiUrl = resolveApiUrl();
 

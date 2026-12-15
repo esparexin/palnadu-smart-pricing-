@@ -2,6 +2,9 @@ import { stringifyCsv } from './csv.js';
 
 export function getImportTemplateCsv(): string {
   const headers = [
+    'row_type',
+    'product_id',
+    'variant_id',
     'sku',
     'name',
     'slug',
@@ -11,8 +14,6 @@ export function getImportTemplateCsv(): string {
     'status',
     'mrp_paise',
     'selling_price_paise',
-    'cost_price_paise',
-    'min_selling_price_paise',
     'image_urls',
   ];
   const sampleRows = [
@@ -26,11 +27,9 @@ export function getImportTemplateCsv(): string {
       status: 'draft',
       mrp_paise: 150000,
       selling_price_paise: 120000,
-      cost_price_paise: 90000,
-      min_selling_price_paise: 110000,
     },
     {
-      sku: 'PROD-002',
+      row_type: 'product',
       name: 'Standard Precision Drill',
       slug: 'standard-precision-drill',
       brand_name: 'Acme Heavy',
@@ -39,8 +38,6 @@ export function getImportTemplateCsv(): string {
       status: 'draft',
       mrp_paise: 250000,
       selling_price_paise: 210000,
-      cost_price_paise: 160000,
-      min_selling_price_paise: 195000,
     },
   ];
   return stringifyCsv(headers, sampleRows);
@@ -48,8 +45,10 @@ export function getImportTemplateCsv(): string {
 
 export function parsePaise(val: unknown, isRupees = false): number | undefined {
   if (val === null || val === undefined || val === '') return undefined;
-  const num = Number(val);
-  if (isNaN(num) || num < 0) return undefined;
+  const text = String(val).trim();
+  if (!(isRupees ? /^\d+(?:\.\d{1,2})?$/ : /^\d+$/).test(text)) return NaN;
+  const num = Number(text);
+
   return isRupees ? Math.round(num * 100) : Math.round(num);
 }
 
@@ -74,39 +73,26 @@ function parseAmount(
 export function normalizeRow(raw: Record<string, string>): Record<string, unknown> {
   const findVal = (...keys: string[]) => {
     for (const k of keys) {
-      if (raw[k] !== undefined && raw[k] !== '') return raw[k];
+      if (raw[k]?.trim()) return raw[k].trim();
     }
     return undefined;
   };
-  const sku = (findVal('sku', 'SKU', 'Sku') ?? '').trim();
-  const name = (findVal('name', 'Name', 'product_name', 'Product Name') ?? '').trim();
-  const slug = (findVal('slug', 'Slug') ?? '').trim();
-  const brandName = (findVal('brand_name', 'brand', 'Brand', 'Brand Name') ?? '').trim();
-  const categoryName = (
-    findVal('category_name', 'category', 'Category', 'Category Name') ?? ''
-  ).trim();
-  const description = (findVal('description', 'Description', 'desc') ?? '').trim();
-  const status = (findVal('status', 'Status') ?? 'draft').trim().toLowerCase();
-
   return {
-    sku,
-    name,
-    slug: slug || undefined,
-    brandName: brandName || undefined,
-    categoryName: categoryName || undefined,
-    description: description || undefined,
-    status: ['draft', 'published', 'archived'].includes(status) ? status : 'draft',
+    rowType: findVal('row_type')?.toLowerCase(),
+    productId: findVal('product_id')?.toLowerCase(),
+    variantId: findVal('variant_id')?.toLowerCase(),
+    sku: findVal('sku', 'SKU', 'Sku'),
+    name: findVal('name', 'Name', 'product_name', 'Product Name'),
+    slug: findVal('slug', 'Slug'),
+    brandName: findVal('brand_name', 'brand', 'Brand', 'Brand Name'),
+    categoryName: findVal('category_name', 'category', 'Category', 'Category Name'),
+    description: findVal('description', 'Description', 'desc'),
+    status: findVal('status', 'Status')?.toLowerCase(),
     mrpPaise: parseAmount(raw, ['mrp_paise'], ['mrp', 'MRP']),
     sellingPricePaise: parseAmount(
       raw,
       ['selling_price_paise'],
       ['selling_price', 'price', 'Price'],
-    ),
-    costPricePaise: parseAmount(raw, ['cost_price_paise'], ['cost_price']),
-    minSellingPricePaise: parseAmount(
-      raw,
-      ['min_selling_price_paise'],
-      ['min_selling_price', 'min_price'],
     ),
     imageUrls: (() => {
       const v = (findVal('image_urls', 'images', 'image_url', 'Image URLs', 'Images') ?? '').trim();

@@ -1077,3 +1077,160 @@ the current bounded scope. Existing pending decisions continue to block only
 their affected feature/production work. The approval does not authorize Phase 3
 authentication implementation, product workflows, production provisioning, or
 deployment. Issue #2 remains open.
+
+## Shared UI consolidation — 2026-12-15
+
+Owner-authorized UI consolidation retains `apps/web`, `apps/admin`, and
+`apps/storefront`. The private `packages/ui` workspace now owns the reused pricing
+fields, brand/category forms, and workflow dialog. Applications inject save
+callbacks and retain API clients, routing, and permissions. This package contains
+presentation only and consumes existing contracts; it has no database or provider
+access. Next.js transpiles its source and each consuming app scans its classes
+with Tailwind. No new third-party application dependency was introduced.
+
+Brand/category dialogs use native modal semantics, explicit Tab wrapping, Escape
+and Close dismissal, dirty-state confirmation, before-unload protection, focus
+restoration, and background scroll locking. They fill small screens and use a
+bounded desktop layout with a fixed header and sticky save action. Save attempts
+are guarded synchronously against duplicate submission; fields remain disabled
+while saving. Errors preserve input, and reopening starts a fresh form. Parent
+page state remains mounted. Shared pricing fields use the contracts calculation.
+
+This increment does not convert product/quotation pages or the remaining media,
+inventory, integration and messaging modals. It does not claim complete frontend
+consolidation. The PrintDesk skill's general scrolling and interaction guidance
+was used; its PrintDesk-specific routes and test fixtures do not exist here.
+
+Validation: 428 unit tests passed; workspace, frozen installation, formatting,
+builds and type checks passed. Lint has zero errors and ten complexity warnings.
+Dependency audit reports no known vulnerabilities under existing exclusions.
+An isolated React harness using the actual shared components and generated
+Tailwind CSS passed Chrome checks at 320×568, 375×667, 768×1024, 1280×800 and
+667×375: dialog bounds, focus containment/restoration, dirty dismissal,
+duplicate-submit protection, save-error input retention and reopening reset.
+Saves were mocked; these are component checks, not end-to-end API evidence.
+Real soft keyboards, screen readers, Safari/iOS and full product workflows remain
+unverified. The earlier 477-test database run remains the backend evidence;
+PostgreSQL tests were not rerun for this presentation-only increment.
+
+### Product and quotation workflow consolidation — 2026-12-15
+
+Product creation/detail and quotation review now reuse extracted workflow
+components from both their direct routes and full-screen list dialogs. Existing
+apps and API/business rules remain unchanged. The list stays mounted while a
+workflow is open, retaining filters, pagination and scroll. Closing does not
+navigate or reload the list. Product saves refresh list data in place; quotation
+updates replace the corresponding list item without resetting search/status
+selection. Modified link clicks retain normal direct-link navigation.
+
+The shared dialog aggregates independent dirty/busy activity from child forms.
+Each form clears only its own dirty flag after saving. Product detail refreshes
+keep other sections mounted, preserving unsaved master fields while a variant,
+relationship or image is saved. Product creation retains its existing staged
+upload/retry flow and opens the created product inside the same dialog. The
+quotation workflow retains review/document tabs and existing status/delivery
+operations; it does not introduce quotation creation or line editing APIs.
+Direct URLs continue to render the same workflow outside the dialog.
+
+Dialog header Close/Escape owns dismissal; internal back links are hidden in
+embedded workflows. Product and quotation submissions use synchronous guards;
+child forms report pending operations to block dialog dismissal during saves.
+No master-product edits are added to quotation review.
+
+Validation for this increment: 428 unit tests passed; production builds, workspace,
+frozen install, formatting and TypeScript checks passed. Lint reports zero errors
+and ten complexity warnings. The dependency audit reports no known vulnerabilities
+under existing exclusions. Chrome tests against both real local Next.js apps used
+intercepted synthetic API responses at 375×667 and 1280×800. They covered product
+edit/create dialog opening, dirty dismissal, save, preserving unsaved master edits
+while saving a variant, parent filter retention, quotation document/review tabs,
+status updates and parent search retention. An isolated print test verified that
+the quotation is visible, the parent list is hidden, and dialog height/overflow do
+not clip a multi-page document. Saves and delivery were mocked: no production
+writes or WhatsApp messages occurred. PostgreSQL tests were not repeated because
+this increment changes presentation only. Real mobile keyboards, screen readers,
+and physical printer output remain unverified.
+
+### Remaining operational dialogs — 2026-12-15
+
+Image discovery, stock movement, ERP connector editing, sync triggering and
+WhatsApp composition now use shared `packages/ui` forms and `WorkflowDialog` in
+both admin-capable apps. App adapters retain API ownership; the media component
+accepts a narrow callback interface. No business contracts, server authorization,
+stock sign rules, ERP ownership restrictions, connector mapping behavior, sync
+payload rules or messaging opt-out rules were changed.
+
+Each form guards duplicate submission synchronously, disables inputs and Close
+while pending, retains inputs on failure, warns on dirty dismissal and resets on
+reopening. Action footers remain reachable while scrolling. Media discovery and
+candidate approval/rejection share a pending-action guard and inline errors.
+Nested dialogs isolate Tab/Escape handling so closing media discovery leaves the
+parent product workflow, its edits and scroll lock intact.
+
+Inventory and integration saves refresh data without replacing the parent page
+with a loading screen. A successful WhatsApp send followed by a log-refresh
+failure reports that refresh failure separately instead of offering a misleading
+send retry. Parent selections remain mounted; closing a dialog does not reload
+its page. No live ERP sync, image publication or WhatsApp delivery was performed
+for validation.
+
+When an action removes its focused button and focus falls back to the document,
+the shared dialog restores focus to Close after the action finishes. The sync
+dialog identifies the selected connector and provider before submission.
+
+An isolated Chrome harness exercised the shared components with synthetic
+callbacks at 320×568, 768×1024, 1280×800 and 667×375. Checks covered failed
+submissions and retries, duplicate prevention, outbound stock quantities, ERP
+ownership and opt-out restrictions, sync payloads, image discovery, approval
+and rejection, forward and reverse Tab containment, and nested Escape handling.
+The harness verified parent focus, filter retention and scroll locking. It did
+not exercise live providers or physical mobile keyboards.
+
+### Shared admin clients and screens — 2026-12-15
+
+Both Next.js apps retain their route trees, root layouts and deployment settings.
+The admin routes import screens from the private `@palnadu/admin-features`
+workspace. It owns the admin layout, navigation, authentication provider and
+hooks, workflow components, form adapters and page state. The standalone admin
+brands route opts into its existing logo column. The combined web app keeps its
+existing brands view, public routes, basket provider and storefront cache.
+
+The private `@palnadu/api-client` workspace owns the request executor, error
+mapping, query encoding and feature clients. Admin screens use the shared client,
+including its import/export service. The web app extends the client with the
+storefront service. Public caching remains scoped to a storefront instance.
+The server remains authoritative for access control and business operations.
+
+Generic loading, error, empty and notification components and the notification
+provider and hook live in `@palnadu/ui`. Each app mounts its own provider. Both
+builds transpile the shared workspaces and scan shared presentation sources for
+Tailwind classes. Client and notification tests live with the shared code.
+The app test scripts include those tests, while the root suite runs them once.
+
+Chrome checks used intercepted API fixtures in both built apps at 375×667 and
+1280×800. They covered product and variant saves, dirty dismissal, list filters,
+quotation review and status, and the app-specific brand logo column. A web
+client regression test covers public cache separation across API origins and
+admin responses. No production data or provider credentials were needed.
+
+### Storefront sharing across web and storefront
+
+Both Next.js apps retain their route trees, layouts, assets and revalidation
+endpoints. The private `@palnadu/storefront-features` workspace owns catalogue,
+category, product and basket screens, their components and the basket hook.
+Each root layout mounts one provider for the lifetime of the app. Basket
+storage still uses `palnadu_quote_basket` with product and variant identity.
+The shared notification provider comes from `@palnadu/ui`.
+
+Each app supplies its own public client to the provider. The standalone app
+imports the transport and storefront service directly from `@palnadu/api-client`
+and uses browser credential defaults. Combined web retains explicit credential
+inclusion. Product lists and details have separate 30-second caches. Categories
+and brands retain 60-second caches. Concurrent reads share pending requests
+within the same client. Enquiries and recommendations remain uncached.
+
+Local Chrome checks at 375×667 and 1280×800 used intercepted API responses
+in both builds. They verified catalogue cache reuse on back navigation,
+restoring a saved variant, adding and removing a second item, quantity changes
+across reload, and retaining the basket and idempotency key through a failed
+submission until a successful retry.

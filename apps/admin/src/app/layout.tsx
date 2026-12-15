@@ -1,7 +1,7 @@
 import React from 'react';
 import type { Metadata } from 'next';
 import './globals.css';
-import { NotificationProvider } from '../context/notification-context';
+import { NotificationProvider } from '@palnadu/ui/notification-context';
 
 export const metadata: Metadata = {
   title: 'Palnadu Smart Pricing | Administration Portal',

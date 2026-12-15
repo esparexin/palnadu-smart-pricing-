@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { PRODUCT_IMAGE_LIMITS } from './catalogue.js';
+import { PRODUCT_IMAGE_LIMITS, ProductStatusSchema } from './catalogue.js';
 
 export const ImportModeSchema = z.enum(['create_only', 'update_existing']);
 export type ImportMode = z.infer<typeof ImportModeSchema>;
@@ -18,7 +18,10 @@ export const ImportRowErrorSchema = z.object({
 export type ImportRowError = z.infer<typeof ImportRowErrorSchema>;
 
 export const ProductImportRowInputSchema = z.object({
-  sku: z.string().min(1).max(100),
+  productId: z.string().uuid().optional(),
+  variantId: z.string().uuid().optional(),
+  rowType: z.enum(['product', 'variant']).optional(),
+  sku: z.string().min(1).max(100).optional(),
   name: z.string().min(1).max(255),
   slug: z
     .string()
@@ -29,11 +32,9 @@ export const ProductImportRowInputSchema = z.object({
   brandName: z.string().max(100).optional(),
   categoryName: z.string().max(100).optional(),
   description: z.string().max(2000).optional(),
-  status: z.enum(['draft', 'published', 'archived']).default('draft'),
+  status: ProductStatusSchema.default('draft'),
   mrpPaise: z.number().int().nonnegative().optional(),
   sellingPricePaise: z.number().int().nonnegative().optional(),
-  costPricePaise: z.number().int().nonnegative().optional(),
-  minSellingPricePaise: z.number().int().nonnegative().optional(),
   imageUrls: z
     .array(z.string().url())
     .max(
@@ -42,6 +43,11 @@ export const ProductImportRowInputSchema = z.object({
     )
     .optional(),
 });
+export const ProductImportUpdateSchema = ProductImportRowInputSchema.partial().extend({
+  status: ProductStatusSchema.optional(),
+  description: z.string().max(5000).optional(),
+});
+export type ProductImportUpdate = z.infer<typeof ProductImportUpdateSchema>;
 export type ProductImportRowInput = z.infer<typeof ProductImportRowInputSchema>;
 
 export const ImportBatchResponseSchema = z.object({

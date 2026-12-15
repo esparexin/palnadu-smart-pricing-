@@ -9,6 +9,10 @@ export function generateReferenceNumber(): string {
 }
 
 export interface CalculatedQuotationLine {
+  productName: string;
+  productSlug: string;
+  variantModel: string | null;
+  sku: string | null;
   productId: string;
   variantId: string | null;
   quantity: number;
@@ -38,7 +42,7 @@ export function calculateQuotationLines(
     }
 
     const variant = item.variantId ? variantMap.get(item.variantId) : null;
-    if (item.variantId && !variant) {
+    if (item.variantId && (!variant || variant.productId !== item.productId)) {
       const err = new Error(`Variant ${item.variantId} is not available for quotation`) as Error & {
         code?: string;
       };
@@ -65,6 +69,10 @@ export function calculateQuotationLines(
     );
 
     return {
+      productName: product.name,
+      productSlug: product.slug,
+      variantModel: variant?.model ?? null,
+      sku: variant?.sku ?? null,
       productId: item.productId,
       variantId: item.variantId ?? null,
       quantity: item.quantity,

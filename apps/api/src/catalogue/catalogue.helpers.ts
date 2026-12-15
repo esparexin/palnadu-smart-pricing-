@@ -1,11 +1,92 @@
 import { z } from 'zod';
-import type {
-  AdminProductDetailResponse,
-  ImageResponse,
-  RelationshipResponse,
-  VariantResponse,
+import {
+  calculatePricing,
+  type AdminProductDetailResponse,
+  type AdminProductUpdate,
+  type ImageResponse,
+  type PricingDiscountType,
+  type RelationshipResponse,
+  type VariantResponse,
 } from '@palnadu/contracts';
-import type { fetchProductDetail, findCategoryById, findVariantById } from '@palnadu/persistence';
+import {
+  findBrandById,
+  findCategoryById,
+  listVariantsByProductId,
+  resolveEffectivePricing,
+  type DatabaseClient,
+  type fetchProductDetail,
+  type findProductById,
+  type findVariantById,
+  type VariantPricingOverride,
+} from '@palnadu/persistence';
+import { errorResponse } from '../auth/auth.guards.js';
+
+export async function missingProductReference(
+  db: DatabaseClient['db'],
+  { brandId, categoryIds }: Pick<AdminProductUpdate, 'brandId' | 'categoryIds'>,
+  requestId: string,
+) {
+  if (brandId && !(await findBrandById(db, brandId))) {
+    return errorResponse('BRAND_NOT_FOUND', 'Brand not found', requestId);
+  }
+  for (const id of categoryIds ?? []) {
+    if (!(await findCategoryById(db, id))) {
+      return errorResponse('CATEGORY_NOT_FOUND', `Category ${id} not found`, requestId);
+    }
+  }
+  return null;
+}
+
+export function validateProductAndVariantsPricing(
+  base: {
+    mrpPaise: number;
+    offerPricePaise: number;
+    discountType: PricingDiscountType;
+    discountValue: number;
+  },
+  variants: VariantPricingOverride[],
+): string | null {
+  try {
+    calculatePricing({ ...base, quantity: 1 });
+    for (const variant of variants) {
+      resolveEffectivePricing(base, variant);
+    }
+    return null;
+  } catch (err: unknown) {
+    if (
+      err instanceof Error &&
+      'issues' in err &&
+      Array.isArray((err as { issues: { message: string }[] }).issues)
+    ) {
+      return (err as { issues: { message: string }[] }).issues[0]?.message ?? 'Invalid pricing';
+    }
+    return err instanceof Error ? err.message : 'Invalid pricing';
+  }
+}
+
+export async function validateProductPatchPricing(
+  db: DatabaseClient['db'],
+  id: string,
+  existing: NonNullable<Awaited<ReturnType<typeof findProductById>>>,
+  data: Pick<AdminProductUpdate, 'mrpPaise' | 'offerPricePaise' | 'discountType' | 'discountValue'>,
+): Promise<string | null> {
+  const mergedBase = {
+    mrpPaise: data.mrpPaise ?? existing.mrpPaise,
+    offerPricePaise: data.offerPricePaise ?? existing.offerPricePaise,
+    discountType: (data.discountType ?? existing.discountType) as PricingDiscountType,
+    discountValue: data.discountValue ?? existing.discountValue,
+  };
+  const variants = await listVariantsByProductId(db, id);
+  return validateProductAndVariantsPricing(
+    mergedBase,
+    variants.map((v) => ({
+      mrpPaise: v.mrpPaise,
+      offerPricePaise: v.offerPricePaise,
+      discountType: v.discountType as PricingDiscountType | null,
+      discountValue: v.discountValue,
+    })),
+  );
+}
 
 export const IdParamSchema = z.object({ id: z.string().uuid() }).strict();
 export const ProductIdParamSchema = z.object({ productId: z.string().uuid() }).strict();
