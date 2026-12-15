@@ -64,17 +64,6 @@ describe('Quotation WhatsApp Delivery Pipeline', () => {
         return {
           from(table: unknown) {
             return {
-              innerJoin() {
-                return {
-                  leftJoin() {
-                    return {
-                      where() {
-                        return { orderBy: () => [] };
-                      },
-                    };
-                  },
-                };
-              },
               where() {
                 const name = (table as { [key: symbol]: string })[Symbol.for('drizzle:Name')];
                 const data =
@@ -89,6 +78,7 @@ describe('Quotation WhatsApp Delivery Pipeline', () => {
                       ]
                     : [];
                 return {
+                  orderBy: () => data,
                   limit: () => data,
                   then: (resolve: (v: unknown) => void) => resolve(data),
                 };
@@ -127,32 +117,13 @@ describe('Quotation WhatsApp Delivery Pipeline', () => {
         return {
           from(table: unknown) {
             return {
-              innerJoin() {
-                return {
-                  leftJoin() {
-                    return {
-                      where() {
-                        return {
-                          orderBy: () => [
-                            {
-                              item: sampleQuotation.items[0],
-                              productName: 'Commercial Rice Mill 5HP',
-                              productSlug: 'commercial-rice-mill-5hp',
-                              variantModel: 'Model X',
-                              sku: 'MILL-5HP',
-                            },
-                          ],
-                        };
-                      },
-                    };
-                  },
-                };
-              },
               where() {
                 const name = (table as { [key: symbol]: string })[Symbol.for('drizzle:Name')];
                 let data: unknown[] = [];
                 if (name === 'quotation_requests') {
                   data = [{ ...sampleQuotation, createdAt: new Date(), updatedAt: new Date() }];
+                } else if (name === 'quotation_items') {
+                  data = sampleQuotation.items;
                 } else if (name === 'whatsapp_configurations') {
                   data = [
                     {
@@ -165,6 +136,7 @@ describe('Quotation WhatsApp Delivery Pipeline', () => {
                   ];
                 }
                 return {
+                  orderBy: () => data,
                   limit: () => data,
                   then: (resolve: (v: unknown) => void) => resolve(data),
                 };

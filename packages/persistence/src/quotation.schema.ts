@@ -72,6 +72,10 @@ export const quotationItems = pgTable(
       .notNull()
       .references(() => products.id, { onDelete: 'restrict' }),
     variantId: uuid('variant_id').references(() => productVariants.id, { onDelete: 'set null' }),
+    productName: text('product_name').notNull(),
+    productSlug: text('product_slug').notNull(),
+    variantModel: text('variant_model'),
+    sku: text('sku'),
     quantity: integer('quantity').default(1).notNull(),
     unit: text('unit').default('piece').notNull(),
     mrpPaise: bigint('mrp_paise', { mode: 'number' }).default(0).notNull(),

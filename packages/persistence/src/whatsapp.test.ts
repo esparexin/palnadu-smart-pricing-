@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DbExecutor } from './client.js';
 import { decryptSecret, encryptSecret, verifyWebhookSignature } from './whatsapp-crypto.js';
-import { handleWhatsAppInboundMessage } from './whatsapp-inbound.js';
+import { handleWhatsAppInboundMessage, handleWhatsAppStatusUpdate } from './whatsapp-inbound.js';
 import { sendMetaWhatsAppMessage } from './whatsapp-cloud.js';
 import { createHmac } from 'node:crypto';
 
@@ -232,5 +232,45 @@ describe('WhatsApp Crypto & Security', () => {
     expect(res.status).toBe('failed');
     expect(res.error).toBe('Invalid OAuth access token');
     expect(res.wamid).toMatch(/^wamid\.ERR_/);
+  });
+
+  it('prevents delivery status regression from delivered to sent and maps read to delivered', async () => {
+    const updatedStatuses: Array<{ status?: string; deliveryStatus?: string }> = [];
+    let currentMsgStatus = 'delivered';
+    const mockDb = {
+      select() {
+        return {
+          from() {
+            return {
+              where: () => [{ status: currentMsgStatus, quotationId: 'quote-1' }],
+            };
+          },
+        };
+      },
+      update() {
+        return {
+          set(values: Record<string, unknown>) {
+            updatedStatuses.push(values);
+            return {
+              where: () => Promise.resolve([]),
+            };
+          },
+        };
+      },
+    } as unknown as DbExecutor;
+
+    await handleWhatsAppStatusUpdate(mockDb, { wamid: 'wamid.1', status: 'sent' });
+    expect(updatedStatuses).toHaveLength(0);
+
+    await handleWhatsAppStatusUpdate(mockDb, { wamid: 'wamid.1', status: 'read' });
+    expect(updatedStatuses).toEqual([
+      { status: 'read', errorMessage: null },
+      expect.objectContaining({ deliveryStatus: 'delivered' }),
+    ]);
+
+    currentMsgStatus = 'read';
+    updatedStatuses.length = 0;
+    await handleWhatsAppStatusUpdate(mockDb, { wamid: 'wamid.1', status: 'delivered' });
+    expect(updatedStatuses).toHaveLength(0);
   });
 });

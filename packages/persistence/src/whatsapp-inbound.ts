@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { and, eq, ne } from 'drizzle-orm';
 import type { DbExecutor } from './client.js';
 import { quotationRequests } from './quotation.schema.js';
 import { whatsappMessages, whatsappOptOuts } from './whatsapp.schema.js';
@@ -67,6 +67,58 @@ export async function handleWhatsAppInboundMessage(
   return { status: resultStatus, wamid: msg.wamid };
 }
 
+const MESSAGE_STATUS_RANK: Record<string, number> = {
+  queued: 0,
+  sent: 1,
+  delivered: 2,
+  read: 3,
+};
+
+function canAdvanceMessageStatus(current: string, next: string): boolean {
+  if (current === next) return false;
+  if (current === 'read' || current === 'delivered') {
+    return next === 'read' && current === 'delivered';
+  }
+  const curRank = MESSAGE_STATUS_RANK[current];
+  const nextRank = MESSAGE_STATUS_RANK[next];
+  if (curRank !== undefined && nextRank !== undefined) {
+    return nextRank > curRank;
+  }
+  return true;
+}
+
+function mapQuotationDeliveryStatus(status: string): 'delivered' | 'failed' | 'sent' | null {
+  if (status === 'delivered' || status === 'read') return 'delivered';
+  if (status === 'failed') return 'failed';
+  if (status === 'sent') return 'sent';
+  return null;
+}
+
+async function syncQuotationDeliveryStatus(
+  db: DbExecutor,
+  quotationId: string,
+  status: string,
+  errorMessage?: string,
+): Promise<void> {
+  const qDeliveryStatus = mapQuotationDeliveryStatus(status);
+  if (!qDeliveryStatus) return;
+  const condition =
+    qDeliveryStatus === 'delivered'
+      ? eq(quotationRequests.id, quotationId)
+      : and(
+          eq(quotationRequests.id, quotationId),
+          ne(quotationRequests.deliveryStatus, 'delivered'),
+        );
+  await db
+    .update(quotationRequests)
+    .set({
+      deliveryStatus: qDeliveryStatus,
+      deliveryError: errorMessage || null,
+      lastDeliveryAttemptAt: new Date(),
+    })
+    .where(condition);
+}
+
 export async function handleWhatsAppStatusUpdate(
   db: DbExecutor,
   update: {
@@ -75,6 +127,16 @@ export async function handleWhatsAppStatusUpdate(
     errorMessage?: string;
   },
 ): Promise<boolean> {
+  const existingRows = await db
+    .select({ status: whatsappMessages.status, quotationId: whatsappMessages.quotationId })
+    .from(whatsappMessages)
+    .where(eq(whatsappMessages.wamid, update.wamid));
+
+  const existing = Array.isArray(existingRows) ? existingRows[0] : undefined;
+  if (existing && !canAdvanceMessageStatus(existing.status, update.status)) {
+    return true;
+  }
+
   const query = db
     .update(whatsappMessages)
     .set({
@@ -83,7 +145,7 @@ export async function handleWhatsAppStatusUpdate(
     })
     .where(eq(whatsappMessages.wamid, update.wamid));
 
-  let quotationId: string | null = null;
+  let quotationId: string | null = existing?.quotationId ?? null;
   if (
     query &&
     'returning' in query &&
@@ -94,30 +156,13 @@ export async function handleWhatsAppStatusUpdate(
         returning: (cols: unknown) => Promise<Array<{ quotationId: string | null }>>;
       }
     ).returning({ quotationId: whatsappMessages.quotationId });
-    quotationId = rows[0]?.quotationId ?? null;
+    quotationId = rows[0]?.quotationId ?? quotationId;
   } else {
     await query;
   }
 
   if (quotationId) {
-    const qDeliveryStatus =
-      update.status === 'delivered'
-        ? 'delivered'
-        : update.status === 'failed'
-          ? 'failed'
-          : update.status === 'sent' || update.status === 'read'
-            ? 'sent'
-            : null;
-    if (qDeliveryStatus) {
-      await db
-        .update(quotationRequests)
-        .set({
-          deliveryStatus: qDeliveryStatus,
-          deliveryError: update.errorMessage || null,
-          lastDeliveryAttemptAt: new Date(),
-        })
-        .where(eq(quotationRequests.id, quotationId));
-    }
+    await syncQuotationDeliveryStatus(db, quotationId, update.status, update.errorMessage);
   }
 
   return true;

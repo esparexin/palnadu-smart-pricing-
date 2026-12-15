@@ -12,11 +12,11 @@ import {
   QuotationMetricsResponseSchema,
 } from '@palnadu/contracts';
 import {
-  createQuotationEnquiry,
   dispatchQuotationWhatsAppEstimate,
   findQuotationById,
   getQuotationMetrics,
   listQuotations,
+  submitQuotationEnquiry,
   updateQuotationStatus,
   type DatabaseClient,
 } from '@palnadu/persistence';
@@ -27,6 +27,12 @@ export interface QuotationsRouteOptions {
 }
 
 const IdParamSchema = z.object({ id: z.string().uuid() }).strict();
+
+function readErrorCode(err: unknown): string | undefined {
+  return typeof err === 'object' && err !== null && 'code' in err
+    ? (err as { code?: string }).code
+    : undefined;
+}
 
 export const quotationsRoutes: FastifyPluginAsync<QuotationsRouteOptions> = async (
   rawApp,
@@ -50,9 +56,12 @@ export const quotationsRoutes: FastifyPluginAsync<QuotationsRouteOptions> = asyn
     },
     async (request, reply) => {
       try {
-        const created = await createQuotationEnquiry(database.db, request.body);
-        let deliveryStatus = 'not_applicable';
-        if (created.customerPhone) {
+        const { quotation: created, isReplay } = await submitQuotationEnquiry(
+          database.db,
+          request.body,
+        );
+        let deliveryStatus = created.deliveryStatus ?? 'not_applicable';
+        if (!isReplay && created.customerPhone) {
           try {
             const dispatchResult = await dispatchQuotationWhatsAppEstimate(database.db, created.id);
             deliveryStatus = dispatchResult.deliveryStatus;
@@ -69,19 +78,12 @@ export const quotationsRoutes: FastifyPluginAsync<QuotationsRouteOptions> = asyn
           createdAt: created.createdAt.toISOString(),
         });
       } catch (err: unknown) {
-        if (typeof err === 'object' && err !== null && 'code' in err) {
-          const code = (err as { code?: string }).code;
-          const message = err instanceof Error ? err.message : undefined;
-          if (code === 'PRODUCT_NOT_FOUND') {
-            return reply
-              .status(404)
-              .send(errorResponse('PRODUCT_NOT_FOUND', message || 'Product not found', request.id));
-          }
-          if (code === 'VARIANT_NOT_FOUND') {
-            return reply
-              .status(404)
-              .send(errorResponse('VARIANT_NOT_FOUND', message || 'Variant not found', request.id));
-          }
+        const code = readErrorCode(err);
+        if (code === 'PRODUCT_NOT_FOUND' || code === 'VARIANT_NOT_FOUND') {
+          const fallback = code === 'PRODUCT_NOT_FOUND' ? 'Product not found' : 'Variant not found';
+          return reply
+            .status(404)
+            .send(errorResponse(code, err instanceof Error ? err.message : fallback, request.id));
         }
         throw err;
       }
@@ -177,6 +179,7 @@ export const adminQuotationsRoutes: FastifyPluginAsync<QuotationsRouteOptions> =
         params: IdParamSchema,
         body: AdminQuotationStatusUpdateSchema,
         response: {
+          409: ApiErrorResponseSchema,
           200: AdminQuotationDetailSchema,
           400: ApiErrorResponseSchema,
           401: ApiErrorResponseSchema,
@@ -186,17 +189,26 @@ export const adminQuotationsRoutes: FastifyPluginAsync<QuotationsRouteOptions> =
       },
     },
     async (request, reply) => {
-      const updated = await updateQuotationStatus(
-        database.db,
-        request.params.id,
-        request.body.status,
-      );
-      if (!updated) {
-        return reply
-          .status(404)
-          .send(errorResponse('QUOTATION_NOT_FOUND', 'Quotation request not found', request.id));
+      try {
+        const updated = await updateQuotationStatus(
+          database.db,
+          request.params.id,
+          request.body.status,
+        );
+        if (!updated) {
+          return reply
+            .status(404)
+            .send(errorResponse('QUOTATION_NOT_FOUND', 'Quotation request not found', request.id));
+        }
+        return updated;
+      } catch (err: unknown) {
+        const code = readErrorCode(err);
+        if (code === 'INVALID_QUOTATION_TRANSITION' || code === 'QUOTATION_CONFLICT') {
+          const msg = err instanceof Error ? err.message : 'Quotation conflict';
+          return reply.status(409).send(errorResponse(code, msg, request.id));
+        }
+        throw err;
       }
-      return updated;
     },
   );
 
