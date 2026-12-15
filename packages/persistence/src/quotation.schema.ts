@@ -12,6 +12,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { products, productVariants } from './catalogue.schema.js';
+import { guestSessions } from './guest.schema.js';
 
 const timestamps = {
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
@@ -38,6 +39,14 @@ export const quotationRequests = pgTable(
     deliveryError: text('delivery_error'),
     deliveryAttempts: integer('delivery_attempts').default(0).notNull(),
     lastDeliveryAttemptAt: timestamp('last_delivery_attempt_at', { withTimezone: true }),
+    guestSessionId: uuid('guest_session_id').references(() => guestSessions.id, {
+      onDelete: 'set null',
+    }),
+    emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
+    emailDeliveryStatus: text('email_delivery_status').default('not_applicable').notNull(),
+    emailDeliveryError: text('email_delivery_error'),
+    emailDeliveryAttempts: integer('email_delivery_attempts').default(0).notNull(),
+    lastEmailAttemptAt: timestamp('last_email_attempt_at', { withTimezone: true }),
     ...timestamps,
   },
   (table) => [
@@ -58,6 +67,11 @@ export const quotationRequests = pgTable(
     check('quotation_requests_grand_total_nonnegative_ck', sql`${table.grandTotalPaise} >= 0`),
     index('quotation_requests_status_idx').on(table.status),
     index('quotation_requests_created_at_idx').on(table.createdAt),
+    index('quotation_requests_guest_session_idx').on(table.guestSessionId),
+    check(
+      'quotation_requests_email_delivery_status_ck',
+      sql`${table.emailDeliveryStatus} in ('not_applicable', 'pending', 'sent', 'failed')`,
+    ),
   ],
 );
 

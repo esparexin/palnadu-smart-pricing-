@@ -1,9 +1,22 @@
 import { z } from 'zod';
+import { resolveEmailConfig, resolvePublicAppUrl, type EmailServerConfig } from './email-config.js';
 
 export const DEV_SESSION_SECRET =
   'palnadu-development-only-session-secret-not-for-production-use-min-32-chars';
 export const TEST_SESSION_SECRET =
   'palnadu-test-only-session-secret-not-for-production-use-min-32-chars';
+
+const optionalBool = (defaultValue: boolean) =>
+  z.preprocess((val) => {
+    if (val === undefined || val === null || val === '') return defaultValue;
+    if (typeof val === 'boolean') return val;
+    if (typeof val === 'string') {
+      const normalized = val.trim().toLowerCase();
+      if (normalized === 'true' || normalized === '1') return true;
+      if (normalized === 'false' || normalized === '0') return false;
+    }
+    return val;
+  }, z.boolean());
 
 const serverConfigSchema = z.object({
   DATABASE_URL: z
@@ -27,7 +40,16 @@ const serverConfigSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65_535).default(3001),
   SESSION_SECRET: z.string().trim().optional(),
   SESSION_TTL_HOURS: z.coerce.number().int().min(1).max(168).default(12),
+  GUEST_SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(365).default(30),
+  PUBLIC_APP_URL: z.string().trim().optional(),
   ALLOWED_ORIGINS: z.string().trim().optional(),
+  WHATSAPP_AUTO_DISPATCH_ENABLED: optionalBool(false),
+  EMAIL_ENABLED: optionalBool(false),
+  MSG91_AUTH_KEY: z.string().trim().optional(),
+  MSG91_EMAIL_FROM: z.string().trim().optional(),
+  MSG91_EMAIL_FROM_NAME: z.string().trim().optional(),
+  MSG91_EMAIL_DOMAIN: z.string().trim().optional(),
+  MSG91_EMAIL_ENDPOINT: z.string().trim().optional(),
   STORAGE_DRIVER: z.enum(['memory', 'disk', 'cloudinary']).default('memory'),
   CLOUDINARY_CLOUD_NAME: z.string().trim().optional(),
   CLOUDINARY_API_KEY: z.string().trim().optional(),
@@ -45,7 +67,11 @@ export interface ServerConfig {
   port: number;
   sessionSecret: string;
   sessionTtlHours: number;
+  guestSessionTtlDays: number;
+  publicAppUrl: string;
   allowedOrigins: string[];
+  whatsappAutoDispatchEnabled: boolean;
+  email: EmailServerConfig;
   storageDriver: 'memory' | 'disk' | 'cloudinary';
   cloudinary?: {
     cloudName: string;
@@ -55,43 +81,40 @@ export interface ServerConfig {
 }
 
 export function parseAllowedOrigins(raw: string | undefined, nodeEnv: string): string[] {
-  if (!raw || raw.trim().length === 0) {
-    return [];
-  }
-  const origins = raw
+  if (!raw || raw.trim().length === 0) return [];
+  return raw
     .split(',')
     .map((o) => o.trim())
-    .filter((o) => o.length > 0);
-
-  return origins.map((originStr) => {
-    if (originStr === '*') {
-      if (nodeEnv === 'production') {
+    .filter((o) => o.length > 0)
+    .map((originStr) => {
+      if (originStr === '*') {
+        if (nodeEnv === 'production') {
+          throw new Error(
+            'Invalid server configuration: ALLOWED_ORIGINS cannot contain wildcard in production',
+          );
+        }
+        return '*';
+      }
+      let url: URL;
+      try {
+        url = new URL(originStr);
+      } catch {
         throw new Error(
-          'Invalid server configuration: ALLOWED_ORIGINS cannot contain wildcard in production',
+          `Invalid server configuration: ALLOWED_ORIGINS: invalid origin "${originStr}"`,
         );
       }
-      return '*';
-    }
-    let url: URL;
-    try {
-      url = new URL(originStr);
-    } catch {
-      throw new Error(
-        `Invalid server configuration: ALLOWED_ORIGINS: invalid origin "${originStr}"`,
-      );
-    }
-    if (!['http:', 'https:'].includes(url.protocol)) {
-      throw new Error(
-        `Invalid server configuration: ALLOWED_ORIGINS: origin "${originStr}" must use http or https`,
-      );
-    }
-    if (nodeEnv === 'production' && url.protocol !== 'https:') {
-      throw new Error(
-        `Invalid server configuration: ALLOWED_ORIGINS: origin "${originStr}" must use https in production`,
-      );
-    }
-    return url.origin.toLowerCase();
-  });
+      if (!['http:', 'https:'].includes(url.protocol)) {
+        throw new Error(
+          `Invalid server configuration: ALLOWED_ORIGINS: origin "${originStr}" must use http or https`,
+        );
+      }
+      if (nodeEnv === 'production' && url.protocol !== 'https:') {
+        throw new Error(
+          `Invalid server configuration: ALLOWED_ORIGINS: origin "${originStr}" must use https in production`,
+        );
+      }
+      return url.origin.toLowerCase();
+    });
 }
 
 function resolveSessionSecret(nodeEnv: string, effectiveSecret?: string): string {
@@ -113,7 +136,6 @@ function resolveSessionSecret(nodeEnv: string, effectiveSecret?: string): string
     }
     return effectiveSecret;
   }
-
   if (effectiveSecret) {
     if (effectiveSecret.length < 32) {
       throw new Error(
@@ -122,7 +144,6 @@ function resolveSessionSecret(nodeEnv: string, effectiveSecret?: string): string
     }
     return effectiveSecret;
   }
-
   return nodeEnv === 'test' ? TEST_SESSION_SECRET : DEV_SESSION_SECRET;
 }
 
@@ -132,9 +153,7 @@ function resolveCloudinaryConfig(
   key?: string,
   secret?: string,
 ): ServerConfig['cloudinary'] {
-  if (driver !== 'cloudinary') {
-    return undefined;
-  }
+  if (driver !== 'cloudinary') return undefined;
   if (!name || !key || !secret) {
     throw new Error(
       'Invalid server configuration: STORAGE_DRIVER is cloudinary but CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, or CLOUDINARY_API_SECRET is missing',
@@ -145,57 +164,39 @@ function resolveCloudinaryConfig(
 
 export function parseServerConfig(environment: Record<string, string | undefined>): ServerConfig {
   const parsed = serverConfigSchema.safeParse(environment);
-
   if (!parsed.success) {
     const issues = parsed.error.issues.map((issue) => {
       const field = issue.path.length > 0 ? issue.path.join('.') : 'configuration';
       return `${field}: ${issue.message}`;
     });
-
     throw new Error(`Invalid server configuration: ${issues.join('; ')}`);
   }
 
-  const {
-    DATABASE_URL,
-    DATABASE_DIRECT_URL,
-    DB_POOL_MAX,
-    DB_SSL,
-    HOST,
-    LOG_LEVEL,
-    NODE_ENV,
-    PORT,
-    SESSION_SECRET,
-    SESSION_TTL_HOURS,
-    ALLOWED_ORIGINS,
-    STORAGE_DRIVER,
-    CLOUDINARY_CLOUD_NAME,
-    CLOUDINARY_API_KEY,
-    CLOUDINARY_API_SECRET,
-  } = parsed.data;
-
-  const effectiveSecret = SESSION_SECRET && SESSION_SECRET.length > 0 ? SESSION_SECRET : undefined;
-  const sessionSecret = resolveSessionSecret(NODE_ENV, effectiveSecret);
-  const allowedOrigins = parseAllowedOrigins(ALLOWED_ORIGINS, NODE_ENV);
-  const cloudinary = resolveCloudinaryConfig(
-    STORAGE_DRIVER,
-    CLOUDINARY_CLOUD_NAME,
-    CLOUDINARY_API_KEY,
-    CLOUDINARY_API_SECRET,
-  );
-
+  const d = parsed.data;
+  const effectiveSecret =
+    d.SESSION_SECRET && d.SESSION_SECRET.length > 0 ? d.SESSION_SECRET : undefined;
   return {
-    databaseUrl: DATABASE_URL,
-    databaseDirectUrl: DATABASE_DIRECT_URL,
-    databasePoolMax: DB_POOL_MAX,
-    dbSsl: DB_SSL,
-    host: HOST,
-    logLevel: LOG_LEVEL,
-    nodeEnv: NODE_ENV,
-    port: PORT,
-    sessionSecret,
-    sessionTtlHours: SESSION_TTL_HOURS,
-    allowedOrigins,
-    storageDriver: STORAGE_DRIVER,
-    cloudinary,
+    databaseUrl: d.DATABASE_URL,
+    databaseDirectUrl: d.DATABASE_DIRECT_URL,
+    databasePoolMax: d.DB_POOL_MAX,
+    dbSsl: d.DB_SSL,
+    host: d.HOST,
+    logLevel: d.LOG_LEVEL,
+    nodeEnv: d.NODE_ENV,
+    port: d.PORT,
+    sessionSecret: resolveSessionSecret(d.NODE_ENV, effectiveSecret),
+    sessionTtlHours: d.SESSION_TTL_HOURS,
+    guestSessionTtlDays: d.GUEST_SESSION_TTL_DAYS,
+    publicAppUrl: resolvePublicAppUrl(d.PUBLIC_APP_URL, d.NODE_ENV),
+    allowedOrigins: parseAllowedOrigins(d.ALLOWED_ORIGINS, d.NODE_ENV),
+    whatsappAutoDispatchEnabled: d.WHATSAPP_AUTO_DISPATCH_ENABLED,
+    email: resolveEmailConfig(d),
+    storageDriver: d.STORAGE_DRIVER,
+    cloudinary: resolveCloudinaryConfig(
+      d.STORAGE_DRIVER,
+      d.CLOUDINARY_CLOUD_NAME,
+      d.CLOUDINARY_API_KEY,
+      d.CLOUDINARY_API_SECRET,
+    ),
   };
 }

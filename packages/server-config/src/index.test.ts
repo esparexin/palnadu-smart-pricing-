@@ -14,7 +14,19 @@ describe('parseServerConfig', () => {
       port: 3001,
       sessionSecret: DEV_SESSION_SECRET,
       sessionTtlHours: 12,
+      guestSessionTtlDays: 30,
+      publicAppUrl: 'http://127.0.0.1:3000',
       allowedOrigins: [],
+      whatsappAutoDispatchEnabled: false,
+      email: {
+        enabled: false,
+        provider: 'msg91',
+        authKey: undefined,
+        fromEmail: undefined,
+        fromName: 'Palnadu Smart Pricing',
+        domain: undefined,
+        endpoint: 'https://control.msg91.com/api/v5/email/send',
+      },
       storageDriver: 'memory',
       cloudinary: undefined,
     });
@@ -226,5 +238,24 @@ describe('parseServerConfig', () => {
         STORAGE_DRIVER: 'cloudinary',
       }),
     ).toThrow('CLOUDINARY_CLOUD_NAME');
+  });
+
+  it('requires MSG91 credentials when EMAIL_ENABLED is true and parses false booleans safely', () => {
+    expect(() =>
+      parseServerConfig({
+        DATABASE_URL: 'postgres://user:pass@localhost:5432/c',
+        EMAIL_ENABLED: 'true',
+      }),
+    ).toThrow('MSG91_AUTH_KEY');
+    const cfg = parseServerConfig({
+      DATABASE_URL: 'postgres://user:pass@localhost:5432/c',
+      WHATSAPP_AUTO_DISPATCH_ENABLED: 'false',
+      EMAIL_ENABLED: 'true',
+      MSG91_AUTH_KEY: 'key',
+      MSG91_EMAIL_FROM: 'quotes@palnadusmart.in',
+    });
+    expect(cfg.whatsappAutoDispatchEnabled).toBe(false);
+    expect(cfg.email.enabled).toBe(true);
+    expect(cfg.email.fromEmail).toBe('quotes@palnadusmart.in');
   });
 });

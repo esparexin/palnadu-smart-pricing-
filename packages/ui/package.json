@@ -4,6 +4,8 @@
   "type": "module",
   "exports": {
     "./workflow-dialog": "./src/workflow-dialog.tsx",
+    "./quotation-document": "./src/quotation-document.tsx",
+    "./quotation-document-sections": "./src/quotation-document-sections.tsx",
     "./confirm-dialog": "./src/confirm-dialog.tsx",
     "./brand-modal": "./src/brand-modal.tsx",
     "./category-modal": "./src/category-modal.tsx",

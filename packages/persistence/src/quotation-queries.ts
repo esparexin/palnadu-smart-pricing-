@@ -1,13 +1,14 @@
 import { and, count, desc, eq, ilike, inArray, or } from 'drizzle-orm';
-import {
-  canTransitionQuotation,
-  type AdminQuotationDetail,
-  type AdminQuotationListQuery,
-  type CompanyProfile,
-  type QuotationDeliveryStatus,
-  type QuotationLineItemDto,
-  type QuotationStatus,
+import type {
+  AdminQuotationDetail,
+  AdminQuotationListQuery,
+  CompanyProfile,
+  EmailDeliveryStatus,
+  QuotationDeliveryStatus,
+  QuotationLineItemDto,
+  QuotationStatus,
 } from '@palnadu/contracts';
+import { canTransitionQuotation } from '@palnadu/contracts';
 import { getCompanyProfile } from './company-settings.js';
 import type { DbExecutor } from './client.js';
 import { quotationItems, quotationRequests } from './schema.js';
@@ -48,6 +49,9 @@ export function toQuotationDetail(
     deliveryError: quotation.deliveryError ?? null,
     deliveryAttempts: quotation.deliveryAttempts ?? 0,
     lastDeliveryAttemptAt: quotation.lastDeliveryAttemptAt?.toISOString() ?? null,
+    emailDeliveryStatus: (quotation.emailDeliveryStatus ?? 'not_applicable') as EmailDeliveryStatus,
+    emailDeliveryError: quotation.emailDeliveryError ?? null,
+    emailVerifiedAt: quotation.emailVerifiedAt?.toISOString() ?? null,
     subtotalPaise: quotation.subtotalPaise,
     discountTotalPaise: quotation.discountTotalPaise,
     grandTotalPaise: quotation.grandTotalPaise,

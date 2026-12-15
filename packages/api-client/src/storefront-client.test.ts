@@ -128,6 +128,7 @@ describe('StorefrontClient', () => {
     await client.submitEnquiry(payload);
     expect(mockExecutor.request).toHaveBeenCalledWith('/api/v1/public/enquiries', {
       method: 'POST',
+      credentials: 'include',
       body: JSON.stringify(payload),
     });
   });

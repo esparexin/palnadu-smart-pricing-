@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import type { CustomerEnquiryResponse } from '@palnadu/contracts';
+import type { CustomerEnquiryResponse, GuestProfileDto } from '@palnadu/contracts';
 import { useBasket } from '../context/basket-context';
 import { useStorefront } from '../provider';
 import { StorefrontHeader } from '../components/storefront/storefront-header';
@@ -16,10 +16,26 @@ export default function BasketPage() {
   const storefront = useStorefront();
   const { items, itemCount, isMounted, updateQuantity, removeItem, clearBasket } = useBasket();
   const [submittedResult, setSubmittedResult] = useState<CustomerEnquiryResponse | null>(null);
+  const [guestProfile, setGuestProfile] = useState<GuestProfileDto | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const submitLock = useRef(false);
   const idempotencyRef = useRef<{ fingerprint: string; key: string } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    storefront
+      .listGuestQuotations()
+      .then((res) => {
+        if (!cancelled && res.profile) setGuestProfile(res.profile);
+      })
+      .catch(() => {
+        // Guest prefill is optional; basket remains usable even when offline
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [storefront]);
 
   const handleSubmitEnquiry = async (formData: {
     customerName: string;
@@ -154,6 +170,7 @@ export default function BasketPage() {
               <div className="sticky top-20">
                 <BasketSubmissionForm
                   items={items}
+                  initialProfile={guestProfile}
                   onSubmit={handleSubmitEnquiry}
                   isSubmitting={isSubmitting}
                   error={submitError}

@@ -40,9 +40,12 @@ export const CustomerEnquiryCreateSchema = z
 
 export const CustomerEnquiryResponseSchema = z
   .object({
+    id: z.string().uuid().optional(),
     referenceNumber: z.string(),
     status: z.literal('submitted'),
     deliveryStatus: QuotationDeliveryStatusSchema.default('not_applicable'),
+    emailDeliveryStatus: z.enum(['not_applicable', 'pending', 'sent', 'failed']).optional(),
+    emailVerified: z.boolean().optional(),
     createdAt: z.string().datetime(),
   })
   .strict();
@@ -82,6 +85,9 @@ export const AdminQuotationDetailSchema = z
     deliveryError: z.string().nullable().optional(),
     deliveryAttempts: z.number().int().default(0),
     lastDeliveryAttemptAt: z.string().datetime().nullable().optional(),
+    emailDeliveryStatus: z.enum(['not_applicable', 'pending', 'sent', 'failed']).optional(),
+    emailDeliveryError: z.string().nullable().optional(),
+    emailVerifiedAt: z.string().datetime().nullable().optional(),
     subtotalPaise: z.number().int().nonnegative(),
     discountTotalPaise: z.number().int().nonnegative(),
     grandTotalPaise: z.number().int().nonnegative(),

@@ -3,6 +3,12 @@ import type {
   CategoryResponse,
   CustomerEnquiryCreate,
   CustomerEnquiryResponse,
+  GuestEmailActionResponse,
+  GuestProfileDto,
+  GuestProfileUpdate,
+  GuestQuotationDetail,
+  GuestQuotationListResponse,
+  GuestTokenConsumeResponse,
   PublicProductDto,
   PublicProductListResponse,
   PublicProductQuery,
@@ -10,6 +16,15 @@ import type {
 } from '@palnadu/contracts';
 
 import { buildQuery, type RequestExecutor } from '@palnadu/api-client/request';
+import {
+  consumeGuestEmailTokenReq,
+  getGuestQuotationReq,
+  listGuestQuotationsReq,
+  requestGuestAccessRecoveryReq,
+  requestGuestEmailVerificationReq,
+  updateGuestProfileReq,
+  updateGuestQuotationEmailReq,
+} from '@palnadu/api-client/guest-client';
 export type { RequestExecutor } from '@palnadu/api-client/request';
 
 export class StorefrontClient {
@@ -177,7 +192,44 @@ export class StorefrontClient {
   public submitEnquiry(data: CustomerEnquiryCreate): Promise<CustomerEnquiryResponse> {
     return this.executor.request<CustomerEnquiryResponse>('/api/v1/public/enquiries', {
       method: 'POST',
+      credentials: 'include',
       body: JSON.stringify(data),
     });
+  }
+
+  public listGuestQuotations(): Promise<GuestQuotationListResponse> {
+    return listGuestQuotationsReq(this.executor);
+  }
+
+  public getGuestQuotation(id: string): Promise<GuestQuotationDetail> {
+    return getGuestQuotationReq(this.executor, id);
+  }
+
+  public updateGuestProfile(data: GuestProfileUpdate): Promise<GuestProfileDto> {
+    return updateGuestProfileReq(this.executor, data);
+  }
+
+  public updateGuestQuotationEmail(
+    quotationId: string,
+    customerEmail: string,
+  ): Promise<GuestQuotationDetail> {
+    return updateGuestQuotationEmailReq(this.executor, quotationId, customerEmail);
+  }
+
+  public getGuestQuotationPdfUrl(quotationId: string): string {
+    const base = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/+$/, '');
+    return `${base}/api/v1/public/guest/quotations/${encodeURIComponent(quotationId)}/pdf`;
+  }
+
+  public requestGuestEmailVerification(quotationId?: string): Promise<GuestEmailActionResponse> {
+    return requestGuestEmailVerificationReq(this.executor, quotationId);
+  }
+
+  public requestGuestAccessRecovery(email: string): Promise<GuestEmailActionResponse> {
+    return requestGuestAccessRecoveryReq(this.executor, email);
+  }
+
+  public consumeGuestEmailToken(token: string): Promise<GuestTokenConsumeResponse> {
+    return consumeGuestEmailTokenReq(this.executor, token);
   }
 }

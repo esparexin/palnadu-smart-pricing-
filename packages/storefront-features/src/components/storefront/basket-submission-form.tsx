@@ -1,10 +1,12 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import type { GuestProfileDto } from '@palnadu/contracts';
 import type { BasketItem } from '../../context/basket-context';
 
 export interface BasketSubmissionFormProps {
   items: BasketItem[];
+  initialProfile?: GuestProfileDto | null;
   onSubmit: (data: {
     customerName: string;
     customerEmail?: string;
@@ -17,6 +19,7 @@ export interface BasketSubmissionFormProps {
 
 export function BasketSubmissionForm({
   items,
+  initialProfile,
   onSubmit,
   isSubmitting,
   error,
@@ -28,6 +31,15 @@ export function BasketSubmissionForm({
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [marketingOptIn, setMarketingOptIn] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
+  const didPrefill = useRef(false);
+
+  useEffect(() => {
+    if (!initialProfile || didPrefill.current) return;
+    didPrefill.current = true;
+    setCustomerName((prev) => prev || initialProfile.customerName || '');
+    setCustomerEmail((prev) => prev || initialProfile.customerEmail || '');
+    setCustomerPhone((prev) => prev || initialProfile.customerPhone || '');
+  }, [initialProfile]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

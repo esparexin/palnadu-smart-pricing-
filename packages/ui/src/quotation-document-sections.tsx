@@ -129,7 +129,7 @@ export function QuotationFooter({ profile }: { profile: CompanyProfile | null })
       <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-6 border-t border-slate-200 pt-6 text-[11px] text-slate-600">
         <div>
           <div className="font-bold uppercase tracking-wider text-slate-900 mb-1">
-            Terms & Conditions:
+            Terms &amp; Conditions:
           </div>
           <div className="whitespace-pre-line leading-relaxed">
             {profile?.quotationTerms || 'Standard commercial supply terms apply.'}

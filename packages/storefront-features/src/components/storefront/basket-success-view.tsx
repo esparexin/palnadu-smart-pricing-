@@ -82,6 +82,12 @@ export function BasketSuccessView({
 
       {/* Action Navigation */}
       <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
+        <Link
+          href="/quotations"
+          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg bg-emerald-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+        >
+          View in My Quotations
+        </Link>
         <button
           type="button"
           onClick={onNewEnquiry}

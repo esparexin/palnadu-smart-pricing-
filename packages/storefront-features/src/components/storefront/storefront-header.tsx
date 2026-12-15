@@ -63,6 +63,12 @@ export function StorefrontHeader() {
             Categories
           </Link>
           <Link
+            href="/quotations"
+            className="text-sm font-medium text-slate-700 transition hover:text-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded py-2 px-1"
+          >
+            My Quotations
+          </Link>
+          <Link
             href="/basket"
             className="relative flex min-h-[44px] items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm font-medium text-slate-800 transition hover:border-blue-500 hover:bg-blue-50/50 hover:text-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
           >
@@ -165,6 +171,13 @@ export function StorefrontHeader() {
               className="flex min-h-[44px] items-center rounded-md px-3 py-2 text-base font-medium text-slate-700 hover:bg-slate-100"
             >
               Categories
+            </Link>
+            <Link
+              href="/quotations"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex min-h-[44px] items-center rounded-md px-3 py-2 text-base font-medium text-slate-700 hover:bg-slate-100"
+            >
+              My Quotations
             </Link>
             <Link
               href="/basket"
