@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./seo/*": "./src/seo/*.tsx",
     "./screens/*": "./src/screens/*.tsx",
     "./provider": "./src/provider.tsx"
   },

@@ -66,8 +66,9 @@ const nextConfig: NextConfig = {
       { key: 'Referrer-Policy', value: 'no-referrer' },
     ];
     return [
-      { source: '/quotations', headers: privateHeaders },
-      { source: '/basket', headers: privateHeaders },
+      { source: '/quotations/:path*', headers: privateHeaders },
+      { source: '/admin/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] },
+      { source: '/basket/:path*', headers: privateHeaders },
     ];
   },
   async rewrites() {

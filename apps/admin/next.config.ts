@@ -54,6 +54,9 @@ function resolveApiUrl(): string {
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   transpilePackages: ['@palnadu/ui', '@palnadu/admin-features', '@palnadu/api-client'],
+  async headers() {
+    return [{ source: '/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] }];
+  },
   async rewrites() {
     const apiUrl = resolveApiUrl();
 
