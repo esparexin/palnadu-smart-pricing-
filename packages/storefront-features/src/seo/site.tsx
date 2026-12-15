@@ -40,7 +40,7 @@ export function metadataFor(
 ): Metadata {
   const title = heading + ' | ' + siteName;
   const origin = publicOrigin();
-  if (!origin) return { title, description, ...privateMetadata };
+  if (!origin) return { ...privateMetadata, title, description };
   const url = origin + path;
   const images = [(product && productImage(product, origin)) || origin + '/social-card'];
   return {

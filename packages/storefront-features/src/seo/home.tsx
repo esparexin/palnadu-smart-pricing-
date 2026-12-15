@@ -1,9 +1,8 @@
 import React from 'react';
-import { metadataFor, privateMetadata, publicOrigin } from './site';
+import { metadataFor, privateMetadata, publicOrigin, siteName } from './site';
 import Home from '../screens/home';
 import { readHome } from './catalogue';
 import { JsonLd, organization, itemList } from './schema';
-import { siteName } from './site';
 
 type HomeProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 async function filtered(props: HomeProps) {

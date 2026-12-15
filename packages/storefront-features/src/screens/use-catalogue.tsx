@@ -97,9 +97,9 @@ export function useCatalogue(initial?: InitialCatalogue) {
       .finally(() => setCategoriesLoaded(true));
   }, [storefront]);
 
-  const fetchProducts = (searchOverride?: string) => {
+  const fetchProducts = () => {
     const reqId = ++fetchSeqRef.current;
-    const queryTerm = (searchOverride ?? debouncedSearch).trim() || undefined;
+    const queryTerm = debouncedSearch.trim() || undefined;
     setLoading(true);
     setError(null);
     storefront
@@ -170,7 +170,14 @@ export function useCatalogue(initial?: InitialCatalogue) {
     error,
     search,
     setSearch,
-    setDebouncedSearch,
+    submitSearch() {
+      const query = search.trim();
+      if (page === 1 && query === debouncedSearch) fetchProducts();
+      else {
+        setPage(1);
+        setDebouncedSearch(query);
+      }
+    },
     selectedCategory,
     setSelectedCategory,
     selectedBrand,
