@@ -75,7 +75,7 @@ export default function GuestQuotationsPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50">
+    <div className="storefront flex min-h-screen flex-col bg-slate-50">
       <StorefrontHeader />
 
       <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-6 pb-24 sm:px-6 md:pb-8 lg:px-8">

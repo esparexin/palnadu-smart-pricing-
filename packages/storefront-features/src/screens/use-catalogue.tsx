@@ -1,197 +1,222 @@
 'use client';
-import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
-import type { BrandResponse, CategoryResponse, PublicProductDto } from '@palnadu/contracts';
+
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { BrandResponse, PublicProductDto } from '@palnadu/contracts';
 import { useStorefront } from '../provider';
+import { useNavigationDrafts } from '../context/navigation';
 import { pageSize, type InitialCatalogue } from './catalogue-query';
-export function useCatalogue(initial?: InitialCatalogue) {
-  const storefront = useStorefront();
-  const [products, setProducts] = useState<PublicProductDto[]>(initial?.data.items ?? []);
-  const [total, setTotal] = useState(initial?.data.total ?? 0);
-  const [categories, setCategories] = useState<CategoryResponse[]>(initial?.categories ?? []);
-  const [brands, setBrands] = useState<BrandResponse[]>([]);
-  const [categoriesLoaded, setCategoriesLoaded] = useState(Boolean(initial));
-  const [loading, setLoading] = useState(!initial);
-  const [error, setError] = useState<string | null>(null);
 
-  const [search, setSearch] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState(
-    initial?.categories.length === 1 ? initial.categories[0].slug : '',
+function useFilters(initial?: InitialCatalogue) {
+  const drafts = useNavigationDrafts();
+  const [previous] = useState(() =>
+    typeof window !== 'undefined' && drafts.catalogue?.url === location.href
+      ? drafts.catalogue
+      : undefined,
   );
-  const [selectedBrand, setSelectedBrand] = useState('');
-  const [page, setPage] = useState(1);
-  const seeded = useRef(Boolean(initial));
-  const fetchSeqRef = useRef(0);
-
-  const [, startTransition] = useTransition();
-  const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
-
+  const [search, setSearch] = useState(previous?.search ?? '');
+  const [query, setQuery] = useState(search.trim());
+  const [selectedCategory, setSelectedCategory] = useState(
+    previous?.category ?? (initial?.categories.length === 1 ? initial.categories[0].slug : ''),
+  );
+  const [selectedBrand, setSelectedBrand] = useState(previous?.brand ?? '');
+  const [page, setPage] = useState(previous?.page ?? 1);
+  const scroll = useRef(previous?.scroll);
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get('focus') === 'search') {
-        setIsMobileSearchOpen(true);
-        setTimeout(() => {
-          const input = document.getElementById('catalogue-search') as HTMLInputElement | null;
-          input?.focus();
-        }, 50);
-      }
-      const q = params.get('q');
-      if (q) {
-        setSearch(q);
-        setDebouncedSearch(q);
-      }
-      const cat = params.get('category') || params.get('categorySlug');
-      if (cat) setSelectedCategory(cat);
+    const params = new URLSearchParams(location.search);
+    if (!previous) {
+      const value = params.get('q') || '';
+      setSearch(value);
+      setQuery(value.trim());
+      const category = params.get('category') || params.get('categorySlug');
+      if (category) setSelectedCategory(category);
     }
-  }, []);
-
+    if (params.get('focus') === 'search') document.getElementById('catalogue-search')?.focus();
+  }, [previous]);
   useEffect(() => {
-    const handleToggle = () => {
-      setIsMobileSearchOpen((prev) => {
-        const next = !prev;
-        if (next) {
-          setTimeout(() => {
-            const input = document.getElementById('catalogue-search') as HTMLInputElement | null;
-            input?.focus();
-          }, 50);
-        }
-        return next;
-      });
-    };
-    window.addEventListener('toggle-mobile-search', handleToggle);
-    return () => window.removeEventListener('toggle-mobile-search', handleToggle);
-  }, []);
-
-  useEffect(() => {
-    const trimmed = search.trim();
-    if (!trimmed) {
-      setDebouncedSearch('');
-      return;
-    }
-    const timer = setTimeout(() => setDebouncedSearch(trimmed), 150);
+    if (search.trim() === query) return;
+    const timer = setTimeout(() => setQuery(search.trim()), search.trim() ? 120 : 0);
     return () => clearTimeout(timer);
-  }, [search]);
-
+  }, [search, query]);
   useEffect(() => {
-    void storefront
-      .listBrands()
-      .then(setBrands)
-      .catch(() => {});
-    if (initial) {
-      storefront.seedCatalogue(initial.categories, initial.data, {
-        limit: pageSize,
-        offset: 0,
-        categorySlug: selectedCategory || undefined,
-      });
-      setCategoriesLoaded(true);
-      return;
-    }
-    storefront
-      .listCategories()
-      .then((cats) => {
-        setCategories(cats);
-        if (cats.length === 1 && cats[0]) setSelectedCategory((current) => current || cats[0].slug);
-      })
-      .catch(() => {})
-      .finally(() => setCategoriesLoaded(true));
-  }, [storefront]);
-
-  const fetchProducts = () => {
-    const reqId = ++fetchSeqRef.current;
-    const queryTerm = debouncedSearch.trim() || undefined;
-    setLoading(true);
-    setError(null);
-    storefront
-      .listProducts({
-        limit: pageSize,
-        offset: (page - 1) * pageSize,
-        q: queryTerm,
-        categorySlug: selectedCategory || undefined,
-        brandSlug: selectedBrand || undefined,
-      })
-      .then((res) => {
-        if (reqId !== fetchSeqRef.current) return;
-        startTransition(() => {
-          setProducts(res.items);
-          setTotal(res.total);
-          setLoading(false);
-        });
-      })
-      .catch((err) => {
-        if (reqId !== fetchSeqRef.current) return;
-        startTransition(() => {
-          setError(err instanceof Error ? err.message : 'Failed to load products');
-          setLoading(false);
-        });
-      });
-  };
-
-  useEffect(() => {
-    if (!categoriesLoaded) return;
-    if (seeded.current) {
-      seeded.current = false;
-      return;
-    }
-    fetchProducts();
-  }, [storefront, categoriesLoaded, debouncedSearch, selectedCategory, selectedBrand, page]);
-
-  const availableBrands = useMemo(() => {
-    if (brands.length > 0) return brands;
-    const map = new Map<string, { id: string; name: string; slug: string }>();
-    for (const p of products) {
-      if (p.brand) {
-        map.set(p.brand.slug, p.brand);
-      }
-    }
-    return Array.from(map.values());
-  }, [brands, products]);
-
-  const handleResetFilters = () => {
-    setSearch('');
-    setDebouncedSearch('');
-    if (categories.length > 1) {
-      setSelectedCategory('');
-    }
-    setSelectedBrand('');
-    setPage(1);
-  };
-
-  const totalPages = Math.ceil(total / pageSize);
-  const singleCategoryMode = categories.length === 1 && Boolean(categories[0]);
-  const activeCategory = categories.find((c) => c.slug === selectedCategory);
-  const activeBrandName = availableBrands.find((b) => b.slug === selectedBrand)?.name;
-
+    const entry = {
+      url: location.href,
+      search,
+      category: selectedCategory,
+      brand: selectedBrand,
+      page,
+      scroll: scroll.current ?? window.scrollY,
+    };
+    drafts.catalogue = entry;
+    const save = () => {
+      if (location.href === entry.url && scroll.current === undefined)
+        entry.scroll = window.scrollY;
+    };
+    window.addEventListener('scroll', save, { passive: true });
+    return () => window.removeEventListener('scroll', save);
+  }, [drafts, search, selectedCategory, selectedBrand, page]);
   return {
-    products,
-    total,
-    categories,
-    loading,
-    error,
     search,
     setSearch,
-    submitSearch() {
-      const query = search.trim();
-      if (page === 1 && query === debouncedSearch) fetchProducts();
-      else {
-        setPage(1);
-        setDebouncedSearch(query);
-      }
-    },
+    query,
+    setQuery,
     selectedCategory,
     setSelectedCategory,
     selectedBrand,
     setSelectedBrand,
     page,
     setPage,
-    isMobileSearchOpen,
-    setIsMobileSearchOpen,
-    fetchProducts,
+    scroll,
+  };
+}
+
+function useOptions(
+  initial: InitialCatalogue | undefined,
+  select: ReturnType<typeof useFilters>['setSelectedCategory'],
+) {
+  const storefront = useStorefront();
+  const [categories, setCategories] = useState(initial?.categories);
+  const [brands, setBrands] = useState<BrandResponse[]>([]);
+  useEffect(() => {
+    let active = true;
+    void storefront
+      .listBrands()
+      .then((data) => {
+        if (active) setBrands(data);
+      })
+      .catch(() => {
+        /* Use brands on the visible page. */
+      });
+    if (initial) {
+      storefront.seedCatalogue(initial.categories, initial.data, {
+        limit: pageSize,
+        offset: 0,
+        categorySlug: initial.categories.length === 1 ? initial.categories[0].slug : undefined,
+      });
+    } else {
+      void storefront
+        .listCategories()
+        .catch(() => [])
+        .then((data) => {
+          if (!active) return;
+          setCategories(data);
+          if (data.length === 1) select((current) => current || data[0].slug);
+        });
+    }
+    return () => {
+      active = false;
+    };
+  }, [storefront, initial, select]);
+  return { categories, brands };
+}
+
+function useResults(
+  filters: ReturnType<typeof useFilters>,
+  initial: InitialCatalogue | undefined,
+  ready: boolean,
+) {
+  const storefront = useStorefront();
+  const { query, search, selectedCategory, selectedBrand, page, scroll } = filters;
+  const [data, setData] = useState(initial?.data);
+  const [error, setError] = useState<string | null>(null);
+  const [retry, setRetry] = useState(0);
+  const pending = query !== search.trim();
+  const seeded = useRef(
+    Boolean(
+      initial &&
+      !query &&
+      !selectedBrand &&
+      page === 1 &&
+      selectedCategory === (initial.categories.length === 1 ? initial.categories[0].slug : ''),
+    ),
+  );
+  const [loading, setLoading] = useState(!seeded.current);
+  useEffect(() => {
+    if (!ready || pending) return;
+    if (seeded.current) {
+      seeded.current = false;
+      return;
+    }
+    let active = true;
+    setLoading(true);
+    setError(null);
+    void storefront
+      .listProducts({
+        limit: pageSize,
+        offset: (page - 1) * pageSize,
+        q: query || undefined,
+        categorySlug: selectedCategory || undefined,
+        brandSlug: selectedBrand || undefined,
+      })
+      .then((result) => {
+        if (active) {
+          setData(result);
+          setLoading(false);
+        }
+      })
+      .catch((err) => {
+        if (active) {
+          setError(err instanceof Error ? err.message : 'Failed to load products');
+          setLoading(false);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [storefront, ready, pending, query, selectedCategory, selectedBrand, page, retry]);
+  useEffect(() => {
+    if (loading || pending || scroll.current === undefined) return;
+    const frame = requestAnimationFrame(() => {
+      window.scrollTo(0, scroll.current ?? 0);
+      scroll.current = undefined;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [loading, pending, scroll, data]);
+  return {
+    products: data?.items ?? [],
+    total: data?.total ?? 0,
+    loading: loading || pending,
+    error,
+    fetchProducts: () => setRetry((n) => n + 1),
+  };
+}
+
+function pageBrands(products: PublicProductDto[]) {
+  const bySlug = new Map<string, NonNullable<PublicProductDto['brand']>>();
+  for (const { brand } of products) if (brand) bySlug.set(brand.slug, brand);
+  return [...bySlug.values()];
+}
+
+export function useCatalogue(initial?: InitialCatalogue) {
+  const filters = useFilters(initial);
+  const { categories, brands } = useOptions(initial, filters.setSelectedCategory);
+  const results = useResults(filters, initial, Boolean(categories));
+  const availableBrands = useMemo(
+    () => (brands.length ? brands : pageBrands(results.products)),
+    [brands, results.products],
+  );
+  const { setPage, setSearch, setQuery } = filters;
+  return {
+    ...filters,
+    ...results,
+    categories: categories ?? [],
     availableBrands,
-    handleResetFilters,
-    totalPages,
-    singleCategoryMode,
-    activeCategory,
-    activeBrandName,
+    totalPages: Math.ceil(results.total / pageSize),
+    setSearch(value: string) {
+      setSearch(value);
+      setPage(1);
+      if (!value.trim()) setQuery('');
+    },
+    submitSearch() {
+      setPage(1);
+      setQuery(filters.search.trim());
+      if (results.error) results.fetchProducts();
+    },
+    handleResetFilters() {
+      setSearch('');
+      setQuery('');
+      if (categories && categories.length > 1) filters.setSelectedCategory('');
+      filters.setSelectedBrand('');
+      setPage(1);
+    },
   };
 }

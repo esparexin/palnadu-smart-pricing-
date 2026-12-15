@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import { useBasketDraft } from './use-basket-draft';
 import type { GuestProfileDto } from '@palnadu/contracts';
 import type { BasketItem } from '../../context/basket-context';
 
@@ -24,23 +25,25 @@ export function BasketSubmissionForm({
   isSubmitting,
   error,
 }: BasketSubmissionFormProps) {
-  const [customerName, setCustomerName] = useState('');
-  const [customerEmail, setCustomerEmail] = useState('');
-  const [customerPhone, setCustomerPhone] = useState('');
-  const [customerNotes, setCustomerNotes] = useState('');
-  const [termsAccepted, setTermsAccepted] = useState(false);
-  const [marketingOptIn, setMarketingOptIn] = useState(false);
+  const {
+    customerName,
+    setCustomerName,
+    customerEmail,
+    setCustomerEmail,
+    customerPhone,
+    setCustomerPhone,
+    customerNotes,
+    setCustomerNotes,
+    termsAccepted,
+    setTermsAccepted,
+    marketingOptIn,
+    setMarketingOptIn,
+  } = useBasketDraft(items, initialProfile);
   const [validationError, setValidationError] = useState<string | null>(null);
-  const didPrefill = useRef(false);
-
+  const alertRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!initialProfile || didPrefill.current) return;
-    didPrefill.current = true;
-    setCustomerName((prev) => prev || initialProfile.customerName || '');
-    setCustomerEmail((prev) => prev || initialProfile.customerEmail || '');
-    setCustomerPhone((prev) => prev || initialProfile.customerPhone || '');
-  }, [initialProfile]);
-
+    if (validationError || error) alertRef.current?.focus();
+  }, [validationError, error]);
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setValidationError(null);
@@ -90,17 +93,22 @@ export function BasketSubmissionForm({
   return (
     <form
       id="quote-submission-form"
+      aria-busy={isSubmitting}
       onSubmit={handleSubmit}
       className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-4"
     >
       <h2 className="text-base font-bold text-slate-900">Contact Details for Quote Delivery</h2>
       <p className="text-xs text-slate-500">
-        Our commercial engineering team will calculate your volume discounts and deliver the
-        itemized official quote.
+        Enter your details so we can respond to your request.
       </p>
 
       {(validationError || error) && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+        <div
+          role="alert"
+          ref={alertRef}
+          tabIndex={-1}
+          className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700"
+        >
           {validationError || error}
         </div>
       )}

@@ -1,5 +1,6 @@
 'use client';
 
+import { useNavigationDrafts } from '../context/navigation';
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import type { CustomerEnquiryResponse, GuestProfileDto } from '@palnadu/contracts';
@@ -13,6 +14,7 @@ import { BasketSuccessView } from '../components/storefront/basket-success-view'
 import { PricingDisclosure } from '../components/storefront/pricing-disclosure';
 
 export default function BasketPage() {
+  const drafts = useNavigationDrafts();
   const storefront = useStorefront();
   const { items, itemCount, isMounted, updateQuantity, removeItem, clearBasket } = useBasket();
   const [submittedResult, setSubmittedResult] = useState<CustomerEnquiryResponse | null>(null);
@@ -21,6 +23,10 @@ export default function BasketPage() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const submitLock = useRef(false);
   const idempotencyRef = useRef<{ fingerprint: string; key: string } | null>(null);
+
+  useEffect(() => {
+    if (isMounted && !items.length) delete drafts.basket;
+  }, [drafts, isMounted, items.length]);
 
   useEffect(() => {
     let cancelled = false;
@@ -70,6 +76,8 @@ export default function BasketPage() {
         items: payloadItems,
       });
 
+      delete drafts.basket;
+      delete drafts.product;
       setSubmittedResult(result);
       idempotencyRef.current = null;
       clearBasket();
@@ -82,7 +90,7 @@ export default function BasketPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50">
+    <div className="storefront flex min-h-screen flex-col bg-slate-50">
       <StorefrontHeader />
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8 pb-24 md:pb-8">
@@ -143,7 +151,10 @@ export default function BasketPage() {
                 </h1>
                 <button
                   type="button"
-                  onClick={clearBasket}
+                  onClick={() => {
+                    delete drafts.basket;
+                    clearBasket();
+                  }}
                   className="text-xs font-semibold text-red-600 hover:text-red-700 min-h-[44px] px-2 flex items-center focus:outline-none focus:underline"
                 >
                   Clear All
@@ -188,6 +199,7 @@ export default function BasketPage() {
             <button
               type="submit"
               form="quote-submission-form"
+              aria-live="polite"
               disabled={isSubmitting || items.length === 0}
               className="w-full inline-flex min-h-[44px] items-center justify-center rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm disabled:bg-slate-400"
             >

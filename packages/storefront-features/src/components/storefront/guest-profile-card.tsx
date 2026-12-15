@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import type { GuestProfileDto } from '@palnadu/contracts';
 import { useNotification } from '@palnadu/ui/notification-context';
+import { useNavigationDrafts } from '../../context/navigation';
 import { useStorefront } from '../../provider';
 
 export interface GuestProfileCardProps {
@@ -11,18 +12,18 @@ export interface GuestProfileCardProps {
 }
 
 export function GuestProfileCard({ profile, onProfileChange }: GuestProfileCardProps) {
+  const drafts = useNavigationDrafts();
   const storefront = useStorefront();
   const { notify } = useNotification();
-  const [name, setName] = useState(profile?.customerName ?? '');
-  const [email, setEmail] = useState(profile?.customerEmail ?? '');
-  const [phone, setPhone] = useState(profile?.customerPhone ?? '');
+  const [edits, setEdits] = useState(drafts.profile);
   const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    setName(profile?.customerName ?? '');
-    setEmail(profile?.customerEmail ?? '');
-    setPhone(profile?.customerPhone ?? '');
-  }, [profile]);
+  const name = edits?.name ?? profile?.customerName ?? '';
+  const email = edits?.email ?? profile?.customerEmail ?? '';
+  const phone = edits?.phone ?? profile?.customerPhone ?? '';
+  function edit(field: 'name' | 'email' | 'phone', value: string) {
+    drafts.profile = { ...drafts.profile, [field]: value };
+    setEdits(drafts.profile);
+  }
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -33,6 +34,8 @@ export function GuestProfileCard({ profile, onProfileChange }: GuestProfileCardP
         customerEmail: email.trim() || null,
         customerPhone: phone.trim() || null,
       });
+      delete drafts.profile;
+      setEdits(undefined);
       onProfileChange(updated);
       notify({ type: 'success', message: 'Guest profile updated for this browser.' });
     } catch (err) {
@@ -49,9 +52,7 @@ export function GuestProfileCard({ profile, onProfileChange }: GuestProfileCardP
     <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
       <div className="border-b border-slate-100 pb-3">
         <h2 className="text-base font-bold text-slate-900">Guest Profile</h2>
-        <p className="text-xs text-slate-500">
-          Stored securely via this browser&apos;s session cookie — no login or password needed.
-        </p>
+        <p className="text-xs text-slate-500">Your details are linked to this browser.</p>
       </div>
 
       <form onSubmit={handleSave} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -64,7 +65,8 @@ export function GuestProfileCard({ profile, onProfileChange }: GuestProfileCardP
             type="text"
             maxLength={100}
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            disabled={saving}
+            onChange={(e) => edit('name', e.target.value)}
             placeholder="Your name or company"
             className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm min-h-[44px] focus:border-blue-500 focus:outline-none"
           />
@@ -77,7 +79,8 @@ export function GuestProfileCard({ profile, onProfileChange }: GuestProfileCardP
             id="guest-email"
             type="email"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            disabled={saving}
+            onChange={(e) => edit('email', e.target.value)}
             placeholder="you@company.com"
             className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm min-h-[44px] focus:border-blue-500 focus:outline-none"
           />
@@ -90,7 +93,8 @@ export function GuestProfileCard({ profile, onProfileChange }: GuestProfileCardP
             id="guest-phone"
             type="tel"
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
+            disabled={saving}
+            onChange={(e) => edit('phone', e.target.value)}
             placeholder="+919876543210"
             className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm min-h-[44px] focus:border-blue-500 focus:outline-none"
           />

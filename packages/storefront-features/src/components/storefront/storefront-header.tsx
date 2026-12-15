@@ -1,46 +1,26 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
+import { WorkflowDialog } from '@palnadu/ui/workflow-dialog';
 import { useRouter } from 'next/navigation';
 import { useBasket } from '../../context/basket-context';
 
-export function StorefrontHeader() {
+export function StorefrontHeader({ catalogue = false }: { catalogue?: boolean }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { itemCount, isMounted } = useBasket();
   const router = useRouter();
 
-  // Prevent background page from scrolling when mobile navigation drawer is open
-  useEffect(() => {
-    if (mobileMenuOpen) {
-      const originalOverflow = document.body.style.overflow;
-      document.body.style.overflow = 'hidden';
-      return () => {
-        document.body.style.overflow = originalOverflow;
-      };
-    }
-    return undefined;
-  }, [mobileMenuOpen]);
-
   const handleSearchClick = () => {
-    if (mobileMenuOpen) {
-      setMobileMenuOpen(false);
-    }
-    if (typeof window !== 'undefined') {
-      if (window.location.pathname === '/') {
-        window.dispatchEvent(new CustomEvent('toggle-mobile-search'));
-      } else {
-        router.push('/?focus=search');
-      }
-    }
+    router.push('/?focus=search');
   };
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
         <Link
           href="/"
-          className="flex items-center gap-2 text-lg font-bold tracking-tight text-slate-900 transition hover:text-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded"
+          className="flex items-center gap-2 text-base sm:text-lg font-bold tracking-tight text-slate-900 transition hover:text-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded"
         >
           <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-600 font-black text-white text-base">
             P
@@ -49,7 +29,7 @@ export function StorefrontHeader() {
         </Link>
 
         {/* Desktop Navigation */}
-        <nav className="hidden md:flex items-center gap-6">
+        <nav className="hidden md:flex items-center gap-3 lg:gap-6">
           <Link
             href="/"
             className="text-sm font-medium text-slate-700 transition hover:text-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded py-2 px-1"
@@ -96,26 +76,28 @@ export function StorefrontHeader() {
 
         {/* Mobile Action Controls */}
         <div className="flex items-center gap-2 md:hidden">
-          <button
-            type="button"
-            onClick={handleSearchClick}
-            aria-label="Search Catalogue"
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-slate-200 bg-white p-2 text-slate-700 shadow-sm hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500"
-          >
-            <svg
-              className="h-5 w-5 text-slate-700"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
+          {!catalogue && (
+            <button
+              type="button"
+              onClick={handleSearchClick}
+              aria-label="Search Catalogue"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-slate-200 bg-white p-2 text-slate-700 shadow-sm hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-              />
-            </svg>
-          </button>
+              <svg
+                className="h-5 w-5 text-slate-700"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                />
+              </svg>
+            </button>
+          )}
 
           <button
             type="button"
@@ -145,18 +127,8 @@ export function StorefrontHeader() {
         </div>
       </div>
 
-      {/* Mobile backdrop overlay: dims screen & prevents interaction */}
       {mobileMenuOpen && (
-        <div
-          className="fixed inset-0 top-[61px] bg-slate-900/40 backdrop-blur-sm z-20 md:hidden"
-          onClick={() => setMobileMenuOpen(false)}
-          aria-hidden="true"
-        />
-      )}
-
-      {/* Mobile dropdown */}
-      {mobileMenuOpen && (
-        <div className="relative z-30 border-b border-slate-200 bg-white px-4 py-3 md:hidden shadow-lg">
+        <WorkflowDialog title="Navigation" fullScreen onClose={() => setMobileMenuOpen(false)}>
           <div className="flex flex-col gap-2">
             <Link
               href="/"
@@ -192,7 +164,7 @@ export function StorefrontHeader() {
               )}
             </Link>
           </div>
-        </div>
+        </WorkflowDialog>
       )}
     </header>
   );

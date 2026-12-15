@@ -1,9 +1,10 @@
 'use client';
+import { CatalogueImage } from './catalogue-image';
 
-import React, { useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import type { PublicProductDto } from '@palnadu/contracts';
-import { useBasket } from '../../context/basket-context';
+import { useQuoteItem } from '../../context/use-quote-item';
 import { PricingDisclosure } from './pricing-disclosure';
 
 export interface ProductCardProps {
@@ -11,47 +12,26 @@ export interface ProductCardProps {
   priority?: boolean;
 }
 
-export function ProductCard({ product, priority }: ProductCardProps) {
-  const { addItem, items } = useBasket();
-  const [added, setAdded] = useState(false);
+export const ProductCard = React.memo(function ProductCard({
+  product,
+  priority,
+}: ProductCardProps) {
+  const { added, inBasket: isInBasket, add } = useQuoteItem(product);
 
   const primaryImage = product.images.find((img) => img.isPrimary) ?? product.images[0];
   const hasVariants = product.variants.length > 0;
-  const isInBasket = items.some((i) => i.productId === product.id);
-
-  const handleQuickAdd = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    addItem(
-      {
-        productId: product.id,
-        productName: product.name,
-        productSlug: product.slug,
-        model: product.model,
-        unit: product.unit,
-        variantId: null,
-        variantModel: null,
-        sku: null,
-        imageUrl: primaryImage?.url ?? null,
-      },
-      1,
-    );
-    setAdded(true);
-    setTimeout(() => setAdded(false), 2000);
-  };
-
   return (
     <article className="group relative flex flex-col justify-between overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md hover:border-slate-300 cursor-pointer focus-within:ring-2 focus-within:ring-blue-500">
       <div>
         {/* Product Image */}
-        <div className="relative aspect-video w-full overflow-hidden bg-slate-100 flex items-center justify-center">
+        <div className="relative aspect-video w-full overflow-hidden bg-white flex items-center justify-center">
           {primaryImage ? (
-            <img
+            <CatalogueImage
+              sizes="(min-width: 1280px) 290px, (min-width: 1024px) 31vw, (min-width: 640px) 46vw, 92vw"
+              priority={priority}
               src={primaryImage.url}
               alt={primaryImage.altText || product.name}
-              className="h-full w-full object-contain p-2 transition duration-200 group-hover:scale-105"
-              loading={priority ? 'eager' : 'lazy'}
-              fetchPriority={priority ? 'high' : 'auto'}
+              className="h-full w-full object-contain p-3"
             />
           ) : (
             <div className="flex h-full w-full items-center justify-center text-slate-400">
@@ -68,20 +48,15 @@ export function ProductCard({ product, priority }: ProductCardProps) {
         </div>
 
         {/* Content */}
-        <div className="p-4 sm:p-5">
-          <div className="flex flex-wrap items-center gap-1.5 text-xs">
-            {product.brand && (
-              <span className="rounded bg-slate-100 px-2 py-0.5 font-medium text-slate-700">
-                {product.brand.name}
-              </span>
-            )}
-            {product.categories.slice(0, 2).map((c) => (
-              <span key={c.id} className="rounded bg-blue-50 px-2 py-0.5 font-medium text-blue-700">
-                {c.name}
-              </span>
-            ))}
-          </div>
-
+        <div className="px-4 pb-4 pt-2">
+          <p className="text-xs text-slate-600">
+            {[
+              product.brand?.name,
+              ...product.categories.slice(0, 2).map((category) => category.name),
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
           <h2 className="mt-2 text-base font-semibold text-slate-900 group-hover:text-blue-600 line-clamp-2 break-words">
             <Link
               href={`/products/${product.slug}`}
@@ -91,7 +66,7 @@ export function ProductCard({ product, priority }: ProductCardProps) {
             </Link>
           </h2>
 
-          {product.model && (
+          {product.model && !product.name.includes(product.model) && (
             <p className="mt-1 text-xs text-slate-500 font-mono break-all">
               Model: {product.model}
             </p>
@@ -126,7 +101,8 @@ export function ProductCard({ product, priority }: ProductCardProps) {
             </Link>
             <button
               type="button"
-              onClick={handleQuickAdd}
+              onClick={() => add()}
+              aria-live="polite"
               className="flex min-h-[44px] items-center justify-center rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 text-center"
             >
               {added ? '✓ Added' : isInBasket ? '+ Add More' : 'Add to Quote'}
@@ -136,4 +112,4 @@ export function ProductCard({ product, priority }: ProductCardProps) {
       </div>
     </article>
   );
-}
+});

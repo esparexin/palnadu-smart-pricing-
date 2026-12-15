@@ -3,6 +3,7 @@
 import React, { createContext, useContext } from 'react';
 import type { StorefrontClient } from '@palnadu/api-client/storefront-client';
 import { NotificationProvider } from '@palnadu/ui/notification-context';
+import { NavigationProvider } from './context/navigation';
 import { BasketProvider } from './context/basket-context';
 
 const ClientContext = createContext<StorefrontClient | null>(null);
@@ -23,7 +24,9 @@ export function StorefrontProvider({
   return (
     <ClientContext.Provider value={client}>
       <NotificationProvider>
-        <BasketProvider>{children}</BasketProvider>
+        <NavigationProvider>
+          <BasketProvider>{children}</BasketProvider>
+        </NavigationProvider>
       </NotificationProvider>
     </ClientContext.Provider>
   );

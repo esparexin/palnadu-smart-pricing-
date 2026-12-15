@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  quoteItem,
   addItemToBasket,
   calculateBasketItemCount,
   removeBasketItem,
@@ -91,4 +92,40 @@ describe('basket-helpers', () => {
 
     expect(calculateBasketItemCount(list)).toBe(7);
   });
+});
+
+it('maps public products and their selected variant into distinct price-free basket lines', () => {
+  const variant = { id: 'v1', model: 'Extended', sku: null, options: {} };
+  const product = {
+    id: 'p1',
+    slug: 'camera',
+    model: null,
+    name: 'Camera',
+    brand: null,
+    unit: 'piece',
+    categories: [],
+    variants: [variant],
+    description: null,
+    specifications: {},
+    images: [
+      { url: '/secondary.jpg', altText: 'Side', isPrimary: false },
+      { url: '/front.jpg', altText: 'Front', isPrimary: true },
+    ],
+  };
+  const standard = quoteItem(product);
+  const extended = quoteItem(product, variant);
+  expect(standard).toEqual({
+    productId: 'p1',
+    productName: 'Camera',
+    productSlug: 'camera',
+    model: null,
+    unit: 'piece',
+    variantId: null,
+    variantModel: null,
+    sku: null,
+    imageUrl: '/front.jpg',
+  });
+  expect(extended).toEqual({ ...standard, variantId: 'v1', variantModel: 'Extended' });
+  const items = addItemToBasket(addItemToBasket([], standard), extended, 2);
+  expect(items.map((item) => item.quantity)).toEqual([1, 2]);
 });

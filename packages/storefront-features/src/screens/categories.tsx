@@ -54,12 +54,12 @@ export default function CategoriesBrowsePage({ initial }: { initial?: CategoryRe
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50">
+    <div className="storefront flex min-h-screen flex-col bg-slate-50">
       <StorefrontHeader />
 
       {/* Categories Content */}
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8 space-y-6">
-        <h1 className="sr-only">Product categories</h1>
+        <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Product categories</h1>
         {loading ? (
           <LoadingState label="Loading product categories..." />
         ) : error ? (
@@ -76,62 +76,43 @@ export default function CategoriesBrowsePage({ initial }: { initial?: CategoryRe
             action={{ label: 'Return to Catalogue', onClick: () => router.push('/') }}
           />
         ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {rootCategories.map((cat) => {
               const children = subcategoriesMap.get(cat.id) ?? [];
               return (
-                <div
-                  key={cat.id}
-                  className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:shadow-md hover:border-slate-300"
-                >
-                  <div>
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
-                        <CategoryIcon name={cat.name} slug={cat.slug} className="h-5 w-5" />
-                      </div>
-                      <h2 className="text-base font-bold text-slate-900">
-                        <Link
-                          href={`/?category=${cat.slug}`}
-                          className="hover:text-blue-600 focus:outline-none focus:underline"
-                        >
-                          {cat.name}
-                        </Link>
-                      </h2>
-                    </div>
-
-                    {children.length > 0 && (
-                      <div className="mt-4 pt-3 border-t border-slate-100">
-                        <h3 className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                          Subcategories
-                        </h3>
-                        <ul className="mt-2 flex flex-wrap gap-1.5">
-                          {children.map((sub) => (
-                            <li key={sub.id}>
-                              <Link
-                                href={`/?category=${sub.slug}`}
-                                className="inline-block rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                              >
-                                {sub.name}
-                              </Link>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="mt-5 pt-3 border-t border-slate-100">
-                    <Link
-                      href={`/?category=${cat.slug}`}
-                      className="flex min-h-[44px] items-center justify-center rounded-lg bg-slate-50 px-4 py-2 text-xs sm:text-sm font-semibold text-blue-600 transition hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    >
-                      Browse {cat.name} Products &rarr;
-                    </Link>
-                  </div>
-                </div>
+                <li key={cat.id} className="rounded-xl border border-slate-200 bg-white">
+                  <Link
+                    href={'/?category=' + cat.slug}
+                    className="flex min-h-[60px] items-center gap-3 rounded-xl px-4 py-3 font-semibold hover:text-blue-700"
+                  >
+                    <CategoryIcon
+                      name={cat.name}
+                      slug={cat.slug}
+                      className="h-5 w-5 shrink-0 text-slate-500"
+                    />
+                    <span className="flex-1 break-words">{cat.name}</span>
+                    <span aria-hidden="true" className="text-slate-500">
+                      →
+                    </span>
+                  </Link>
+                  {children.length > 0 && (
+                    <ul className="divide-y divide-slate-100 border-t border-slate-200">
+                      {children.map((sub) => (
+                        <li key={sub.id}>
+                          <Link
+                            className="flex min-h-[44px] items-center px-4 pl-12 text-sm text-blue-700 hover:underline"
+                            href={'/?category=' + sub.slug}
+                          >
+                            {sub.name}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
               );
             })}
-          </div>
+          </ul>
         )}
       </main>
 

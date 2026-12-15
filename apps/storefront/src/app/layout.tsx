@@ -1,5 +1,6 @@
 import React from 'react';
 import './globals.css';
+import '@palnadu/ui/storefront-motion.css';
 import Providers from './providers';
 
 export { privateMetadata as metadata } from '@palnadu/storefront-features/seo/site';
