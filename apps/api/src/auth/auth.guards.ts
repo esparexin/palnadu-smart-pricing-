@@ -14,6 +14,7 @@ declare module 'fastify' {
 }
 
 export const SESSION_COOKIE_NAME = 'palnadu_session';
+export const GUEST_SESSION_COOKIE_NAME = 'palnadu_guest_session';
 
 export function errorResponse(code: string, message: string, requestId: string) {
   return {
@@ -116,12 +117,13 @@ function isOriginAllowed(
 }
 
 function hasValidSessionCookie(request: FastifyRequest): boolean {
-  const rawCookie = request.cookies[SESSION_COOKIE_NAME];
-  if (!rawCookie) {
-    return false;
+  for (const cookieName of [SESSION_COOKIE_NAME, GUEST_SESSION_COOKIE_NAME]) {
+    const rawCookie = request.cookies[cookieName];
+    if (!rawCookie) continue;
+    const unsigned = request.unsignCookie(rawCookie);
+    if (unsigned.valid && unsigned.value) return true;
   }
-  const unsigned = request.unsignCookie(rawCookie);
-  return Boolean(unsigned.valid && unsigned.value);
+  return false;
 }
 
 export function createCsrfProtection(allowedOrigins: string[] = []) {

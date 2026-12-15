@@ -25,6 +25,7 @@ import {
   validateCsrfProtection,
   SESSION_COOKIE_NAME,
 } from './auth/auth.plugin.js';
+import { GUEST_SESSION_COOKIE_NAME } from './auth/auth.guards.js';
 import { cataloguePlugin } from './catalogue/catalogue.plugin.js';
 import { quotationsPlugin } from './quotations/quotations.plugin.js';
 import { settingsPlugin } from './settings/settings.plugin.js';
@@ -83,10 +84,13 @@ export const LOGGER_REDACT_PATHS = [
   'req.headers.authorization',
   'req.headers.cookie',
   'req.headers["x-api-key"]',
+  'req.headers.authkey',
   'res.headers["set-cookie"]',
   '*.password',
   '*.passwordHash',
   '*.secret',
+  '*.authKey',
+  '*.msg91AuthKey',
   '*.sessionSecret',
   '*.sessionToken',
   '*.token',
@@ -227,4 +231,5 @@ export {
   validateCsrfProtection,
   createCsrfProtection,
   SESSION_COOKIE_NAME,
+  GUEST_SESSION_COOKIE_NAME,
 };
