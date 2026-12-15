@@ -6,6 +6,7 @@
     "./workflow-dialog": "./src/workflow-dialog.tsx",
     "./quotation-document": "./src/quotation-document.tsx",
     "./quotation-document-sections": "./src/quotation-document-sections.tsx",
+    "./pdf-share": "./src/pdf-share.ts",
     "./confirm-dialog": "./src/confirm-dialog.tsx",
     "./brand-modal": "./src/brand-modal.tsx",
     "./category-modal": "./src/category-modal.tsx",

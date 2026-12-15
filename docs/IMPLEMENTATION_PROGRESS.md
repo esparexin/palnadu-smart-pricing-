@@ -4,7 +4,13 @@
 
 ## Current handoff
 
-- 2026-12-15 (`feat/guest-quotations-email-delivery`). Implemented Guest Profile, My Quotations, and optional secondary MSG91 Email Delivery:
+- 2026-12-16 (`feat/simplify-guest-quotations-pdf-share`, post-PR #58). Simplified Guest Quotations and added native PDF sharing:
+  - Removed MSG91 email provider config, verification/recovery tokens/routes (`guest-email.routes.ts`, `guest-email*.ts`, `email-msg91.ts`, `email-config.ts`), and email-verification/recovery UI while leaving migration `0012` columns/table dormant and non-destructive.
+  - Preserved cookie-based Guest Profile (`guest_sessions`), optional contact email updates, WhatsApp auto-dispatch suppression (`WHATSAPP_AUTO_DISPATCH_ENABLED=false`), admin-approved quotation lifecycle, and multi-page PDF export (`quotation-pdf.ts`).
+  - Added centralized View, Print, Download PDF, and Web Share API PDF file sharing (`@palnadu/ui/pdf-share` — shares only the `application/pdf` `File` with automatic PDF download fallback when unsupported, never sharing private URLs or guest tokens).
+  - Next planned task (after PR review & merge): [SQ-14](IMPLEMENTATION_PLAN.md#sq-14) — SEO, AEO, GEO, Local SEO, Social Media Optimization & Lightning-Fast Search-to-Quote.
+
+- 2026-12-15 (`feat/guest-quotations-email-delivery`, merged via PR #58). Implemented Guest Profile, My Quotations, and optional secondary MSG91 Email Delivery:
   - Added signed `HttpOnly` cookie-based `guest_sessions`, `guest_email_tokens`, and `quotation_requests` ownership/email columns (`drizzle/0012_guest_quotations_email.sql`).
   - Centralized `WHATSAPP_AUTO_DISPATCH_ENABLED` (default `false`, preventing failed WhatsApp rows), `GUEST_SESSION_TTL_DAYS`, `PUBLIC_APP_URL`, `EMAIL_ENABLED`, and MSG91 Email API configuration in `@palnadu/server-config`.
   - Enforced server-side ownership, CSRF + rate limiting, strict hiding of unissued pricing/PDF (`409 QUOTATION_NOT_ISSUED`), in-profile email correction without duplicate quotations, verified-only recovery/access links, shared `@palnadu/ui/quotation-document`, and multi-page PDF export (`quotation-pdf.ts`).

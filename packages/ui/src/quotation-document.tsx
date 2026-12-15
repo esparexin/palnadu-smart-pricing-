@@ -1,7 +1,8 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import type { AdminQuotationDetail, CompanyProfile } from '@palnadu/contracts';
+import { shareOrDownloadPdf, type PdfShareOutcome } from './pdf-share';
 import {
   formatInr,
   QuotationBillTo,
@@ -14,14 +15,34 @@ export interface QuotationDocumentProps {
   quotation: AdminQuotationDetail;
   companyProfile: CompanyProfile | null;
   pdfDownloadUrl?: string;
+  onShareResult?: (outcome: PdfShareOutcome | 'error', errorMessage?: string) => void;
 }
 
 export function QuotationDocument({
   quotation,
   companyProfile,
   pdfDownloadUrl,
+  onShareResult,
 }: QuotationDocumentProps) {
+  const [sharing, setSharing] = useState(false);
   const profile = quotation.companySnapshot ?? companyProfile;
+
+  const handleSharePdf = async () => {
+    if (!pdfDownloadUrl) return;
+    setSharing(true);
+    try {
+      const { outcome } = await shareOrDownloadPdf({
+        url: pdfDownloadUrl,
+        filename: `Quotation-${quotation.referenceNumber}.pdf`,
+        title: `Quotation ${quotation.referenceNumber}`,
+      });
+      onShareResult?.(outcome);
+    } catch (err) {
+      onShareResult?.('error', err instanceof Error ? err.message : 'Could not share PDF.');
+    } finally {
+      setSharing(false);
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -35,13 +56,23 @@ export function QuotationDocument({
         </div>
         <div className="flex flex-wrap gap-2">
           {pdfDownloadUrl && (
-            <a
-              href={pdfDownloadUrl}
-              download={`Quotation-${quotation.referenceNumber}.pdf`}
-              className="touch-target inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              Download PDF
-            </a>
+            <>
+              <a
+                href={pdfDownloadUrl}
+                download={`Quotation-${quotation.referenceNumber}.pdf`}
+                className="touch-target inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                Download PDF
+              </a>
+              <button
+                type="button"
+                disabled={sharing}
+                onClick={handleSharePdf}
+                className="touch-target inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                {sharing ? 'Preparing PDF...' : 'Share PDF'}
+              </button>
+            </>
           )}
           <button
             type="button"

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import type { GuestProfileDto, GuestQuotationDetail } from '@palnadu/contracts';
 import { NotificationBanner } from '@palnadu/ui/notification-banner';
 import { useNotification } from '@palnadu/ui/notification-context';
+import { shareOrDownloadPdf, type PdfShareOutcome } from '@palnadu/ui/pdf-share';
 import { GuestProfileCard } from '../components/storefront/guest-profile-card';
 import { GuestQuotationModal } from '../components/storefront/guest-quotation-modal';
 import { StorefrontFooter } from '../components/storefront/storefront-footer';
@@ -18,79 +19,58 @@ export default function GuestQuotationsPage() {
   const [quotations, setQuotations] = useState<GuestQuotationDetail[]>([]);
   const [selected, setSelected] = useState<GuestQuotationDetail | null>(null);
   const [loading, setLoading] = useState(true);
-  const [recoveryEmail, setRecoveryEmail] = useState('');
-  const [recovering, setRecovering] = useState(false);
+  const [sharingId, setSharingId] = useState<string | null>(null);
 
-  const loadQuotations = useCallback(
-    async (focusQuotationId?: string | null) => {
-      setLoading(true);
-      try {
-        const res = await storefront.listGuestQuotations();
-        setProfile(res.profile);
-        setQuotations(res.quotations);
-        if (focusQuotationId) {
-          const match = res.quotations.find((q) => q.id === focusQuotationId);
-          if (match) setSelected(match);
-        }
-      } catch (err) {
-        notify({
-          type: 'error',
-          message: err instanceof Error ? err.message : 'Failed to load guest quotations.',
-        });
-      } finally {
-        setLoading(false);
-      }
-    },
-    [storefront, notify],
-  );
-
-  useEffect(() => {
-    const params =
-      typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
-    const token = params?.get('token');
-    if (token) {
-      window.history.replaceState({}, '', '/quotations');
-      storefront
-        .consumeGuestEmailToken(token)
-        .then((consumed) => {
-          notify({
-            type: 'success',
-            message:
-              consumed.purpose === 'verify_email'
-                ? `Verified ${consumed.email} for your quotations.`
-                : `Restored verified quotation access for ${consumed.email}.`,
-          });
-          return loadQuotations(consumed.quotationId);
-        })
-        .catch((err) => {
-          notify({
-            type: 'error',
-            message:
-              err instanceof Error ? err.message : 'Verification or recovery link is invalid.',
-          });
-          return loadQuotations();
-        });
-      return;
-    }
-    void loadQuotations();
-  }, [storefront, notify, loadQuotations]);
-
-  const handleRecoveryRequest = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const email = recoveryEmail.trim();
-    if (!email) return;
-    setRecovering(true);
+  const loadQuotations = useCallback(async () => {
+    setLoading(true);
     try {
-      const res = await storefront.requestGuestAccessRecovery(email);
-      notify({ type: 'info', message: res.message });
-      setRecoveryEmail('');
+      const res = await storefront.listGuestQuotations();
+      setProfile(res.profile);
+      setQuotations(res.quotations);
     } catch (err) {
       notify({
         type: 'error',
-        message: err instanceof Error ? err.message : 'Could not send access link.',
+        message: err instanceof Error ? err.message : 'Failed to load guest quotations.',
       });
     } finally {
-      setRecovering(false);
+      setLoading(false);
+    }
+  }, [storefront, notify]);
+
+  useEffect(() => {
+    void loadQuotations();
+  }, [loadQuotations]);
+
+  const handleShareFeedback = useCallback(
+    (outcome: PdfShareOutcome | 'error', errorMessage?: string) => {
+      if (outcome === 'downloaded') {
+        notify({
+          type: 'info',
+          message: 'Direct PDF sharing is not supported on this browser — PDF downloaded instead.',
+        });
+      } else if (outcome === 'error') {
+        notify({
+          type: 'error',
+          message: errorMessage || 'Could not prepare quotation PDF for sharing.',
+        });
+      }
+    },
+    [notify],
+  );
+
+  const handleShareRowPdf = async (quotation: GuestQuotationDetail) => {
+    setSharingId(quotation.id);
+    try {
+      const { outcome } = await shareOrDownloadPdf({
+        url: storefront.getGuestQuotationPdfUrl(quotation.id),
+        filename: `Quotation-${quotation.referenceNumber}.pdf`,
+        title: `Quotation ${quotation.referenceNumber}`,
+      });
+      handleShareFeedback(outcome);
+    } catch (err) {
+      handleShareFeedback('error', err instanceof Error ? err.message : undefined);
+    } finally {
+      setSharingId(null);
     }
   };
 
@@ -107,7 +87,7 @@ export default function GuestQuotationsPage() {
               My Quotations &amp; Guest Profile
             </h1>
             <p className="mt-1 text-xs text-slate-600">
-              Track your quotation requests and download official PDFs directly from this browser.
+              View, print, download, or share official quotation PDFs directly from this browser.
             </p>
           </div>
           <Link
@@ -134,8 +114,8 @@ export default function GuestQuotationsPage() {
               No quotation requests found in this browser session yet. Submit an enquiry from your{' '}
               <Link href="/basket" className="font-semibold text-blue-600 hover:underline">
                 Quote Basket
-              </Link>{' '}
-              or recover access below using a verified email.
+              </Link>
+              .
             </div>
           ) : (
             <>
@@ -165,16 +145,26 @@ export default function GuestQuotationsPage() {
                         onClick={() => setSelected(q)}
                         className="min-h-[44px] flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50"
                       >
-                        {q.issuedDocument ? 'View / Print Quote' : 'View Details'}
+                        {q.issuedDocument ? 'View / Print' : 'View Details'}
                       </button>
                       {q.issuedDocument && (
-                        <a
-                          href={storefront.getGuestQuotationPdfUrl(q.id)}
-                          download={`Quotation-${q.referenceNumber}.pdf`}
-                          className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700"
-                        >
-                          PDF
-                        </a>
+                        <>
+                          <a
+                            href={storefront.getGuestQuotationPdfUrl(q.id)}
+                            download={`Quotation-${q.referenceNumber}.pdf`}
+                            className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+                          >
+                            PDF
+                          </a>
+                          <button
+                            type="button"
+                            disabled={sharingId === q.id}
+                            onClick={() => handleShareRowPdf(q)}
+                            className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+                          >
+                            {sharingId === q.id ? 'Sharing...' : 'Share'}
+                          </button>
+                        </>
                       )}
                     </div>
                   </div>
@@ -189,7 +179,7 @@ export default function GuestQuotationsPage() {
                       <th className="px-4 py-3">Date</th>
                       <th className="px-4 py-3">Items</th>
                       <th className="px-4 py-3">Status</th>
-                      <th className="px-4 py-3">Email</th>
+                      <th className="px-4 py-3">Contact Email</th>
                       <th className="px-4 py-3 text-right">Actions</th>
                     </tr>
                   </thead>
@@ -220,13 +210,23 @@ export default function GuestQuotationsPage() {
                             {q.issuedDocument ? 'View / Print' : 'Details'}
                           </button>
                           {q.issuedDocument && (
-                            <a
-                              href={storefront.getGuestQuotationPdfUrl(q.id)}
-                              download={`Quotation-${q.referenceNumber}.pdf`}
-                              className="inline-flex min-h-[44px] items-center rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
-                            >
-                              Download PDF
-                            </a>
+                            <>
+                              <a
+                                href={storefront.getGuestQuotationPdfUrl(q.id)}
+                                download={`Quotation-${q.referenceNumber}.pdf`}
+                                className="inline-flex min-h-[44px] items-center rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
+                              >
+                                Download PDF
+                              </a>
+                              <button
+                                type="button"
+                                disabled={sharingId === q.id}
+                                onClick={() => handleShareRowPdf(q)}
+                                className="inline-flex min-h-[44px] items-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+                              >
+                                {sharingId === q.id ? 'Sharing...' : 'Share'}
+                              </button>
+                            </>
                           )}
                         </td>
                       </tr>
@@ -236,33 +236,6 @@ export default function GuestQuotationsPage() {
               </div>
             </>
           )}
-        </section>
-
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
-          <h2 className="text-base font-bold text-slate-900">
-            Access Quotations From Another Browser or Device
-          </h2>
-          <p className="text-xs text-slate-500">
-            Enter a previously verified email address to receive an expiring access link. Unverified
-            emails cannot be used to recover quotations.
-          </p>
-          <form onSubmit={handleRecoveryRequest} className="flex flex-col gap-2 sm:flex-row">
-            <input
-              type="email"
-              required
-              value={recoveryEmail}
-              onChange={(e) => setRecoveryEmail(e.target.value)}
-              placeholder="verified-email@company.com"
-              className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm min-h-[44px] focus:border-blue-500 focus:outline-none"
-            />
-            <button
-              type="submit"
-              disabled={recovering}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
-            >
-              {recovering ? 'Sending...' : 'Email Recovery Link'}
-            </button>
-          </form>
         </section>
       </main>
 
@@ -282,6 +255,7 @@ export default function GuestQuotationsPage() {
           setSelected(updated);
           setQuotations((prev) => prev.map((q) => (q.id === updated.id ? updated : q)));
         }}
+        onShareResult={handleShareFeedback}
       />
 
       <StorefrontFooter />
