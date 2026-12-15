@@ -7,6 +7,14 @@ import type { PublicProductDto } from '@palnadu/contracts';
 import { useQuoteItem } from '../../context/use-quote-item';
 import { PricingDisclosure } from './pricing-disclosure';
 
+// Product grid columns minus page gutters, gaps, borders and image padding.
+const cardImageSizes = [
+  '(min-width: 1280px) 266px',
+  '(min-width: 1024px) calc(33.34vw - 58px)',
+  '(min-width: 640px) calc(50vw - 58px)',
+  'calc(100vw - 58px)',
+].join(', ');
+
 export interface ProductCardProps {
   product: PublicProductDto;
   priority?: boolean;
@@ -27,7 +35,7 @@ export const ProductCard = React.memo(function ProductCard({
         <div className="relative aspect-video w-full overflow-hidden bg-white flex items-center justify-center">
           {primaryImage ? (
             <CatalogueImage
-              sizes="(min-width: 1280px) 290px, (min-width: 1024px) 31vw, (min-width: 640px) 46vw, 92vw"
+              sizes={cardImageSizes}
               priority={priority}
               src={primaryImage.url}
               alt={primaryImage.altText || product.name}
