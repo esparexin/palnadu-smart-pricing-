@@ -34,12 +34,14 @@ body {
 }
 
 /* Minimum accessible touch target (WCAG 2.5.5 / 2.5.8) */
-.touch-target {
-  min-width: 44px;
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+@layer components {
+  .touch-target {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
 }
 
 /* Accessible focus ring */

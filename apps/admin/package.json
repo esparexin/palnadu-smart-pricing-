@@ -9,7 +9,7 @@
     "prebuild": "pnpm --filter @palnadu/contracts build",
     "pretest": "pnpm --filter @palnadu/contracts build",
     "start": "next start",
-    "test": "vitest run",
+    "test": "vitest run --root ../.. apps/admin/src packages/api-client/src packages/ui/src packages/admin-features/src",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -19,7 +19,10 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "tailwind-merge": "3.7.0",
-    "zod": "4.6.7"
+    "zod": "4.6.7",
+    "@palnadu/ui": "workspace:*",
+    "@palnadu/api-client": "workspace:*",
+    "@palnadu/admin-features": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "24.19.2",

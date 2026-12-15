@@ -1,5 +1,7 @@
 import eslint from '@eslint/js';
+import next from '@next/eslint-plugin-next';
 import prettier from 'eslint-config-prettier';
+import { join } from 'node:path';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
@@ -14,6 +16,13 @@ export default tseslint.config(
   },
   eslint.configs.recommended,
   ...tseslint.configs.recommended,
+  // Next.js checks the config file itself for plugin registration during builds.
+  { plugins: { '@next/next': next } },
+  ...['admin', 'storefront', 'web'].map((app) => ({
+    files: [`apps/${app}/**/*.{js,jsx,mjs,ts,tsx}`],
+    settings: { next: { rootDir: join(import.meta.dirname, 'apps', app) } },
+    rules: next.configs.recommended.rules,
+  })),
   {
     rules: {
       '@typescript-eslint/no-explicit-any': 'error',

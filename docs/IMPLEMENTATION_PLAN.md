@@ -1,0 +1,125 @@
+# SmartQuote implementation plan
+
+Use [scope and decisions](SMARTQUOTE_SCOPE.md) for boundaries and [progress](IMPLEMENTATION_PROGRESS.md) for current state. The numbered tasks are proposed execution order. Dependencies identify shared work or decisions to check. Each unchecked item is an acceptance criterion. Source links point to the audit baseline. Search by symbol if lines move.
+
+## SQ-01
+
+**Product & Variant Import Accuracy · Critical · D-15**
+
+[Export omits IDs and base prices](../packages/persistence/src/export-service.ts#L25). [Import requires SKU](../packages/contracts/src/import-export.ts#L20). [Preview keeps only the parent ID](../packages/persistence/src/import-service.ts#L191). [Commit updates sibling variants](../packages/persistence/src/import-commit-service.ts#L93).
+
+- [x] Confirm D-15 choices: explicit create/update modes, unchanged blanks, errors for unknown update targets, duplicate rows or conflicting identifiers, `catalogue:manage`/`admin:manage` required for `includePricing` exports, and unused `cost_price_paise`/`min_selling_price_paise` removed from template and import contracts.
+- [x] Round-trip Excel-compatible CSV for base products, variants with and without SKU, inherited prices and explicit overrides. Export product and variant IDs, distinguish base and variant pricing, preserve zeroes and legacy templates. Do not create a synthetic variant for a base product.
+- [x] Match exact IDs and verify parent ownership using [existing lookup](../packages/persistence/src/catalogue-variants.ts#L34). Only use an approved unique legacy SKU or slug fallback when IDs are absent. Never guess by name or model. Reject mismatched or stale IDs.
+- [x] Preserve the resolved target through preview and confirmation. Show changed fields, inherited-price effects, errors and counts. Revalidate before writing. Protect omitted descriptions, publication status, categories, images and prices. Reject invalid amounts instead of silently clearing fields.
+- [ ] Verify `import-accuracy.db.test.ts` against a disposable PostgreSQL database (`TEST_DATABASE_URL` required; skipped in sandboxed unit runs).
+
+## SQ-02
+
+**Quotation, basket and delivery integrity · Critical · D-07 for policy changes**
+
+[Enquiry replay](../packages/persistence/src/quotations.ts#L24) can [dispatch again](../apps/api/src/quotations/quotations.routes.ts#L53). [Webhook mapping](../packages/persistence/src/whatsapp-inbound.ts#L102) can regress delivery. [Basket submission](../packages/storefront-features/src/screens/basket.tsx#L21) retains the retry key after edits.
+
+- [x] Deduplicate automatic WhatsApp sends on idempotent enquiry replay; preserve opt-out and consent checks. Keep commercial and delivery states independent. (Live provider resend policy remains pending D-07.)
+- [x] Prevent duplicate or stale callbacks from regressing delivery (`delivered` / `read` cannot regress to `sent` or `failed`).
+- [x] Lock basket submission synchronously, reuse idempotency keys only for unchanged payloads, retain failed input and enforce notes limit including consent prefix (`maxLength={940}`).
+- [x] Verify requested quantity affects pricing only. Show discounts as already included across [print](../packages/admin-features/src/components/admin/quotation-document-sections.tsx#L101), review and [WhatsApp](../packages/persistence/src/quotation-delivery.ts#L32).
+
+## SQ-03
+
+**Shared pricing validation · Critical · D-01 and D-02 only for policy changes**
+
+[Product writes](../apps/api/src/catalogue/products.routes.ts#L190) check fewer rules than the [pricing engine](../packages/contracts/src/pricing.ts#L14).
+
+- [x] Validate merged create and partial update values before commit for products, variants and imports. Reuse [effective pricing inheritance](../packages/persistence/src/pricing.ts#L52), including affected inheriting variants.
+- [x] Test fixed, percentage and no discount, zero and omitted values, MRP limits, invalid overrides, quantity bounds and unchanged paise rounding (`catalogue-pricing.test.ts`).
+
+## SQ-04
+
+**Shared API contracts, errors and permissions · High · Coordinate with SQ-05**
+
+[Fastify compilers](../apps/api/src/server.ts#L116) require route schemas. [Import JSON](../apps/api/src/import-export/import-export.routes.ts#L76) illustrates a gap. [Navigation](../packages/admin-features/src/components/admin-nav.tsx#L17) differs from [API guards](../apps/api/src/quotations/quotations.routes.ts#L98).
+
+- [ ] Map retained endpoints to shared Zod requests, responses and error contracts. Cover imports, media, messaging and catalogue. Validate JSON before sending, preserve binary, CSV and external webhook formats, normalize absent versus nullable fields and include request IDs in application errors.
+- [ ] Document the permission matrix. Share permission identifiers and action selectors. Test unauthenticated, read-only, manage and direct API access. Enforce permissions on the server and align navigation and buttons.
+- [ ] Test public DTOs, exports, cache isolation and logs for hidden pricing and sensitive data. Verify OpenAPI matches retained routes. Avoid expanding retired modules.
+
+## SQ-05
+
+**Catalogue scope cleanup · High · Inventory & ERP removed from roadmap**
+
+- [x] Hide Inventory and ERP Integrations navigation in [admin-nav-items.tsx](../packages/admin-features/src/components/admin-nav-items.tsx) while preserving existing tables, historical migrations and website/WhatsApp integrations. Confirmed zero active stock enforcement in catalogue, basket and quotation paths.
+- [x] Keep [inventory tables and foreign keys](../packages/persistence/src/inventory.schema.ts#L15), historical migrations and existing records untouched. No stock engineering.
+
+## SQ-06
+
+**Product management · High · SQ-03 and SQ-04**
+
+- [ ] Fix [slug generation](../packages/admin-features/src/components/workflows/product-create.tsx#L239) for typing, paste and manual overrides. Share applicable create/edit validation and retain unsaved fields during variant and media refresh.
+- [ ] Test [draft recovery](../packages/admin-features/src/components/workflows/product-create.tsx#L106) after partial image failure. Save subsequent edits or clearly lock unavailable fields. Avoid duplicate drafts, repeated successful uploads and premature publishing.
+- [ ] Keep [mock discovery](../apps/api/src/media/discovery.routes.ts#L32) out of live results. Review [commercial verification](../packages/persistence/src/catalogue-image-discovery.ts#L60) against D-09. Preserve manual uploads. No new provider without approval.
+
+## SQ-07
+
+**Quotation review and editing · High · SQ-02 through SQ-04**
+
+- [x] Derive [available actions](../packages/admin-features/src/components/admin/quotation-status-bar.tsx#L52) from [approved transitions](../packages/contracts/src/quotations.ts#L147) and permissions (`409` `INVALID_QUOTATION_TRANSITION` / `QUOTATION_CONFLICT` preserved at HTTP boundary).
+- [x] Verify printable documents and review use stored line and company snapshots where present. Preserve issued amounts after catalogue edits.
+- [ ] After remaining D-08 approval, implement authorized creation/editing with a reusable product and variant selector, quantities, search, Apply and Close. Cancel preserves prior selections. Quotation-specific edits leave master records and other quotations unchanged.
+
+## SQ-08
+
+**Shared dialogs · Medium · Reuse during SQ-06 and SQ-07**
+
+- [x] Reuse [WorkflowDialog](../packages/ui/src/workflow-dialog.tsx#L42) for internal workflows with visible Close button, sticky title/footer, scrollable body and inline dirty-discard prompt. Preserve public product URLs and direct admin routes.
+- [x] Replace inconsistent browser alerts and confirmations with shared accessible `ConfirmDialog` and `NotificationProvider` feedback across product, quotation, category, brand and integration flows.
+
+## SQ-09
+
+**Responsive primary actions · Medium · SQ-08**
+
+- [ ] Reuse [product](../packages/storefront-features/src/components/storefront/product-action-bar.tsx#L116) and [basket](../packages/storefront-features/src/screens/basket.tsx#L162) patterns. Check lists, editors, selectors, review and import preview.
+- [ ] Show one primary action per viewport. Use mobile-only bottom-fixed page CTAs with safe-area and content clearance. Keep desktop actions contextual. Test keyboard overlap, rotation, zoom and disabled states.
+
+## SQ-10
+
+**Mobile-first experience · High · SQ-08 and SQ-09**
+
+- [x] Provide compact mobile views for [products](../packages/admin-features/src/screens/products.tsx), quotations, brands, categories and import preview while retaining desktop tables.
+- [x] Debounce [catalogue search](../packages/storefront-features/src/screens/home.tsx), ignore stale responses and keep brand options consistent across pages; batch-load `listQuotations` items and paginate quotations UI.
+
+## SQ-12
+
+**Code quality and documentation · Medium · Review after affected workflows settle**
+
+- [ ] Verify imports, dynamic usage and package exports before cleaning up [ProductFilters](../packages/storefront-features/src/components/storefront/product-filters.tsx#L18), clsx or tailwind-merge. Check cycles, duplicate hooks, hardcoded values and validation drift.
+- [ ] Review large home, product create/list and database/auth test files against [line budgets](standards/ENGINEERING_GOVERNANCE.md#L161). Extract coherent responsibilities and document justified exceptions.
+- [ ] Reconcile outdated phase instructions and architecture with owner authorization. Preserve decision history. Extend [UI checks](../.github/workflows/ui-ux.yml#L39) to all relevant apps with repeatable regression coverage.
+
+## SQ-13
+
+**Final regression · After approved tasks**
+
+- [ ] Reconcile all task checkboxes, decisions, remaining risks and approved deferrals against scope. Run completion checks across the workspace. Record evidence for each app, API and database change.
+- [ ] Verify the full journey from export/edit/import to storefront selection, basket, quotation, review, print and delivery using synthetic data and mocked external providers. Confirm no stock dependency or private price exposure. No deployment.
+
+## Completion checks
+
+Apply to each implementation task. Record results and reasons for unrun or inapplicable checks in [progress](IMPLEMENTATION_PROGRESS.md). A blocked required check remains open.
+
+- Review scope, dependencies and diff. Add focused regression tests. Check permissions, privacy, compatibility, existing business rules and documentation.
+- From the repository root use the Node and pnpm versions in [package.json](../package.json). Run applicable checks below. The current typecheck and test scripts each include a build.
+- Use a fresh disposable local PostgreSQL database for the full suite. Verify TEST_DATABASE_URL and any database settings loaded from the environment before running it. Never use production. For schema changes test fresh install, upgrades, repeat migrations and synthetic historical records. Unit-only results cannot establish database safety.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm check:workspace
+pnpm check:governance
+pnpm format:check
+pnpm lint --max-warnings 0
+pnpm typecheck
+pnpm test
+pnpm audit --audit-level high
+```
+
+For UI changes test relevant apps at representative phone, landscape, tablet and desktop sizes. Suggested widths and heights are 320×568, 375×667, 390×844, 667×375, 768×1024, 1280×800 and 1440×900 pending D-16. Record actual browser, viewport, mocks and limitations. Include slow responses, keyboard navigation and state restoration. Never claim physical device coverage from emulation.
