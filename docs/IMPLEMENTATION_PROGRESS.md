@@ -4,7 +4,15 @@
 
 ## Current handoff
 
-- 2026-12-15. Completed revised SmartQuote scope and headless Chromium verification:
+- 2026-12-15 (`feat/guest-quotations-email-delivery`). Implemented Guest Profile, My Quotations, and optional secondary MSG91 Email Delivery:
+  - Added signed `HttpOnly` cookie-based `guest_sessions`, `guest_email_tokens`, and `quotation_requests` ownership/email columns (`drizzle/0012_guest_quotations_email.sql`).
+  - Centralized `WHATSAPP_AUTO_DISPATCH_ENABLED` (default `false`, preventing failed WhatsApp rows), `GUEST_SESSION_TTL_DAYS`, `PUBLIC_APP_URL`, `EMAIL_ENABLED`, and MSG91 Email API configuration in `@palnadu/server-config`.
+  - Enforced server-side ownership, CSRF + rate limiting, strict hiding of unissued pricing/PDF (`409 QUOTATION_NOT_ISSUED`), in-profile email correction without duplicate quotations, verified-only recovery/access links, shared `@palnadu/ui/quotation-document`, and multi-page PDF export (`quotation-pdf.ts`).
+  - Added responsive `/quotations` screen (desktop & mobile) in `@palnadu/storefront-features`, `apps/web`, and `apps/storefront` with Guest Profile prefill on `/basket`.
+  - Ephemeral PostgreSQL 17 (`127.0.0.1:55439`): `drizzle-kit check`, repeat `db:migrate`, **5 DB test files / 57 tests passed**, and live Chromium E2E across `375x667`, `768x1024`, and `1280x800` passed (`0` console/page errors, verified PDF bytes, zero failed WhatsApp rows).
+  - Genuine external environment gate: live MSG91 account key and verified sender domain/address are not configured in `.env`; live email sending requires configuring `EMAIL_ENABLED=true`, `MSG91_AUTH_KEY`, `MSG91_EMAIL_FROM`, and `PUBLIC_APP_URL`.
+
+- 2026-12-15 (merged via PR #57). Completed revised SmartQuote stabilization and UI/UX remediation:
   - Fixed CSS `@layer components` cascade around `.touch-target` in `apps/web`, `apps/admin`, and `apps/storefront` `globals.css` (preventing `display: inline-flex` from overriding `hidden` on responsive CTAs) and added `min-w-0` on `<main>` in `packages/admin-features/src/screens/layout.tsx` (eliminating tablet horizontal overflow on wide tables).
   - Verified headless `chrome-headless-shell` across `375x667`, `768x1024`, and `1280x800` viewports against built `apps/web`, `apps/admin`, and `apps/storefront` with mocked API: zero console/page errors, zero horizontal overflow, full-screen mobile `WorkflowDialog` with visible `Close` and dirty-close guard, variant & URL image add while preserving unsaved master edits & parent filter, `ProductCreateWorkflow` slug auto/manual behavior, `QuotationStatusBar` D-08 transitions & printable document preview, `ConfirmDialog` on brands, and basket retry reusing `idempotencyKey`.
   - Ephemeral PostgreSQL 17 (`127.0.0.1:55439`, prior to final CSS/layout fix): `drizzle-kit check`, idempotent `db:migrate` (2x), and **4 DB test files, 56 tests passed** (`import-accuracy.db.test.ts` 7/7, `postgres.db.test.ts` 19/19, `catalogue.db.test.ts` 21/21, `auth.db.test.ts` 9/9).

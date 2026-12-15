@@ -62,9 +62,9 @@ export class ApiTransport {
     const headers = buildHeaders(init);
 
     const response = await fetch(url, {
+      ...(this.includeCredentials ? { credentials: 'include' as const } : {}),
       ...init,
       headers,
-      ...(this.includeCredentials ? { credentials: 'include' as const } : {}),
     });
 
     const payload = await parseResponsePayload(response);
