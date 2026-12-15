@@ -105,9 +105,20 @@ Use [scope and decisions](SMARTQUOTE_SCOPE.md) for boundaries and [progress](IMP
 
 ## SQ-14
 
-**SEO, AEO, GEO, Local SEO, Social Media Optimization & Search-to-Quote · Planned after Guest Quotation & Email PR merge**
+**SEO, AEO, GEO, Local SEO, Social Media Optimization & Search-to-Quote · In review**
 
-- [ ] Add technical SEO, structured Schema.org metadata (AEO/GEO/Local SEO without exposing private pricing), OpenGraph/Twitter social metadata, canonical tags, sitemap/robots tuning (`noindex` preserved on private `/basket`, `/quotations`, and `/admin`), and sub-second Search-to-Quote discovery UX.
+- [x] Render published catalogue content, canonical links, social cards and structured data using public contracts. Keep basket, quotation, filter and admin pages out of search.
+- [x] Generate the public sitemap and robots policy. Support Google and Bing verification and optional public shop details.
+- [x] Measure search through basket persistence and check mobile usability. See [validation and setup](deployment/STOREFRONT_DISCOVERY.md).
+
+## SQ-15
+
+**Centralized Master Data and Dynamic Product Catalogue · Proposed after SQ-14**
+
+- [ ] Review existing category, brand, specification and variant contracts before defining global categories, brands and reusable attributes.
+- [ ] Propose dynamic product forms with shop-specific custom requirements and validation. Preserve existing products, imports, variant pricing and historical quotations. Confirm ownership and compatibility before implementation.
+
+Advanced OCR remains a future enhancement outside SQ-15.
 
 ## Completion checks
 

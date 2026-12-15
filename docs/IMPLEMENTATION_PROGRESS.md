@@ -4,6 +4,12 @@
 
 ## Current handoff
 
+- 2026-12-16 (`feat/seo-search-to-quote`, after PR #59). SQ-14 is ready for owner review. [Setup and local measurements](deployment/STOREFRONT_DISCOVERY.md) cover both public Next hosts. Shared public contracts drive server rendering, social previews, canonical URLs, structured data and sitemap discovery. The admin app also sends noindex. No pricing, quotation, Guest Profile, PDF or database changes.
+  - The frozen offline install, workspace, governance, formatting, zero-warning lint, builds, type checks and high-severity audit passed. All 443 tests passed against disposable PostgreSQL 17, including 29 focused storefront and client checks. The container was removed.
+  - A repeat parallel run hit a duplicate PostgreSQL type while two test files migrated the same empty database. Use Vitest with `--no-file-parallelism` on a fresh disposable database to avoid the race. No migration changes were made.
+  - Local Chrome with synthetic API responses checked rendered HTML, social images, sitemap, robots, verification tags, filters, private headers and missing products. Tested delayed search, keyboard selection, product navigation and saved basket restoration at 320×568, 375×667, 390×844, 667×375, 768×1024, 1280×800 and 1440×900. No physical device, production, live search console or external provider checks.
+  - [SQ-15](IMPLEMENTATION_PLAN.md#sq-15) is the next proposal for centralized master data and a dynamic product catalogue. Keep advanced OCR on the future list.
+
 - 2026-12-16 (`feat/simplify-guest-quotations-pdf-share`, post-PR #58). Simplified Guest Quotations and added native PDF sharing:
   - Removed MSG91 email provider config, verification/recovery tokens/routes (`guest-email.routes.ts`, `guest-email*.ts`, `email-msg91.ts`, `email-config.ts`), and email-verification/recovery UI while leaving migration `0012` columns/table dormant and non-destructive.
   - Preserved cookie-based Guest Profile (`guest_sessions`), optional contact email updates, WhatsApp auto-dispatch suppression (`WHATSAPP_AUTO_DISPATCH_ENABLED=false`), admin-approved quotation lifecycle, and multi-page PDF export (`quotation-pdf.ts`).
