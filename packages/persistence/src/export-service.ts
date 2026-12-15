@@ -25,6 +25,9 @@ export async function exportProductsToCsv(
   const rows = await db
     .select({
       id: products.id,
+      variantId: productVariants.id,
+      baseMrp: products.mrpPaise,
+      baseOffer: products.offerPricePaise,
       name: products.name,
       slug: products.slug,
       description: products.description,
@@ -38,39 +41,48 @@ export async function exportProductsToCsv(
     .leftJoin(brands, eq(products.brandId, brands.id))
     .leftJoin(productVariants, eq(products.id, productVariants.productId))
     .where(conditions.length > 0 ? and(...conditions) : undefined)
-    .orderBy(products.createdAt);
+    .orderBy(products.createdAt, products.id, productVariants.id);
 
-  const baseHeaders = ['sku', 'name', 'slug', 'brand_name', 'description', 'status'];
-  const headers = options.includePricing
-    ? [...baseHeaders, 'mrp_paise', 'selling_price_paise']
-    : baseHeaders;
+  const headers = [
+    'row_type',
+    'product_id',
+    'variant_id',
+    'sku',
+    'name',
+    'slug',
+    'brand_name',
+    'description',
+    'status',
+  ];
+  if (options.includePricing) headers.push('mrp_paise', 'selling_price_paise');
 
-  const exportRows = rows.map(
-    (r: {
-      sku: string | null;
-      name: string;
-      slug: string;
-      brandName: string | null;
-      description: string | null;
-      status: string;
-      mrpPaise: number | null;
-      offerPricePaise: number | null;
-    }) => {
-      const rowObj: Record<string, unknown> = {
-        sku: r.sku ?? '',
-        name: r.name,
-        slug: r.slug,
-        brand_name: r.brandName ?? '',
-        description: r.description ?? '',
-        status: r.status,
-      };
-      if (options.includePricing) {
-        rowObj.mrp_paise = r.mrpPaise ?? '';
-        rowObj.selling_price_paise = r.offerPricePaise ?? '';
-      }
-      return rowObj;
-    },
-  );
+  const exportRows: Record<string, unknown>[] = [];
+  let previous: string | undefined;
+  for (const row of rows) {
+    const identity = { product_id: row.id, name: row.name, slug: row.slug };
+    if (previous !== row.id) {
+      previous = row.id;
+      exportRows.push({
+        ...identity,
+        row_type: 'product',
+        brand_name: row.brandName,
+        description: row.description,
+        status: row.status,
+        mrp_paise: row.baseMrp,
+        selling_price_paise: row.baseOffer,
+      });
+    }
+    if (row.variantId) {
+      exportRows.push({
+        ...identity,
+        row_type: 'variant',
+        variant_id: row.variantId,
+        sku: row.sku,
+        mrp_paise: row.mrpPaise,
+        selling_price_paise: row.offerPricePaise,
+      });
+    }
+  }
 
   return stringifyCsv(headers, exportRows);
 }
@@ -87,7 +99,10 @@ export async function exportBatchErrorsCsv(db: DbExecutor, batchId: string): Pro
 
   for (const r of invalidRows) {
     const raw = r.rawData as Record<string, unknown>;
-    const norm = (raw._normalized ?? raw) as Record<string, unknown>;
+    const norm = {
+      ...((raw._source as Record<string, unknown>) ?? raw),
+      ...(raw._normalized as Record<string, unknown>),
+    };
     const sku = String(norm.sku ?? raw.sku ?? '');
     const name = String(norm.name ?? raw.name ?? '');
     const errors = (r.errors as { field?: string; reason?: string }[]) ?? [];

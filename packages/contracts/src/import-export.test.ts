@@ -27,7 +27,7 @@ describe('import-export contracts', () => {
 
   it('rejects invalid product import row missing required fields', () => {
     const invalidRow = {
-      name: 'Missing SKU',
+      sku: 'Missing name',
     };
     expect(() => ProductImportRowInputSchema.parse(invalidRow)).toThrow();
   });
