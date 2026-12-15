@@ -22,6 +22,7 @@ import {
   createGuestCsrfProtection,
   resolveGuestSession,
   setGuestSessionCookie,
+  setPrivateGuestHeaders,
 } from './guest-session.helpers.js';
 
 export interface GuestEmailRouteOptions {
@@ -53,6 +54,7 @@ export const guestEmailRoutes: FastifyPluginAsync<GuestEmailRouteOptions> = asyn
       },
     },
     async (request, reply) => {
+      setPrivateGuestHeaders(reply);
       const resolved = await resolveGuestSession(request, database);
       if (!resolved) {
         return reply
@@ -82,7 +84,8 @@ export const guestEmailRoutes: FastifyPluginAsync<GuestEmailRouteOptions> = asyn
         },
       },
     },
-    async (request) => {
+    async (request, reply) => {
+      setPrivateGuestHeaders(reply);
       return requestGuestAccessRecovery(database.db, request.body.email, {
         emailConfig: config.email,
         publicAppUrl: config.publicAppUrl,
@@ -106,6 +109,7 @@ export const guestEmailRoutes: FastifyPluginAsync<GuestEmailRouteOptions> = asyn
       },
     },
     async (request, reply) => {
+      setPrivateGuestHeaders(reply);
       const existing = await resolveGuestSession(request, database);
       const consumed = await consumeGuestEmailToken(database.db, request.body.token, {
         currentSession: existing?.session ?? null,

@@ -103,6 +103,12 @@ Use [scope and decisions](SMARTQUOTE_SCOPE.md) for boundaries and [progress](IMP
 - [ ] Reconcile all task checkboxes, decisions, remaining risks and approved deferrals against scope. Run completion checks across the workspace. Record evidence for each app, API and database change.
 - [ ] Verify the full journey from export/edit/import to storefront selection, basket, quotation, review, print and delivery using synthetic data and mocked external providers. Confirm no stock dependency or private price exposure. No deployment.
 
+## SQ-14
+
+**SEO, AEO, GEO, Local SEO, Social Media Optimization & Search-to-Quote · Planned after Guest Quotation & Email PR merge**
+
+- [ ] Add technical SEO, structured Schema.org metadata (AEO/GEO/Local SEO without exposing private pricing), OpenGraph/Twitter social metadata, canonical tags, sitemap/robots tuning (`noindex` preserved on private `/basket`, `/quotations`, and `/admin`), and sub-second Search-to-Quote discovery UX.
+
 ## Completion checks
 
 Apply to each implementation task. Record results and reasons for unrun or inapplicable checks in [progress](IMPLEMENTATION_PROGRESS.md). A blocked required check remains open.

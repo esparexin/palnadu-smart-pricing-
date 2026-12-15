@@ -115,6 +115,29 @@ describe.skipIf(!TEST_DB_URL)('Guest Quotations & Email PostgreSQL Integration',
     expect(unverifiedRec.emailDeliveryStatus).toBe('not_applicable');
     expect(unverifiedRecFetch).not.toHaveBeenCalled();
 
+    // Send verification to old typo email first, then correct email -> obsolete token MUST be invalidated!
+    let obsoleteToken = '';
+    await requestGuestEmailVerification(database.db, guestA, {
+      quotationId: created.id,
+      emailConfig: {
+        enabled: true,
+        provider: 'msg91',
+        authKey: 'k',
+        fromEmail: 'q@example.com',
+        fromName: 'Palnadu',
+        endpoint: 'https://control.msg91.com/api/v5/email/send',
+      },
+      publicAppUrl: 'https://shop.example',
+      fetchFn: (async (_u: unknown, init?: RequestInit) => {
+        const m = String(JSON.parse(String(init?.body || '{}')).body?.data || '').match(
+          /token=([^"&]+)/,
+        );
+        if (m?.[1]) obsoleteToken = decodeURIComponent(m[1]);
+        return new Response('{}', { status: 200 });
+      }) as unknown as typeof fetch,
+    });
+    expect(obsoleteToken.length).toBeGreaterThan(10);
+
     // Correct email inside Guest Profile without creating another quotation
     const corrected = await updateGuestQuotationEmail(
       database.db,
@@ -124,6 +147,10 @@ describe.skipIf(!TEST_DB_URL)('Guest Quotations & Email PostgreSQL Integration',
     );
     expect(corrected?.customerEmail).toBe('verified-alpha@example.com');
     expect((await listGuestQuotations(database.db, guestA)).length).toBe(1);
+    // Obsolete token sent to the incorrect email address must now fail consumption
+    expect(
+      await consumeGuestEmailToken(database.db, obsoleteToken, { guestSessionTtlDays: 30 }),
+    ).toBeNull();
 
     // Send verification email & capture token from mocked MSG91 call
     let capturedVerifyUrl = '';

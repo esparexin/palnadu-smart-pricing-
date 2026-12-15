@@ -11,6 +11,7 @@
   - Added responsive `/quotations` screen (desktop & mobile) in `@palnadu/storefront-features`, `apps/web`, and `apps/storefront` with Guest Profile prefill on `/basket`.
   - Ephemeral PostgreSQL 17 (`127.0.0.1:55439`): `drizzle-kit check`, repeat `db:migrate`, **5 DB test files / 57 tests passed**, and live Chromium E2E across `375x667`, `768x1024`, and `1280x800` passed (`0` console/page errors, verified PDF bytes, zero failed WhatsApp rows).
   - Genuine external environment gate: live MSG91 account key and verified sender domain/address are not configured in `.env`; live email sending requires configuring `EMAIL_ENABLED=true`, `MSG91_AUTH_KEY`, `MSG91_EMAIL_FROM`, and `PUBLIC_APP_URL`.
+  - Next planned task (after current PR is reviewed & merged): [SQ-14](IMPLEMENTATION_PLAN.md#sq-14) — SEO, AEO, GEO, Local SEO, Social Media Optimization & Lightning-Fast Search-to-Quote.
 
 - 2026-12-15 (merged via PR #57). Completed revised SmartQuote stabilization and UI/UX remediation:
   - Fixed CSS `@layer components` cascade around `.touch-target` in `apps/web`, `apps/admin`, and `apps/storefront` `globals.css` (preventing `display: inline-flex` from overriding `hidden` on responsive CTAs) and added `min-w-0` on `<main>` in `packages/admin-features/src/screens/layout.tsx` (eliminating tablet horizontal overflow on wide tables).

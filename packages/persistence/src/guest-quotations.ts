@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNotNull, or, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
 import type {
   EmailDeliveryStatus,
   GuestQuotationDetail,
@@ -7,7 +7,7 @@ import type {
 import type { DbExecutor } from './client.js';
 import { normalizeGuestEmail, type GuestSessionRecord } from './guest-sessions.js';
 import { toQuotationDetail } from './quotation-queries.js';
-import { quotationItems, quotationRequests } from './schema.js';
+import { guestEmailTokens, quotationItems, quotationRequests } from './schema.js';
 
 export function isQuotationIssued(status: string): boolean {
   return status === 'issued' || status === 'delivered';
@@ -139,6 +139,30 @@ export async function updateGuestQuotationEmail(
 
   const matchesVerifiedSession =
     Boolean(session.emailVerifiedAt) && normalizeGuestEmail(session.verifiedEmail) === normalized;
+  const oldEmail = normalizeGuestEmail(existing.customerEmail);
+  const now = new Date();
+
+  if (oldEmail && oldEmail !== normalized) {
+    await db
+      .update(guestEmailTokens)
+      .set({ usedAt: now })
+      .where(
+        and(
+          isNull(guestEmailTokens.usedAt),
+          or(
+            eq(guestEmailTokens.quotationId, existing.id),
+            and(
+              eq(guestEmailTokens.guestSessionId, session.id),
+              eq(guestEmailTokens.purpose, 'verify_email'),
+            ),
+            and(
+              eq(guestEmailTokens.purpose, 'recover_access'),
+              sql`lower(btrim(${guestEmailTokens.email})) = ${oldEmail}`,
+            ),
+          ),
+        ),
+      );
+  }
 
   const [updated] = await db
     .update(quotationRequests)
@@ -147,7 +171,7 @@ export async function updateGuestQuotationEmail(
       emailVerifiedAt: matchesVerifiedSession ? session.emailVerifiedAt : null,
       emailDeliveryStatus: 'not_applicable',
       emailDeliveryError: null,
-      updatedAt: new Date(),
+      updatedAt: now,
     })
     .where(eq(quotationRequests.id, existing.id))
     .returning();

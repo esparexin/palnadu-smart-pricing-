@@ -1,8 +1,8 @@
-import { and, eq, gt } from 'drizzle-orm';
+import { and, eq, gt, isNull } from 'drizzle-orm';
 import type { GuestProfileDto, GuestProfileUpdate } from '@palnadu/contracts';
 import type { DbExecutor } from './client.js';
 import { generateSessionToken, hashSessionToken } from './crypto.js';
-import { guestSessions } from './schema.js';
+import { guestEmailTokens, guestSessions } from './schema.js';
 
 export type GuestSessionRecord = typeof guestSessions.$inferSelect;
 
@@ -107,8 +107,16 @@ export async function updateGuestProfile(
       ? normalizeGuestEmail(updates.customerEmail)
       : normalizeGuestEmail(session.customerEmail);
 
+  const oldEmail = normalizeGuestEmail(session.customerEmail);
   const emailMatchesVerified =
     Boolean(nextEmail) && normalizeGuestEmail(session.verifiedEmail) === nextEmail;
+
+  if (oldEmail !== nextEmail) {
+    await db
+      .update(guestEmailTokens)
+      .set({ usedAt: new Date() })
+      .where(and(eq(guestEmailTokens.guestSessionId, session.id), isNull(guestEmailTokens.usedAt)));
+  }
 
   const [updated] = await db
     .update(guestSessions)

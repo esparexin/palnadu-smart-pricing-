@@ -59,6 +59,17 @@ const nextConfig: NextConfig = {
     '@palnadu/admin-features',
     '@palnadu/api-client',
   ],
+  async headers() {
+    const privateHeaders = [
+      { key: 'Cache-Control', value: 'private, no-store' },
+      { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+      { key: 'Referrer-Policy', value: 'no-referrer' },
+    ];
+    return [
+      { source: '/quotations', headers: privateHeaders },
+      { source: '/basket', headers: privateHeaders },
+    ];
+  },
   async rewrites() {
     const apiUrl = resolveApiUrl();
 

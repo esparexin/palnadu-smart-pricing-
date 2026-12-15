@@ -13,6 +13,13 @@ export function createGuestCsrfProtection(config: ServerConfig) {
   return createCsrfProtection([...config.allowedOrigins, config.publicAppUrl]);
 }
 
+export function setPrivateGuestHeaders(reply: FastifyReply): void {
+  reply.header('Cache-Control', 'private, no-store');
+  reply.header('Pragma', 'no-cache');
+  reply.header('Referrer-Policy', 'no-referrer');
+  reply.header('X-Robots-Tag', 'noindex, nofollow');
+}
+
 export function computeGuestExpiry(config: ServerConfig): Date {
   return new Date(Date.now() + config.guestSessionTtlDays * 86_400 * 1000);
 }

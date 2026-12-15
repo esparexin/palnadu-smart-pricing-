@@ -29,6 +29,7 @@ import {
   getOrCreateGuestSession,
   resolveGuestSession,
   setGuestSessionCookie,
+  setPrivateGuestHeaders,
 } from './guest-session.helpers.js';
 
 export interface GuestQuotationsRouteOptions {
@@ -54,6 +55,7 @@ export const guestQuotationsRoutes: FastifyPluginAsync<GuestQuotationsRouteOptio
       },
     },
     async (request, reply) => {
+      setPrivateGuestHeaders(reply);
       const resolved = await resolveGuestSession(request, database);
       if (!resolved) {
         return { profile: null, quotations: [] };
@@ -84,6 +86,7 @@ export const guestQuotationsRoutes: FastifyPluginAsync<GuestQuotationsRouteOptio
       },
     },
     async (request, reply) => {
+      setPrivateGuestHeaders(reply);
       const session = await getOrCreateGuestSession(request, reply, database, config, request.body);
       const updated = await updateGuestProfile(database.db, session, request.body);
       return toGuestProfileDto(updated);
@@ -103,6 +106,7 @@ export const guestQuotationsRoutes: FastifyPluginAsync<GuestQuotationsRouteOptio
       },
     },
     async (request, reply) => {
+      setPrivateGuestHeaders(reply);
       const resolved = await resolveGuestSession(request, database);
       if (!resolved) {
         return reply
@@ -138,6 +142,7 @@ export const guestQuotationsRoutes: FastifyPluginAsync<GuestQuotationsRouteOptio
       },
     },
     async (request, reply) => {
+      setPrivateGuestHeaders(reply);
       const resolved = await resolveGuestSession(request, database);
       if (!resolved) {
         return reply
@@ -160,6 +165,7 @@ export const guestQuotationsRoutes: FastifyPluginAsync<GuestQuotationsRouteOptio
   );
 
   rawApp.get('/guest/quotations/:id/pdf', async (request, reply) => {
+    setPrivateGuestHeaders(reply);
     const parsedParams = IdParamSchema.safeParse(request.params);
     if (!parsedParams.success) {
       return reply

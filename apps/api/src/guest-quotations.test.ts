@@ -41,6 +41,65 @@ describe('Guest Quotations API security & isolation', () => {
     const res = await server.inject({ method: 'GET', url: '/api/v1/public/guest/quotations' });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ profile: null, quotations: [] });
+    expect(res.headers['cache-control']).toBe('private, no-store');
+    expect(res.headers['referrer-policy']).toBe('no-referrer');
+    expect(res.headers['x-robots-tag']).toBe('noindex, nofollow');
+  });
+
+  it('sets Secure, HttpOnly, SameSite=Lax persistent guest cookie in production', async () => {
+    const prodConfig = parseServerConfig({
+      DATABASE_URL: 'postgres://user:pass@localhost:5432/catalog',
+      LOG_LEVEL: 'silent',
+      NODE_ENV: 'production',
+      PUBLIC_APP_URL: 'https://shop.palnadusmart.in',
+      SESSION_SECRET: 'prod-super-secure-secret-value-at-least-32-chars',
+    });
+    const sessionRow = {
+      id: randomUUID(),
+      sessionTokenHash: 'h',
+      customerName: 'Prod Guest',
+      customerEmail: null,
+      customerPhone: null,
+      verifiedEmail: null,
+      emailVerifiedAt: null,
+      expiresAt: new Date(Date.now() + 86_400_000),
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    const db = {
+      close: vi.fn(),
+      ping: vi.fn(),
+      db: {
+        insert: vi.fn().mockReturnValue({
+          values: () => ({ returning: () => [sessionRow] }),
+        }),
+        update: vi.fn().mockReturnValue({
+          set: () => ({ where: () => ({ returning: () => [sessionRow] }) }),
+        }),
+      },
+    } as unknown as DatabaseClient;
+
+    const server = await buildServer({ config: prodConfig, database: db });
+    servers.push(server);
+
+    const res = await server.inject({
+      method: 'PATCH',
+      url: '/api/v1/public/guest/profile',
+      headers: {
+        host: 'api.palnadusmart.in',
+        origin: 'https://shop.palnadusmart.in',
+      },
+      payload: { customerName: 'Prod Guest' },
+    });
+    expect(res.statusCode).toBe(200);
+    const setCookie = res.headers['set-cookie'];
+    const cookieHeader = Array.isArray(setCookie) ? setCookie[0] : String(setCookie || '');
+    expect(cookieHeader).toContain('palnadu_guest_session=');
+    expect(cookieHeader).toContain('HttpOnly');
+    expect(cookieHeader).toContain('Secure');
+    expect(cookieHeader).toContain('SameSite=Lax');
+    expect(cookieHeader).toContain('Max-Age=2592000');
+    expect(res.headers['cache-control']).toBe('private, no-store');
   });
 
   it('rejects guest cookie state-changing requests missing Origin or Referer with 403 CSRF_ERROR', async () => {
