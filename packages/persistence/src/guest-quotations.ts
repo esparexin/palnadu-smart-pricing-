@@ -1,35 +1,12 @@
-import { and, desc, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm';
-import type {
-  EmailDeliveryStatus,
-  GuestQuotationDetail,
-  QuotationStatus,
-} from '@palnadu/contracts';
+import { and, desc, eq, inArray } from 'drizzle-orm';
+import type { GuestQuotationDetail, QuotationStatus } from '@palnadu/contracts';
 import type { DbExecutor } from './client.js';
 import { normalizeGuestEmail, type GuestSessionRecord } from './guest-sessions.js';
 import { toQuotationDetail } from './quotation-queries.js';
-import { guestEmailTokens, quotationItems, quotationRequests } from './schema.js';
+import { quotationItems, quotationRequests } from './schema.js';
 
 export function isQuotationIssued(status: string): boolean {
   return status === 'issued' || status === 'delivered';
-}
-
-function guestOwnershipCondition(session: GuestSessionRecord) {
-  const verifiedEmail =
-    session.emailVerifiedAt && normalizeGuestEmail(session.verifiedEmail)
-      ? normalizeGuestEmail(session.verifiedEmail)
-      : null;
-
-  if (!verifiedEmail) {
-    return eq(quotationRequests.guestSessionId, session.id);
-  }
-
-  return or(
-    eq(quotationRequests.guestSessionId, session.id),
-    and(
-      isNotNull(quotationRequests.emailVerifiedAt),
-      sql`lower(btrim(${quotationRequests.customerEmail})) = ${verifiedEmail}`,
-    ),
-  )!;
 }
 
 export function toGuestQuotationDetail(
@@ -45,9 +22,6 @@ export function toGuestQuotationDetail(
     customerPhone: quotation.customerPhone ?? null,
     customerNotes: quotation.customerNotes ?? null,
     status: quotation.status as QuotationStatus,
-    emailVerified: Boolean(quotation.emailVerifiedAt && quotation.customerEmail),
-    emailDeliveryStatus: (quotation.emailDeliveryStatus ?? 'not_applicable') as EmailDeliveryStatus,
-    emailDeliveryError: quotation.emailDeliveryError ?? null,
     requestedItems: itemRows.map((item) => ({
       id: item.id,
       productId: item.productId,
@@ -72,7 +46,7 @@ export async function listGuestQuotations(
   const rows = await db
     .select()
     .from(quotationRequests)
-    .where(guestOwnershipCondition(session))
+    .where(eq(quotationRequests.guestSessionId, session.id))
     .orderBy(desc(quotationRequests.createdAt));
 
   if (rows.length === 0) return [];
@@ -106,7 +80,9 @@ export async function findGuestQuotationById(
   const [row] = await db
     .select()
     .from(quotationRequests)
-    .where(and(eq(quotationRequests.id, quotationId), guestOwnershipCondition(session)))
+    .where(
+      and(eq(quotationRequests.id, quotationId), eq(quotationRequests.guestSessionId, session.id)),
+    )
     .limit(1);
 
   if (!row) return null;
@@ -124,54 +100,25 @@ export async function updateGuestQuotationEmail(
   db: DbExecutor,
   session: GuestSessionRecord,
   quotationId: string,
-  email: string,
+  email: string | null,
 ): Promise<GuestQuotationDetail | null> {
   const normalized = normalizeGuestEmail(email);
-  if (!normalized) return null;
 
   const [existing] = await db
     .select()
     .from(quotationRequests)
-    .where(and(eq(quotationRequests.id, quotationId), guestOwnershipCondition(session)))
+    .where(
+      and(eq(quotationRequests.id, quotationId), eq(quotationRequests.guestSessionId, session.id)),
+    )
     .limit(1);
 
   if (!existing) return null;
-
-  const matchesVerifiedSession =
-    Boolean(session.emailVerifiedAt) && normalizeGuestEmail(session.verifiedEmail) === normalized;
-  const oldEmail = normalizeGuestEmail(existing.customerEmail);
-  const now = new Date();
-
-  if (oldEmail && oldEmail !== normalized) {
-    await db
-      .update(guestEmailTokens)
-      .set({ usedAt: now })
-      .where(
-        and(
-          isNull(guestEmailTokens.usedAt),
-          or(
-            eq(guestEmailTokens.quotationId, existing.id),
-            and(
-              eq(guestEmailTokens.guestSessionId, session.id),
-              eq(guestEmailTokens.purpose, 'verify_email'),
-            ),
-            and(
-              eq(guestEmailTokens.purpose, 'recover_access'),
-              sql`lower(btrim(${guestEmailTokens.email})) = ${oldEmail}`,
-            ),
-          ),
-        ),
-      );
-  }
 
   const [updated] = await db
     .update(quotationRequests)
     .set({
       customerEmail: normalized,
-      emailVerifiedAt: matchesVerifiedSession ? session.emailVerifiedAt : null,
-      emailDeliveryStatus: 'not_applicable',
-      emailDeliveryError: null,
-      updatedAt: now,
+      updatedAt: new Date(),
     })
     .where(eq(quotationRequests.id, existing.id))
     .returning();

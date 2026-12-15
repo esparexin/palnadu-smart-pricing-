@@ -3,7 +3,6 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import {
   ApiErrorResponseSchema,
-  GuestEmailActionResponseSchema,
   GuestProfileDtoSchema,
   GuestProfileUpdateSchema,
   GuestQuotationDetailSchema,
@@ -207,6 +206,4 @@ export const guestQuotationsRoutes: FastifyPluginAsync<GuestQuotationsRouteOptio
     reply.header('Cache-Control', 'private, no-store');
     return reply.send(pdfBuffer);
   });
-
-  void GuestEmailActionResponseSchema;
 };

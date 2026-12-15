@@ -3,12 +3,10 @@ import type {
   CategoryResponse,
   CustomerEnquiryCreate,
   CustomerEnquiryResponse,
-  GuestEmailActionResponse,
   GuestProfileDto,
   GuestProfileUpdate,
   GuestQuotationDetail,
   GuestQuotationListResponse,
-  GuestTokenConsumeResponse,
   PublicProductDto,
   PublicProductListResponse,
   PublicProductQuery,
@@ -17,11 +15,8 @@ import type {
 
 import { buildQuery, type RequestExecutor } from '@palnadu/api-client/request';
 import {
-  consumeGuestEmailTokenReq,
   getGuestQuotationReq,
   listGuestQuotationsReq,
-  requestGuestAccessRecoveryReq,
-  requestGuestEmailVerificationReq,
   updateGuestProfileReq,
   updateGuestQuotationEmailReq,
 } from '@palnadu/api-client/guest-client';
@@ -211,7 +206,7 @@ export class StorefrontClient {
 
   public updateGuestQuotationEmail(
     quotationId: string,
-    customerEmail: string,
+    customerEmail: string | null,
   ): Promise<GuestQuotationDetail> {
     return updateGuestQuotationEmailReq(this.executor, quotationId, customerEmail);
   }
@@ -219,17 +214,5 @@ export class StorefrontClient {
   public getGuestQuotationPdfUrl(quotationId: string): string {
     const base = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/+$/, '');
     return `${base}/api/v1/public/guest/quotations/${encodeURIComponent(quotationId)}/pdf`;
-  }
-
-  public requestGuestEmailVerification(quotationId?: string): Promise<GuestEmailActionResponse> {
-    return requestGuestEmailVerificationReq(this.executor, quotationId);
-  }
-
-  public requestGuestAccessRecovery(email: string): Promise<GuestEmailActionResponse> {
-    return requestGuestAccessRecoveryReq(this.executor, email);
-  }
-
-  public consumeGuestEmailToken(token: string): Promise<GuestTokenConsumeResponse> {
-    return consumeGuestEmailTokenReq(this.executor, token);
   }
 }

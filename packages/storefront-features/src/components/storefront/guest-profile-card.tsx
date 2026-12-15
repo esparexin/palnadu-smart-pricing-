@@ -10,20 +10,6 @@ export interface GuestProfileCardProps {
   onProfileChange: (profile: GuestProfileDto) => void;
 }
 
-function EmailVerificationBadge({ verified }: { verified: boolean }) {
-  return (
-    <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
-        verified
-          ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-          : 'border-amber-200 bg-amber-50 text-amber-800'
-      }`}
-    >
-      {verified ? 'Email Verified' : 'Email Unverified'}
-    </span>
-  );
-}
-
 export function GuestProfileCard({ profile, onProfileChange }: GuestProfileCardProps) {
   const storefront = useStorefront();
   const { notify } = useNotification();
@@ -31,7 +17,6 @@ export function GuestProfileCard({ profile, onProfileChange }: GuestProfileCardP
   const [email, setEmail] = useState(profile?.customerEmail ?? '');
   const [phone, setPhone] = useState(profile?.customerPhone ?? '');
   const [saving, setSaving] = useState(false);
-  const [verifying, setVerifying] = useState(false);
 
   useEffect(() => {
     setName(profile?.customerName ?? '');
@@ -60,36 +45,13 @@ export function GuestProfileCard({ profile, onProfileChange }: GuestProfileCardP
     }
   };
 
-  const handleVerifyEmail = async () => {
-    setVerifying(true);
-    try {
-      const res = await storefront.requestGuestEmailVerification();
-      notify({
-        type: res.emailDeliveryStatus === 'failed' ? 'error' : 'info',
-        message: res.message,
-      });
-    } catch (err) {
-      notify({
-        type: 'error',
-        message: err instanceof Error ? err.message : 'Could not send verification email.',
-      });
-    } finally {
-      setVerifying(false);
-    }
-  };
-
-  const hasSavedEmail = Boolean(profile?.customerEmail);
-
   return (
     <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-        <div>
-          <h2 className="text-base font-bold text-slate-900">Guest Profile</h2>
-          <p className="text-xs text-slate-500">
-            Stored securely via this browser&apos;s session cookie — no login or password needed.
-          </p>
-        </div>
-        {hasSavedEmail && <EmailVerificationBadge verified={Boolean(profile?.emailVerified)} />}
+      <div className="border-b border-slate-100 pb-3">
+        <h2 className="text-base font-bold text-slate-900">Guest Profile</h2>
+        <p className="text-xs text-slate-500">
+          Stored securely via this browser&apos;s session cookie — no login or password needed.
+        </p>
       </div>
 
       <form onSubmit={handleSave} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -141,16 +103,6 @@ export function GuestProfileCard({ profile, onProfileChange }: GuestProfileCardP
           >
             {saving ? 'Saving...' : 'Save Guest Profile'}
           </button>
-          {hasSavedEmail && !profile?.emailVerified && (
-            <button
-              type="button"
-              disabled={verifying}
-              onClick={handleVerifyEmail}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-blue-600 bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-50"
-            >
-              {verifying ? 'Sending...' : 'Verify Email for Cross-Device Links'}
-            </button>
-          )}
         </div>
       </form>
     </section>

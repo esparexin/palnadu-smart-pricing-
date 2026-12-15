@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import type { GuestQuotationDetail } from '@palnadu/contracts';
+import type { PdfShareOutcome } from '@palnadu/ui/pdf-share';
 import { QuotationDocument } from '@palnadu/ui/quotation-document';
 import { WorkflowDialog } from '@palnadu/ui/workflow-dialog';
 import { useNotification } from '@palnadu/ui/notification-context';
@@ -11,14 +12,19 @@ export interface GuestQuotationModalProps {
   quotation: GuestQuotationDetail | null;
   onClose: () => void;
   onUpdated: (quotation: GuestQuotationDetail) => void;
+  onShareResult?: (outcome: PdfShareOutcome | 'error', errorMessage?: string) => void;
 }
 
-export function GuestQuotationModal({ quotation, onClose, onUpdated }: GuestQuotationModalProps) {
+export function GuestQuotationModal({
+  quotation,
+  onClose,
+  onUpdated,
+  onShareResult,
+}: GuestQuotationModalProps) {
   const storefront = useStorefront();
   const { notify } = useNotification();
   const [editEmail, setEditEmail] = useState(quotation?.customerEmail || '');
   const [savingEmail, setSavingEmail] = useState(false);
-  const [verifying, setVerifying] = useState(false);
 
   useEffect(() => {
     setEditEmail(quotation?.customerEmail || '');
@@ -29,40 +35,21 @@ export function GuestQuotationModal({ quotation, onClose, onUpdated }: GuestQuot
   const handleCorrectEmail = async (e: React.FormEvent) => {
     e.preventDefault();
     const clean = editEmail.trim();
-    if (!clean) return;
     setSavingEmail(true);
     try {
-      const updated = await storefront.updateGuestQuotationEmail(quotation.id, clean);
+      const updated = await storefront.updateGuestQuotationEmail(quotation.id, clean || null);
       onUpdated(updated);
       notify({
         type: 'success',
-        message: 'Quotation email updated without creating a duplicate request.',
+        message: 'Quotation contact email updated.',
       });
     } catch (err) {
       notify({
         type: 'error',
-        message: err instanceof Error ? err.message : 'Failed to update quotation email.',
+        message: err instanceof Error ? err.message : 'Failed to update quotation contact email.',
       });
     } finally {
       setSavingEmail(false);
-    }
-  };
-
-  const handleSendVerify = async () => {
-    setVerifying(true);
-    try {
-      const res = await storefront.requestGuestEmailVerification(quotation.id);
-      notify({
-        type: res.emailDeliveryStatus === 'failed' ? 'error' : 'info',
-        message: res.message,
-      });
-    } catch (err) {
-      notify({
-        type: 'error',
-        message: err instanceof Error ? err.message : 'Could not send verification email.',
-      });
-    } finally {
-      setVerifying(false);
     }
   };
 
@@ -79,21 +66,6 @@ export function GuestQuotationModal({ quotation, onClose, onUpdated }: GuestQuot
                 <span className="inline-flex rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-bold uppercase text-blue-800">
                   {quotation.status}
                 </span>
-                <span className="text-xs text-slate-600">
-                  Email Delivery:{' '}
-                  <strong className="uppercase">{quotation.emailDeliveryStatus}</strong>
-                </span>
-                {quotation.customerEmail && (
-                  <span
-                    className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                      quotation.emailVerified
-                        ? 'bg-emerald-100 text-emerald-800'
-                        : 'bg-amber-100 text-amber-800'
-                    }`}
-                  >
-                    {quotation.emailVerified ? 'Email Verified' : 'Email Unverified'}
-                  </span>
-                )}
               </div>
             </div>
           </div>
@@ -107,12 +79,11 @@ export function GuestQuotationModal({ quotation, onClose, onUpdated }: GuestQuot
                 htmlFor="quote-email-fix"
                 className="block text-xs font-semibold text-slate-700"
               >
-                Correct Quotation Email
+                Contact Email (Optional)
               </label>
               <input
                 id="quote-email-fix"
                 type="email"
-                required
                 value={editEmail}
                 onChange={(e) => setEditEmail(e.target.value)}
                 placeholder="name@company.com"
@@ -124,18 +95,8 @@ export function GuestQuotationModal({ quotation, onClose, onUpdated }: GuestQuot
               disabled={savingEmail}
               className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-100 disabled:opacity-50"
             >
-              {savingEmail ? 'Updating...' : 'Update Email'}
+              {savingEmail ? 'Saving...' : 'Save Contact Email'}
             </button>
-            {quotation.customerEmail && !quotation.emailVerified && (
-              <button
-                type="button"
-                disabled={verifying}
-                onClick={handleSendVerify}
-                className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
-              >
-                {verifying ? 'Sending...' : 'Verify Email'}
-              </button>
-            )}
           </form>
         </div>
 
@@ -144,6 +105,7 @@ export function GuestQuotationModal({ quotation, onClose, onUpdated }: GuestQuot
             quotation={quotation.issuedDocument}
             companyProfile={null}
             pdfDownloadUrl={storefront.getGuestQuotationPdfUrl(quotation.id)}
+            onShareResult={onShareResult}
           />
         ) : (
           <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
@@ -151,8 +113,8 @@ export function GuestQuotationModal({ quotation, onClose, onUpdated }: GuestQuot
               <h3 className="text-base font-bold text-slate-900">Requested Items</h3>
               <p className="text-xs text-slate-500 mt-1">
                 Your enquiry is currently <strong>{quotation.status}</strong>. Official pricing,
-                printable quotation document, and PDF download become available once our team issues
-                this quotation.
+                printable quotation document, PDF download, and sharing become available once our
+                team issues this quotation.
               </p>
             </div>
             <ul className="divide-y divide-slate-100">

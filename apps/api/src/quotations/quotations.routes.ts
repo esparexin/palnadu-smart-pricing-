@@ -8,7 +8,6 @@ import {
 import {
   dispatchQuotationWhatsAppEstimate,
   eq,
-  normalizeGuestEmail,
   quotationRequests,
   submitQuotationEnquiry,
   syncGuestSessionFromEnquiry,
@@ -33,17 +32,6 @@ function readErrorCode(err: unknown): string | undefined {
   return typeof err === 'object' && err !== null && 'code' in err
     ? (err as { code?: string }).code
     : undefined;
-}
-
-function matchedVerifiedAt(
-  existingGuest: Awaited<ReturnType<typeof resolveGuestSession>>,
-  customerEmail?: string | null,
-): Date | null {
-  const email = normalizeGuestEmail(customerEmail);
-  if (!existingGuest || !email || !existingGuest.session.emailVerifiedAt) return null;
-  return normalizeGuestEmail(existingGuest.session.verifiedEmail) === email
-    ? existingGuest.session.emailVerifiedAt
-    : null;
 }
 
 async function attachEnquiryGuestSession(
@@ -120,7 +108,6 @@ export const quotationsRoutes: FastifyPluginAsync<QuotationsRouteOptions> = asyn
           request.body,
           {
             guestSessionId: existingGuest?.session.id ?? null,
-            emailVerifiedAt: matchedVerifiedAt(existingGuest, request.body.customerEmail),
           },
         );
 
@@ -150,9 +137,6 @@ export const quotationsRoutes: FastifyPluginAsync<QuotationsRouteOptions> = asyn
           status: 'submitted',
           deliveryStatus: deliveryStatus as
             'not_applicable' | 'pending' | 'sent' | 'delivered' | 'failed',
-          emailDeliveryStatus: (created.emailDeliveryStatus ?? 'not_applicable') as
-            'not_applicable' | 'pending' | 'sent' | 'failed',
-          emailVerified: Boolean(created.emailVerifiedAt),
           createdAt: created.createdAt.toISOString(),
         });
       } catch (err: unknown) {

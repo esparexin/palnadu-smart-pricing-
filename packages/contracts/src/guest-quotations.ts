@@ -1,17 +1,12 @@
 import { z } from 'zod';
 import { AdminQuotationDetailSchema, QuotationStatusSchema } from './quotations.js';
 
-export const EmailDeliveryStatusSchema = z.enum(['not_applicable', 'pending', 'sent', 'failed']);
-export type EmailDeliveryStatus = z.infer<typeof EmailDeliveryStatusSchema>;
-
 export const GuestProfileDtoSchema = z
   .object({
     id: z.string().uuid(),
     customerName: z.string().nullable(),
     customerEmail: z.string().nullable(),
     customerPhone: z.string().nullable(),
-    emailVerified: z.boolean(),
-    emailVerifiedAt: z.string().datetime().nullable(),
     expiresAt: z.string().datetime(),
   })
   .strict();
@@ -47,9 +42,6 @@ export const GuestQuotationDetailSchema = z
     customerPhone: z.string().nullable(),
     customerNotes: z.string().nullable(),
     status: QuotationStatusSchema,
-    emailVerified: z.boolean(),
-    emailDeliveryStatus: EmailDeliveryStatusSchema.default('not_applicable'),
-    emailDeliveryError: z.string().nullable(),
     requestedItems: z.array(GuestQuotationLineItemSchema),
     issuedDocument: AdminQuotationDetailSchema.nullable(),
     createdAt: z.string().datetime(),
@@ -66,42 +58,7 @@ export const GuestQuotationListResponseSchema = z
 
 export const GuestQuotationEmailUpdateSchema = z
   .object({
-    customerEmail: z.string().trim().email().toLowerCase(),
-  })
-  .strict();
-
-export const GuestEmailVerificationRequestSchema = z
-  .object({
-    quotationId: z.string().uuid().optional(),
-  })
-  .strict();
-
-export const GuestRecoveryRequestSchema = z
-  .object({
-    email: z.string().trim().email().toLowerCase(),
-  })
-  .strict();
-
-export const GuestTokenConsumeSchema = z
-  .object({
-    token: z.string().trim().min(16).max(256),
-  })
-  .strict();
-
-export const GuestTokenConsumeResponseSchema = z
-  .object({
-    purpose: z.enum(['verify_email', 'recover_access', 'quotation_access']),
-    email: z.string().email(),
-    quotationId: z.string().uuid().nullable(),
-    profile: GuestProfileDtoSchema,
-  })
-  .strict();
-
-export const GuestEmailActionResponseSchema = z
-  .object({
-    accepted: z.literal(true),
-    emailDeliveryStatus: EmailDeliveryStatusSchema,
-    message: z.string(),
+    customerEmail: z.string().trim().email().toLowerCase().nullable(),
   })
   .strict();
 
@@ -111,8 +68,3 @@ export type GuestQuotationLineItem = z.infer<typeof GuestQuotationLineItemSchema
 export type GuestQuotationDetail = z.infer<typeof GuestQuotationDetailSchema>;
 export type GuestQuotationListResponse = z.infer<typeof GuestQuotationListResponseSchema>;
 export type GuestQuotationEmailUpdate = z.infer<typeof GuestQuotationEmailUpdateSchema>;
-export type GuestEmailVerificationRequest = z.infer<typeof GuestEmailVerificationRequestSchema>;
-export type GuestRecoveryRequest = z.infer<typeof GuestRecoveryRequestSchema>;
-export type GuestTokenConsume = z.infer<typeof GuestTokenConsumeSchema>;
-export type GuestTokenConsumeResponse = z.infer<typeof GuestTokenConsumeResponseSchema>;
-export type GuestEmailActionResponse = z.infer<typeof GuestEmailActionResponseSchema>;

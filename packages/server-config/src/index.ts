@@ -1,5 +1,21 @@
 import { z } from 'zod';
-import { resolveEmailConfig, resolvePublicAppUrl, type EmailServerConfig } from './email-config.js';
+
+function resolvePublicAppUrl(raw: string | undefined, nodeEnv: string): string {
+  const candidate = raw && raw.length > 0 ? raw : 'http://127.0.0.1:3000';
+  let parsed: URL;
+  try {
+    parsed = new URL(candidate);
+  } catch {
+    throw new Error(`Invalid server configuration: PUBLIC_APP_URL: invalid URL "${candidate}"`);
+  }
+  if (!['http:', 'https:'].includes(parsed.protocol)) {
+    throw new Error('Invalid server configuration: PUBLIC_APP_URL: must use http or https');
+  }
+  if (nodeEnv === 'production' && raw && parsed.protocol !== 'https:') {
+    throw new Error('Invalid server configuration: PUBLIC_APP_URL: must use https in production');
+  }
+  return candidate.replace(/\/+$/, '');
+}
 
 export const DEV_SESSION_SECRET =
   'palnadu-development-only-session-secret-not-for-production-use-min-32-chars';
@@ -44,12 +60,6 @@ const serverConfigSchema = z.object({
   PUBLIC_APP_URL: z.string().trim().optional(),
   ALLOWED_ORIGINS: z.string().trim().optional(),
   WHATSAPP_AUTO_DISPATCH_ENABLED: optionalBool(false),
-  EMAIL_ENABLED: optionalBool(false),
-  MSG91_AUTH_KEY: z.string().trim().optional(),
-  MSG91_EMAIL_FROM: z.string().trim().optional(),
-  MSG91_EMAIL_FROM_NAME: z.string().trim().optional(),
-  MSG91_EMAIL_DOMAIN: z.string().trim().optional(),
-  MSG91_EMAIL_ENDPOINT: z.string().trim().optional(),
   STORAGE_DRIVER: z.enum(['memory', 'disk', 'cloudinary']).default('memory'),
   CLOUDINARY_CLOUD_NAME: z.string().trim().optional(),
   CLOUDINARY_API_KEY: z.string().trim().optional(),
@@ -71,7 +81,6 @@ export interface ServerConfig {
   publicAppUrl: string;
   allowedOrigins: string[];
   whatsappAutoDispatchEnabled: boolean;
-  email: EmailServerConfig;
   storageDriver: 'memory' | 'disk' | 'cloudinary';
   cloudinary?: {
     cloudName: string;
@@ -190,7 +199,6 @@ export function parseServerConfig(environment: Record<string, string | undefined
     publicAppUrl: resolvePublicAppUrl(d.PUBLIC_APP_URL, d.NODE_ENV),
     allowedOrigins: parseAllowedOrigins(d.ALLOWED_ORIGINS, d.NODE_ENV),
     whatsappAutoDispatchEnabled: d.WHATSAPP_AUTO_DISPATCH_ENABLED,
-    email: resolveEmailConfig(d),
     storageDriver: d.STORAGE_DRIVER,
     cloudinary: resolveCloudinaryConfig(
       d.STORAGE_DRIVER,

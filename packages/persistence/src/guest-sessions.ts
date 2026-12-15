@@ -1,8 +1,8 @@
-import { and, eq, gt, isNull } from 'drizzle-orm';
+import { and, eq, gt } from 'drizzle-orm';
 import type { GuestProfileDto, GuestProfileUpdate } from '@palnadu/contracts';
 import type { DbExecutor } from './client.js';
 import { generateSessionToken, hashSessionToken } from './crypto.js';
-import { guestEmailTokens, guestSessions } from './schema.js';
+import { guestSessions } from './schema.js';
 
 export type GuestSessionRecord = typeof guestSessions.$inferSelect;
 
@@ -12,17 +12,11 @@ export function normalizeGuestEmail(email?: string | null): string | null {
 }
 
 export function toGuestProfileDto(session: GuestSessionRecord): GuestProfileDto {
-  const email = normalizeGuestEmail(session.customerEmail);
-  const verified = Boolean(
-    session.emailVerifiedAt && email && normalizeGuestEmail(session.verifiedEmail) === email,
-  );
   return {
     id: session.id,
     customerName: session.customerName ?? null,
-    customerEmail: email,
+    customerEmail: normalizeGuestEmail(session.customerEmail),
     customerPhone: session.customerPhone ?? null,
-    emailVerified: verified,
-    emailVerifiedAt: verified ? session.emailVerifiedAt!.toISOString() : null,
     expiresAt: session.expiresAt.toISOString(),
   };
 }
@@ -34,8 +28,6 @@ export async function createGuestSession(
     customerName?: string | null;
     customerEmail?: string | null;
     customerPhone?: string | null;
-    verifiedEmail?: string | null;
-    emailVerifiedAt?: Date | null;
   },
 ): Promise<{ session: GuestSessionRecord; sessionToken: string }> {
   const sessionToken = generateSessionToken();
@@ -47,8 +39,6 @@ export async function createGuestSession(
       customerName: input.customerName?.trim() || null,
       customerEmail: normalizedEmail,
       customerPhone: input.customerPhone?.trim() || null,
-      verifiedEmail: input.verifiedEmail ?? null,
-      emailVerifiedAt: input.emailVerifiedAt ?? null,
       expiresAt: input.expiresAt,
     })
     .returning();
@@ -107,25 +97,12 @@ export async function updateGuestProfile(
       ? normalizeGuestEmail(updates.customerEmail)
       : normalizeGuestEmail(session.customerEmail);
 
-  const oldEmail = normalizeGuestEmail(session.customerEmail);
-  const emailMatchesVerified =
-    Boolean(nextEmail) && normalizeGuestEmail(session.verifiedEmail) === nextEmail;
-
-  if (oldEmail !== nextEmail) {
-    await db
-      .update(guestEmailTokens)
-      .set({ usedAt: new Date() })
-      .where(and(eq(guestEmailTokens.guestSessionId, session.id), isNull(guestEmailTokens.usedAt)));
-  }
-
   const [updated] = await db
     .update(guestSessions)
     .set({
       customerName: nextName,
       customerEmail: nextEmail,
       customerPhone: nextPhone,
-      verifiedEmail: emailMatchesVerified ? session.verifiedEmail : null,
-      emailVerifiedAt: emailMatchesVerified ? session.emailVerifiedAt : null,
       updatedAt: new Date(),
     })
     .where(eq(guestSessions.id, session.id))
@@ -145,18 +122,12 @@ export async function syncGuestSessionFromEnquiry(
   expiresAt: Date,
 ): Promise<GuestSessionRecord> {
   const submittedEmail = normalizeGuestEmail(input.customerEmail);
-  const currentVerified = normalizeGuestEmail(session.verifiedEmail);
-  const keepVerified =
-    !submittedEmail || (currentVerified !== null && submittedEmail === currentVerified);
-
   const [updated] = await db
     .update(guestSessions)
     .set({
       customerName: input.customerName.trim() || session.customerName,
       customerEmail: submittedEmail ?? session.customerEmail,
       customerPhone: input.customerPhone?.trim() || session.customerPhone,
-      verifiedEmail: keepVerified ? session.verifiedEmail : null,
-      emailVerifiedAt: keepVerified ? session.emailVerifiedAt : null,
       expiresAt,
       updatedAt: new Date(),
     })
