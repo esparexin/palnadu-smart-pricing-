@@ -10,7 +10,6 @@ import {
   QuotationMetricsResponseSchema,
 } from '@palnadu/contracts';
 import {
-  dispatchIssuedQuotationEmail,
   dispatchQuotationWhatsAppEstimate,
   findQuotationById,
   getQuotationMetrics,
@@ -38,7 +37,7 @@ export const adminQuotationsRoutes: FastifyPluginAsync<AdminQuotationsRouteOptio
   rawApp,
   options,
 ) => {
-  const { config, database } = options;
+  const { database } = options;
   const app = rawApp.withTypeProvider<ZodTypeProvider>();
   const adminRead = [
     requireAdminAuth(database),
@@ -133,17 +132,6 @@ export const adminQuotationsRoutes: FastifyPluginAsync<AdminQuotationsRouteOptio
           return reply
             .status(404)
             .send(errorResponse('QUOTATION_NOT_FOUND', 'Quotation request not found', request.id));
-        }
-        if (updated.status === 'issued') {
-          try {
-            await dispatchIssuedQuotationEmail(database.db, updated.id, {
-              emailConfig: config.email,
-              publicAppUrl: config.publicAppUrl,
-            });
-            return (await findQuotationById(database.db, updated.id)) ?? updated;
-          } catch (emailErr) {
-            request.log.error(emailErr, 'Failed to dispatch issued quotation email');
-          }
         }
         return updated;
       } catch (err: unknown) {

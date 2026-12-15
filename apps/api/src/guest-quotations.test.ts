@@ -19,7 +19,7 @@ describe('Guest Quotations API security & isolation', () => {
     await Promise.all(servers.splice(0).map((s) => s.close()));
   });
 
-  it('registers guest quotation & email recovery endpoints in OpenAPI', async () => {
+  it('registers guest quotation endpoints in OpenAPI without email/recovery routes', async () => {
     const db = { close: vi.fn(), ping: vi.fn(), db: {} } as unknown as DatabaseClient;
     const server = await buildServer({ config, database: db });
     servers.push(server);
@@ -28,9 +28,9 @@ describe('Guest Quotations API security & isolation', () => {
     expect(doc.paths['/api/v1/public/guest/quotations']?.get).toBeDefined();
     expect(doc.paths['/api/v1/public/guest/profile']?.patch).toBeDefined();
     expect(doc.paths['/api/v1/public/guest/quotations/{id}/email']?.patch).toBeDefined();
-    expect(doc.paths['/api/v1/public/guest/email/verify-request']?.post).toBeDefined();
-    expect(doc.paths['/api/v1/public/guest/recovery/request']?.post).toBeDefined();
-    expect(doc.paths['/api/v1/public/guest/access/consume']?.post).toBeDefined();
+    expect(doc.paths['/api/v1/public/guest/email/verify-request']).toBeUndefined();
+    expect(doc.paths['/api/v1/public/guest/recovery/request']).toBeUndefined();
+    expect(doc.paths['/api/v1/public/guest/access/consume']).toBeUndefined();
   });
 
   it('returns empty guest state when no guest cookie is present', async () => {
@@ -163,11 +163,6 @@ describe('Guest Quotations API security & isolation', () => {
       deliveryAttempts: 0,
       lastDeliveryAttemptAt: null,
       guestSessionId: guestSession.id,
-      emailVerifiedAt: null,
-      emailDeliveryStatus: 'not_applicable',
-      emailDeliveryError: null,
-      emailDeliveryAttempts: 0,
-      lastEmailAttemptAt: null,
       subtotalPaise: 50000,
       discountTotalPaise: 0,
       grandTotalPaise: 50000,

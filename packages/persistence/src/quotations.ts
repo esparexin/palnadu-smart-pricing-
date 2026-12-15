@@ -14,7 +14,6 @@ export interface QuotationEnquirySubmissionResult {
 
 export interface SubmitQuotationOptions {
   guestSessionId?: string | null;
-  emailVerifiedAt?: Date | null;
 }
 
 async function resolveIdempotentReplay(
@@ -44,7 +43,6 @@ function buildQuotationInsertValues(
     customerPhone: input.customerPhone?.trim() || null,
     customerNotes: input.customerNotes?.trim() || null,
     guestSessionId: options?.guestSessionId ?? null,
-    emailVerifiedAt: options?.emailVerifiedAt ?? null,
     status: 'submitted',
     idempotencyKey: cleanKey,
     subtotalPaise,
