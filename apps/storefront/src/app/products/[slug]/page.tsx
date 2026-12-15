@@ -1,1 +1,5 @@
-export { default } from '@palnadu/storefront-features/screens/product';
+export const dynamic = 'force-dynamic';
+export {
+  ProductPage as default,
+  productMetadata as generateMetadata,
+} from '@palnadu/storefront-features/seo/product';

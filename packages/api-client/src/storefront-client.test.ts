@@ -12,6 +12,19 @@ describe('StorefrontClient', () => {
     client = new StorefrontClient(mockExecutor);
   });
 
+  it('reuses hydrated public data only for matching queries until explicitly cleared', async () => {
+    const params = { limit: 12, offset: 0 };
+    const data = { items: [], total: 0 };
+    client.seedCatalogue([], data, params);
+    expect(await client.listProducts(params)).toBe(data);
+    expect(await client.listCategories()).toEqual([]);
+    expect(mockExecutor.request).not.toHaveBeenCalled();
+    await client.listProducts({ ...params, q: 'camera' });
+    client.clearCache();
+    await client.listProducts(params);
+    expect(mockExecutor.request).toHaveBeenCalledTimes(2);
+  });
+
   it('calls listProducts with query parameters', async () => {
     await client.listProducts({
       limit: 20,

@@ -1,167 +1,48 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import React from 'react';
 import Link from 'next/link';
-import type { BrandResponse, CategoryResponse, PublicProductDto } from '@palnadu/contracts';
-import { useStorefront } from '../provider';
+import type { InitialCatalogue } from './catalogue-query';
+import { useCatalogue } from './use-catalogue';
 import { useBasket } from '../context/basket-context';
 import { StorefrontHeader } from '../components/storefront/storefront-header';
 import { StorefrontFooter } from '../components/storefront/storefront-footer';
 import { CategoryIcon } from '../components/storefront/category-icon';
 import { CategorySelector, BrandSelector, ActiveFilters } from './catalogue-filters';
 import { ProductGridContent } from './product-grid';
-export default function StorefrontHomePage() {
-  const storefront = useStorefront();
-  const [products, setProducts] = useState<PublicProductDto[]>([]);
-  const [total, setTotal] = useState(0);
-  const [categories, setCategories] = useState<CategoryResponse[]>([]);
-  const [brands, setBrands] = useState<BrandResponse[]>([]);
-  const [categoriesLoaded, setCategoriesLoaded] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const [search, setSearch] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('');
-  const [selectedBrand, setSelectedBrand] = useState('');
-  const [page, setPage] = useState(1);
-  const pageSize = 12;
-  const fetchSeqRef = useRef(0);
-
+export default function StorefrontHomePage({
+  initial,
+  address,
+}: {
+  initial?: InitialCatalogue;
+  address?: string;
+}) {
   const { itemCount, isMounted } = useBasket();
-  const [, startTransition] = useTransition();
-  const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get('focus') === 'search') {
-        setIsMobileSearchOpen(true);
-        setTimeout(() => {
-          const input = document.getElementById('catalogue-search') as HTMLInputElement | null;
-          input?.focus();
-        }, 50);
-      }
-      const q = params.get('q');
-      if (q) {
-        setSearch(q);
-        setDebouncedSearch(q);
-      }
-      const cat = params.get('category');
-      if (cat) setSelectedCategory(cat);
-    }
-  }, []);
-
-  useEffect(() => {
-    const handleToggle = () => {
-      setIsMobileSearchOpen((prev) => {
-        const next = !prev;
-        if (next) {
-          setTimeout(() => {
-            const input = document.getElementById('catalogue-search') as HTMLInputElement | null;
-            input?.focus();
-          }, 50);
-        }
-        return next;
-      });
-    };
-    window.addEventListener('toggle-mobile-search', handleToggle);
-    return () => window.removeEventListener('toggle-mobile-search', handleToggle);
-  }, []);
-
-  useEffect(() => {
-    const trimmed = search.trim();
-    if (!trimmed) {
-      setDebouncedSearch('');
-      return;
-    }
-    const timer = setTimeout(() => setDebouncedSearch(trimmed), 250);
-    return () => clearTimeout(timer);
-  }, [search]);
-
-  useEffect(() => {
-    Promise.all([
-      storefront.listCategories(),
-      storefront.listBrands().catch(() => [] as BrandResponse[]),
-    ])
-      .then(([cats, brs]) => {
-        setCategories(cats);
-        setBrands(brs);
-        if (cats.length === 1 && cats[0] && !selectedCategory) {
-          setSelectedCategory(cats[0].slug);
-        }
-      })
-      .catch(() => {
-        // Non-fatal
-      })
-      .finally(() => {
-        setCategoriesLoaded(true);
-      });
-  }, [storefront]);
-
-  const fetchProducts = (searchOverride?: string) => {
-    const reqId = ++fetchSeqRef.current;
-    const queryTerm = (searchOverride ?? debouncedSearch).trim() || undefined;
-    setLoading(true);
-    setError(null);
-    storefront
-      .listProducts({
-        limit: pageSize,
-        offset: (page - 1) * pageSize,
-        q: queryTerm,
-        categorySlug: selectedCategory || undefined,
-        brandSlug: selectedBrand || undefined,
-      })
-      .then((res) => {
-        if (reqId !== fetchSeqRef.current) return;
-        startTransition(() => {
-          setProducts(res.items);
-          setTotal(res.total);
-          setLoading(false);
-        });
-      })
-      .catch((err) => {
-        if (reqId !== fetchSeqRef.current) return;
-        startTransition(() => {
-          setError(err instanceof Error ? err.message : 'Failed to load products');
-          setLoading(false);
-        });
-      });
-  };
-
-  useEffect(() => {
-    if (!categoriesLoaded && !selectedCategory && !debouncedSearch && !selectedBrand) {
-      return;
-    }
-    fetchProducts();
-  }, [storefront, categoriesLoaded, debouncedSearch, selectedCategory, selectedBrand, page]);
-
-  const availableBrands = useMemo(() => {
-    if (brands.length > 0) return brands;
-    const map = new Map<string, { id: string; name: string; slug: string }>();
-    for (const p of products) {
-      if (p.brand) {
-        map.set(p.brand.slug, p.brand);
-      }
-    }
-    return Array.from(map.values());
-  }, [brands, products]);
-
-  const handleResetFilters = () => {
-    setSearch('');
-    setDebouncedSearch('');
-    if (categories.length > 1) {
-      setSelectedCategory('');
-    }
-    setSelectedBrand('');
-    setPage(1);
-  };
-
-  const totalPages = Math.ceil(total / pageSize);
-  const singleCategoryMode = categories.length === 1 && Boolean(categories[0]);
-  const activeCategory = categories.find((c) => c.slug === selectedCategory);
-  const activeBrandName = availableBrands.find((b) => b.slug === selectedBrand)?.name;
-
+  const {
+    products,
+    total,
+    categories,
+    loading,
+    error,
+    search,
+    setSearch,
+    setDebouncedSearch,
+    selectedCategory,
+    setSelectedCategory,
+    selectedBrand,
+    setSelectedBrand,
+    page,
+    setPage,
+    isMobileSearchOpen,
+    setIsMobileSearchOpen,
+    fetchProducts,
+    availableBrands,
+    handleResetFilters,
+    totalPages,
+    singleCategoryMode,
+    activeCategory,
+    activeBrandName,
+  } = useCatalogue(initial);
   return (
     <div className="flex min-h-screen flex-col bg-slate-50">
       <StorefrontHeader />
@@ -251,6 +132,7 @@ export default function StorefrontHomePage() {
       {/* Main Content Area */}
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-4 sm:px-6 sm:py-6 lg:px-8 space-y-6">
         {/* Quote Basket Summary Card / CTA */}
+        {!singleCategoryMode && <h1 className="sr-only">Commercial equipment catalogue</h1>}
         {isMounted && itemCount > 0 && (
           <section
             aria-label="Quote Basket CTA"
@@ -381,7 +263,7 @@ export default function StorefrontHomePage() {
         </section>
       </main>
 
-      <StorefrontFooter />
+      <StorefrontFooter address={address} />
     </div>
   );
 }

@@ -12,10 +12,10 @@ import { LoadingState } from '@palnadu/ui/loading-state';
 import { ErrorState } from '@palnadu/ui/error-state';
 import { EmptyState } from '@palnadu/ui/empty-state';
 
-export default function CategoriesBrowsePage() {
+export default function CategoriesBrowsePage({ initial }: { initial?: CategoryResponse[] }) {
   const storefront = useStorefront();
-  const [categories, setCategories] = useState<CategoryResponse[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [categories, setCategories] = useState<CategoryResponse[]>(initial ?? []);
+  const [loading, setLoading] = useState(!initial);
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
 
@@ -39,7 +39,7 @@ export default function CategoriesBrowsePage() {
   };
 
   useEffect(() => {
-    fetchCategories();
+    if (!initial) fetchCategories();
   }, [storefront]);
 
   // Group top-level categories and subcategories
@@ -59,6 +59,7 @@ export default function CategoriesBrowsePage() {
 
       {/* Categories Content */}
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8 space-y-6">
+        <h1 className="sr-only">Product categories</h1>
         {loading ? (
           <LoadingState label="Loading product categories..." />
         ) : error ? (
@@ -90,7 +91,7 @@ export default function CategoriesBrowsePage() {
                       </div>
                       <h2 className="text-base font-bold text-slate-900">
                         <Link
-                          href={`/?categorySlug=${cat.slug}`}
+                          href={`/?category=${cat.slug}`}
                           className="hover:text-blue-600 focus:outline-none focus:underline"
                         >
                           {cat.name}
@@ -107,7 +108,7 @@ export default function CategoriesBrowsePage() {
                           {children.map((sub) => (
                             <li key={sub.id}>
                               <Link
-                                href={`/?categorySlug=${sub.slug}`}
+                                href={`/?category=${sub.slug}`}
                                 className="inline-block rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-500"
                               >
                                 {sub.name}
@@ -121,7 +122,7 @@ export default function CategoriesBrowsePage() {
 
                   <div className="mt-5 pt-3 border-t border-slate-100">
                     <Link
-                      href={`/?categorySlug=${cat.slug}`}
+                      href={`/?category=${cat.slug}`}
                       className="flex min-h-[44px] items-center justify-center rounded-lg bg-slate-50 px-4 py-2 text-xs sm:text-sm font-semibold text-blue-600 transition hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-500"
                     >
                       Browse {cat.name} Products &rarr;

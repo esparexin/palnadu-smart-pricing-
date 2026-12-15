@@ -15,13 +15,13 @@ import { PricingDisclosure } from '../components/storefront/pricing-disclosure';
 import { LoadingState } from '@palnadu/ui/loading-state';
 import { ErrorState } from '@palnadu/ui/error-state';
 
-export default function ProductDetailPage() {
+export default function ProductDetailPage({ initial }: { initial?: PublicProductDto }) {
   const storefront = useStorefront();
   const params = useParams();
   const slug = params?.slug as string;
 
-  const [product, setProduct] = useState<PublicProductDto | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [product, setProduct] = useState<PublicProductDto | null>(initial ?? null);
+  const [loading, setLoading] = useState(!initial);
   const [error, setError] = useState<string | null>(null);
 
   const fetchProduct = () => {
@@ -42,7 +42,7 @@ export default function ProductDetailPage() {
   };
 
   useEffect(() => {
-    fetchProduct();
+    if (!initial) fetchProduct();
   }, [storefront, slug]);
 
   return (

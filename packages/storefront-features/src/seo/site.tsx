@@ -2,7 +2,10 @@ import type { Metadata, MetadataRoute } from 'next';
 import type { PublicProductDto } from '@palnadu/contracts';
 
 export const siteName = 'Palnadu Smart Pricing';
-export const privateMetadata: Metadata = { robots: { index: false, follow: false } };
+export const privateMetadata: Metadata = {
+  title: siteName,
+  robots: { index: false, follow: false },
+};
 
 export function publicOrigin(raw = process.env.PUBLIC_APP_URL) {
   if (!raw || !URL.canParse(raw)) return;
@@ -26,6 +29,7 @@ export function productImage(product: PublicProductDto, origin: string) {
   if (!image?.url || !URL.canParse(image.url, origin)) return;
   const url = new URL(image.url, origin);
   if (url.protocol === 'https:' && !url.username && !url.password) return url.href;
+  return undefined;
 }
 
 export function metadataFor(

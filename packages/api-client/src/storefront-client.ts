@@ -42,6 +42,16 @@ export class StorefrontClient {
     this.executor = executor;
   }
 
+  public seedCatalogue(
+    categories: CategoryResponse[],
+    data: PublicProductListResponse,
+    params: Partial<PublicProductQuery>,
+  ): void {
+    const timestamp = Date.now();
+    this.categoriesCache = { key: '', data: categories, timestamp };
+    this.productsCache.set(buildQuery(params) || '__all__', { data, timestamp });
+  }
+
   public clearCache(): void {
     this.categoriesCache = null;
     this.pendingCategories.clear();
