@@ -32,3 +32,41 @@ The comparison used production Next builds, headless Chrome on loopback, 13 synt
 Cache warmth matters. The first mobile product appeared at 238 ms before and 233 ms after in the final comparison. An earlier cold run took 299 ms after the change. Median API requests through basket addition fell from four to two, with four on the first cold run. First-load JavaScript stayed at 149 kB for the catalogue and 147 kB for product detail. The small increase in median paint time accompanied earlier product content. These local runs do not establish real-device or production performance.
 
 Lighthouse 12.8.2 on the production home page with mobile simulation and Chrome 159 scored 94 performance, 100 accessibility, 100 best practices and 100 SEO. Largest contentful paint was 2.3 seconds, total blocking time 250 ms and cumulative layout shift zero. A concurrent diagnostic run scored 67 performance with an unattributed long task. The final measurement ran separately after resolving link semantics, heading order, the icon request and a local fixture port mismatch.
+
+## SQ-14 storefront follow-up
+
+The comparison below uses `947afb6` and `a0af984`. Its photo fixtures and typed search differ from the earlier baseline.
+
+- At 390 × 844, six category tiles, brand buttons and an empty basket shortcut put the first photo 515 px down the page. The shortcut covered text. Always-visible search and native filters now put the photo at 257 px and both actions within the first viewport. The category index uses one link per destination.
+- Adding a camera from the grid and pressing Get Quote on its detail page changed the requested quantity from one to two. An existing line now offers View Basket and an explicit Add more. New selections still use Get Quote. Product and variant matching stays in the shared basket flow.
+- Back navigation dropped search and filters. The storefront now restores the last catalogue view and product configuration. Guest Profile edits and quote drafts live in memory until saved, cleared or the page is reloaded. Draft consent is restored only for the same basket array. Existing basket persistence, guest cookies, PDF sharing, pricing and approvals are unchanged.
+- The shared navigation dialog handles keyboard focus, Escape and Close. Form feedback, pressed states, reduced motion and catalogue skeletons replace missing feedback. Existing system fonts, SSR, pagination, public caching and coalescing remain. Search ignores outdated responses and waits 120 ms between edits. Local public uploads use responsive Next images with source fallback. External image URLs remain direct. No extra runtime packages.
+
+### Local measurements
+
+Chrome 159, production mode, 15 synthetic products and two repeated product photos. Five fresh 390 × 844 contexts per version shared a running server. Each typed 3000V at 35 ms per character, selected Add to Quote and checked the stored slug. The browser fixture delayed each API response 50 ms. Web Vitals observations cover the catalogue through basket addition. Percentiles use nearest rank.
+
+| Phone measurement                    | Before |  After |
+| ------------------------------------ | -----: | -----: |
+| Lab p75 LCP                          | 156 ms | 152 ms |
+| Lab p75 INP                          |  64 ms |  64 ms |
+| Lab p75 CLS                          |      0 |      0 |
+| Median search request                |  57 ms |  59 ms |
+| Median first key to match            | 383 ms | 374 ms |
+| Median first key to persisted basket | 424 ms | 417 ms |
+| First run LCP                        | 292 ms | 396 ms |
+| Catalogue first-load JS              | 149 kB | 155 kB |
+| Product first-load JS                | 147 kB | 154 kB |
+| Basket first-load JS                 | 147 kB | 155 kB |
+| Categories first-load JS             | 145 kB | 147 kB |
+| Guest quotations first-load JS       | 149 kB | 150 kB |
+
+The time differences are small relative to run variability. A single tablet LCP sample moved from 116 to 104 ms and a single desktop sample from 108 to 700 ms. Desktop needs additional field evidence. Responsive images and shared interactions increased JavaScript. Cold image processing can cost time. Warm runs and loopback delivery favor this sample. Production field p75 remains unverified against the 2.5 s LCP, 200 ms INP and 0.1 CLS goals.
+
+A separate Fastify HTTP control used PostgreSQL 17 on loopback, 150 synthetic published products, two images each and the same public 12-result search. Replaying both request shapes against unchanged server code gave 3.63 and 3.23 ms medians over 20 requests each after one warm-up. Differences here are run variance.
+
+Chrome passed at 320 × 568, 390 × 844, 667 × 375, 768 × 1024 and 1280 × 800 on the storefront. Playwright WebKit passed at 390 × 844, 768 × 1024 and 1280 × 800 on the combined app. Covered delayed out-of-order search, pagination, category navigation, scroll restoration, dialog focus, reduced motion, variant and quantity preservation, draft input, consent and multi-item submission. Both hosts returned private, no-store on basket and quotations. Physical iOS Safari and Android Chrome were unavailable.
+
+A separate mobile Lighthouse run with photos scored 95 performance and 100 each for accessibility, best practices and SEO. Matching the image hint to grid padding cut the first transfer from 52,331 to 37,699 bytes. Simulated LCP went from 2.7 to 2.6 seconds, 0.1 seconds above the target. Validate the public image cache and real mobile field data after an approved release.
+
+Local review captures use scaled copies of [Rama’s Canon EOS 1Ds Mark III](https://commons.wikimedia.org/wiki/File:Canon_EOS_1Ds_Mark_III_0809.jpg) under [CC BY-SA 2.0 FR](https://creativecommons.org/licenses/by-sa/2.0/fr/) and [John Nuttall’s Canon EOS 3000V](https://commons.wikimedia.org/wiki/File:Canon_EOS_3000V.jpg) under [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/). No sample photos ship with the application.

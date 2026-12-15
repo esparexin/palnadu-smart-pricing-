@@ -110,6 +110,7 @@ Use [scope and decisions](SMARTQUOTE_SCOPE.md) for boundaries and [progress](IMP
 - [x] Render published catalogue content, canonical links, social cards and structured data using public contracts. Keep basket, quotation, filter and admin pages out of search.
 - [x] Generate the public sitemap and robots policy. Support Google and Bing verification and optional public shop details.
 - [x] Measure search through basket persistence and check mobile usability. See [validation and setup](deployment/STOREFRONT_DISCOVERY.md).
+- [x] Check search, filters, navigation, product configuration, single and multi-item quote requests and Guest Profile on phone, tablet and desktop layouts. Compare local interaction, paint, layout shift, API and bundle measurements. Production field validation remains a release follow-up.
 
 ## SQ-15
 
