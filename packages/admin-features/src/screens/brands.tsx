@@ -161,25 +161,20 @@ export default function BrandsPage({ showLogo = false }: { showLogo?: boolean })
             {brands.map((b) => (
               <div
                 key={b.id}
-                onClick={() => {
-                  setSelectedBrand(b);
-                  setModalOpen(true);
-                }}
-                onKeyDown={(e) => {
-                  if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
-                    e.preventDefault();
-                    setSelectedBrand(b);
-                    setModalOpen(true);
-                  }
-                }}
-                tabIndex={0}
-                role="button"
-                aria-label={`Edit brand ${b.name}`}
                 className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-3"
               >
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0 flex-1">
-                    <div className="font-semibold text-sm text-slate-900 break-words">{b.name}</div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedBrand(b);
+                        setModalOpen(true);
+                      }}
+                      className="text-left font-semibold text-sm text-slate-900 hover:text-emerald-700 focus:outline-none focus-visible:underline break-words"
+                    >
+                      {b.name}
+                    </button>
                     <div className="font-mono text-xs text-slate-500 break-all">{b.slug}</div>
                   </div>
                   {showLogo && (
@@ -249,17 +244,7 @@ export default function BrandsPage({ showLogo = false }: { showLogo?: boolean })
                         setSelectedBrand(b);
                         setModalOpen(true);
                       }}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          setSelectedBrand(b);
-                          setModalOpen(true);
-                        }
-                      }}
-                      tabIndex={0}
-                      role="button"
-                      aria-label={`Edit brand ${b.name}`}
-                      className="hover:bg-slate-50/70 cursor-pointer transition focus-visible:outline-none focus-visible:bg-slate-100 focus-visible:ring-2 focus-visible:ring-emerald-500"
+                      className="hover:bg-slate-50/70 cursor-pointer transition"
                     >
                       {showLogo && (
                         <td className="px-6 py-3">
@@ -274,7 +259,17 @@ export default function BrandsPage({ showLogo = false }: { showLogo?: boolean })
                         </td>
                       )}
                       <td className="px-6 py-4 font-semibold text-slate-900 break-words">
-                        {b.name}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedBrand(b);
+                            setModalOpen(true);
+                          }}
+                          className="text-left hover:text-emerald-700 focus:outline-none focus-visible:underline"
+                        >
+                          {b.name}
+                        </button>
                       </td>
                       <td className="px-6 py-4 font-mono text-xs text-slate-500 break-all">
                         {b.slug}

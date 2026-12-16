@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { PIN_POLICY, type AuthPortal } from '@palnadu/contracts';
 import { ApiClientError } from '@palnadu/api-client';
 import { fieldInputClass, FormField } from '@palnadu/ui/form-field';
@@ -17,12 +17,14 @@ const FIELD_IDS = { email: 'email', credential: 'pin-credential' } as const;
 
 export function PortalLoginForm({ portal }: { portal?: AuthPortal }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { login, isAuthenticated, isLoading } = useAuth();
   const { notify } = useNotification();
   const [email, setEmail] = useState('');
   const [credential, setCredential] = useState('');
   const [isLocked, setIsLocked] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const sessionExpiredReason = searchParams.get('reason') === 'session_expired';
 
   const isAdmin = portal === 'platform_admin';
   const labels = isAdmin ? LOGIN_CREDENTIAL_CONFIG.password : LOGIN_CREDENTIAL_CONFIG.pin;
@@ -92,6 +94,12 @@ export function PortalLoginForm({ portal }: { portal?: AuthPortal }) {
 
   return (
     <div className="space-y-4">
+      {sessionExpiredReason && !validation.formError && (
+        <InlineAlert
+          tone="warning"
+          message="Your session expired. Please sign in again to continue."
+        />
+      )}
       {validation.formError && (
         <div className="space-y-2.5">
           <InlineAlert tone="error" message={validation.formError} />
