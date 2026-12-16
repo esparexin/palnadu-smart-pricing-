@@ -2,10 +2,8 @@ import { sql } from 'drizzle-orm';
 import {
   type AnyPgColumn,
   bigint,
-  boolean,
   check,
   index,
-  integer,
   jsonb,
   pgTable,
   text,
@@ -13,6 +11,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
+import { DEFAULT_SHOP_ID, shops } from './shops.schema.js';
 
 const timestamps = {
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
@@ -23,13 +22,24 @@ export const brands = pgTable(
   'brands',
   {
     id: uuid('id').defaultRandom().primaryKey(),
+    shopId: uuid('shop_id')
+      .default(DEFAULT_SHOP_ID)
+      .notNull()
+      .references(() => shops.id, { onDelete: 'restrict' }),
     name: text('name').notNull(),
     slug: text('slug').notNull(),
     ...timestamps,
   },
   (table) => [
-    uniqueIndex('brands_normalized_name_uq').on(sql`lower(btrim(${table.name}))`),
-    uniqueIndex('brands_normalized_slug_uq').on(sql`lower(btrim(${table.slug}))`),
+    uniqueIndex('brands_shop_normalized_name_uq').on(
+      table.shopId,
+      sql`lower(btrim(${table.name}))`,
+    ),
+    uniqueIndex('brands_shop_normalized_slug_uq').on(
+      table.shopId,
+      sql`lower(btrim(${table.slug}))`,
+    ),
+    index('brands_shop_id_idx').on(table.shopId),
   ],
 );
 
@@ -37,6 +47,10 @@ export const categories = pgTable(
   'categories',
   {
     id: uuid('id').defaultRandom().primaryKey(),
+    shopId: uuid('shop_id')
+      .default(DEFAULT_SHOP_ID)
+      .notNull()
+      .references(() => shops.id, { onDelete: 'restrict' }),
     parentId: uuid('parent_id').references((): AnyPgColumn => categories.id, {
       onDelete: 'restrict',
     }),
@@ -49,8 +63,15 @@ export const categories = pgTable(
       'categories_no_self_parent_ck',
       sql`${table.parentId} is null or ${table.parentId} <> ${table.id}`,
     ),
-    uniqueIndex('categories_normalized_name_uq').on(sql`lower(btrim(${table.name}))`),
-    uniqueIndex('categories_normalized_slug_uq').on(sql`lower(btrim(${table.slug}))`),
+    uniqueIndex('categories_shop_normalized_name_uq').on(
+      table.shopId,
+      sql`lower(btrim(${table.name}))`,
+    ),
+    uniqueIndex('categories_shop_normalized_slug_uq').on(
+      table.shopId,
+      sql`lower(btrim(${table.slug}))`,
+    ),
+    index('categories_shop_id_idx').on(table.shopId),
     index('categories_parent_id_idx').on(table.parentId),
   ],
 );
@@ -59,6 +80,10 @@ export const products = pgTable(
   'products',
   {
     id: uuid('id').defaultRandom().primaryKey(),
+    shopId: uuid('shop_id')
+      .default(DEFAULT_SHOP_ID)
+      .notNull()
+      .references(() => shops.id, { onDelete: 'restrict' }),
     brandId: uuid('brand_id').references(() => brands.id, { onDelete: 'restrict' }),
     name: text('name').notNull(),
     slug: text('slug').notNull(),
@@ -86,7 +111,11 @@ export const products = pgTable(
     check('products_mrp_nonnegative_ck', sql`${table.mrpPaise} >= 0`),
     check('products_offer_nonnegative_ck', sql`${table.offerPricePaise} >= 0`),
     check('products_discount_nonnegative_ck', sql`${table.discountValue} >= 0`),
-    uniqueIndex('products_normalized_slug_uq').on(sql`lower(btrim(${table.slug}))`),
+    uniqueIndex('products_shop_normalized_slug_uq').on(
+      table.shopId,
+      sql`lower(btrim(${table.slug}))`,
+    ),
+    index('products_shop_status_name_idx').on(table.shopId, table.status, table.name),
     index('products_brand_id_idx').on(table.brandId),
     index('products_status_idx').on(table.status),
     index('products_status_name_idx').on(table.status, table.name),
@@ -113,6 +142,10 @@ export const productVariants = pgTable(
   'product_variants',
   {
     id: uuid('id').defaultRandom().primaryKey(),
+    shopId: uuid('shop_id')
+      .default(DEFAULT_SHOP_ID)
+      .notNull()
+      .references(() => shops.id, { onDelete: 'restrict' }),
     productId: uuid('product_id')
       .notNull()
       .references(() => products.id, { onDelete: 'restrict' }),
@@ -150,69 +183,11 @@ export const productVariants = pgTable(
       'product_variants_discount_nonnegative_ck',
       sql`${table.discountValue} is null or ${table.discountValue} >= 0`,
     ),
-    uniqueIndex('product_variants_normalized_sku_uq')
-      .on(sql`lower(btrim(${table.sku}))`)
+    uniqueIndex('product_variants_shop_normalized_sku_uq')
+      .on(table.shopId, sql`lower(btrim(${table.sku}))`)
       .where(sql`${table.sku} is not null`),
+    index('product_variants_shop_id_idx').on(table.shopId),
     index('product_variants_product_id_idx').on(table.productId),
     index('product_variants_model_idx').on(table.model),
-  ],
-);
-
-export const productImages = pgTable(
-  'product_images',
-  {
-    id: uuid('id').defaultRandom().primaryKey(),
-    productId: uuid('product_id')
-      .notNull()
-      .references(() => products.id, { onDelete: 'cascade' }),
-    variantId: uuid('variant_id').references(() => productVariants.id, { onDelete: 'set null' }),
-    url: text('url').notNull(),
-    altText: text('alt_text').default('').notNull(),
-    sortOrder: integer('sort_order').default(0).notNull(),
-    isPrimary: boolean('is_primary').default(false).notNull(),
-    rightsStatus: text('rights_status').default('manual_upload').notNull(),
-    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-  },
-  (table) => [
-    check(
-      'product_images_rights_status_ck',
-      sql`${table.rightsStatus} in ('manual_upload', 'verified_commercial')`,
-    ),
-    check('product_images_sort_order_ck', sql`${table.sortOrder} >= 0`),
-    index('product_images_product_id_idx').on(table.productId),
-    index('product_images_variant_id_idx').on(table.variantId),
-  ],
-);
-
-export const productRelationships = pgTable(
-  'product_relationships',
-  {
-    id: uuid('id').defaultRandom().primaryKey(),
-    sourceProductId: uuid('source_product_id')
-      .notNull()
-      .references(() => products.id, { onDelete: 'cascade' }),
-    targetProductId: uuid('target_product_id')
-      .notNull()
-      .references(() => products.id, { onDelete: 'cascade' }),
-    relationshipType: text('relationship_type').notNull(),
-    confirmedByAdmin: boolean('confirmed_by_admin').default(true).notNull(),
-    notes: text('notes'),
-    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-  },
-  (table) => [
-    check(
-      'product_relationships_type_ck',
-      sql`${table.relationshipType} in ('related', 'complementary', 'compatible')`,
-    ),
-    check(
-      'product_relationships_no_self_ck',
-      sql`${table.sourceProductId} <> ${table.targetProductId}`,
-    ),
-    uniqueIndex('product_relationships_source_target_type_uq').on(
-      table.sourceProductId,
-      table.targetProductId,
-      table.relationshipType,
-    ),
-    index('product_relationships_target_id_idx').on(table.targetProductId),
   ],
 );

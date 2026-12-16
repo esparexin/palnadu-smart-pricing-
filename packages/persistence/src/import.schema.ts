@@ -2,11 +2,16 @@ import { sql } from 'drizzle-orm';
 import { check, index, integer, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { adminUsers } from './auth.schema.js';
 import { products } from './catalogue.schema.js';
+import { DEFAULT_SHOP_ID, shops } from './shops.schema.js';
 
 export const importBatches = pgTable(
   'import_batches',
   {
     id: uuid('id').defaultRandom().primaryKey(),
+    shopId: uuid('shop_id')
+      .default(DEFAULT_SHOP_ID)
+      .notNull()
+      .references(() => shops.id, { onDelete: 'restrict' }),
     creatorId: uuid('creator_id').references(() => adminUsers.id, {
       onDelete: 'set null',
     }),
@@ -30,6 +35,7 @@ export const importBatches = pgTable(
       sql`${table.status} in ('pending', 'previewing', 'completed', 'failed')`,
     ),
     index('import_batches_creator_id_idx').on(table.creatorId),
+    index('import_batches_shop_id_idx').on(table.shopId),
     index('import_batches_idempotency_key_idx').on(table.idempotencyKey),
     index('import_batches_status_idx').on(table.status),
   ],
