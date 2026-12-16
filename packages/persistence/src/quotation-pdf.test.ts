@@ -12,6 +12,7 @@ describe('renderQuotationPdf', () => {
       customerPhone: '9876543210',
       customerNotes: null,
       status: 'issued',
+      revisionNumber: 1,
       deliveryStatus: 'not_applicable',
       deliveryProviderId: null,
       deliveryError: null,
@@ -24,6 +25,8 @@ describe('renderQuotationPdf', () => {
         {
           id: '00000000-0000-4000-8000-000000000011',
           productId: '00000000-0000-4000-8000-000000000012',
+          itemType: 'catalogue',
+          pricingStatus: 'quoted',
           productName: 'ThinkPad T14',
           productSlug: 'thinkpad-t14',
           variantId: null,

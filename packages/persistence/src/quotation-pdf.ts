@@ -28,11 +28,16 @@ function buildCompanyLines(company: CompanyProfile | null): string[] {
 function buildQuotationPdfLines(q: AdminQuotationDetail): string[] {
   const company = (q.companySnapshot ?? null) as CompanyProfile | null;
   const divider = '------------------------------------------------------------------------';
+  const revLabel = q.revisionNumber > 0 ? `   Rev: #${q.revisionNumber}` : '';
+  const hasAwaited = q.items.some((i) => i.pricingStatus === 'price_awaited');
   const lines: string[] = [
     ...buildCompanyLines(company),
     divider,
-    `Reference: ${q.referenceNumber}   Status: ${q.status.toUpperCase()}`,
+    `Reference: ${q.referenceNumber}   Status: ${q.status.toUpperCase()}${revLabel}`,
     `Date: ${new Date(q.updatedAt || q.createdAt).toISOString().slice(0, 10)}`,
+    ...(hasAwaited && q.expectedResponseText
+      ? [`Expected Response for Pending Items: ${q.expectedResponseText}`]
+      : []),
     `Customer: ${q.customerName}`,
     ...(q.customerEmail ? [`Email: ${q.customerEmail}`] : []),
     ...(q.customerPhone ? [`Phone: ${q.customerPhone}`] : []),
@@ -42,8 +47,15 @@ function buildQuotationPdfLines(q: AdminQuotationDetail): string[] {
 
   q.items.forEach((item, idx) => {
     const variant = item.variantModel ? ` (${item.variantModel})` : '';
+    const unlistedTag = item.itemType === 'unlisted' ? ' [Unlisted]' : '';
+    const priceCol =
+      item.pricingStatus === 'price_awaited'
+        ? 'Price Awaited'
+        : item.pricingStatus === 'not_available'
+          ? 'Not Available (Excluded)'
+          : `Unit: ${formatMoney(item.finalUnitPricePaise)} | Total: ${formatMoney(item.lineTotalPaise)}`;
     lines.push(
-      `${idx + 1}. ${item.productName}${variant} | Qty: ${item.quantity} ${item.unit} | Unit: ${formatMoney(item.finalUnitPricePaise)} | Total: ${formatMoney(item.lineTotalPaise)}`,
+      `${idx + 1}. ${item.productName}${variant}${unlistedTag} | Qty: ${item.quantity} ${item.unit} | ${priceCol}`,
     );
   });
 

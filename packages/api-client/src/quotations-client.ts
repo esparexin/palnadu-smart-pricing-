@@ -1,6 +1,7 @@
 import { buildQuery, type RequestExecutor } from '@palnadu/api-client/request';
 import type {
   AdminQuotationDetail,
+  AdminQuotationItemsResolve,
   AdminQuotationListQuery,
   AdminQuotationListResponse,
   QuotationMetricsResponse,
@@ -31,6 +32,19 @@ export class QuotationsClient {
       {
         method: 'PATCH',
         body: JSON.stringify({ status }),
+      },
+    );
+  }
+
+  public resolvePendingItems(
+    id: string,
+    data: AdminQuotationItemsResolve,
+  ): Promise<AdminQuotationDetail> {
+    return this.executor.request<AdminQuotationDetail>(
+      `/api/v1/admin/quotations/${encodeURIComponent(id)}/items`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(data),
       },
     );
   }

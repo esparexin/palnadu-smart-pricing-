@@ -63,7 +63,16 @@ export function QuotationDocumentHeader({
         </p>
         <p className="text-xs text-slate-500">
           Status: <span className="font-bold uppercase text-slate-900">{quotation.status}</span>
+          {quotation.revisionNumber > 0 && (
+            <span className="ml-2 font-mono text-slate-700">Rev #{quotation.revisionNumber}</span>
+          )}
         </p>
+        {quotation.expectedResponseText &&
+          quotation.items.some((i) => i.pricingStatus === 'price_awaited') && (
+            <p className="text-xs text-amber-700 font-medium">
+              Pending Quote ETA: {quotation.expectedResponseText}
+            </p>
+          )}
       </div>
     </div>
   );

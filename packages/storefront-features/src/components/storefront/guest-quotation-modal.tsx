@@ -66,7 +66,18 @@ export function GuestQuotationModal({
                 <span className="inline-flex rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-bold uppercase text-blue-800">
                   {quotation.status}
                 </span>
+                {quotation.revisionNumber > 0 && (
+                  <span className="font-mono text-xs font-semibold text-slate-700">
+                    Rev #{quotation.revisionNumber}
+                  </span>
+                )}
               </div>
+              {quotation.expectedResponseText &&
+                quotation.requestedItems.some((i) => i.pricingStatus === 'price_awaited') && (
+                  <p className="mt-1 text-xs font-medium text-amber-800">
+                    Pending item response timeframe: {quotation.expectedResponseText}
+                  </p>
+                )}
             </div>
           </div>
 
@@ -121,15 +132,30 @@ export function GuestQuotationModal({
               {quotation.requestedItems.map((item) => (
                 <li key={item.id} className="flex items-center justify-between py-2.5 text-sm">
                   <div>
-                    <div className="font-semibold text-slate-900">{item.productName}</div>
-                    {(item.variantModel || item.sku) && (
+                    <div className="font-semibold text-slate-900">
+                      {item.productName}
+                      {item.itemType === 'unlisted' && (
+                        <span className="ml-1.5 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700">
+                          Unlisted
+                        </span>
+                      )}
+                    </div>
+                    {(item.variantModel || item.sku || item.requestedSpecs) && (
                       <div className="text-xs font-mono text-slate-500">
                         {item.variantModel || ''} {item.sku ? `(${item.sku})` : ''}
+                        {item.requestedSpecs ? ` · ${item.requestedSpecs}` : ''}
                       </div>
                     )}
                   </div>
-                  <div className="font-mono text-xs font-bold text-slate-700">
-                    {item.quantity} {item.unit}
+                  <div className="text-right font-mono text-xs font-bold text-slate-700">
+                    <div>
+                      {item.quantity} {item.unit}
+                    </div>
+                    {item.pricingStatus !== 'quoted' && (
+                      <div className="text-[11px] font-medium text-amber-700">
+                        {item.pricingStatus === 'not_available' ? 'Not Available' : 'Price Awaited'}
+                      </div>
+                    )}
                   </div>
                 </li>
               ))}

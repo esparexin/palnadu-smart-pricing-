@@ -1,6 +1,13 @@
 import { z } from 'zod';
 import { PricingDiscountTypeSchema } from './pricing.js';
 import { CompanyProfileSchema } from './company-settings.js';
+import {
+  QuotationItemPricingStatusSchema,
+  QuotationLineItemTypeSchema,
+  QuotationRevisionDtoSchema,
+} from './quotations-revisions.js';
+
+export * from './quotations-revisions.js';
 
 export const QuotationStatusSchema = z.enum([
   'submitted',
@@ -19,13 +26,30 @@ export const QuotationDeliveryStatusSchema = z.enum([
 ]);
 export type QuotationDeliveryStatus = z.infer<typeof QuotationDeliveryStatusSchema>;
 
-export const CustomerEnquiryItemSchema = z
+export const CatalogueEnquiryItemSchema = z
   .object({
+    itemType: z.literal('catalogue').optional(),
     productId: z.string().uuid(),
     variantId: z.string().uuid().nullable().optional(),
     quantity: z.number().int().positive().default(1),
   })
   .strict();
+
+export const UnlistedEnquiryItemSchema = z
+  .object({
+    itemType: z.literal('unlisted'),
+    productName: z.string().trim().min(1).max(200),
+    variantModel: z.string().trim().max(100).nullable().optional(),
+    unit: z.string().trim().min(1).max(50).default('piece'),
+    requestedSpecs: z.string().trim().max(500).nullable().optional(),
+    quantity: z.number().int().positive().default(1),
+  })
+  .strict();
+
+export const CustomerEnquiryItemSchema = z.union([
+  CatalogueEnquiryItemSchema,
+  UnlistedEnquiryItemSchema,
+]);
 
 export const CustomerEnquiryCreateSchema = z
   .object({
@@ -42,8 +66,9 @@ export const CustomerEnquiryResponseSchema = z
   .object({
     id: z.string().uuid().optional(),
     referenceNumber: z.string(),
-    status: z.literal('submitted'),
+    status: z.enum(['submitted', 'issued']),
     deliveryStatus: QuotationDeliveryStatusSchema.default('not_applicable'),
+    expectedResponseText: z.string().nullable().optional(),
     createdAt: z.string().datetime(),
   })
   .strict();
@@ -51,11 +76,14 @@ export const CustomerEnquiryResponseSchema = z
 export const QuotationLineItemDtoSchema = z
   .object({
     id: z.string().uuid(),
-    productId: z.string().uuid(),
+    productId: z.string().uuid().nullable(),
+    itemType: QuotationLineItemTypeSchema.default('catalogue'),
+    pricingStatus: QuotationItemPricingStatusSchema.default('quoted'),
     productName: z.string(),
     productSlug: z.string(),
     variantId: z.string().uuid().nullable(),
     variantModel: z.string().nullable(),
+    requestedSpecs: z.string().nullable().optional(),
     sku: z.string().nullable(),
     unit: z.string(),
     quantity: z.number().int().positive(),
@@ -78,6 +106,8 @@ export const AdminQuotationDetailSchema = z
     customerPhone: z.string().nullable(),
     customerNotes: z.string().nullable(),
     status: QuotationStatusSchema,
+    revisionNumber: z.number().int().nonnegative().default(0),
+    expectedResponseText: z.string().nullable().optional(),
     deliveryStatus: QuotationDeliveryStatusSchema.default('not_applicable'),
     deliveryProviderId: z.string().nullable().optional(),
     deliveryError: z.string().nullable().optional(),
@@ -87,6 +117,7 @@ export const AdminQuotationDetailSchema = z
     discountTotalPaise: z.number().int().nonnegative(),
     grandTotalPaise: z.number().int().nonnegative(),
     items: z.array(QuotationLineItemDtoSchema),
+    revisions: z.array(QuotationRevisionDtoSchema).optional(),
     companySnapshot: CompanyProfileSchema.nullable().optional(),
     createdAt: z.string().datetime(),
     updatedAt: z.string().datetime(),

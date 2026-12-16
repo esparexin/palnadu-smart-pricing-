@@ -30,6 +30,8 @@ function shopToCompanyProfile(shop: typeof shops.$inferSelect): CompanyProfile {
     logoUrl: shop.logoUrl,
     quotationTerms: shop.quotationTerms,
     bankDetails: shop.bankDetails,
+    autoIssueQuotations: shop.autoIssueQuotations,
+    responseTimeframe: shop.responseTimeframe,
     updatedAt: shop.updatedAt.toISOString(),
   };
 }
@@ -100,6 +102,12 @@ export async function updateCompanyProfile(
       ...(data.logoUrl !== undefined ? { logoUrl: data.logoUrl } : {}),
       ...(data.quotationTerms !== undefined ? { quotationTerms: data.quotationTerms } : {}),
       ...(data.bankDetails !== undefined ? { bankDetails: data.bankDetails } : {}),
+      ...(data.autoIssueQuotations !== undefined
+        ? { autoIssueQuotations: data.autoIssueQuotations }
+        : {}),
+      ...(data.responseTimeframe !== undefined
+        ? { responseTimeframe: data.responseTimeframe }
+        : {}),
       updatedAt: now,
     })
     .where(eq(shops.id, shopId));

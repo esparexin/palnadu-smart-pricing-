@@ -54,6 +54,8 @@ export function toShopDto(
     logoUrl: row.logoUrl,
     quotationTerms: row.quotationTerms,
     bankDetails: row.bankDetails,
+    autoIssueQuotations: row.autoIssueQuotations,
+    responseTimeframe: row.responseTimeframe,
     termsVersion: row.termsVersion,
     privacyVersion: row.privacyVersion,
     termsAcceptedAt: row.termsAcceptedAt ? row.termsAcceptedAt.toISOString() : null,
@@ -80,12 +82,16 @@ const OPTIONAL_PROFILE_KEYS = [
   'logoUrl',
   'quotationTerms',
   'bankDetails',
+  'responseTimeframe',
 ] as const;
 
 export function buildShopProfilePatch(input: AdminShopUpdate): Partial<typeof shops.$inferInsert> {
   const patch: Partial<typeof shops.$inferInsert> = { updatedAt: new Date() };
   if (input.name !== undefined) {
     patch.name = input.name.trim();
+  }
+  if (input.autoIssueQuotations !== undefined) {
+    patch.autoIssueQuotations = input.autoIssueQuotations;
   }
   for (const key of OPTIONAL_PROFILE_KEYS) {
     if (input[key] !== undefined) {

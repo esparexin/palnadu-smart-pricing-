@@ -25,6 +25,8 @@ export default function AdminSettingsPage() {
   const [logoUrl, setLogoUrl] = useState('');
   const [quotationTerms, setQuotationTerms] = useState('');
   const [bankDetails, setBankDetails] = useState('');
+  const [autoIssueQuotations, setAutoIssueQuotations] = useState(false);
+  const [responseTimeframe, setResponseTimeframe] = useState('');
 
   const fetchProfile = () => {
     setLoading(true);
@@ -44,6 +46,8 @@ export default function AdminSettingsPage() {
         setLogoUrl(data.logoUrl || '');
         setQuotationTerms(data.quotationTerms || '');
         setBankDetails(data.bankDetails || '');
+        setAutoIssueQuotations(Boolean(data.autoIssueQuotations));
+        setResponseTimeframe(data.responseTimeframe || '');
         setLoading(false);
       })
       .catch((err) => {
@@ -73,6 +77,8 @@ export default function AdminSettingsPage() {
       logoUrl: logoUrl.trim() || null,
       quotationTerms: quotationTerms.trim() || null,
       bankDetails: bankDetails.trim() || null,
+      autoIssueQuotations,
+      responseTimeframe: responseTimeframe.trim() || null,
     };
 
     try {
@@ -162,6 +168,39 @@ export default function AdminSettingsPage() {
               onChange={(e) => setBankDetails(e.target.value)}
               className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
             />
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 pt-2 border-t border-slate-100">
+            <label className="flex items-start gap-2.5 text-xs text-slate-700 pt-1">
+              <input
+                type="checkbox"
+                checked={autoIssueQuotations}
+                onChange={(e) => setAutoIssueQuotations(e.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-600"
+              />
+              <span>
+                <strong className="block text-slate-900">Auto-issue priced items</strong>
+                Immediately issue quotations for configured-price catalogue items; keep unlisted or
+                unpriced items as Price Awaited.
+              </span>
+            </label>
+            <div>
+              <label
+                htmlFor="responseTimeframe"
+                className="block text-xs font-semibold text-slate-700"
+              >
+                Expected Response Timeframe (Pending Items)
+              </label>
+              <input
+                id="responseTimeframe"
+                type="text"
+                maxLength={120}
+                value={responseTimeframe}
+                onChange={(e) => setResponseTimeframe(e.target.value)}
+                placeholder="e.g. Within 2 business hours"
+                className="touch-target mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none"
+              />
+            </div>
           </div>
         </section>
 

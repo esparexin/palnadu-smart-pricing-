@@ -7,14 +7,18 @@ import { useShop } from '../../context/shop-context';
 export interface BasketSuccessViewProps {
   referenceNumber: string;
   createdAt: string;
+  status?: 'submitted' | 'issued';
   deliveryStatus?: string;
+  expectedResponseText?: string | null;
   onNewEnquiry: () => void;
 }
 
 export function BasketSuccessView({
   referenceNumber,
   createdAt,
+  status = 'submitted',
   deliveryStatus,
+  expectedResponseText,
   onNewEnquiry,
 }: BasketSuccessViewProps) {
   const { href } = useShop();
@@ -29,11 +33,18 @@ export function BasketSuccessView({
       </div>
 
       <h1 className="mt-4 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">
-        Quotation Request Submitted
+        {status === 'issued' ? 'Quotation Issued' : 'Quotation Request Submitted'}
       </h1>
       <p className="mt-2 text-sm text-slate-600">
-        Your quotation enquiry has been logged into our commercial pricing system.
+        {status === 'issued'
+          ? 'Priced catalogue items are already issued in My Quotations. Any pending items are marked Price Awaited.'
+          : 'Your quotation enquiry has been logged into our commercial pricing system.'}
       </p>
+      {expectedResponseText && (
+        <p className="mt-1 text-xs font-medium text-emerald-700">
+          Expected Response Timeframe: {expectedResponseText}
+        </p>
+      )}
 
       {/* Reference Card */}
       <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-5 text-left">

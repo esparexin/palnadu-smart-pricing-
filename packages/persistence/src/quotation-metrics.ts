@@ -51,7 +51,7 @@ export async function getQuotationMetrics(
     .limit(10);
 
   const frequentlyRequestedProducts: FrequentlyRequestedProduct[] = freqRows.map((r) => ({
-    productId: r.productId,
+    productId: r.productId!,
     productName: r.productName,
     distinctRequestCount: Number(r.distinctRequestCount ?? 0),
     totalRequestedQuantity: Number(r.totalRequestedQuantity ?? 0),

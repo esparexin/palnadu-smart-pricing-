@@ -1,5 +1,9 @@
 import { z } from 'zod';
 import { AdminQuotationDetailSchema, QuotationStatusSchema } from './quotations.js';
+import {
+  QuotationItemPricingStatusSchema,
+  QuotationLineItemTypeSchema,
+} from './quotations-revisions.js';
 
 export const GuestProfileDtoSchema = z
   .object({
@@ -22,11 +26,14 @@ export const GuestProfileUpdateSchema = z
 export const GuestQuotationLineItemSchema = z
   .object({
     id: z.string().uuid(),
-    productId: z.string().uuid(),
+    productId: z.string().uuid().nullable(),
+    itemType: QuotationLineItemTypeSchema.default('catalogue'),
+    pricingStatus: QuotationItemPricingStatusSchema.default('quoted'),
     productName: z.string(),
     productSlug: z.string(),
     variantId: z.string().uuid().nullable(),
     variantModel: z.string().nullable(),
+    requestedSpecs: z.string().nullable().optional(),
     sku: z.string().nullable(),
     unit: z.string(),
     quantity: z.number().int().positive(),
@@ -42,6 +49,8 @@ export const GuestQuotationDetailSchema = z
     customerPhone: z.string().nullable(),
     customerNotes: z.string().nullable(),
     status: QuotationStatusSchema,
+    revisionNumber: z.number().int().nonnegative().default(0),
+    expectedResponseText: z.string().nullable().optional(),
     requestedItems: z.array(GuestQuotationLineItemSchema),
     issuedDocument: AdminQuotationDetailSchema.nullable(),
     createdAt: z.string().datetime(),

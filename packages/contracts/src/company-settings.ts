@@ -12,6 +12,8 @@ export const CompanyProfileSchema = z
     logoUrl: z.string().trim().max(500).nullable().optional(),
     quotationTerms: z.string().trim().max(2000).nullable().optional(),
     bankDetails: z.string().trim().max(1000).nullable().optional(),
+    autoIssueQuotations: z.boolean().optional(),
+    responseTimeframe: z.string().trim().max(120).nullable().optional(),
     updatedAt: z.string().datetime().optional(),
   })
   .strict();
@@ -28,6 +30,8 @@ export const UpdateCompanyProfileSchema = z
     logoUrl: z.string().trim().max(500).nullable().optional(),
     quotationTerms: z.string().trim().max(2000).nullable().optional(),
     bankDetails: z.string().trim().max(1000).nullable().optional(),
+    autoIssueQuotations: z.boolean().optional(),
+    responseTimeframe: z.string().trim().max(120).nullable().optional(),
   })
   .strict();
 

@@ -16,20 +16,25 @@ export interface BasketItemRowProps {
 export function BasketItemRow({ item, onUpdateQuantity, onRemove }: BasketItemRowProps) {
   const router = useRouter();
   const { href } = useShop();
+  const isUnlisted = item.itemType === 'unlisted';
   const productUrl = href(`/products/${item.productSlug}`);
 
   return (
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 border-b border-slate-200 bg-white hover:bg-slate-50/50 transition">
       {/* Product Information */}
       <div
-        className="flex items-center gap-3.5 flex-1 min-w-0 cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-lg p-1"
-        onClick={() => router.push(productUrl)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') router.push(productUrl);
-        }}
-        tabIndex={0}
-        role="link"
-        aria-label={`View ${item.productName}`}
+        className={`flex items-center gap-3.5 flex-1 min-w-0 rounded-lg p-1 ${isUnlisted ? '' : 'cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500'}`}
+        onClick={isUnlisted ? undefined : () => router.push(productUrl)}
+        onKeyDown={
+          isUnlisted
+            ? undefined
+            : (e) => {
+                if (e.key === 'Enter') router.push(productUrl);
+              }
+        }
+        tabIndex={isUnlisted ? undefined : 0}
+        role={isUnlisted ? undefined : 'link'}
+        aria-label={isUnlisted ? undefined : `View ${item.productName}`}
       >
         <div className="relative h-16 w-16 flex-shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-100 flex items-center justify-center">
           {item.imageUrl ? (
@@ -57,17 +62,26 @@ export function BasketItemRow({ item, onUpdateQuantity, onRemove }: BasketItemRo
         </div>
 
         <div className="min-w-0 flex-1">
-          <Link
-            href={productUrl}
-            onClick={(e) => e.stopPropagation()}
-            className="text-sm font-semibold text-slate-900 group-hover:text-blue-600 focus:outline-none focus:underline truncate block"
-          >
-            {item.productName}
-          </Link>
+          {isUnlisted ? (
+            <div className="text-sm font-semibold text-slate-900 truncate">
+              {item.productName}{' '}
+              <span className="ml-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
+                Unlisted
+              </span>
+            </div>
+          ) : (
+            <Link
+              href={productUrl}
+              onClick={(e) => e.stopPropagation()}
+              className="text-sm font-semibold text-slate-900 group-hover:text-blue-600 focus:outline-none focus:underline truncate block"
+            >
+              {item.productName}
+            </Link>
+          )}
           <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-slate-500 font-mono">
             {item.variantModel ? (
               <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-700">
-                Variant: {item.variantModel}
+                {isUnlisted ? `Model: ${item.variantModel}` : `Variant: ${item.variantModel}`}
               </span>
             ) : item.model ? (
               <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-700">
@@ -78,6 +92,9 @@ export function BasketItemRow({ item, onUpdateQuantity, onRemove }: BasketItemRo
             <span className="text-slate-400">•</span>
             <span>Unit: {item.unit}</span>
           </div>
+          {item.requestedSpecs && (
+            <p className="mt-1 text-xs text-slate-500 line-clamp-1">{item.requestedSpecs}</p>
+          )}
         </div>
       </div>
 
