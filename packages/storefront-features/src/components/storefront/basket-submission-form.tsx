@@ -1,9 +1,12 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
-import { useBasketDraft } from './use-basket-draft';
+import React, { useMemo } from 'react';
 import type { GuestProfileDto } from '@palnadu/contracts';
+import { FieldError, fieldInputClass, FormField } from '@palnadu/ui/form-field';
+import { InlineAlert } from '@palnadu/ui/inline-alert';
+import { useFormValidation } from '@palnadu/ui/use-form-validation';
 import type { BasketItem } from '../../context/basket-context';
+import { useBasketDraft } from './use-basket-draft';
 
 export interface BasketSubmissionFormProps {
   items: BasketItem[];
@@ -17,6 +20,22 @@ export interface BasketSubmissionFormProps {
   isSubmitting: boolean;
   error: string | null;
 }
+
+type BasketValues = {
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  customerNotes: string;
+  termsAccepted: boolean;
+};
+
+const FIELD_IDS = {
+  customerName: 'customerName',
+  customerEmail: 'customerEmail',
+  customerPhone: 'customerPhone',
+  customerNotes: 'customerNotes',
+  termsAccepted: 'terms-acceptance',
+} as const;
 
 export function BasketSubmissionForm({
   items,
@@ -39,48 +58,60 @@ export function BasketSubmissionForm({
     marketingOptIn,
     setMarketingOptIn,
   } = useBasketDraft(items, initialProfile);
-  const [validationError, setValidationError] = useState<string | null>(null);
-  const alertRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (validationError || error) alertRef.current?.focus();
-  }, [validationError, error]);
+
+  const validators = useMemo(
+    () => ({
+      customerName: (v: BasketValues) =>
+        v.customerName.trim() ? null : 'Please provide your name or business name.',
+      customerEmail: (v: BasketValues) => {
+        const email = v.customerEmail.trim();
+        if (!email) return null;
+        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+          ? null
+          : 'Please provide a valid email address.';
+      },
+      customerPhone: (v: BasketValues) => {
+        const phone = v.customerPhone.trim();
+        if (!phone) return null;
+        return phone.replace(/\D/g, '').length >= 10
+          ? null
+          : 'Phone number must have at least 10 digits.';
+      },
+      customerNotes: (v: BasketValues) =>
+        v.customerNotes.trim().length <= 940
+          ? null
+          : 'Project notes must be 940 characters or fewer.',
+      termsAccepted: (v: BasketValues) =>
+        v.termsAccepted
+          ? null
+          : 'Please accept the business Terms and Conditions to submit your quotation request.',
+    }),
+    [],
+  );
+
+  const validation = useFormValidation<BasketValues, keyof BasketValues>({
+    validators,
+    fieldIds: FIELD_IDS,
+  });
+
+  const values: BasketValues = {
+    customerName,
+    customerEmail,
+    customerPhone,
+    customerNotes,
+    termsAccepted,
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setValidationError(null);
+    if (!validation.validateForm(values)) return;
 
     const name = customerName.trim();
     const email = customerEmail.trim();
     const phone = customerPhone.trim();
     const notes = customerNotes.trim();
-
-    if (!name) {
-      setValidationError('Please provide your name or business name.');
-      return;
-    }
-
-    if (!termsAccepted) {
-      setValidationError(
-        'Please accept the business Terms and Conditions to submit your quotation request.',
-      );
-      return;
-    }
-
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setValidationError('Please provide a valid email address.');
-      return;
-    }
-
-    if (phone && phone.replace(/\D/g, '').length < 10) {
-      setValidationError('Phone number must have at least 10 digits.');
-      return;
-    }
-
     const consentPrefix = `[Consent: Terms Accepted${marketingOptIn ? '; Marketing Opt-in' : ''}]`;
     const fullNotes = notes ? `${consentPrefix}\n${notes}` : consentPrefix;
-    if (fullNotes.length > 1000) {
-      setValidationError('Project notes must be 940 characters or fewer.');
-      return;
-    }
 
     await onSubmit({
       customerName: name,
@@ -94,6 +125,7 @@ export function BasketSubmissionForm({
     <form
       id="quote-submission-form"
       aria-busy={isSubmitting}
+      noValidate
       onSubmit={handleSubmit}
       className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-4"
     >
@@ -102,99 +134,143 @@ export function BasketSubmissionForm({
         Enter your details so we can respond to your request.
       </p>
 
-      {(validationError || error) && (
-        <div
-          role="alert"
-          ref={alertRef}
-          tabIndex={-1}
-          className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700"
-        >
-          {validationError || error}
-        </div>
-      )}
+      {error && <InlineAlert tone="error" message={error} />}
 
-      <div>
-        <label htmlFor="customerName" className="block text-xs font-semibold text-slate-700">
-          Full Name / Organization <span className="text-red-500">*</span>
-        </label>
-        <input
-          id="customerName"
-          type="text"
-          value={customerName}
-          onChange={(e) => setCustomerName(e.target.value)}
-          placeholder="e.g. Acme Industries Ltd / S. Sharma"
-          required
-          className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 min-h-[44px]"
-        />
-      </div>
+      <FormField
+        id="customerName"
+        label="Full Name / Organization"
+        required
+        error={validation.getError('customerName')}
+      >
+        {(controlProps) => (
+          <input
+            {...controlProps}
+            type="text"
+            autoComplete="name"
+            value={customerName}
+            disabled={isSubmitting}
+            onChange={(e) => {
+              const next = e.target.value;
+              setCustomerName(next);
+              validation.onFieldChange('customerName', { ...values, customerName: next });
+            }}
+            onBlur={() => validation.onFieldBlur('customerName', values)}
+            placeholder="e.g. Acme Industries Ltd / S. Sharma"
+            required
+            className={fieldInputClass(Boolean(validation.getError('customerName')), 'blue')}
+          />
+        )}
+      </FormField>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div>
-          <label htmlFor="customerEmail" className="block text-xs font-semibold text-slate-700">
-            Email Address
-          </label>
-          <input
-            id="customerEmail"
-            type="email"
-            value={customerEmail}
-            onChange={(e) => setCustomerEmail(e.target.value)}
-            placeholder="procurement@company.com"
-            className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 min-h-[44px]"
-          />
-        </div>
+        <FormField
+          id="customerEmail"
+          label="Email Address"
+          error={validation.getError('customerEmail')}
+        >
+          {(controlProps) => (
+            <input
+              {...controlProps}
+              type="email"
+              autoComplete="email"
+              spellCheck={false}
+              autoCapitalize="none"
+              value={customerEmail}
+              disabled={isSubmitting}
+              onChange={(e) => {
+                const next = e.target.value;
+                setCustomerEmail(next);
+                validation.onFieldChange('customerEmail', { ...values, customerEmail: next });
+              }}
+              onBlur={() => validation.onFieldBlur('customerEmail', values)}
+              placeholder="procurement@company.com"
+              className={fieldInputClass(Boolean(validation.getError('customerEmail')), 'blue')}
+            />
+          )}
+        </FormField>
 
-        <div>
-          <label htmlFor="customerPhone" className="block text-xs font-semibold text-slate-700">
-            Phone / Mobile Number
-          </label>
-          <input
-            id="customerPhone"
-            type="tel"
-            value={customerPhone}
-            onChange={(e) => setCustomerPhone(e.target.value)}
-            placeholder="+91 98765 43210"
-            className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 min-h-[44px]"
-          />
-        </div>
+        <FormField
+          id="customerPhone"
+          label="Phone / Mobile Number"
+          error={validation.getError('customerPhone')}
+        >
+          {(controlProps) => (
+            <input
+              {...controlProps}
+              type="tel"
+              autoComplete="tel"
+              value={customerPhone}
+              disabled={isSubmitting}
+              onChange={(e) => {
+                const next = e.target.value;
+                setCustomerPhone(next);
+                validation.onFieldChange('customerPhone', { ...values, customerPhone: next });
+              }}
+              onBlur={() => validation.onFieldBlur('customerPhone', values)}
+              placeholder="+91 98765 43210"
+              className={fieldInputClass(Boolean(validation.getError('customerPhone')), 'blue')}
+            />
+          )}
+        </FormField>
       </div>
       <p className="text-[11px] text-slate-500 italic">
         * Phone and email are optional. If provided, official estimates and volume discounts are
         delivered directly.
       </p>
 
-      <div>
-        <label htmlFor="customerNotes" className="block text-xs font-semibold text-slate-700">
-          Project Notes / Delivery Location / Special Requirements (Optional)
-        </label>
-        <textarea
-          id="customerNotes"
-          rows={3}
-          value={customerNotes}
-          onChange={(e) => setCustomerNotes(e.target.value)}
-          placeholder="State delivery destination, required certifications, GSTIN or procurement schedule..."
-          maxLength={940}
-          className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-        />
-      </div>
+      <FormField
+        id="customerNotes"
+        label="Project Notes / Delivery Location / Special Requirements (Optional)"
+        error={validation.getError('customerNotes')}
+      >
+        {(controlProps) => (
+          <textarea
+            {...controlProps}
+            rows={3}
+            value={customerNotes}
+            disabled={isSubmitting}
+            onChange={(e) => {
+              const next = e.target.value;
+              setCustomerNotes(next);
+              validation.onFieldChange('customerNotes', { ...values, customerNotes: next });
+            }}
+            onBlur={() => validation.onFieldBlur('customerNotes', values)}
+            placeholder="State delivery destination, required certifications, GSTIN or procurement schedule..."
+            maxLength={940}
+            className={fieldInputClass(Boolean(validation.getError('customerNotes')), 'blue')}
+          />
+        )}
+      </FormField>
 
       {/* Terms Acceptance & Optional Marketing Opt-In */}
       <div className="space-y-3 pt-3 border-t border-slate-100 text-xs">
-        <label className="flex items-start gap-2.5 cursor-pointer">
-          <input
-            id="terms-acceptance"
-            type="checkbox"
-            checked={termsAccepted}
-            onChange={(e) => setTermsAccepted(e.target.checked)}
-            required
-            className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
-          />
-          <span className="text-slate-700 leading-snug">
-            I accept the business{' '}
-            <strong className="font-semibold text-slate-900">Terms and Conditions</strong> for this
-            quotation request. All displayed prices are indicative estimates subject to final
-            commercial confirmation. <span className="text-red-500">*</span>
-          </span>
-        </label>
+        <div>
+          <label className="flex items-start gap-2.5 cursor-pointer">
+            <input
+              id="terms-acceptance"
+              type="checkbox"
+              checked={termsAccepted}
+              aria-invalid={Boolean(validation.getError('termsAccepted'))}
+              aria-describedby={
+                validation.getError('termsAccepted') ? 'terms-acceptance-error' : undefined
+              }
+              onChange={(e) => {
+                const checked = e.target.checked;
+                setTermsAccepted(checked);
+                validation.onFieldChange('termsAccepted', { ...values, termsAccepted: checked });
+              }}
+              required
+              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+            />
+            <span className="text-slate-700 leading-snug">
+              I accept the business{' '}
+              <strong className="font-semibold text-slate-900">Terms and Conditions</strong> for
+              this quotation request. All displayed prices are indicative estimates subject to final
+              commercial confirmation. <span className="text-red-500">*</span>
+            </span>
+          </label>
+          <FieldError id="terms-acceptance-error" error={validation.getError('termsAccepted')} />
+        </div>
 
         <label className="flex items-start gap-2.5 cursor-pointer">
           <input
@@ -215,7 +291,7 @@ export function BasketSubmissionForm({
         <button
           type="submit"
           disabled={isSubmitting || items.length === 0}
-          className="hidden md:inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 disabled:bg-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className="hidden md:inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 disabled:bg-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
         >
           {isSubmitting ? 'Submitting Quotation Request...' : 'Submit Quotation Request'}
         </button>

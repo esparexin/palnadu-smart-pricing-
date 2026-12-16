@@ -7,6 +7,7 @@ import {
   type ShopWithMembership,
 } from '@palnadu/contracts';
 import { apiClient } from '@palnadu/api-client';
+import { InlineAlert } from '@palnadu/ui/inline-alert';
 import { WorkflowDialog } from '@palnadu/ui/workflow-dialog';
 import { ShopFormFields, type ShopFormState } from './shop-form-fields';
 
@@ -58,7 +59,11 @@ export function ShopFormModal({ shop, onClose, onSuccess }: ShopFormModalProps) 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitting.current) return;
-    if (!isEditing && isReservedShopSlug(form.slug)) {
+    if (!form.name.trim()) {
+      setError('Shop name is required.');
+      return;
+    }
+    if (!isEditing && isReservedShopSlug(form.slug.trim().toLowerCase())) {
       setError('This shop URL slug is reserved');
       return;
     }
@@ -105,12 +110,15 @@ export function ShopFormModal({ shop, onClose, onSuccess }: ShopFormModalProps) 
       busy={isSubmitting}
     >
       {error && (
-        <div className="mt-4 rounded-md bg-red-50 p-3 text-red-800 text-xs" role="alert">
-          {error}
-        </div>
+        <InlineAlert
+          tone="error"
+          message={error}
+          onDismiss={() => setError(null)}
+          className="mt-4"
+        />
       )}
 
-      <form onSubmit={handleSubmit} className="mt-4">
+      <form onSubmit={handleSubmit} noValidate aria-busy={isSubmitting} className="mt-4">
         <ShopFormFields
           form={form}
           isEditing={isEditing}

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   slugify,
   type BrandResponse,
@@ -9,12 +9,18 @@ import {
   type MasterModelDto,
   type MasterUnitDto,
 } from '@palnadu/contracts';
-import { ApiClientError, apiClient } from '@palnadu/api-client';
-import { WorkflowDialog } from '@palnadu/ui/workflow-dialog';
+import { apiClient } from '@palnadu/api-client';
+import { fieldInputClass, FormField } from '@palnadu/ui/form-field';
+import { InlineAlert } from '@palnadu/ui/inline-alert';
 import { useNotification } from '@palnadu/ui/notification-context';
+import { useFormValidation } from '@palnadu/ui/use-form-validation';
+import { WorkflowDialog } from '@palnadu/ui/workflow-dialog';
 
 export type MasterDataKind = 'models' | 'units' | 'attributes';
 export type MasterDataCreatedEntity = MasterModelDto | MasterUnitDto | MasterAttributeDto;
+
+type MasterValues = { name: string; symbolOrCode: string };
+const FIELD_IDS = { name: 'master-name', symbolOrCode: 'master-symbol-code' } as const;
 
 export function MasterDataFormModal({
   kind,
@@ -43,20 +49,31 @@ export function MasterDataFormModal({
   const [unitId, setUnitId] = useState('');
   const [optionsCsv, setOptionsCsv] = useState('');
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+
+  const validators = useMemo(
+    () => ({
+      name: (v: MasterValues) => (v.name.trim() ? null : 'Name is required.'),
+      symbolOrCode: (v: MasterValues) =>
+        kind === 'units' && !v.symbolOrCode.trim() ? 'Unit symbol is required.' : null,
+    }),
+    [kind],
+  );
+
+  const validation = useFormValidation<MasterValues, 'name' | 'symbolOrCode'>({
+    validators,
+    fieldIds: FIELD_IDS,
+  });
 
   if (!isOpen) return null;
 
   const title = kind === 'models' ? 'Add Model' : kind === 'units' ? 'Add Unit' : 'Add Attribute';
+  const values: MasterValues = { name, symbolOrCode };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
+    if (!validation.validateForm(values)) return;
+
     const trimmed = name.trim();
-    if (!trimmed) {
-      setError('Name is required.');
-      return;
-    }
     const slug = slugify(trimmed);
     setSaving(true);
     try {
@@ -94,10 +111,11 @@ export function MasterDataFormModal({
       setName('');
       setSymbolOrCode('');
       setOptionsCsv('');
+      validation.resetValidation();
       onSaved(created);
       onClose();
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : 'Unable to save record.');
+      validation.applyServerError(err, 'Unable to save record.');
     } finally {
       setSaving(false);
     }
@@ -111,110 +129,143 @@ export function MasterDataFormModal({
       busy={saving}
       dirty={Boolean(name || symbolOrCode || optionsCsv)}
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
-        {error && (
-          <div
-            role="alert"
-            className="rounded-md border border-red-200 bg-red-50 p-3 text-red-800 text-sm"
-          >
-            {error}
-          </div>
-        )}
-        <div>
-          <label className="block font-medium text-slate-700 text-sm">Name *</label>
-          <input
-            type="text"
-            required
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+      <form onSubmit={handleSubmit} noValidate aria-busy={saving} className="space-y-4">
+        {validation.formError && (
+          <InlineAlert
+            tone="error"
+            message={validation.formError}
+            onDismiss={() => validation.setFormError(null)}
           />
-        </div>
-        {kind === 'units' && (
-          <div>
-            <label className="block font-medium text-slate-700 text-sm">Symbol *</label>
+        )}
+        <FormField id="master-name" label="Name" required error={validation.getError('name')}>
+          {(controlProps) => (
             <input
+              {...controlProps}
               type="text"
               required
-              value={symbolOrCode}
-              onChange={(e) => setSymbolOrCode(e.target.value)}
-              placeholder="pc, box, m"
-              className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+              disabled={saving}
+              value={name}
+              onChange={(e) => {
+                const next = e.target.value;
+                setName(next);
+                validation.onFieldChange('name', { ...values, name: next });
+              }}
+              onBlur={() => validation.onFieldBlur('name', values)}
+              className={fieldInputClass(Boolean(validation.getError('name')))}
             />
-          </div>
+          )}
+        </FormField>
+        {kind === 'units' && (
+          <FormField
+            id="master-symbol-code"
+            label="Symbol"
+            required
+            error={validation.getError('symbolOrCode')}
+          >
+            {(controlProps) => (
+              <input
+                {...controlProps}
+                type="text"
+                required
+                disabled={saving}
+                value={symbolOrCode}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setSymbolOrCode(next);
+                  validation.onFieldChange('symbolOrCode', { ...values, symbolOrCode: next });
+                }}
+                onBlur={() => validation.onFieldBlur('symbolOrCode', values)}
+                placeholder="pc, box, m"
+                className={fieldInputClass(Boolean(validation.getError('symbolOrCode')))}
+              />
+            )}
+          </FormField>
         )}
         {kind === 'models' && (
           <>
-            <div>
-              <label className="block font-medium text-slate-700 text-sm">Brand (optional)</label>
-              <select
-                value={brandId}
-                onChange={(e) => setBrandId(e.target.value)}
-                className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
-              >
-                <option value="">No specific brand</option>
-                {brands.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block font-medium text-slate-700 text-sm">Model Code</label>
-              <input
-                type="text"
-                value={symbolOrCode}
-                onChange={(e) => setSymbolOrCode(e.target.value)}
-                className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
-              />
-            </div>
+            <FormField id="master-model-brand" label="Brand (optional)">
+              {(controlProps) => (
+                <select
+                  {...controlProps}
+                  disabled={saving}
+                  value={brandId}
+                  onChange={(e) => setBrandId(e.target.value)}
+                  className={fieldInputClass(false)}
+                >
+                  <option value="">No specific brand</option>
+                  {brands.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </FormField>
+            <FormField id="master-symbol-code" label="Model Code">
+              {(controlProps) => (
+                <input
+                  {...controlProps}
+                  type="text"
+                  disabled={saving}
+                  value={symbolOrCode}
+                  onChange={(e) => setSymbolOrCode(e.target.value)}
+                  className={fieldInputClass(false)}
+                />
+              )}
+            </FormField>
           </>
         )}
         {kind === 'attributes' && (
           <>
-            <div>
-              <label className="block font-medium text-slate-700 text-sm">Field Type</label>
-              <select
-                value={valueType}
-                onChange={(e) => setValueType(e.target.value as MasterAttributeValueType)}
-                className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
-              >
-                <option value="text">Text</option>
-                <option value="number">Number</option>
-                <option value="boolean">Yes / No</option>
-                <option value="select">Single Select</option>
-                <option value="multi_select">Multi Select</option>
-              </select>
-            </div>
-            <div>
-              <label className="block font-medium text-slate-700 text-sm">Unit (optional)</label>
-              <select
-                value={unitId}
-                onChange={(e) => setUnitId(e.target.value)}
-                className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
-              >
-                <option value="">None</option>
-                {units.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.name} ({u.symbol})
-                  </option>
-                ))}
-              </select>
-            </div>
+            <FormField id="master-attr-type" label="Field Type">
+              {(controlProps) => (
+                <select
+                  {...controlProps}
+                  disabled={saving}
+                  value={valueType}
+                  onChange={(e) => setValueType(e.target.value as MasterAttributeValueType)}
+                  className={fieldInputClass(false)}
+                >
+                  <option value="text">Text</option>
+                  <option value="number">Number</option>
+                  <option value="boolean">Yes / No</option>
+                  <option value="select">Single Select</option>
+                  <option value="multi_select">Multi Select</option>
+                </select>
+              )}
+            </FormField>
+            <FormField id="master-attr-unit" label="Unit (optional)">
+              {(controlProps) => (
+                <select
+                  {...controlProps}
+                  disabled={saving}
+                  value={unitId}
+                  onChange={(e) => setUnitId(e.target.value)}
+                  className={fieldInputClass(false)}
+                >
+                  <option value="">None</option>
+                  {units.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.name} ({u.symbol})
+                    </option>
+                  ))}
+                </select>
+              )}
+            </FormField>
             {(valueType === 'select' || valueType === 'multi_select') && (
-              <div>
-                <label className="block font-medium text-slate-700 text-sm">
-                  Options (comma separated)
-                </label>
-                <input
-                  type="text"
-                  value={optionsCsv}
-                  onChange={(e) => setOptionsCsv(e.target.value)}
-                  placeholder="4MP, 8MP, 12MP"
-                  className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
-                />
-              </div>
+              <FormField id="master-attr-options" label="Options (comma separated)">
+                {(controlProps) => (
+                  <input
+                    {...controlProps}
+                    type="text"
+                    disabled={saving}
+                    value={optionsCsv}
+                    onChange={(e) => setOptionsCsv(e.target.value)}
+                    placeholder="4MP, 8MP, 12MP"
+                    className={fieldInputClass(false)}
+                  />
+                )}
+              </FormField>
             )}
           </>
         )}

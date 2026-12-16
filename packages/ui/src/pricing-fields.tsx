@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { calculatePricing, PricingInputSchema, type PricingDiscountType } from '@palnadu/contracts';
+import { FieldError } from './form-field';
 
 export interface PricingState {
   mrpRupees: string;
@@ -92,16 +93,19 @@ export function PricingFields({ value, onChange, disabled }: PricingFieldsProps)
               value={value.offerPriceRupees}
               onChange={(e) => onChange({ ...value, offerPriceRupees: e.target.value })}
               placeholder="0.00"
+              aria-invalid={isOfferExceedingMrp}
+              aria-describedby={isOfferExceedingMrp ? 'price-offer-error' : undefined}
               className={`touch-target w-full rounded-md border pl-7 pr-3 py-2 text-sm focus:outline-none ${
                 isOfferExceedingMrp
-                  ? 'border-red-400 focus:border-red-500'
+                  ? 'border-red-500 bg-red-50/40 focus:border-red-600'
                   : 'border-slate-300 focus:border-emerald-500'
               }`}
             />
           </div>
-          {isOfferExceedingMrp && (
-            <p className="mt-1 text-xs text-red-600">Offer price cannot exceed MRP.</p>
-          )}
+          <FieldError
+            id="price-offer-error"
+            error={isOfferExceedingMrp ? 'Offer price cannot exceed MRP.' : null}
+          />
         </div>
 
         <div>

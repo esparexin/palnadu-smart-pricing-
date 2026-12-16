@@ -1,13 +1,19 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { PIN_POLICY, type AuthPortal } from '@palnadu/contracts';
 import { ApiClientError } from '@palnadu/api-client';
+import { fieldInputClass, FormField } from '@palnadu/ui/form-field';
+import { InlineAlert } from '@palnadu/ui/inline-alert';
 import { useNotification } from '@palnadu/ui/notification-context';
+import { useFormValidation } from '@palnadu/ui/use-form-validation';
 import { useAuth } from '../../context/auth-context';
-import { LOGIN_CREDENTIAL_CONFIG, validateLoginInputs } from './credential-form-config';
+import { LOGIN_CREDENTIAL_CONFIG } from './credential-form-config';
 import { CredentialPinInput } from './credential-pin-input';
+
+type LoginValues = { email: string; credential: string };
+const FIELD_IDS = { email: 'email', credential: 'pin-credential' } as const;
 
 export function PortalLoginForm({ portal }: { portal?: AuthPortal }) {
   const router = useRouter();
@@ -16,7 +22,6 @@ export function PortalLoginForm({ portal }: { portal?: AuthPortal }) {
   const [email, setEmail] = useState('');
   const [credential, setCredential] = useState('');
   const [isLocked, setIsLocked] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const isAdmin = portal === 'platform_admin';
@@ -30,16 +35,37 @@ export function PortalLoginForm({ portal }: { portal?: AuthPortal }) {
       ? 'Signing In...'
       : 'Sign In';
 
+  const validators = useMemo(
+    () => ({
+      email: (v: LoginValues) => {
+        const trimmed = v.email.trim();
+        if (!trimmed) return 'Email address is required.';
+        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed) ? null : 'Enter a valid email address.';
+      },
+      credential: (v: LoginValues) => {
+        if (!isAdmin && !/^\d{6}$/.test(v.credential)) {
+          return `Enter your ${PIN_POLICY.LENGTH}-digit numeric PIN.`;
+        }
+        if (isAdmin && !v.credential) return 'Password is required.';
+        return null;
+      },
+    }),
+    [isAdmin],
+  );
+
+  const validation = useFormValidation<LoginValues, 'email' | 'credential'>({
+    validators,
+    fieldIds: FIELD_IDS,
+  });
+
   useEffect(() => {
     if (!isLoading && isAuthenticated) router.replace('/admin');
   }, [isLoading, isAuthenticated, router]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setErrorMessage(null);
     const trimmedEmail = email.trim();
-    const issue = validateLoginInputs(trimmedEmail, credential, isAdmin);
-    if (issue) return setErrorMessage(issue);
+    if (!validation.validateForm({ email: trimmedEmail, credential })) return;
 
     setIsSubmitting(true);
     try {
@@ -53,9 +79,11 @@ export function PortalLoginForm({ portal }: { portal?: AuthPortal }) {
     } catch (err) {
       if (err instanceof ApiClientError) {
         if (err.code === 'ACCOUNT_LOCKED') setIsLocked(true);
-        setErrorMessage(err.message);
+        validation.applyServerError(err, err.message);
       } else {
-        setErrorMessage('Unable to connect to the authentication service. Please try again.');
+        validation.setFormError(
+          'Unable to connect to the authentication service. Please try again.',
+        );
       }
     } finally {
       setIsSubmitting(false);
@@ -64,13 +92,9 @@ export function PortalLoginForm({ portal }: { portal?: AuthPortal }) {
 
   return (
     <div className="space-y-4">
-      {errorMessage && (
-        <div
-          role="alert"
-          aria-live="assertive"
-          className="rounded-lg border border-red-200 bg-red-50 p-3.5 text-red-800 text-sm font-medium space-y-2.5"
-        >
-          <p>{errorMessage}</p>
+      {validation.formError && (
+        <div className="space-y-2.5">
+          <InlineAlert tone="error" message={validation.formError} />
           {isLocked && (
             <a
               href={resetHref}
@@ -82,32 +106,42 @@ export function PortalLoginForm({ portal }: { portal?: AuthPortal }) {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} noValidate className="space-y-4">
-        <div>
-          <label htmlFor="email" className="block font-medium text-sm text-slate-700">
-            Email Address
-          </label>
-          <input
-            id="email"
-            name="email"
-            type="email"
-            autoComplete="username"
-            spellCheck={false}
-            autoCapitalize="none"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="owner@yourshop.com"
-            disabled={isSubmitting}
-            className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-slate-900 shadow-sm focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600 sm:text-sm disabled:bg-slate-100"
-          />
-        </div>
+      <form onSubmit={handleSubmit} noValidate aria-busy={isSubmitting} className="space-y-4">
+        <FormField id="email" label="Email Address" required error={validation.getError('email')}>
+          {(controlProps) => (
+            <input
+              {...controlProps}
+              name="email"
+              type="email"
+              autoComplete="username"
+              spellCheck={false}
+              autoCapitalize="none"
+              required
+              value={email}
+              onChange={(e) => {
+                const next = e.target.value;
+                setEmail(next);
+                validation.onFieldChange('email', { email: next, credential });
+              }}
+              onBlur={() => validation.onFieldBlur('email', { email, credential })}
+              placeholder="owner@yourshop.com"
+              disabled={isSubmitting}
+              className={fieldInputClass(Boolean(validation.getError('email')))}
+            />
+          )}
+        </FormField>
+
         <CredentialPinInput
           id="pin-credential"
           name={labels.name}
           label={labels.field}
           value={credential}
-          onChange={setCredential}
+          onChange={(next) => {
+            setCredential(next);
+            validation.onFieldChange('credential', { email, credential: next });
+          }}
+          onBlur={() => validation.onFieldBlur('credential', { email, credential })}
+          error={validation.getError('credential')}
           isPin={!isAdmin}
           disabled={isSubmitting || isLocked}
           helperText={
