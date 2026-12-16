@@ -56,7 +56,18 @@ it('optimizes only public upload paths and keeps remote and signed sources intac
     renderToStaticMarkup(
       <CatalogueImage src={src} sizes="64px" alt="Camera" className="object-contain" />,
     );
-  expect(render('/uploads/products/camera.webp')).toContain('srcSet=');
+  const optimized = renderToStaticMarkup(
+    <CatalogueImage
+      src="/uploads/products/camera.webp"
+      sizes="(min-width: 1280px) 266px, calc(100vw - 58px)"
+      alt="Camera"
+      className="object-contain"
+      priority
+    />,
+  );
+  expect(optimized).toContain('srcSet=');
+  expect(optimized).toContain('fetchPriority="high"');
+  expect(optimized).toContain('loading="eager"');
   for (const src of [
     'https://cdn.example.test/product.jpg',
     '/uploads/product.jpg?sig=test',

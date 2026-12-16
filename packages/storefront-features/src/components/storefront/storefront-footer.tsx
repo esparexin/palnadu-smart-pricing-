@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { PRICING_DISCLOSURES } from '@palnadu/contracts';
+import { PRICING_DISCLOSURES } from '@palnadu/contracts/pricing-disclosures';
 
 export function StorefrontFooter({ address }: { address?: string }) {
   return (

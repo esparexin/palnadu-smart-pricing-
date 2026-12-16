@@ -1,10 +1,15 @@
 'use client';
 
 import React, { useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { WorkflowDialog } from '@palnadu/ui/workflow-dialog';
 import { useRouter } from 'next/navigation';
 import { useBasket } from '../../context/basket-context';
+
+const WorkflowDialog = dynamic(
+  () => import('@palnadu/ui/workflow-dialog').then((m) => m.WorkflowDialog),
+  { ssr: false },
+);
 
 export function StorefrontHeader({ catalogue = false }: { catalogue?: boolean }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);

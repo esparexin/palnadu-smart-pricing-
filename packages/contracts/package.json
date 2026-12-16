@@ -7,6 +7,11 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
+    },
+    "./pricing-disclosures": {
+      "types": "./dist/pricing-disclosures.d.ts",
+      "import": "./dist/pricing-disclosures.js",
+      "default": "./dist/pricing-disclosures.js"
     }
   },
   "files": [

@@ -1,5 +1,7 @@
+'use client';
+
 import React, { useState } from 'react';
-import Image from 'next/image';
+import { preload } from 'react-dom';
 
 interface CatalogueImageProps {
   src: string;
@@ -7,6 +9,26 @@ interface CatalogueImageProps {
   className: string;
   sizes: string;
   priority?: boolean;
+}
+
+const LOCAL_UPLOAD_RE = /^\/uploads\/[a-zA-Z0-9_/-]+\.(?:webp|png|jpe?g|avif)$/i;
+
+function nextImageUrl(src: string, width: number, quality: number): string {
+  return `/_next/image?url=${encodeURIComponent(src)}&w=${width}&q=${quality}`;
+}
+
+function selectWidthsAndQuality(sizes: string): {
+  widths: number[];
+  fallbackWidth: number;
+  quality: number;
+} {
+  if (sizes === '64px') {
+    return { widths: [64, 128], fallbackWidth: 128, quality: 70 };
+  }
+  if (sizes.includes('600px')) {
+    return { widths: [480, 640, 750, 1080, 1200], fallbackWidth: 750, quality: 75 };
+  }
+  return { widths: [320, 480, 640, 750], fallbackWidth: 640, quality: 70 };
 }
 
 export function CatalogueImage({
@@ -17,20 +39,37 @@ export function CatalogueImage({
   priority = false,
 }: CatalogueImageProps) {
   const [failed, setFailed] = useState<string>();
-  // Only public local uploads are eligible for server-side resizing.
-  if (failed !== src && /^\/uploads\/[a-zA-Z0-9_/-]+\.(?:webp|png|jpe?g|avif)$/i.test(src)) {
+  const isOptimizable = failed !== src && LOCAL_UPLOAD_RE.test(src);
+
+  if (isOptimizable) {
+    const { widths, fallbackWidth, quality } = selectWidthsAndQuality(sizes);
+    const srcSet = widths.map((w) => `${nextImageUrl(src, w, quality)} ${w}w`).join(', ');
+    const fallbackSrc = nextImageUrl(src, fallbackWidth, quality);
+    if (priority) {
+      preload(fallbackSrc, {
+        as: 'image',
+        imageSrcSet: srcSet,
+        imageSizes: sizes,
+        fetchPriority: 'high',
+      });
+    }
     return (
-      <Image
+      <img
         onError={() => setFailed(src)}
-        src={src}
-        alt={alt}
-        fill
+        src={fallbackSrc}
+        srcSet={srcSet}
         sizes={sizes}
-        priority={priority}
+        alt={alt}
+        loading={priority ? 'eager' : 'lazy'}
         fetchPriority={priority ? 'high' : 'auto'}
-        className={className}
+        decoding={priority ? 'sync' : 'async'}
+        className={`absolute inset-0 ${className}`}
       />
     );
+  }
+
+  if (priority) {
+    preload(src, { as: 'image', fetchPriority: 'high' });
   }
   return (
     <img
@@ -39,7 +78,7 @@ export function CatalogueImage({
       className={className}
       loading={priority ? 'eager' : 'lazy'}
       fetchPriority={priority ? 'high' : 'auto'}
-      decoding="async"
+      decoding={priority ? 'sync' : 'async'}
     />
   );
 }
