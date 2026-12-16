@@ -6,7 +6,8 @@
     ".": "./src/api-client.ts",
     "./request": "./src/request.ts",
     "./*-client": "./src/*-client.ts",
-    "./transport": "./src/transport.ts"
+    "./transport": "./src/transport.ts",
+    "./transport-helpers": "./src/transport-helpers.ts"
   },
   "dependencies": {
     "@palnadu/contracts": "workspace:*"

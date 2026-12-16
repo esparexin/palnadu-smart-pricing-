@@ -1,5 +1,10 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import { hasAnyPermission, type AdminUser } from '@palnadu/contracts';
+import {
+  buildApiErrorResponse,
+  hasAnyPermission,
+  type AdminUser,
+  type ApiErrorDetails,
+} from '@palnadu/contracts';
 import { findValidSessionByToken, toAdminUserDto, type DatabaseClient } from '@palnadu/persistence';
 
 declare module 'fastify' {
@@ -16,14 +21,13 @@ declare module 'fastify' {
 export const SESSION_COOKIE_NAME = 'palnadu_session';
 export const GUEST_SESSION_COOKIE_NAME = 'palnadu_guest_session';
 
-export function errorResponse(code: string, message: string, requestId: string) {
-  return {
-    error: {
-      code,
-      message,
-      requestId,
-    },
-  };
+export function errorResponse(
+  code: string,
+  message: string,
+  requestId: string,
+  details?: ApiErrorDetails,
+) {
+  return buildApiErrorResponse(code, message, requestId, details);
 }
 
 export function requireAdminAuth(database: DatabaseClient) {
