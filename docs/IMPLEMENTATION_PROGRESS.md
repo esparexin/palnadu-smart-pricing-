@@ -4,6 +4,13 @@
 
 ## Current handoff
 
+- 2026-12-16 (`feat/sq15-pr2c-storefront-branding-seo`, after PR #63 `631b097`). Completed SQ-15 PR 2C (Shop-Scoped Storefront Routing, Branding, SEO/AEO/GEO & Get Quote Links):
+  - Added path-based `/s/<shopSlug>` route tree (`layout`, home, `categories`, `products/[slug]`, `basket`, `quotations`) across both `apps/web` and `apps/storefront`, wired `ShopProvider` / `useShop()` (`packages/storefront-features/src/context/shop-context.tsx`), `StorefrontProvider` tenant scoping (`StorefrontClient.forShop`, `BasketProvider` key scoping), and preserved `404` on unknown/suspended shop slugs.
+  - Added public shop branding & sitemap discovery APIs (`GET /api/v1/public/shop`, `GET /api/v1/public/shops`) omitting private fields (`gstin`, `bankDetails`, `quotationTerms`), extended `PublicShopProfileSchema`, `PublicShopSummarySchema`, `buildShopStorefrontPath`, and `buildShopProductPath` in `@palnadu/contracts`, rendered independent shop logo/name/address/contact across storefront header/footer, and added `registeredAddress` + `websiteUrl` lines to quotation PDF headers (`quotation-pdf.ts`).
+  - Extended SQ-14 SEO (`site.tsx`, `catalogue.tsx`, `schema.tsx`, `home.tsx`, `category.tsx`, `product.tsx`, `social-card.tsx`): shop-specific `Organization`/`LocalBusiness` JSON-LD, OpenGraph/social-card images, default-shop canonicalization to `/`, multi-shop sitemap including active shops with published products, `STOREFRONT_INDEXABLE=false` duplicate-index guard, and `noindex` on private/empty/filtered pages.
+  - Added copyable `Copy Link` and `Copy Quote Link` actions in `AdminShopsScreen` and `ProductDetailWorkflow` (`packages/admin-features/src/lib/quote-links.ts`) using canonical storefront/product URLs.
+  - Verified on disposable PostgreSQL 17 (`127.0.0.1:55439`, container removed): `db:migrate`, `db:check`, `check:workspace`, `check:governance`, `format:check`, `eslint . --max-warnings 0`, `build`, `typecheck`, `81/81` unit files (`418/418` tests), `89/89` full serial Vitest files (`481/481` tests), `pnpm audit --audit-level high`, and headless Chromium (`chrome-headless-shell`, synthetic mock API) on `apps/storefront` and `apps/web` across `375x667` and `1280x800` (`/s/laptop-world`, product, basket, quotations `noindex`, `/s/unknown-shop` `404`, zero overflow/errors). PR 2D–2E & PR 3–5 await PR 2C review/merge.
+
 - 2026-12-16 (`feat/sq15-pr2b-tenant-isolation`, after PR #62 `2554c55`). Completed SQ-15 PR 2B (Strict Server-Side Tenant Isolation) and recorded consolidated PR 2B–PR 6 gap analysis in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md#consolidated-gap-analysis-pr-2bpr-6):
   - Added centralized `requireShopContext` and independent `resolvePublicShopContext` (`apps/api/src/auth/shop-context.guards.ts`, backed by `listActiveShopMembershipsForUser` / `findActivePublicShop` in `packages/persistence/src/shop-context.ts`): enforces active `shop_memberships` on an active `shops` row for private shop routes with zero `super_admin:manage` bypass, supports seamless 1-shop auto-resolution, returns `400 SHOP_CONTEXT_REQUIRED` on multi-shop ambiguity without `x-shop-id`, and `403` on missing/inactive/foreign shop access.
   - Enforced mandatory `shopId` scoping across persistence repositories (`catalogue-brands`, `catalogue-categories`, `catalogue-products`, `catalogue-product-queries`, `catalogue-variants`, `catalogue-images`, `catalogue-relationships`, `catalogue-image-discovery`, `public-catalogue`, `quotations`, `quotation-queries`, `quotation-metrics`, `quotation-delivery`, `guest-sessions`, `guest-quotations`, `company-settings`, and `import-*/export-service`) and all API route groups (`brands`, `categories`, `products`, `variants`, `images`, `relationships`, `public-catalogue`, `quotations`, `admin-quotations`, `guest-quotations`, `import-export`, `media`, `discovery`, `settings/company`), blocking cross-shop FKs (`brandId`, `categoryIds`, `parentId`, `targetProductId`, `variantId`) at both persistence and API boundaries and scoping media upload paths under `shops/${shopId}/...`.
@@ -54,23 +61,23 @@
 
 ## Task ledger
 
-| Task                                  | State       | Evidence or open item                                                               |
-| ------------------------------------- | ----------- | ----------------------------------------------------------------------------------- |
-| [SQ-01](IMPLEMENTATION_PLAN.md#sq-01) | Done        | D-15 applied; `import-accuracy.db.test.ts` (7/7) passed on Postgres 17              |
-| [SQ-02](IMPLEMENTATION_PLAN.md#sq-02) | Done (code) | Replay, delivery regression & basket retry fixed; D-07 resend policy open           |
-| [SQ-03](IMPLEMENTATION_PLAN.md#sq-03) | Done        | Shared pricing validation enforced on `POST/PATCH /products` & variants             |
-| [SQ-04](IMPLEMENTATION_PLAN.md#sq-04) | Done (code) | Zod schemas on `import-export.routes.ts`; nav permissions aligned                   |
-| [SQ-05](IMPLEMENTATION_PLAN.md#sq-05) | Done        | Inventory/ERP nav hidden; zero active stock enforcement confirmed                   |
-| [SQ-06](IMPLEMENTATION_PLAN.md#sq-06) | Done (code) | Slug manual-override fix; D-09 discovery provider policy remains open               |
-| [SQ-07](IMPLEMENTATION_PLAN.md#sq-07) | Done (code) | `QuotationStatusBar` transition-driven; D-08 editing/reissue remains open           |
-| [SQ-08](IMPLEMENTATION_PLAN.md#sq-08) | Done        | Sticky footer `WorkflowDialog` & `ConfirmDialog` replacing native alerts            |
-| [SQ-09](IMPLEMENTATION_PLAN.md#sq-09) | Done        | Mobile bottom-fixed & contextual desktop CTAs across admin/storefront               |
-| [SQ-10](IMPLEMENTATION_PLAN.md#sq-10) | Done        | Headless Chromium passed on `375x667`, `768x1024`, `1280x800` (mocked API)          |
-| [SQ-11](IMPLEMENTATION_PLAN.md#sq-11) | Done        | `listQuotations` batched, paginated UI, storefront search debounced                 |
-| [SQ-12](IMPLEMENTATION_PLAN.md#sq-12) | Done        | Complexity warnings resolved (`--max-warnings 0`), docs reconciled                  |
-| [SQ-13](IMPLEMENTATION_PLAN.md#sq-13) | Done        | Builds, workspace/governance checks, unit/DB tests & UI flows verified              |
-| [SQ-14](IMPLEMENTATION_PLAN.md#sq-14) | Done        | Merged via PR #60 (`c836972`)                                                       |
-| [SQ-15](IMPLEMENTATION_PLAN.md#sq-15) | In progress | PR 1 (`#61`) & PR 2A (`#62`) merged; PR 2B ready for review; PR 2C–2E & 3–5 pending |
+| Task                                  | State       | Evidence or open item                                                                             |
+| ------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------- |
+| [SQ-01](IMPLEMENTATION_PLAN.md#sq-01) | Done        | D-15 applied; `import-accuracy.db.test.ts` (7/7) passed on Postgres 17                            |
+| [SQ-02](IMPLEMENTATION_PLAN.md#sq-02) | Done (code) | Replay, delivery regression & basket retry fixed; D-07 resend policy open                         |
+| [SQ-03](IMPLEMENTATION_PLAN.md#sq-03) | Done        | Shared pricing validation enforced on `POST/PATCH /products` & variants                           |
+| [SQ-04](IMPLEMENTATION_PLAN.md#sq-04) | Done (code) | Zod schemas on `import-export.routes.ts`; nav permissions aligned                                 |
+| [SQ-05](IMPLEMENTATION_PLAN.md#sq-05) | Done        | Inventory/ERP nav hidden; zero active stock enforcement confirmed                                 |
+| [SQ-06](IMPLEMENTATION_PLAN.md#sq-06) | Done (code) | Slug manual-override fix; D-09 discovery provider policy remains open                             |
+| [SQ-07](IMPLEMENTATION_PLAN.md#sq-07) | Done (code) | `QuotationStatusBar` transition-driven; D-08 editing/reissue remains open                         |
+| [SQ-08](IMPLEMENTATION_PLAN.md#sq-08) | Done        | Sticky footer `WorkflowDialog` & `ConfirmDialog` replacing native alerts                          |
+| [SQ-09](IMPLEMENTATION_PLAN.md#sq-09) | Done        | Mobile bottom-fixed & contextual desktop CTAs across admin/storefront                             |
+| [SQ-10](IMPLEMENTATION_PLAN.md#sq-10) | Done        | Headless Chromium passed on `375x667`, `768x1024`, `1280x800` (mocked API)                        |
+| [SQ-11](IMPLEMENTATION_PLAN.md#sq-11) | Done        | `listQuotations` batched, paginated UI, storefront search debounced                               |
+| [SQ-12](IMPLEMENTATION_PLAN.md#sq-12) | Done        | Complexity warnings resolved (`--max-warnings 0`), docs reconciled                                |
+| [SQ-13](IMPLEMENTATION_PLAN.md#sq-13) | Done        | Builds, workspace/governance checks, unit/DB tests & UI flows verified                            |
+| [SQ-14](IMPLEMENTATION_PLAN.md#sq-14) | Done        | Merged via PR #60 (`c836972`)                                                                     |
+| [SQ-15](IMPLEMENTATION_PLAN.md#sq-15) | In progress | PR 1 (`#61`), PR 2A (`#62`), PR 2B (`#63`) merged; PR 2C ready for review; PR 2D–2E & 3–5 pending |
 
 ## Resume protocol
 
