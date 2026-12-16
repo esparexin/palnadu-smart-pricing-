@@ -1,5 +1,5 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import type { AdminUser } from '@palnadu/contracts';
+import { hasAnyPermission, type AdminUser } from '@palnadu/contracts';
 import { findValidSessionByToken, type DatabaseClient } from '@palnadu/persistence';
 
 declare module 'fastify' {
@@ -75,8 +75,7 @@ export function requireAdminPermission(...requiredPermissions: string[]) {
         .send(errorResponse('UNAUTHORIZED', 'Authentication required', request.id));
     }
 
-    const hasAny = requiredPermissions.some((perm) => request.admin!.permissions.includes(perm));
-    if (!hasAny) {
+    if (!hasAnyPermission(request.admin.permissions, requiredPermissions)) {
       return reply
         .status(403)
         .send(

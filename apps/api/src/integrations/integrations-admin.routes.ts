@@ -1,8 +1,10 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
+import { z } from 'zod';
 import type { DatabaseClient } from '@palnadu/persistence';
 import {
   CreateErpConnectorRequestSchema,
+  PERMISSION_GROUPS,
   TriggerSyncRequestSchema,
   UpdateErpConnectorRequestSchema,
 } from '@palnadu/contracts';
@@ -15,7 +17,10 @@ import {
   listSyncJobs,
   updateConnector,
 } from '@palnadu/persistence';
+import { errorResponse } from '../auth/auth.guards.js';
 import { requireAdminAuth, requireAdminPermission } from '../auth/auth.plugin.js';
+
+const ConnectorIdParamSchema = z.object({ id: z.string().uuid() }).strict();
 
 export interface IntegrationsAdminRoutesOptions {
   database: DatabaseClient;
@@ -30,11 +35,11 @@ export const integrationsAdminRoutes: FastifyPluginAsync<IntegrationsAdminRoutes
 
   const adminRead = [
     requireAdminAuth(database),
-    requireAdminPermission('settings:read', 'catalogue:read', 'admin:manage'),
+    requireAdminPermission(...PERMISSION_GROUPS.LEGACY_INTEGRATION_READ),
   ];
   const adminWrite = [
     requireAdminAuth(database),
-    requireAdminPermission('settings:write', 'catalogue:write', 'admin:manage'),
+    requireAdminPermission(...PERMISSION_GROUPS.LEGACY_INTEGRATION_MANAGE),
   ];
 
   // List Connectors
@@ -57,54 +62,62 @@ export const integrationsAdminRoutes: FastifyPluginAsync<IntegrationsAdminRoutes
   );
 
   // Get Connector
-  app.get('/integrations/connectors/:id', { preHandler: adminRead }, async (request, reply) => {
-    const { id } = request.params as { id: string };
-    const connector = await getConnector(database.db, id);
-    if (!connector) {
-      return reply.status(404).send({
-        error: { code: 'NOT_FOUND', message: 'Connector not found' },
-      } as unknown as Record<string, unknown>);
-    }
-    return reply.send(connector);
-  });
+  app.get(
+    '/integrations/connectors/:id',
+    { preHandler: adminRead, schema: { params: ConnectorIdParamSchema } },
+    async (request, reply) => {
+      const { id } = request.params;
+      const connector = await getConnector(database.db, id);
+      if (!connector) {
+        return reply
+          .status(404)
+          .send(errorResponse('NOT_FOUND', 'Connector not found', request.id));
+      }
+      return reply.send(connector);
+    },
+  );
 
   // Update Connector
   app.patch(
     '/integrations/connectors/:id',
     {
       preHandler: adminWrite,
-      schema: { body: UpdateErpConnectorRequestSchema },
+      schema: { params: ConnectorIdParamSchema, body: UpdateErpConnectorRequestSchema },
     },
     async (request, reply) => {
-      const { id } = request.params as { id: string };
+      const { id } = request.params;
       const updated = await updateConnector(database.db, id, request.body);
       if (!updated) {
-        return reply.status(404).send({
-          error: { code: 'NOT_FOUND', message: 'Connector not found' },
-        } as unknown as Record<string, unknown>);
+        return reply
+          .status(404)
+          .send(errorResponse('NOT_FOUND', 'Connector not found', request.id));
       }
       return reply.send(updated);
     },
   );
 
   // Delete Connector
-  app.delete('/integrations/connectors/:id', { preHandler: adminWrite }, async (request, reply) => {
-    const { id } = request.params as { id: string };
-    const deleted = await deleteConnector(database.db, id);
-    if (!deleted) {
-      return reply.status(404).send({
-        error: { code: 'NOT_FOUND', message: 'Connector not found' },
-      } as unknown as Record<string, unknown>);
-    }
-    return reply.status(204).send();
-  });
+  app.delete(
+    '/integrations/connectors/:id',
+    { preHandler: adminWrite, schema: { params: ConnectorIdParamSchema } },
+    async (request, reply) => {
+      const { id } = request.params;
+      const deleted = await deleteConnector(database.db, id);
+      if (!deleted) {
+        return reply
+          .status(404)
+          .send(errorResponse('NOT_FOUND', 'Connector not found', request.id));
+      }
+      return reply.status(204).send();
+    },
+  );
 
   // List Jobs
   app.get(
     '/integrations/connectors/:id/jobs',
-    { preHandler: adminRead },
+    { preHandler: adminRead, schema: { params: ConnectorIdParamSchema } },
     async (request, reply) => {
-      const { id } = request.params as { id: string };
+      const { id } = request.params;
       const query = request.query as { limit?: string };
       const limit = query.limit ? Math.min(50, Math.max(1, parseInt(query.limit, 10))) : 20;
 
@@ -118,10 +131,10 @@ export const integrationsAdminRoutes: FastifyPluginAsync<IntegrationsAdminRoutes
     '/integrations/connectors/:id/sync',
     {
       preHandler: adminWrite,
-      schema: { body: TriggerSyncRequestSchema },
+      schema: { params: ConnectorIdParamSchema, body: TriggerSyncRequestSchema },
     },
     async (request, reply) => {
-      const { id } = request.params as { id: string };
+      const { id } = request.params;
       const job = await executeSyncJob(database.db, id, {
         jobType: request.body.jobType,
         payloadData: request.body.payloadData,

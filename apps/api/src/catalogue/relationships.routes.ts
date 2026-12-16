@@ -5,6 +5,7 @@ import {
   AdminRelationshipCreateSchema,
   AdminRelationshipUpdateSchema,
   ApiErrorResponseSchema,
+  PERMISSION_GROUPS,
   RelationshipResponseSchema,
   SuccessResponseSchema,
   type RelationshipResponse,
@@ -49,12 +50,20 @@ export const relationshipsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = as
 ) => {
   const { database } = options;
   const app = rawApp.withTypeProvider<ZodTypeProvider>();
+  const adminManage = [
+    requireAdminAuth(database),
+    requireAdminPermission(...PERMISSION_GROUPS.CATALOGUE_MANAGE),
+  ];
+  const adminRead = [
+    requireAdminAuth(database),
+    requireAdminPermission(...PERMISSION_GROUPS.CATALOGUE_READ),
+  ];
 
   // POST /api/v1/admin/products/:productId/relationships
   app.post(
     '/products/:productId/relationships',
     {
-      preHandler: [requireAdminAuth(database), requireAdminPermission('catalogue:manage')],
+      preHandler: adminManage,
       schema: {
         params: ProductIdParamSchema,
         body: AdminRelationshipCreateSchema,
@@ -122,10 +131,7 @@ export const relationshipsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = as
   app.get(
     '/products/:productId/relationships',
     {
-      preHandler: [
-        requireAdminAuth(database),
-        requireAdminPermission('catalogue:read', 'catalogue:manage'),
-      ],
+      preHandler: adminRead,
       schema: {
         params: ProductIdParamSchema,
         response: { 200: z.array(RelationshipResponseSchema), 404: ApiErrorResponseSchema },
@@ -148,7 +154,7 @@ export const relationshipsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = as
   app.patch(
     '/products/:productId/relationships/:id',
     {
-      preHandler: [requireAdminAuth(database), requireAdminPermission('catalogue:manage')],
+      preHandler: adminManage,
       schema: {
         params: RelIdParamSchema,
         body: AdminRelationshipUpdateSchema,
@@ -201,7 +207,7 @@ export const relationshipsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = as
   app.delete(
     '/products/:productId/relationships/:id',
     {
-      preHandler: [requireAdminAuth(database), requireAdminPermission('catalogue:manage')],
+      preHandler: adminManage,
       schema: {
         params: RelIdParamSchema,
         response: { 200: SuccessResponseSchema, 404: ApiErrorResponseSchema },

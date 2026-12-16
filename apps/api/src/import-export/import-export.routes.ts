@@ -10,6 +10,8 @@ import {
   ImportConfirmResponseSchema,
   ImportPreviewRequestSchema,
   ImportPreviewResponseSchema,
+  PERMISSION_GROUPS,
+  hasAnyPermission,
 } from '@palnadu/contracts';
 import {
   commitImportBatch,
@@ -61,11 +63,11 @@ export const importExportRoutes: FastifyPluginAsync<ImportExportRouteOptions> = 
 
   const adminRead = [
     requireAdminAuth(database),
-    requireAdminPermission('catalogue:read', 'catalogue:manage', 'admin:manage'),
+    requireAdminPermission(...PERMISSION_GROUPS.CATALOGUE_READ),
   ];
   const adminWrite = [
     requireAdminAuth(database),
-    requireAdminPermission('catalogue:write', 'catalogue:manage', 'admin:manage'),
+    requireAdminPermission(...PERMISSION_GROUPS.CATALOGUE_MANAGE),
   ];
 
   app.get('/imports/template', { preHandler: adminRead }, async (_req, reply) => {
@@ -215,14 +217,14 @@ export const importExportRoutes: FastifyPluginAsync<ImportExportRouteOptions> = 
     async (req, reply) => {
       if (
         req.body.includePricing &&
-        !req.admin?.permissions.some((p) => p === 'catalogue:manage' || p === 'admin:manage')
+        !hasAnyPermission(req.admin?.permissions, PERMISSION_GROUPS.PRICING_EXPORT)
       ) {
         return reply
           .status(403)
           .send(
             errorResponse(
               'FORBIDDEN',
-              'Missing required permission: catalogue:manage or admin:manage',
+              'Missing required permission: pricing:manage, catalogue:manage, or admin:manage',
               req.id,
             ),
           );

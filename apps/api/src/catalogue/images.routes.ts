@@ -6,8 +6,8 @@ import {
   AdminImageUpdateSchema,
   ApiErrorResponseSchema,
   ImageResponseSchema,
+  PERMISSION_GROUPS,
   SuccessResponseSchema,
-  type ImageResponse,
 } from '@palnadu/contracts';
 import {
   createProductImage,
@@ -21,41 +21,33 @@ import {
 } from '@palnadu/persistence';
 import { errorResponse, requireAdminAuth, requireAdminPermission } from '../auth/auth.guards.js';
 import { bumpCatalogueRevision } from './catalogue-revision.js';
+import {
+  ProductIdParamSchema,
+  toImageDto,
+  VariantIdParamSchema as ImageIdParamSchema,
+} from './catalogue.helpers.js';
 
 export interface CatalogueRouteOptions {
   database: DatabaseClient;
 }
 
-const ProductIdParamSchema = z.object({ productId: z.string().uuid() }).strict();
-const ImageIdParamSchema = z
-  .object({ productId: z.string().uuid(), id: z.string().uuid() })
-  .strict();
-
-function toImageDto(
-  img: NonNullable<Awaited<ReturnType<typeof findProductImageById>>>,
-): ImageResponse {
-  return {
-    id: img.id,
-    productId: img.productId,
-    variantId: img.variantId,
-    url: img.url,
-    altText: img.altText,
-    sortOrder: img.sortOrder,
-    isPrimary: img.isPrimary,
-    rightsStatus: img.rightsStatus as ImageResponse['rightsStatus'],
-    createdAt: img.createdAt.toISOString(),
-  };
-}
-
 export const imagesRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (rawApp, options) => {
   const { database } = options;
   const app = rawApp.withTypeProvider<ZodTypeProvider>();
+  const adminManage = [
+    requireAdminAuth(database),
+    requireAdminPermission(...PERMISSION_GROUPS.CATALOGUE_MANAGE),
+  ];
+  const adminRead = [
+    requireAdminAuth(database),
+    requireAdminPermission(...PERMISSION_GROUPS.CATALOGUE_READ),
+  ];
 
   // POST /api/v1/admin/products/:productId/images
   app.post(
     '/products/:productId/images',
     {
-      preHandler: [requireAdminAuth(database), requireAdminPermission('catalogue:manage')],
+      preHandler: adminManage,
       schema: {
         params: ProductIdParamSchema,
         body: AdminImageCreateSchema,
@@ -124,10 +116,7 @@ export const imagesRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (ra
   app.get(
     '/products/:productId/images',
     {
-      preHandler: [
-        requireAdminAuth(database),
-        requireAdminPermission('catalogue:read', 'catalogue:manage'),
-      ],
+      preHandler: adminRead,
       schema: {
         params: ProductIdParamSchema,
         response: { 200: z.array(ImageResponseSchema), 404: ApiErrorResponseSchema },
@@ -150,7 +139,7 @@ export const imagesRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (ra
   app.patch(
     '/products/:productId/images/:id',
     {
-      preHandler: [requireAdminAuth(database), requireAdminPermission('catalogue:manage')],
+      preHandler: adminManage,
       schema: {
         params: ImageIdParamSchema,
         body: AdminImageUpdateSchema,
@@ -203,7 +192,7 @@ export const imagesRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (ra
   app.delete(
     '/products/:productId/images/:id',
     {
-      preHandler: [requireAdminAuth(database), requireAdminPermission('catalogue:manage')],
+      preHandler: adminManage,
       schema: {
         params: ImageIdParamSchema,
         response: {

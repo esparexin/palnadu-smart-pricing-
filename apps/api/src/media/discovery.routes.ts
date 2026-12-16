@@ -1,6 +1,6 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import { ApproveCandidateRequestSchema } from '@palnadu/contracts';
+import { ApproveCandidateRequestSchema, PERMISSION_GROUPS } from '@palnadu/contracts';
 import {
   approveCandidateAndCreateImage,
   findBrandById,
@@ -81,7 +81,7 @@ export const discoveryRoutes: FastifyPluginAsync<DiscoveryRouteOptions> = async 
 
   const adminManage = [
     requireAdminAuth(database),
-    requireAdminPermission('catalogue:manage', 'admin:manage'),
+    requireAdminPermission(...PERMISSION_GROUPS.CATALOGUE_MANAGE),
   ];
 
   // POST /products/:id/images/discover

@@ -2,6 +2,7 @@ import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import {
   CreateStockMovementRequestSchema,
+  PERMISSION_GROUPS,
   UpdateInventoryConfigRequestSchema,
 } from '@palnadu/contracts';
 import {
@@ -30,11 +31,11 @@ export const inventoryRoutes: FastifyPluginAsync<InventoryRouteOptions> = async 
 
   const adminRead = [
     requireAdminAuth(database),
-    requireAdminPermission('catalogue:read', 'settings:read', 'catalogue:manage', 'admin:manage'),
+    requireAdminPermission(...PERMISSION_GROUPS.LEGACY_INTEGRATION_READ),
   ];
   const adminWrite = [
     requireAdminAuth(database),
-    requireAdminPermission('catalogue:write', 'settings:write', 'catalogue:manage', 'admin:manage'),
+    requireAdminPermission(...PERMISSION_GROUPS.LEGACY_INTEGRATION_MANAGE),
   ];
 
   rawApp.get('/inventory/config', { preHandler: adminRead }, async () => {

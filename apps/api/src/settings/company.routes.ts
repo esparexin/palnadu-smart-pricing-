@@ -3,6 +3,7 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import {
   ApiErrorResponseSchema,
   CompanyProfileSchema,
+  PERMISSION_GROUPS,
   UpdateCompanyProfileSchema,
 } from '@palnadu/contracts';
 import { getCompanyProfile, updateCompanyProfile, type DatabaseClient } from '@palnadu/persistence';
@@ -21,11 +22,11 @@ export const companySettingsRoutes: FastifyPluginAsync<CompanySettingsRouteOptio
 
   const adminRead = [
     requireAdminAuth(database),
-    requireAdminPermission('admin:manage', 'settings:read', 'settings:manage', 'quotations:manage'),
+    requireAdminPermission(...PERMISSION_GROUPS.COMPANY_SETTINGS_READ),
   ];
   const adminManage = [
     requireAdminAuth(database),
-    requireAdminPermission('admin:manage', 'settings:manage'),
+    requireAdminPermission(...PERMISSION_GROUPS.SETTINGS_MANAGE),
   ];
 
   // GET /api/v1/admin/settings/company

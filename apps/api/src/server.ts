@@ -218,9 +218,13 @@ export async function buildServer({ config, database, storage }: ApiDependencies
   await app.register(settingsPlugin, { config, database });
   await app.register(mediaPlugin, { config, database, storage: effectiveStorage });
   await app.register(importExportPlugin, { config, database });
-  await app.register(inventoryPlugin, { config, database });
+  if (config.legacyInventoryEnabled) {
+    await app.register(inventoryPlugin, { config, database });
+  }
   await app.register(whatsappPlugin, { config, database });
-  await app.register(integrationsPlugin, { config, database });
+  if (config.legacyIntegrationsEnabled) {
+    await app.register(integrationsPlugin, { config, database });
+  }
 
   return app;
 }

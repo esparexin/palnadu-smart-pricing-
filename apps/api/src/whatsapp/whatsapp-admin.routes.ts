@@ -2,6 +2,7 @@ import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import type { DatabaseClient } from '@palnadu/persistence';
 import {
+  PERMISSION_GROUPS,
   SendWhatsAppMessageRequestSchema,
   UpdateWhatsAppConfigRequestSchema,
 } from '@palnadu/contracts';
@@ -27,11 +28,11 @@ export const whatsappAdminRoutes: FastifyPluginAsync<WhatsAppAdminRoutesOptions>
 
   const adminRead = [
     requireAdminAuth(database),
-    requireAdminPermission('settings:read', 'admin:manage'),
+    requireAdminPermission(...PERMISSION_GROUPS.SETTINGS_READ),
   ];
   const adminWrite = [
     requireAdminAuth(database),
-    requireAdminPermission('settings:write', 'settings:manage', 'admin:manage'),
+    requireAdminPermission(...PERMISSION_GROUPS.SETTINGS_MANAGE),
   ];
 
   const getBaseUrl = (req: { headers: Record<string, string | string[] | undefined> }) => {

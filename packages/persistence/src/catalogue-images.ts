@@ -1,4 +1,4 @@
-import { and, count, eq, sql } from 'drizzle-orm';
+import { and, count, eq, ne, sql } from 'drizzle-orm';
 import { PRODUCT_IMAGE_LIMITS } from '@palnadu/contracts';
 import type { DbExecutor } from './client.js';
 import { productImages, products, productVariants } from './schema.js';
@@ -20,11 +20,15 @@ export async function validateVariantBelongsToProduct(
 }
 
 export async function clearPrimaryImages(db: DbExecutor, productId: string, excludeId?: string) {
-  const whereClause = excludeId
-    ? and(eq(productImages.productId, productId), eq(productImages.isPrimary, true))
-    : eq(productImages.productId, productId);
+  const conditions = [eq(productImages.productId, productId), eq(productImages.isPrimary, true)];
+  if (excludeId) {
+    conditions.push(ne(productImages.id, excludeId));
+  }
 
-  await db.update(productImages).set({ isPrimary: false }).where(whereClause);
+  await db
+    .update(productImages)
+    .set({ isPrimary: false })
+    .where(and(...conditions));
 }
 
 export async function createProductImage(

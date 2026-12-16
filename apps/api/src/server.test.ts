@@ -135,4 +135,23 @@ describe('API foundation', () => {
     expect(LOGGER_REDACT_PATHS).toContain('req.headers["x-api-key"]');
     expect(LOGGER_REDACT_PATHS).toContain('res.headers["set-cookie"]');
   });
+
+  it('disables legacy inventory and integrations routes by default', async () => {
+    const server = await buildServer({ config, database: createMockDatabase() });
+    servers.push(server);
+
+    const inv = await server.inject({ method: 'GET', url: '/api/v1/admin/inventory/config' });
+    const intAdmin = await server.inject({
+      method: 'GET',
+      url: '/api/v1/admin/integrations/connectors',
+    });
+    const intWebhook = await server.inject({
+      method: 'POST',
+      url: '/api/v1/integrations/webhook/00000000-0000-0000-0000-000000000000',
+    });
+
+    expect(inv.statusCode).toBe(404);
+    expect(intAdmin.statusCode).toBe(404);
+    expect(intWebhook.statusCode).toBe(404);
+  });
 });

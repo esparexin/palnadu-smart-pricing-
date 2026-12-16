@@ -1,5 +1,6 @@
 import type { FastifyPluginAsync } from 'fastify';
 import multipart from '@fastify/multipart';
+import { PERMISSION_GROUPS } from '@palnadu/contracts';
 import { z } from 'zod';
 import {
   createProductImage,
@@ -30,7 +31,7 @@ export const mediaRoutes: FastifyPluginAsync<MediaRouteOptions> = async (rawApp,
 
   const adminManage = [
     requireAdminAuth(database),
-    requireAdminPermission('catalogue:manage', 'admin:manage'),
+    requireAdminPermission(...PERMISSION_GROUPS.CATALOGUE_MANAGE),
   ];
 
   // POST /api/v1/admin/media/upload (Standalone binary image upload)

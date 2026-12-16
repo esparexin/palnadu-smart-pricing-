@@ -7,6 +7,7 @@ import {
   ApiErrorResponseSchema,
   BrandListResponseSchema,
   BrandResponseSchema,
+  PERMISSION_GROUPS,
   PaginationQuerySchema,
   SuccessResponseSchema,
 } from '@palnadu/contracts';
@@ -32,12 +33,20 @@ const IdParamSchema = z.object({ id: z.string().uuid() }).strict();
 export const brandsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (rawApp, options) => {
   const { database } = options;
   const app = rawApp.withTypeProvider<ZodTypeProvider>();
+  const adminManage = [
+    requireAdminAuth(database),
+    requireAdminPermission(...PERMISSION_GROUPS.CATALOGUE_MANAGE),
+  ];
+  const adminRead = [
+    requireAdminAuth(database),
+    requireAdminPermission(...PERMISSION_GROUPS.CATALOGUE_READ),
+  ];
 
   // POST /api/v1/admin/brands
   app.post(
     '/brands',
     {
-      preHandler: [requireAdminAuth(database), requireAdminPermission('catalogue:manage')],
+      preHandler: adminManage,
       schema: {
         body: AdminBrandCreateSchema,
         response: {
@@ -73,10 +82,7 @@ export const brandsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (ra
   app.get(
     '/brands',
     {
-      preHandler: [
-        requireAdminAuth(database),
-        requireAdminPermission('catalogue:read', 'catalogue:manage'),
-      ],
+      preHandler: adminRead,
       schema: {
         querystring: PaginationQuerySchema,
         response: { 200: BrandListResponseSchema },
@@ -103,10 +109,7 @@ export const brandsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (ra
   app.get(
     '/brands/:id',
     {
-      preHandler: [
-        requireAdminAuth(database),
-        requireAdminPermission('catalogue:read', 'catalogue:manage'),
-      ],
+      preHandler: adminRead,
       schema: {
         params: IdParamSchema,
         response: { 200: BrandResponseSchema, 404: ApiErrorResponseSchema },
@@ -133,7 +136,7 @@ export const brandsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (ra
   app.patch(
     '/brands/:id',
     {
-      preHandler: [requireAdminAuth(database), requireAdminPermission('catalogue:manage')],
+      preHandler: adminManage,
       schema: {
         params: IdParamSchema,
         body: AdminBrandUpdateSchema,
@@ -183,7 +186,7 @@ export const brandsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (ra
   app.delete(
     '/brands/:id',
     {
-      preHandler: [requireAdminAuth(database), requireAdminPermission('catalogue:manage')],
+      preHandler: adminManage,
       schema: {
         params: IdParamSchema,
         response: {
