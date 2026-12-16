@@ -23,6 +23,7 @@ export function toGuestProfileDto(session: GuestSessionRecord): GuestProfileDto 
 
 export async function createGuestSession(
   db: DbExecutor,
+  shopId: string,
   input: {
     expiresAt: Date;
     customerName?: string | null;
@@ -35,6 +36,7 @@ export async function createGuestSession(
   const [session] = await db
     .insert(guestSessions)
     .values({
+      shopId,
       sessionTokenHash: hashSessionToken(sessionToken),
       customerName: input.customerName?.trim() || null,
       customerEmail: normalizedEmail,
@@ -49,6 +51,7 @@ export async function createGuestSession(
 
 export async function findValidGuestSessionByToken(
   db: DbExecutor,
+  shopId: string,
   sessionToken: string,
   now = new Date(),
 ): Promise<GuestSessionRecord | null> {
@@ -58,6 +61,7 @@ export async function findValidGuestSessionByToken(
     .from(guestSessions)
     .where(
       and(
+        eq(guestSessions.shopId, shopId),
         eq(guestSessions.sessionTokenHash, hashSessionToken(sessionToken)),
         gt(guestSessions.expiresAt, now),
       ),

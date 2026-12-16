@@ -63,6 +63,7 @@ function checkDuplicates(rows: PlannedRow[]) {
 
 export async function planImport(
   db: DbExecutor,
+  shopId: string,
   raw: Record<string, string>[],
   mode: ImportMode,
   lock = false,
@@ -70,6 +71,7 @@ export async function planImport(
   const rows = raw.map((r, i) => parseRow(r, i, mode));
   const catalogue = await loadCatalogue(
     db,
+    shopId,
     rows.map((r) => r.data),
     lock,
   );
@@ -98,6 +100,7 @@ export function previewIdentity(row: PlannedRow) {
 
 export async function validateAndPreviewImport(
   db: DbExecutor,
+  shopId: string,
   params: {
     csvContent: string;
     mode: ImportMode;
@@ -108,10 +111,10 @@ export async function validateAndPreviewImport(
 ) {
   const { rows: raw } = parseCsv(params.csvContent);
   if (!raw.length) throw new Error('CSV file contains no data rows');
-  const rows = await planImport(db, raw, params.mode);
+  const rows = await planImport(db, shopId, raw, params.mode);
   const invalidRows = rows.filter((r) => r.errors.length).length;
   const counts = { totalRows: rows.length, validRows: rows.length - invalidRows, invalidRows };
-  const batch = await createImportBatch(db, {
+  const batch = await createImportBatch(db, shopId, {
     ...counts,
     creatorId: params.creatorId,
     mode: params.mode,

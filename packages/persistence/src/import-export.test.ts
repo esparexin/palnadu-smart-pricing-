@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { DbExecutor } from './client.js';
+import { DEFAULT_SHOP_ID } from './shops.schema.js';
 import { getImportTemplateCsv, normalizeRow, parsePaise } from './import-template.js';
 import { validateAndPreviewImport } from './import-service.js';
 import { exportBatchErrorsCsv } from './export-service.js';
@@ -58,7 +59,7 @@ describe('import-export service', () => {
       }),
     } as unknown as DbExecutor;
 
-    const preview = await validateAndPreviewImport(fakeDb, {
+    const preview = await validateAndPreviewImport(fakeDb, DEFAULT_SHOP_ID, {
       csvContent,
       mode: 'create_only',
     });
@@ -97,7 +98,7 @@ describe('import-export service', () => {
     } as unknown as DbExecutor;
 
     const start = Date.now();
-    const preview = await validateAndPreviewImport(fakeDb, {
+    const preview = await validateAndPreviewImport(fakeDb, DEFAULT_SHOP_ID, {
       csvContent,
       mode: 'create_only',
     });
@@ -110,24 +111,33 @@ describe('import-export service', () => {
   });
 
   it('generates downloadable error correction CSV', async () => {
+    let selectCall = 0;
     const fakeDb = {
-      select: vi.fn().mockReturnValue({
-        from: vi.fn().mockReturnValue({
-          where: vi.fn().mockReturnValue({
-            orderBy: vi.fn().mockResolvedValue([
-              {
-                rowNumber: 2,
-                rawData: { sku: 'SKU-ERR', name: 'Error Prod' },
-                status: 'invalid',
-                errors: [{ field: 'sku', reason: 'Duplicate SKU' }],
-              },
-            ]),
+      select: vi.fn().mockImplementation(() => ({
+        from: vi.fn().mockImplementation(() => ({
+          where: vi.fn().mockImplementation(() => {
+            selectCall += 1;
+            if (selectCall === 1) {
+              return {
+                limit: vi.fn().mockResolvedValue([{ id: 'batch-id-123', shopId: DEFAULT_SHOP_ID }]),
+              };
+            }
+            return {
+              orderBy: vi.fn().mockResolvedValue([
+                {
+                  rowNumber: 2,
+                  rawData: { sku: 'SKU-ERR', name: 'Error Prod' },
+                  status: 'invalid',
+                  errors: [{ field: 'sku', reason: 'Duplicate SKU' }],
+                },
+              ]),
+            };
           }),
-        }),
-      }),
+        })),
+      })),
     } as unknown as DbExecutor;
 
-    const errorsCsv = await exportBatchErrorsCsv(fakeDb, 'batch-id-123');
+    const errorsCsv = await exportBatchErrorsCsv(fakeDb, DEFAULT_SHOP_ID, 'batch-id-123');
     const parsed = parseCsv(errorsCsv);
     expect(parsed.headers).toEqual(['row_number', 'sku', 'name', 'field', 'reason']);
     expect(parsed.rows.length).toBe(1);
@@ -161,7 +171,7 @@ describe('import-export service', () => {
       }),
     } as unknown as DbExecutor;
 
-    const preview = await validateAndPreviewImport(fakeDb, {
+    const preview = await validateAndPreviewImport(fakeDb, DEFAULT_SHOP_ID, {
       csvContent,
       mode: 'create_only',
     });
@@ -201,7 +211,7 @@ describe('import-export service', () => {
       }),
     } as unknown as DbExecutor;
 
-    const preview = await validateAndPreviewImport(fakeDb, {
+    const preview = await validateAndPreviewImport(fakeDb, DEFAULT_SHOP_ID, {
       csvContent,
       mode: 'create_only',
     });

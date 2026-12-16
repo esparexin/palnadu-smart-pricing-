@@ -1,10 +1,11 @@
-import { count, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { DbExecutor } from './client.js';
 import { importBatches, importRows } from './import.schema.js';
 import { productImages, productVariants } from './schema.js';
 
 export async function createImportBatch(
   db: DbExecutor,
+  shopId: string,
   data: {
     creatorId?: string | null;
     mode: 'create_only' | 'update_existing';
@@ -19,6 +20,7 @@ export async function createImportBatch(
   const [batch] = await db
     .insert(importBatches)
     .values({
+      shopId,
       creatorId: data.creatorId ?? null,
       mode: data.mode,
       templateVersion: data.templateVersion ?? 'v1',
@@ -33,15 +35,20 @@ export async function createImportBatch(
   return batch;
 }
 
-export async function getImportBatchById(db: DbExecutor, id: string) {
-  const [batch] = await db.select().from(importBatches).where(eq(importBatches.id, id)).limit(1);
+export async function getImportBatchById(db: DbExecutor, shopId: string, id: string) {
+  const [batch] = await db
+    .select()
+    .from(importBatches)
+    .where(and(eq(importBatches.id, id), eq(importBatches.shopId, shopId)))
+    .limit(1);
   return batch ?? null;
 }
 
-export async function listImportBatches(db: DbExecutor, limit = 50, offset = 0) {
+export async function listImportBatches(db: DbExecutor, shopId: string, limit = 50, offset = 0) {
   return db
     .select()
     .from(importBatches)
+    .where(eq(importBatches.shopId, shopId))
     .orderBy(desc(importBatches.createdAt))
     .limit(limit)
     .offset(offset);
@@ -74,7 +81,9 @@ export async function insertImportRows(
     .returning();
 }
 
-export async function getImportRowsByBatchId(db: DbExecutor, batchId: string) {
+export async function getImportRowsByBatchId(db: DbExecutor, shopId: string, batchId: string) {
+  const batch = await getImportBatchById(db, shopId, batchId);
+  if (!batch) return [];
   return db
     .select()
     .from(importRows)
@@ -84,6 +93,7 @@ export async function getImportRowsByBatchId(db: DbExecutor, batchId: string) {
 
 export async function updateImportBatchStatus(
   db: DbExecutor,
+  shopId: string,
   batchId: string,
   data: {
     status: 'pending' | 'previewing' | 'completed' | 'failed';
@@ -99,13 +109,14 @@ export async function updateImportBatchStatus(
       errorSummary: data.errorSummary,
       updatedAt: new Date(),
     })
-    .where(eq(importBatches.id, batchId))
+    .where(and(eq(importBatches.id, batchId), eq(importBatches.shopId, shopId)))
     .returning();
   return updated;
 }
 
 export async function fetchExistingSkuMap(
   db: DbExecutor,
+  shopId: string,
   skus: string[],
 ): Promise<Map<string, { id: string; productId: string }>> {
   const map = new Map<string, { id: string; productId: string }>();
@@ -118,7 +129,12 @@ export async function fetchExistingSkuMap(
       sku: sql<string>`lower(btrim(${productVariants.sku}))`,
     })
     .from(productVariants)
-    .where(inArray(sql`lower(btrim(${productVariants.sku}))`, skus));
+    .where(
+      and(
+        eq(productVariants.shopId, shopId),
+        inArray(sql`lower(btrim(${productVariants.sku}))`, skus),
+      ),
+    );
 
   for (const v of found) {
     if (v.sku) map.set(v.sku, { id: v.id, productId: v.productId });

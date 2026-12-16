@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import type { DbExecutor } from './client.js';
+import { DEFAULT_SHOP_ID } from './shops.schema.js';
 import {
   findPublicProductBySlug,
   listPublicBrands,
@@ -83,7 +84,7 @@ describe('Public Catalogue Persistence Queries', () => {
         }),
       } as unknown as DbExecutor;
 
-      const result = await listPublicProducts(flexibleDb, {
+      const result = await listPublicProducts(flexibleDb, DEFAULT_SHOP_ID, {
         limit: 12,
         offset: 0,
         q: 'DS-2CD2143G2-I',
@@ -124,7 +125,7 @@ describe('Public Catalogue Persistence Queries', () => {
         }),
       } as unknown as DbExecutor;
 
-      const result = await listPublicProducts(mockDb, {
+      const result = await listPublicProducts(mockDb, DEFAULT_SHOP_ID, {
         limit: 12,
         offset: 0,
         q: 'nonexistent-model',
@@ -147,7 +148,7 @@ describe('Public Catalogue Persistence Queries', () => {
         }),
       } as unknown as DbExecutor;
 
-      const result = await findPublicProductBySlug(mockDb, 'draft-product');
+      const result = await findPublicProductBySlug(mockDb, DEFAULT_SHOP_ID, 'draft-product');
       expect(result).toBeNull();
     });
   });
@@ -175,7 +176,7 @@ describe('Public Catalogue Persistence Queries', () => {
         }),
       } as unknown as DbExecutor;
 
-      const result = await listPublicCategories(mockDb);
+      const result = await listPublicCategories(mockDb, DEFAULT_SHOP_ID);
       expect(result).toEqual(mockCategories);
     });
   });
@@ -202,7 +203,7 @@ describe('Public Catalogue Persistence Queries', () => {
         }),
       } as unknown as DbExecutor;
 
-      const result = await listPublicBrands(mockDb);
+      const result = await listPublicBrands(mockDb, DEFAULT_SHOP_ID);
       expect(result).toEqual(mockBrands);
     });
   });

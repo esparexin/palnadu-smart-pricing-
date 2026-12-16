@@ -1,4 +1,5 @@
 import { expect, it, vi } from 'vitest';
+import { DEFAULT_SHOP_ID } from './shops.schema.js';
 import { listQuotations, updateQuotationStatus } from './quotations.js';
 import type { DbExecutor } from './client.js';
 
@@ -14,7 +15,7 @@ it('rejects reversal of an issued quotation before writing', async () => {
     }),
     update,
   } as unknown as DbExecutor;
-  await expect(updateQuotationStatus(db, 'id', 'draft')).rejects.toMatchObject({
+  await expect(updateQuotationStatus(db, DEFAULT_SHOP_ID, 'id', 'draft')).rejects.toMatchObject({
     code: 'INVALID_QUOTATION_TRANSITION',
     statusCode: 409,
   });
@@ -32,7 +33,7 @@ it('reports a conflict when another writer changes the status', async () => {
     }),
     update: () => ({ set: () => ({ where: () => ({ returning: () => [] }) }) }),
   } as unknown as DbExecutor;
-  await expect(updateQuotationStatus(db, 'id', 'draft')).rejects.toMatchObject({
+  await expect(updateQuotationStatus(db, DEFAULT_SHOP_ID, 'id', 'draft')).rejects.toMatchObject({
     code: 'QUOTATION_CONFLICT',
     statusCode: 409,
   });
@@ -99,7 +100,7 @@ it('batch-loads quotation items in listQuotations without N+1 queries', async ()
     }),
   } as unknown as DbExecutor;
 
-  const result = await listQuotations(db, { limit: 20, offset: 0 });
+  const result = await listQuotations(db, DEFAULT_SHOP_ID, { limit: 20, offset: 0 });
   expect(result.total).toBe(2);
   expect(result.items[0]?.items).toEqual([]);
   expect(result.items[1]?.items).toHaveLength(1);

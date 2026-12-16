@@ -4,11 +4,21 @@ import { categories, productCategories } from './schema.js';
 
 export async function createCategory(
   db: DbExecutor,
+  shopId: string,
   input: { name: string; slug: string; parentId?: string | null },
 ) {
+  if (input.parentId) {
+    const parent = await findCategoryById(db, shopId, input.parentId);
+    if (!parent) {
+      const err = new Error('Parent category does not exist') as Error & { code?: string };
+      err.code = 'PARENT_NOT_FOUND';
+      throw err;
+    }
+  }
   const [created] = await db
     .insert(categories)
     .values({
+      shopId,
       name: input.name.trim(),
       slug: input.slug.trim().toLowerCase(),
       parentId: input.parentId ?? null,
@@ -17,13 +27,18 @@ export async function createCategory(
   return created;
 }
 
-export async function findCategoryById(db: DbExecutor, id: string) {
-  const rows = await db.select().from(categories).where(eq(categories.id, id)).limit(1);
+export async function findCategoryById(db: DbExecutor, shopId: string, id: string) {
+  const rows = await db
+    .select()
+    .from(categories)
+    .where(and(eq(categories.id, id), eq(categories.shopId, shopId)))
+    .limit(1);
   return rows[0] ?? null;
 }
 
 export async function findCategoryByNormalizedNameOrSlug(
   db: DbExecutor,
+  shopId: string,
   name?: string,
   slug?: string,
   excludeId?: string,
@@ -37,25 +52,31 @@ export async function findCategoryByNormalizedNameOrSlug(
   }
   if (conditions.length === 0) return null;
 
-  const whereClause = excludeId
-    ? and(sql`${categories.id} <> ${excludeId}`, or(...conditions))
-    : or(...conditions);
+  const baseConditions = [eq(categories.shopId, shopId), or(...conditions)];
+  if (excludeId) baseConditions.push(sql`${categories.id} <> ${excludeId}`);
 
-  const rows = await db.select({ id: categories.id }).from(categories).where(whereClause).limit(1);
+  const rows = await db
+    .select({ id: categories.id })
+    .from(categories)
+    .where(and(...baseConditions))
+    .limit(1);
   return rows[0] ?? null;
 }
 
 export async function listCategories(
   db: DbExecutor,
+  shopId: string,
   params: { q?: string; parentId?: string | null; limit?: number; offset?: number },
 ) {
   const { limit = 50, offset = 0, q, parentId } = params;
-  const conditions = [];
+  const conditions = [eq(categories.shopId, shopId)];
 
   if (q) {
-    conditions.push(
-      or(ilike(categories.name, `%${q.trim()}%`), ilike(categories.slug, `%${q.trim()}%`)),
+    const search = or(
+      ilike(categories.name, `%${q.trim()}%`),
+      ilike(categories.slug, `%${q.trim()}%`),
     );
+    if (search) conditions.push(search);
   }
   if (parentId !== undefined) {
     conditions.push(
@@ -63,7 +84,7 @@ export async function listCategories(
     );
   }
 
-  const filter = conditions.length > 0 ? and(...conditions) : undefined;
+  const filter = and(...conditions);
 
   const [items, totalResult] = await Promise.all([
     db.select().from(categories).where(filter).limit(limit).offset(offset).orderBy(categories.name),
@@ -75,6 +96,7 @@ export async function listCategories(
 
 export async function assertNoCategoryCycle(
   db: DbExecutor,
+  shopId: string,
   categoryId: string,
   newParentId: string,
 ): Promise<void> {
@@ -85,13 +107,13 @@ export async function assertNoCategoryCycle(
   }
 
   await db.execute(
-    sql`SELECT id FROM categories WHERE id IN (${categoryId}, ${newParentId}) FOR UPDATE`,
+    sql`SELECT id FROM categories WHERE shop_id = ${shopId} AND id IN (${categoryId}, ${newParentId}) FOR UPDATE`,
   );
 
   const [parent] = await db
     .select({ id: categories.id })
     .from(categories)
-    .where(eq(categories.id, newParentId))
+    .where(and(eq(categories.id, newParentId), eq(categories.shopId, shopId)))
     .limit(1);
 
   if (!parent) {
@@ -102,9 +124,9 @@ export async function assertNoCategoryCycle(
 
   const cycleResult = await db.execute(sql`
     WITH RECURSIVE ancestors AS (
-      SELECT id, parent_id FROM categories WHERE id = ${newParentId}
+      SELECT id, parent_id FROM categories WHERE id = ${newParentId} AND shop_id = ${shopId}
       UNION ALL
-      SELECT c.id, c.parent_id FROM categories c JOIN ancestors a ON c.id = a.parent_id
+      SELECT c.id, c.parent_id FROM categories c JOIN ancestors a ON c.id = a.parent_id WHERE c.shop_id = ${shopId}
     )
     SELECT id FROM ancestors WHERE id = ${categoryId} LIMIT 1
   `);
@@ -118,6 +140,7 @@ export async function assertNoCategoryCycle(
 
 export async function updateCategory(
   db: DbExecutor,
+  shopId: string,
   id: string,
   input: { name?: string; slug?: string; parentId?: string | null },
 ) {
@@ -129,31 +152,32 @@ export async function updateCategory(
       ...(input.parentId !== undefined ? { parentId: input.parentId } : {}),
       updatedAt: new Date(),
     })
-    .where(eq(categories.id, id))
+    .where(and(eq(categories.id, id), eq(categories.shopId, shopId)))
     .returning();
   return updated ?? null;
 }
 
-export async function countSubcategories(db: DbExecutor, categoryId: string) {
+export async function countSubcategories(db: DbExecutor, shopId: string, categoryId: string) {
   const [result] = await db
     .select({ count: count() })
     .from(categories)
-    .where(eq(categories.parentId, categoryId));
+    .where(and(eq(categories.parentId, categoryId), eq(categories.shopId, shopId)));
   return result?.count ?? 0;
 }
 
-export async function countCategoryProducts(db: DbExecutor, categoryId: string) {
+export async function countCategoryProducts(db: DbExecutor, shopId: string, categoryId: string) {
   const [result] = await db
     .select({ count: count() })
     .from(productCategories)
-    .where(eq(productCategories.categoryId, categoryId));
+    .innerJoin(categories, eq(productCategories.categoryId, categories.id))
+    .where(and(eq(productCategories.categoryId, categoryId), eq(categories.shopId, shopId)));
   return result?.count ?? 0;
 }
 
-export async function deleteCategory(db: DbExecutor, id: string) {
+export async function deleteCategory(db: DbExecutor, shopId: string, id: string) {
   const deleted = await db
     .delete(categories)
-    .where(eq(categories.id, id))
+    .where(and(eq(categories.id, id), eq(categories.shopId, shopId)))
     .returning({ id: categories.id });
   return deleted.length > 0;
 }

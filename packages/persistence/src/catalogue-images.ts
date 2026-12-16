@@ -5,17 +5,22 @@ import { productImages, products, productVariants } from './schema.js';
 
 export async function validateVariantBelongsToProduct(
   db: DbExecutor,
+  shopId: string,
   productId: string,
   variantId: string,
 ): Promise<'valid' | 'not_found' | 'mismatch'> {
   const [variant] = await db
-    .select({ id: productVariants.id, productId: productVariants.productId })
+    .select({
+      id: productVariants.id,
+      productId: productVariants.productId,
+      shopId: productVariants.shopId,
+    })
     .from(productVariants)
     .where(eq(productVariants.id, variantId))
     .limit(1);
 
   if (!variant) return 'not_found';
-  if (variant.productId !== productId) return 'mismatch';
+  if (variant.shopId !== shopId || variant.productId !== productId) return 'mismatch';
   return 'valid';
 }
 
@@ -33,6 +38,7 @@ export async function clearPrimaryImages(db: DbExecutor, productId: string, excl
 
 export async function createProductImage(
   db: DbExecutor,
+  shopId: string,
   productId: string,
   input: {
     url: string;
@@ -43,7 +49,14 @@ export async function createProductImage(
     variantId?: string | null;
   },
 ) {
-  await db.execute(sql`SELECT id, status FROM products WHERE id = ${productId} FOR UPDATE`);
+  const locked = await db.execute(
+    sql`SELECT id, status FROM products WHERE id = ${productId} AND shop_id = ${shopId} FOR UPDATE`,
+  );
+  if (locked.length === 0) {
+    const error = new Error('Product not found') as Error & { code?: string };
+    error.code = 'PRODUCT_NOT_FOUND';
+    throw error;
+  }
 
   const [countResult] = await db
     .select({ count: count() })
@@ -78,25 +91,40 @@ export async function createProductImage(
   return created;
 }
 
-export async function listProductImages(db: DbExecutor, productId: string) {
-  return db
-    .select()
+export async function listProductImages(db: DbExecutor, shopId: string, productId: string) {
+  const rows = await db
+    .select({ image: productImages })
     .from(productImages)
-    .where(eq(productImages.productId, productId))
+    .innerJoin(products, eq(productImages.productId, products.id))
+    .where(and(eq(productImages.productId, productId), eq(products.shopId, shopId)))
     .orderBy(productImages.sortOrder);
+  return rows.map((r) => r.image);
 }
 
-export async function findProductImageById(db: DbExecutor, productId: string, id: string) {
+export async function findProductImageById(
+  db: DbExecutor,
+  shopId: string,
+  productId: string,
+  id: string,
+) {
   const rows = await db
-    .select()
+    .select({ image: productImages })
     .from(productImages)
-    .where(and(eq(productImages.id, id), eq(productImages.productId, productId)))
+    .innerJoin(products, eq(productImages.productId, products.id))
+    .where(
+      and(
+        eq(productImages.id, id),
+        eq(productImages.productId, productId),
+        eq(products.shopId, shopId),
+      ),
+    )
     .limit(1);
-  return rows[0] ?? null;
+  return rows[0]?.image ?? null;
 }
 
 export async function updateProductImage(
   db: DbExecutor,
+  shopId: string,
   productId: string,
   id: string,
   input: {
@@ -108,6 +136,9 @@ export async function updateProductImage(
     rightsStatus?: 'manual_upload' | 'verified_commercial';
   },
 ) {
+  const existing = await findProductImageById(db, shopId, productId, id);
+  if (!existing) return null;
+
   if (input.isPrimary) {
     await clearPrimaryImages(db, productId, id);
   }
@@ -120,22 +151,20 @@ export async function updateProductImage(
   return updated ?? null;
 }
 
-export async function deleteProductImage(db: DbExecutor, productId: string, id: string) {
-  await db.execute(sql`SELECT id, status FROM products WHERE id = ${productId} FOR UPDATE`);
+export async function deleteProductImage(
+  db: DbExecutor,
+  shopId: string,
+  productId: string,
+  id: string,
+) {
+  const locked = await db.execute(
+    sql`SELECT status FROM products WHERE id = ${productId} AND shop_id = ${shopId} FOR UPDATE`,
+  );
+  if (locked.length === 0) return false;
+  const product = locked[0] as { status?: string };
 
-  const [targetImage] = await db
-    .select({ id: productImages.id, isPrimary: productImages.isPrimary })
-    .from(productImages)
-    .where(and(eq(productImages.id, id), eq(productImages.productId, productId)))
-    .limit(1);
-
+  const targetImage = await findProductImageById(db, shopId, productId, id);
   if (!targetImage) return false;
-
-  const [product] = await db
-    .select({ status: products.status })
-    .from(products)
-    .where(eq(products.id, productId))
-    .limit(1);
 
   const [countResult] = await db
     .select({ count: count() })

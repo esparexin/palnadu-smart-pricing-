@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AdminQuotationDetail } from '@palnadu/contracts';
 import type { DbExecutor } from './client.js';
+import { DEFAULT_SHOP_ID } from './shops.schema.js';
 import {
   dispatchQuotationWhatsAppEstimate,
   formatQuotationEstimateText,
@@ -101,6 +102,7 @@ describe('Quotation WhatsApp Delivery Pipeline', () => {
 
     const res = await dispatchQuotationWhatsAppEstimate(
       mockDb as unknown as DbExecutor,
+      DEFAULT_SHOP_ID,
       sampleQuotation.id,
     );
     expect(res.success).toBe(true);
@@ -176,6 +178,7 @@ describe('Quotation WhatsApp Delivery Pipeline', () => {
 
     const res = await dispatchQuotationWhatsAppEstimate(
       mockDb as unknown as DbExecutor,
+      DEFAULT_SHOP_ID,
       sampleQuotation.id,
       { fetchFn: fakeFetch },
     );

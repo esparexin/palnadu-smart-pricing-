@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DbExecutor } from './client.js';
+import { DEFAULT_SHOP_ID } from './shops.schema.js';
 import { getQuotationMetrics } from './quotation-metrics.js';
 
 describe('Quotation Metrics & Commercial Summary Aggregations', () => {
@@ -12,7 +13,9 @@ describe('Quotation Metrics & Commercial Summary Aggregations', () => {
             selectCalls++;
             if (selectCalls === 1) {
               // Total requests
-              return [{ count: 42 }];
+              return {
+                where: () => [{ count: 42 }],
+              };
             }
             if (selectCalls === 2) {
               // Total generated & total value
@@ -64,7 +67,7 @@ describe('Quotation Metrics & Commercial Summary Aggregations', () => {
       },
     };
 
-    const metrics = await getQuotationMetrics(mockDb as unknown as DbExecutor);
+    const metrics = await getQuotationMetrics(mockDb as unknown as DbExecutor, DEFAULT_SHOP_ID);
 
     expect(metrics.totalRequestsReceived).toBe(42);
     expect(metrics.totalQuotationsGenerated).toBe(35);

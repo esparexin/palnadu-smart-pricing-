@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import type { DbExecutor } from './client.js';
+import { DEFAULT_SHOP_ID } from './shops.schema.js';
 import {
   clearPrimaryImages,
   createProductImage,
@@ -14,7 +15,7 @@ describe('Catalogue Images Persistence & Concurrency Invariant', () => {
     const productId = randomUUID();
 
     const mockDb = {
-      execute: vi.fn().mockResolvedValue([]),
+      execute: vi.fn().mockResolvedValue([{ id: productId, status: 'published' }]),
       select: vi.fn().mockReturnValue({
         from: vi.fn().mockReturnValue({
           where: vi.fn().mockResolvedValue([{ count: 8 }]),
@@ -23,7 +24,7 @@ describe('Catalogue Images Persistence & Concurrency Invariant', () => {
     } as unknown as DbExecutor;
 
     await expect(
-      createProductImage(mockDb, productId, {
+      createProductImage(mockDb, DEFAULT_SHOP_ID, productId, {
         url: 'https://example.com/ninth.jpg',
       }),
     ).rejects.toThrow(/Product cannot have more than 8 images/);
@@ -51,6 +52,7 @@ describe('Catalogue Images Persistence & Concurrency Invariant', () => {
             lockHolder = null;
             releaseLock();
           };
+          return [{ id: productId, status: 'published' }];
         }),
         select: vi.fn().mockReturnValue({
           from: vi.fn().mockReturnValue({
@@ -82,7 +84,7 @@ describe('Catalogue Images Persistence & Concurrency Invariant', () => {
     const results = await Promise.allSettled([
       (async () => {
         try {
-          const res = await createProductImage(db1, productId, {
+          const res = await createProductImage(db1, DEFAULT_SHOP_ID, productId, {
             url: 'https://example.com/a.jpg',
           });
           return res;
@@ -92,7 +94,7 @@ describe('Catalogue Images Persistence & Concurrency Invariant', () => {
       })(),
       (async () => {
         try {
-          const res = await createProductImage(db2, productId, {
+          const res = await createProductImage(db2, DEFAULT_SHOP_ID, productId, {
             url: 'https://example.com/b.jpg',
           });
           return res;
@@ -118,23 +120,23 @@ describe('Catalogue Images Persistence & Concurrency Invariant', () => {
     const image2Id = randomUUID();
 
     const mockDb = {
-      execute: vi.fn().mockResolvedValue([]),
+      execute: vi.fn().mockResolvedValue([{ status: 'published' }]),
       select: vi.fn().mockImplementation(() => ({
         from: vi.fn(() => ({
-          where: vi.fn(() => {
-            const res = [{ id: image1Id, status: 'published', count: 2, isPrimary: false }];
-            return Object.assign(Promise.resolve(res), {
-              limit: vi.fn().mockResolvedValue(res),
-            });
-          }),
+          innerJoin: vi.fn(() => ({
+            where: vi.fn(() => ({
+              limit: vi.fn().mockResolvedValue([{ image: { id: image1Id, isPrimary: false } }]),
+            })),
+          })),
+          where: vi.fn(() => Promise.resolve([{ count: 2 }])),
         })),
       })),
     } as unknown as DbExecutor;
 
     // Both attempt deletion on a 2-image published product
     const results = await Promise.allSettled([
-      deleteProductImage(mockDb, productId, image1Id),
-      deleteProductImage(mockDb, productId, image2Id),
+      deleteProductImage(mockDb, DEFAULT_SHOP_ID, productId, image1Id),
+      deleteProductImage(mockDb, DEFAULT_SHOP_ID, productId, image2Id),
     ]);
 
     // Both must be rejected to protect the 2-image minimum!
@@ -149,6 +151,17 @@ describe('Catalogue Images Persistence & Concurrency Invariant', () => {
     const imageId = randomUUID();
 
     const mockDb = {
+      select: vi.fn().mockReturnValue({
+        from: vi.fn().mockReturnValue({
+          innerJoin: vi.fn().mockReturnValue({
+            where: vi.fn().mockReturnValue({
+              limit: vi
+                .fn()
+                .mockResolvedValue([{ image: { id: imageId, productId, isPrimary: true } }]),
+            }),
+          }),
+        }),
+      }),
       update: vi.fn().mockReturnValue({
         set: vi.fn().mockReturnValue({
           where: vi.fn().mockReturnValue({
@@ -167,7 +180,7 @@ describe('Catalogue Images Persistence & Concurrency Invariant', () => {
       }),
     } as unknown as DbExecutor;
 
-    const updated = await updateProductImage(mockDb, productId, imageId, {
+    const updated = await updateProductImage(mockDb, DEFAULT_SHOP_ID, productId, imageId, {
       url: 'https://example.com/replaced.webp',
       altText: 'Replaced image',
     });
@@ -181,20 +194,15 @@ describe('Catalogue Images Persistence & Concurrency Invariant', () => {
     const imageId = randomUUID();
 
     const mockDb = {
-      execute: vi.fn().mockResolvedValue([]),
+      execute: vi.fn().mockResolvedValue([{ status: 'draft' }]),
       select: vi
         .fn()
         .mockReturnValueOnce({
           from: vi.fn().mockReturnValue({
-            where: vi.fn().mockReturnValue({
-              limit: vi.fn().mockResolvedValue([{ id: imageId, isPrimary: false }]),
-            }),
-          }),
-        })
-        .mockReturnValueOnce({
-          from: vi.fn().mockReturnValue({
-            where: vi.fn().mockReturnValue({
-              limit: vi.fn().mockResolvedValue([{ status: 'draft' }]),
+            innerJoin: vi.fn().mockReturnValue({
+              where: vi.fn().mockReturnValue({
+                limit: vi.fn().mockResolvedValue([{ image: { id: imageId, isPrimary: false } }]),
+              }),
             }),
           }),
         })
@@ -210,7 +218,7 @@ describe('Catalogue Images Persistence & Concurrency Invariant', () => {
       }),
     } as unknown as DbExecutor;
 
-    const result = await deleteProductImage(mockDb, productId, imageId);
+    const result = await deleteProductImage(mockDb, DEFAULT_SHOP_ID, productId, imageId);
     expect(result).toBe(true);
   });
 

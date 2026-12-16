@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import type { DbExecutor } from './client.js';
+import { DEFAULT_SHOP_ID } from './shops.schema.js';
 import { createQuotationEnquiry } from './quotations.js';
 
 describe('Quotation Persistence & Idempotency', () => {
@@ -33,7 +34,7 @@ describe('Quotation Persistence & Idempotency', () => {
       insert: vi.fn(),
     } as unknown as DbExecutor;
 
-    const result = await createQuotationEnquiry(mockDb, {
+    const result = await createQuotationEnquiry(mockDb, DEFAULT_SHOP_ID, {
       customerName: 'Existing Customer',
       idempotencyKey: 'idemp-stable-key-1',
       items: [{ productId: randomUUID(), quantity: 1 }],
@@ -108,7 +109,7 @@ describe('Quotation Persistence & Idempotency', () => {
         cb(mockTx as unknown as DbExecutor),
     } as unknown as DbExecutor;
 
-    const result = await createQuotationEnquiry(mockDb, {
+    const result = await createQuotationEnquiry(mockDb, DEFAULT_SHOP_ID, {
       customerName: 'Concurrent Customer',
       idempotencyKey: 'idemp-concurrent-key',
       items: [{ productId, quantity: 1 }],
@@ -129,7 +130,7 @@ describe('Quotation Persistence & Idempotency', () => {
     } as unknown as DbExecutor;
 
     await expect(
-      createQuotationEnquiry(mockDb, {
+      createQuotationEnquiry(mockDb, DEFAULT_SHOP_ID, {
         customerName: 'Client Name',
         items: [{ productId: missingProductId, quantity: 1 }],
       }),

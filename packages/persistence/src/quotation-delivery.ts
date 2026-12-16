@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import {
   type AdminQuotationDetail,
   type QuotationDeliveryStatus,
@@ -53,10 +53,11 @@ export interface DispatchQuotationResult {
 
 export async function dispatchQuotationWhatsAppEstimate(
   db: DbExecutor,
+  shopId: string,
   quotationId: string,
   options?: DispatchQuotationOptions,
 ): Promise<DispatchQuotationResult> {
-  const quotation = await findQuotationById(db, quotationId);
+  const quotation = await findQuotationById(db, shopId, quotationId);
   if (!quotation) {
     return {
       success: false,
@@ -70,7 +71,7 @@ export async function dispatchQuotationWhatsAppEstimate(
     await db
       .update(quotationRequests)
       .set({ deliveryStatus: 'not_applicable' })
-      .where(eq(quotationRequests.id, quotationId));
+      .where(and(eq(quotationRequests.id, quotationId), eq(quotationRequests.shopId, shopId)));
     return { success: true, deliveryStatus: 'not_applicable' };
   }
 
@@ -85,7 +86,7 @@ export async function dispatchQuotationWhatsAppEstimate(
         deliveryAttempts: quotation.deliveryAttempts + 1,
         lastDeliveryAttemptAt: new Date(),
       })
-      .where(eq(quotationRequests.id, quotationId));
+      .where(and(eq(quotationRequests.id, quotationId), eq(quotationRequests.shopId, shopId)));
     return { success: false, deliveryStatus: 'failed', error: errorMsg };
   }
 
@@ -108,7 +109,7 @@ export async function dispatchQuotationWhatsAppEstimate(
         deliveryAttempts: quotation.deliveryAttempts + 1,
         lastDeliveryAttemptAt: new Date(),
       })
-      .where(eq(quotationRequests.id, quotationId));
+      .where(and(eq(quotationRequests.id, quotationId), eq(quotationRequests.shopId, shopId)));
     return { success: true, deliveryStatus: 'sent', wamid: result.wamid };
   }
 
@@ -121,7 +122,7 @@ export async function dispatchQuotationWhatsAppEstimate(
       deliveryAttempts: quotation.deliveryAttempts + 1,
       lastDeliveryAttemptAt: new Date(),
     })
-    .where(eq(quotationRequests.id, quotationId));
+    .where(and(eq(quotationRequests.id, quotationId), eq(quotationRequests.shopId, shopId)));
 
   return {
     success: false,

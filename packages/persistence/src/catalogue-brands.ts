@@ -2,10 +2,15 @@ import { and, count, eq, ilike, or, sql } from 'drizzle-orm';
 import type { DbExecutor } from './client.js';
 import { brands, products } from './schema.js';
 
-export async function createBrand(db: DbExecutor, input: { name: string; slug: string }) {
+export async function createBrand(
+  db: DbExecutor,
+  shopId: string,
+  input: { name: string; slug: string },
+) {
   const [created] = await db
     .insert(brands)
     .values({
+      shopId,
       name: input.name.trim(),
       slug: input.slug.trim().toLowerCase(),
     })
@@ -13,13 +18,18 @@ export async function createBrand(db: DbExecutor, input: { name: string; slug: s
   return created;
 }
 
-export async function findBrandById(db: DbExecutor, id: string) {
-  const rows = await db.select().from(brands).where(eq(brands.id, id)).limit(1);
+export async function findBrandById(db: DbExecutor, shopId: string, id: string) {
+  const rows = await db
+    .select()
+    .from(brands)
+    .where(and(eq(brands.id, id), eq(brands.shopId, shopId)))
+    .limit(1);
   return rows[0] ?? null;
 }
 
 export async function findBrandByNormalizedNameOrSlug(
   db: DbExecutor,
+  shopId: string,
   name?: string,
   slug?: string,
   excludeId?: string,
@@ -33,22 +43,29 @@ export async function findBrandByNormalizedNameOrSlug(
   }
   if (conditions.length === 0) return null;
 
-  const whereClause = excludeId
-    ? and(sql`${brands.id} <> ${excludeId}`, or(...conditions))
-    : or(...conditions);
+  const baseConditions = [eq(brands.shopId, shopId), or(...conditions)];
+  if (excludeId) baseConditions.push(sql`${brands.id} <> ${excludeId}`);
 
-  const rows = await db.select({ id: brands.id }).from(brands).where(whereClause).limit(1);
+  const rows = await db
+    .select({ id: brands.id })
+    .from(brands)
+    .where(and(...baseConditions))
+    .limit(1);
   return rows[0] ?? null;
 }
 
 export async function listBrands(
   db: DbExecutor,
+  shopId: string,
   params: { q?: string; limit?: number; offset?: number },
 ) {
   const { limit = 50, offset = 0, q } = params;
-  const filter = q
-    ? or(ilike(brands.name, `%${q.trim()}%`), ilike(brands.slug, `%${q.trim()}%`))
-    : undefined;
+  const conditions = [eq(brands.shopId, shopId)];
+  if (q) {
+    const search = or(ilike(brands.name, `%${q.trim()}%`), ilike(brands.slug, `%${q.trim()}%`));
+    if (search) conditions.push(search);
+  }
+  const filter = and(...conditions);
 
   const [items, totalResult] = await Promise.all([
     db.select().from(brands).where(filter).limit(limit).offset(offset).orderBy(brands.name),
@@ -60,6 +77,7 @@ export async function listBrands(
 
 export async function updateBrand(
   db: DbExecutor,
+  shopId: string,
   id: string,
   input: { name?: string; slug?: string },
 ) {
@@ -70,20 +88,23 @@ export async function updateBrand(
       ...(input.slug ? { slug: input.slug.trim().toLowerCase() } : {}),
       updatedAt: new Date(),
     })
-    .where(eq(brands.id, id))
+    .where(and(eq(brands.id, id), eq(brands.shopId, shopId)))
     .returning();
   return updated ?? null;
 }
 
-export async function countProductsByBrandId(db: DbExecutor, brandId: string) {
+export async function countProductsByBrandId(db: DbExecutor, shopId: string, brandId: string) {
   const [result] = await db
     .select({ count: count() })
     .from(products)
-    .where(eq(products.brandId, brandId));
+    .where(and(eq(products.brandId, brandId), eq(products.shopId, shopId)));
   return result?.count ?? 0;
 }
 
-export async function deleteBrand(db: DbExecutor, id: string) {
-  const deleted = await db.delete(brands).where(eq(brands.id, id)).returning({ id: brands.id });
+export async function deleteBrand(db: DbExecutor, shopId: string, id: string) {
+  const deleted = await db
+    .delete(brands)
+    .where(and(eq(brands.id, id), eq(brands.shopId, shopId)))
+    .returning({ id: brands.id });
   return deleted.length > 0;
 }

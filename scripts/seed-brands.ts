@@ -5,6 +5,7 @@ import { CANONICAL_BRANDS } from '../packages/contracts/src/index.js';
 import {
   createBrand,
   createDatabase,
+  DEFAULT_SHOP_ID,
   findBrandByNormalizedNameOrSlug,
   type DatabaseClient,
   type DbExecutor,
@@ -58,7 +59,12 @@ async function processBrandSeedItem(
   brand: (typeof CANONICAL_BRANDS)[number],
   isDryRun: boolean,
 ): Promise<BrandSeedResultItem> {
-  const existing = await findBrandByNormalizedNameOrSlug(db, brand.name, brand.slug);
+  const existing = await findBrandByNormalizedNameOrSlug(
+    db,
+    DEFAULT_SHOP_ID,
+    brand.name,
+    brand.slug,
+  );
   if (existing) {
     return {
       canonicalName: brand.name,
@@ -76,7 +82,7 @@ async function processBrandSeedItem(
       notes: 'Would be inserted during live run',
     };
   }
-  const created = await createBrand(db, { name: brand.name, slug: brand.slug });
+  const created = await createBrand(db, DEFAULT_SHOP_ID, { name: brand.name, slug: brand.slug });
   return {
     canonicalName: brand.name,
     canonicalSlug: brand.slug,

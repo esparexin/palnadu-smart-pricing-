@@ -60,12 +60,13 @@ export function toQuotationDetail(
 
 export async function findQuotationById(
   db: DbExecutor,
+  shopId: string,
   id: string,
 ): Promise<AdminQuotationDetail | null> {
   const [quotation] = await db
     .select()
     .from(quotationRequests)
-    .where(eq(quotationRequests.id, id))
+    .where(and(eq(quotationRequests.id, id), eq(quotationRequests.shopId, shopId)))
     .limit(1);
   if (!quotation) return null;
 
@@ -80,25 +81,25 @@ export async function findQuotationById(
 
 export async function listQuotations(
   db: DbExecutor,
+  shopId: string,
   query: AdminQuotationListQuery,
 ): Promise<{ items: AdminQuotationDetail[]; total: number }> {
   const { limit, offset, q, status } = query;
-  const conditions = [];
+  const conditions = [eq(quotationRequests.shopId, shopId)];
 
   if (status) conditions.push(eq(quotationRequests.status, status));
   if (q) {
     const term = `%${q.trim()}%`;
-    conditions.push(
-      or(
-        ilike(quotationRequests.referenceNumber, term),
-        ilike(quotationRequests.customerName, term),
-        ilike(quotationRequests.customerPhone, term),
-        ilike(quotationRequests.customerEmail, term),
-      ),
+    const search = or(
+      ilike(quotationRequests.referenceNumber, term),
+      ilike(quotationRequests.customerName, term),
+      ilike(quotationRequests.customerPhone, term),
+      ilike(quotationRequests.customerEmail, term),
     );
+    if (search) conditions.push(search);
   }
 
-  const filter = conditions.length > 0 ? and(...conditions) : undefined;
+  const filter = and(...conditions);
   const [requestRows, totalResult] = await Promise.all([
     db
       .select()
@@ -138,17 +139,18 @@ export async function listQuotations(
 
 export async function updateQuotationStatus(
   db: DbExecutor,
+  shopId: string,
   id: string,
   status: QuotationStatus,
 ): Promise<AdminQuotationDetail | null> {
   const [current] = await db
     .select()
     .from(quotationRequests)
-    .where(eq(quotationRequests.id, id))
+    .where(and(eq(quotationRequests.id, id), eq(quotationRequests.shopId, shopId)))
     .limit(1);
   if (!current) return null;
 
-  if (current.status === status) return findQuotationById(db, id);
+  if (current.status === status) return findQuotationById(db, shopId, id);
   if (!canTransitionQuotation(current.status as QuotationStatus, status)) {
     throw Object.assign(new Error('Quotation status transition is not allowed'), {
       statusCode: 409,
@@ -158,13 +160,19 @@ export async function updateQuotationStatus(
 
   let snapshot = current.companySnapshot;
   if (status === 'issued' && !snapshot) {
-    snapshot = await getCompanyProfile(db);
+    snapshot = await getCompanyProfile(db, shopId);
   }
 
   const [updated] = await db
     .update(quotationRequests)
     .set({ status, companySnapshot: snapshot, updatedAt: new Date() })
-    .where(and(eq(quotationRequests.id, id), eq(quotationRequests.status, current.status)))
+    .where(
+      and(
+        eq(quotationRequests.id, id),
+        eq(quotationRequests.shopId, shopId),
+        eq(quotationRequests.status, current.status),
+      ),
+    )
     .returning();
 
   if (!updated)
@@ -172,5 +180,5 @@ export async function updateQuotationStatus(
       statusCode: 409,
       code: 'QUOTATION_CONFLICT',
     });
-  return findQuotationById(db, id);
+  return findQuotationById(db, shopId, id);
 }

@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { inArray, or, sql } from 'drizzle-orm';
+import { and, eq, inArray, or, sql } from 'drizzle-orm';
 import type { ProductImportUpdate } from '@palnadu/contracts';
 import type { DbExecutor } from './client.js';
 import { fetchExistingSkuMap } from './catalogue-import-export.js';
@@ -20,8 +20,13 @@ function values(items: (string | undefined | null)[]) {
   return [...new Set(items.filter((v): v is string => !!v))];
 }
 
-export async function loadCatalogue(db: DbExecutor, rows: ProductImportUpdate[], lock: boolean) {
-  const skus = await fetchExistingSkuMap(db, values(rows.map((r) => r.sku?.toLowerCase())));
+export async function loadCatalogue(
+  db: DbExecutor,
+  shopId: string,
+  rows: ProductImportUpdate[],
+  lock: boolean,
+) {
+  const skus = await fetchExistingSkuMap(db, shopId, values(rows.map((r) => r.sku?.toLowerCase())));
   const ids = values([
     ...rows.map((r) => r.productId),
     ...Array.from(skus.values(), (v) => v.productId),
@@ -30,7 +35,12 @@ export async function loadCatalogue(db: DbExecutor, rows: ProductImportUpdate[],
   const query = db
     .select()
     .from(products)
-    .where(or(inArray(products.id, ids), inArray(sql`lower(btrim(${products.slug}))`, slugs)));
+    .where(
+      and(
+        eq(products.shopId, shopId),
+        or(inArray(products.id, ids), inArray(sql`lower(btrim(${products.slug}))`, slugs)),
+      ),
+    );
   const parents = lock ? await query.orderBy(products.id).for('update') : await query;
   const parentIds = parents.map((p) => p.id);
   const byId = new Map<string, Target>();
@@ -39,7 +49,7 @@ export async function loadCatalogue(db: DbExecutor, rows: ProductImportUpdate[],
     const variantQuery = db
       .select()
       .from(productVariants)
-      .where(inArray(productVariants.productId, parentIds))
+      .where(and(eq(productVariants.shopId, shopId), inArray(productVariants.productId, parentIds)))
       .orderBy(productVariants.id);
     const variants = lock ? await variantQuery.for('update') : await variantQuery;
     const imageQuery = db
@@ -51,7 +61,9 @@ export async function loadCatalogue(db: DbExecutor, rows: ProductImportUpdate[],
     const brandRows = await db
       .select()
       .from(brands)
-      .where(inArray(brands.id, values(parents.map((p) => p.brandId))));
+      .where(
+        and(eq(brands.shopId, shopId), inArray(brands.id, values(parents.map((p) => p.brandId)))),
+      );
     const names = new Map(brandRows.map((b) => [b.id, b.name]));
     for (const product of parents) {
       const target: Target = {

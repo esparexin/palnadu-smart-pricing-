@@ -11,6 +11,7 @@ import { products, productVariants, productImages } from './schema.js';
 import { validateAndPreviewImport } from './import-service.js';
 import { commitImportBatch } from './import-commit-service.js';
 import { createQuotationEnquiry, findQuotationById } from './quotations.js';
+import { DEFAULT_SHOP_ID } from './shops.schema.js';
 
 const url = process.env.TEST_DATABASE_URL;
 if (!url) throw new Error('Disposable TEST_DATABASE_URL required');
@@ -50,7 +51,7 @@ async function fixture() {
 }
 
 const preview = (csvContent: string) =>
-  validateAndPreviewImport(db, { csvContent, mode: 'update_existing' });
+  validateAndPreviewImport(db, DEFAULT_SHOP_ID, { csvContent, mode: 'update_existing' });
 const variant = (id: string) =>
   db
     .select()
@@ -60,26 +61,28 @@ const variant = (id: string) =>
 
 it('targets only one variant and preserves the historical quotation', async () => {
   const { product, target, sibling, inherited } = await fixture();
-  const quote = await createQuotationEnquiry(db, {
+  const quote = await createQuotationEnquiry(db, DEFAULT_SHOP_ID, {
     customerName: 'Test Buyer',
     items: [{ productId: product.id, variantId: target.id, quantity: 2 }],
   });
-  const original = await findQuotationById(db, quote.id);
+  const original = await findQuotationById(db, DEFAULT_SHOP_ID, quote.id);
   const batch = await preview(
     ['sku,name,selling_price_paise', [target.sku, product.name, 900].join(',')].join('\n'),
   );
   expect(batch.errors).toEqual([]);
-  await commitImportBatch(db, batch.batchId);
+  await commitImportBatch(db, DEFAULT_SHOP_ID, batch.batchId);
   expect((await variant(target.id)).offerPricePaise).toBe(900);
   expect(await variant(sibling.id)).toEqual(sibling);
   expect(await variant(inherited.id)).toEqual(inherited);
   expect(await db.select().from(products).where(eq(products.id, product.id))).toEqual([product]);
-  expect(await findQuotationById(db, quote.id)).toEqual(original);
+  expect(await findQuotationById(db, DEFAULT_SHOP_ID, quote.id)).toEqual(original);
 });
 
 it('round-trips exported prices and IDs without SKU, preserving zero and inheritance', async () => {
   const { product, sibling, inherited } = await fixture();
-  const { headers, rows } = parseCsv(await exportProductsToCsv(db, { includePricing: true }));
+  const { headers, rows } = parseCsv(
+    await exportProductsToCsv(db, DEFAULT_SHOP_ID, { includePricing: true }),
+  );
   const selected = rows.filter((r) => r.product_id === product.id);
   expect(selected).toHaveLength(4);
   const base = selected.find((r) => r.row_type === 'product')!;
@@ -92,7 +95,7 @@ it('round-trips exported prices and IDs without SKU, preserving zero and inherit
   const batch = await preview(stringifyCsv(headers, selected));
   expect(batch.errors).toEqual([]);
   expect(batch.previewRows[0].changes.join()).toContain('inherit');
-  const run = () => commitImportBatch(db, batch.batchId);
+  const run = () => commitImportBatch(db, DEFAULT_SHOP_ID, batch.batchId);
   const [first, second] = await Promise.all([run(), run()]);
   expect(first).toEqual(second);
   expect(first).toMatchObject({ appliedRows: 2, skippedRows: 2 });
@@ -121,7 +124,9 @@ it('blocks every write for conflicts, foreign variants, unknown targets, duplica
       .join('\n'),
   );
   expect(batch.invalidRows).toBe(6);
-  await expect(commitImportBatch(db, batch.batchId)).rejects.toThrow(/every row valid/);
+  await expect(commitImportBatch(db, DEFAULT_SHOP_ID, batch.batchId)).rejects.toThrow(
+    /every row valid/,
+  );
   expect(await variant(target.id)).toEqual(target);
   expect(await variant(other.target.id)).toEqual(other.target);
 });
@@ -131,7 +136,9 @@ it('blocks stale slug previews and leaves the updated master intact', async () =
   const batch = await preview('slug,selling_price_paise\n' + product.slug + ',950');
   expect(batch.errors).toEqual([]);
   await db.update(products).set({ offerPricePaise: 1050 }).where(eq(products.id, product.id));
-  await expect(commitImportBatch(db, batch.batchId)).rejects.toThrow(/changed after preview/);
+  await expect(commitImportBatch(db, DEFAULT_SHOP_ID, batch.batchId)).rejects.toThrow(
+    /changed after preview/,
+  );
   expect(
     (await db.select().from(products).where(eq(products.id, product.id)))[0].offerPricePaise,
   ).toBe(1050);
@@ -139,11 +146,11 @@ it('blocks stale slug previews and leaves the updated master intact', async () =
 
 it('creates a base product once, without a synthetic variant', async () => {
   const slug = randomUUID();
-  const batch = await validateAndPreviewImport(db, {
+  const batch = await validateAndPreviewImport(db, DEFAULT_SHOP_ID, {
     mode: 'create_only',
     csvContent: 'name,slug,price\nBasic,' + slug + ',12.35',
   });
-  const run = () => commitImportBatch(db, batch.batchId);
+  const run = () => commitImportBatch(db, DEFAULT_SHOP_ID, batch.batchId);
   await Promise.all([run(), run()]);
   const created = await db.select().from(products).where(eq(products.slug, slug));
   expect(created).toHaveLength(1);
@@ -155,12 +162,14 @@ it('creates a base product once, without a synthetic variant', async () => {
 
 it('rolls back earlier writes if a later insert fails', async () => {
   const slug = randomUUID();
-  const batch = await validateAndPreviewImport(db, {
+  const batch = await validateAndPreviewImport(db, DEFAULT_SHOP_ID, {
     mode: 'create_only',
     csvContent: 'name,slug,brand_name\nFirst,' + slug + ',\nSecond,' + randomUUID() + ',!!!',
   });
   expect(batch.errors).toEqual([]);
-  await expect(commitImportBatch(db, batch.batchId)).rejects.toThrow(/slug for brand/);
+  await expect(commitImportBatch(db, DEFAULT_SHOP_ID, batch.batchId)).rejects.toThrow(
+    /slug for brand/,
+  );
   expect(await db.select().from(products).where(eq(products.slug, slug))).toHaveLength(0);
 });
 
@@ -184,7 +193,7 @@ it('rejects invalid amounts and effective prices, and preserves blank fields', a
       ',Renamed,,,,',
   );
   expect(batch.errors).toEqual([]);
-  await commitImportBatch(db, batch.batchId);
+  await commitImportBatch(db, DEFAULT_SHOP_ID, batch.batchId);
   expect((await db.select().from(products).where(eq(products.id, product.id)))[0]).toMatchObject({
     name: 'Renamed',
     status: 'published',
@@ -193,6 +202,6 @@ it('rejects invalid amounts and effective prices, and preserves blank fields', a
     offerPricePaise: 1200,
   });
   expect(await variant(target.id)).toEqual(target);
-  const csv = await exportProductsToCsv(db, { includePricing: false });
+  const csv = await exportProductsToCsv(db, DEFAULT_SHOP_ID, { includePricing: false });
   expect(parseCsv(csv).headers).not.toContain('selling_price_paise');
 });
