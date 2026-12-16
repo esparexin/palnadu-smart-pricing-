@@ -28,10 +28,10 @@ async function loadCategoryContext(props: CategoryProps) {
 export async function categoryMetadata(props: CategoryProps) {
   const { shopSlug, categories, shop } = await loadCategoryContext(props);
   if ((shopSlug && !shop) || !categories || categories.length <= 1) return privateMetadata;
-  const isDefault = shop?.isDefault ?? !shopSlug;
+  const atRoot = !shopSlug;
   const name = shop?.tradingName ?? shop?.name ?? 'commercial equipment';
   return metadataFor(
-    categoryBase(shop?.slug ?? shopSlug, isDefault),
+    categoryBase(shop?.slug ?? shopSlug, atRoot),
     'Product Categories',
     `Browse ${name} by category and select products for a quotation.`,
     undefined,
@@ -46,7 +46,7 @@ export async function CategoryPage(props: CategoryProps) {
     redirect(`${queryBase(shopSlug, !shopSlug)}category=${encodeURIComponent(categories[0].slug)}`);
   }
   const origin = publicOrigin();
-  const prefix = queryBase(shop?.slug ?? shopSlug, shop?.isDefault ?? !shopSlug);
+  const prefix = queryBase(shop?.slug ?? shopSlug, !shopSlug);
   const content = (
     <>
       {origin && categories && (

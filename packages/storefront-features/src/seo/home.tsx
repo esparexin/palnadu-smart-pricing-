@@ -33,10 +33,11 @@ function formatAddress(business: ReturnType<typeof organization>): string | unde
 }
 
 function buildHomeMeta(shopSlug: string | undefined, shop: Awaited<ReturnType<typeof readShop>>) {
-  const isDefault = shop?.isDefault ?? !shopSlug;
-  const canonicalPath = buildShopStorefrontPath(shop?.slug ?? shopSlug, isDefault);
+  const atRoot = !shopSlug;
+  const canonicalPath = buildShopStorefrontPath(shop?.slug ?? shopSlug, atRoot);
   const shopTitle = shop?.tradingName ?? shop?.name ?? siteName;
-  const heading = shop && !isDefault ? shopTitle : 'Commercial Products & Quotations';
+  const heading =
+    shop && (!atRoot || !shop.isDefault) ? shopTitle : 'Commercial Products & Quotations';
   return metadataFor(
     canonicalPath,
     heading,
@@ -72,12 +73,12 @@ export async function HomePage(props: HomeProps) {
   const origin = publicOrigin();
   if (!initial || !origin) return wrap(<Home initial={initial} />);
 
-  const isDefault = shop?.isDefault ?? !shopSlug;
+  const atRoot = !shopSlug;
   const slug = shop?.slug ?? shopSlug;
-  const business = organization(origin, shop);
+  const business = organization(origin, shop, atRoot);
   const products = initial.data.items.map((p) => ({
     name: p.name,
-    url: origin + buildShopProductPath(slug, p.slug, isDefault),
+    url: origin + buildShopProductPath(slug, p.slug, atRoot),
   }));
 
   return wrap(
@@ -88,7 +89,7 @@ export async function HomePage(props: HomeProps) {
           {
             '@type': 'WebSite',
             name: shop?.tradingName ?? shop?.name ?? siteName,
-            url: origin + buildShopStorefrontPath(slug, isDefault),
+            url: origin + buildShopStorefrontPath(slug, atRoot),
             publisher: { '@id': business['@id'] },
           },
           itemList(products),

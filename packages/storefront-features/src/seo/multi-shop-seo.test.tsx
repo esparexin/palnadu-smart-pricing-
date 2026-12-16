@@ -122,7 +122,7 @@ describe('Multi-shop SEO, canonicals, sitemap, and duplicate-index guard', () =>
     });
   });
 
-  it('canonicalizes default shop URLs to root and marks empty shops noindex', async () => {
+  it('canonicalizes /s/<defaultSlug> to its dedicated storefront URL and marks empty shops noindex', async () => {
     jsonResponse(defaultShop);
     jsonResponse([]);
     jsonResponse({ items: [], total: 0 });
@@ -130,8 +130,8 @@ describe('Multi-shop SEO, canonicals, sitemap, and duplicate-index guard', () =>
       params: Promise.resolve({ shopSlug: 'palnadu-default' }),
       searchParams: Promise.resolve({}),
     });
-    expect(emptyMeta.title).toBe('Commercial Products & Quotations | Palnadu Hardware');
-    expect(emptyMeta.alternates?.canonical).toBe(`${origin}/`);
+    expect(emptyMeta.title).toBe('Palnadu Hardware | Palnadu Hardware');
+    expect(emptyMeta.alternates?.canonical).toBe(`${origin}/s/palnadu-default`);
     expect(emptyMeta.robots).toEqual({ index: false, follow: false });
   });
 

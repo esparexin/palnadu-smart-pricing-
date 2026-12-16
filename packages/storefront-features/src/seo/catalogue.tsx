@@ -91,15 +91,16 @@ export const readHome = cache(async (shopSlug?: string) => {
   }
 });
 
-async function appendShopSitemapUrls(
+export async function appendShopSitemapUrls(
   urls: Set<string>,
   origin: string,
   shopSlug?: string,
+  atRoot = !shopSlug,
 ): Promise<void> {
   const client = publicClient(shopSlug);
   const categories = await readCategories(shopSlug);
   if (!categories) throw new Error('Catalogue unavailable');
-  const base = buildShopStorefrontPath(shopSlug, !shopSlug);
+  const base = buildShopStorefrontPath(shopSlug, atRoot);
   urls.add(origin + base);
   if (categories.length > 1)
     urls.add(origin + (base === '/' ? '/categories' : `${base}/categories`));
@@ -111,7 +112,7 @@ async function appendShopSitemapUrls(
     for (const item of items) {
       const slug = SlugSchema.safeParse(item.slug);
       if (slug.success && slug.data === item.slug) {
-        urls.add(origin + buildShopProductPath(shopSlug, slug.data, !shopSlug));
+        urls.add(origin + buildShopProductPath(shopSlug, slug.data, atRoot));
       }
     }
     offset += items.length;

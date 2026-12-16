@@ -5,8 +5,8 @@ import { NotificationProvider } from '@palnadu/ui/notification-context';
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
-  title: 'Palnadu Smart Pricing | Administration Portal',
-  description: 'Private authenticated administration portal for Smart Pricing.',
+  title: 'SmartQuote — Powered by Palnadu.dev | Administration Portal',
+  description: 'Authenticated administration portal for SmartQuote — Powered by Palnadu.dev.',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

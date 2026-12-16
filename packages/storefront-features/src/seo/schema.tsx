@@ -39,21 +39,40 @@ function organizationAddress(shop?: PublicShopProfile | null) {
   return undefined;
 }
 
-export function organization(origin: string, shop?: PublicShopProfile | null) {
-  const name = shop?.tradingName ?? shop?.name ?? siteName;
-  const shopUrl = origin + buildShopStorefrontPath(shop?.slug, shop?.isDefault ?? true);
+function resolveShopFields(shop: PublicShopProfile | null | undefined, origin: string) {
+  if (!shop) {
+    return {
+      name: siteName,
+      logo: undefined,
+      email: undefined,
+      telephone: undefined,
+      sameAs: undefined,
+    };
+  }
+  return {
+    name: shop.tradingName ?? shop.name,
+    logo: safeHttpsUrl(shop.logoUrl, origin),
+    email: shop.contactEmail ?? undefined,
+    telephone: shop.contactPhone ?? undefined,
+    sameAs: safeHttpsUrl(shop.websiteUrl, origin),
+  };
+}
+
+export function organization(
+  origin: string,
+  shop?: PublicShopProfile | null,
+  atRoot = shop?.isDefault ?? true,
+) {
+  const shopUrl = origin + buildShopStorefrontPath(shop?.slug, atRoot);
   const address = organizationAddress(shop);
+  const fields = resolveShopFields(shop, origin);
 
   return {
     '@type': address ? 'LocalBusiness' : 'Organization',
     '@id': `${shopUrl}#business`,
-    name,
     url: shopUrl,
-    logo: safeHttpsUrl(shop?.logoUrl, origin),
-    email: shop?.contactEmail ?? undefined,
-    telephone: shop?.contactPhone ?? undefined,
-    sameAs: safeHttpsUrl(shop?.websiteUrl, origin),
     address,
+    ...fields,
   };
 }
 
@@ -61,10 +80,10 @@ export function productGraph(
   origin: string,
   product: PublicProductDto,
   shop?: PublicShopProfile | null,
+  atRoot = shop?.isDefault ?? true,
 ) {
-  const isDefault = shop?.isDefault ?? true;
-  const catalogueUrl = origin + buildShopStorefrontPath(shop?.slug, isDefault);
-  const url = origin + buildShopProductPath(shop?.slug, product.slug, isDefault);
+  const catalogueUrl = origin + buildShopStorefrontPath(shop?.slug, atRoot);
+  const url = origin + buildShopProductPath(shop?.slug, product.slug, atRoot);
   return [
     {
       '@type': 'Product',
