@@ -152,6 +152,18 @@ export function CompanyIdentityFields({
             placeholder="https://example.com/logo.png"
             className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 min-h-[44px]"
           />
+          {/^(\/[^/]|https?:\/\/)/i.test(logoUrl.trim()) && (
+            <div className="mt-2 flex items-center gap-2">
+              <img
+                src={logoUrl.trim()}
+                alt="Shop logo preview"
+                width={36}
+                height={36}
+                className="h-9 w-9 rounded border border-slate-200 bg-white object-contain"
+              />
+              <span className="text-xs text-slate-500">Live storefront logo preview</span>
+            </div>
+          )}
         </div>
       </div>
     </section>

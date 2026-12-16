@@ -5,7 +5,11 @@ import Link from 'next/link';
 import { WorkflowDialog } from '@palnadu/ui/workflow-dialog';
 import QuotationDetailWorkflow from '../components/workflows/quotation-detail';
 
-import type { AdminQuotationDetail, QuotationStatus } from '@palnadu/contracts';
+import {
+  formatCurrencyFromPaise,
+  type AdminQuotationDetail,
+  type QuotationStatus,
+} from '@palnadu/contracts';
 import { apiClient } from '@palnadu/api-client';
 import { LoadingState } from '@palnadu/ui/loading-state';
 import { ErrorState } from '@palnadu/ui/error-state';
@@ -19,13 +23,8 @@ const STATUS_FILTERS: { label: string; value: QuotationStatus | 'all' }[] = [
   { label: 'Rejected', value: 'rejected' },
 ];
 
-function formatCurrency(paise: number): string {
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    maximumFractionDigits: 0,
-  }).format(paise / 100);
-}
+const formatCurrency = (paise: number) =>
+  formatCurrencyFromPaise(paise, { maximumFractionDigits: 0 });
 
 function getStatusBadge(status: QuotationStatus) {
   switch (status) {
@@ -247,7 +246,7 @@ export default function AdminQuotationsPage() {
                       Items
                     </th>
                     <th scope="col" className="px-4 py-3 text-right">
-                      Grand Total
+                      Estimated Total
                     </th>
                     <th scope="col" className="px-4 py-3 text-right">
                       Date

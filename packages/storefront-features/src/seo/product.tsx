@@ -16,9 +16,9 @@ export async function productMetadata({ params }: ProductProps) {
     shopSlug ? readShop(shopSlug) : readShop(),
   ]);
   if (!product || (shopSlug && shop === null)) return privateMetadata;
-  const isDefault = shop?.isDefault ?? !shopSlug;
+  const atRoot = !shopSlug;
   return metadataFor(
-    buildShopProductPath(shop?.slug ?? shopSlug, product.slug, isDefault),
+    buildShopProductPath(shop?.slug ?? shopSlug, product.slug, atRoot),
     product.name,
     product.description?.trim().slice(0, 160) ||
       'View specifications and request a quotation for ' + product.name + '.',
@@ -40,7 +40,7 @@ export async function ProductPage({ params }: ProductProps) {
   const origin = publicOrigin();
   const content = (
     <>
-      {origin && product && <JsonLd nodes={productGraph(origin, product, shop)} />}
+      {origin && product && <JsonLd nodes={productGraph(origin, product, shop, !shopSlug)} />}
       <Product key={`${shopSlug ?? 'default'}:${slug}`} initial={product} />
     </>
   );

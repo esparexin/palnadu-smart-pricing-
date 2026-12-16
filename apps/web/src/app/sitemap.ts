@@ -1,2 +1,2 @@
 export const dynamic = 'force-dynamic';
-export { sitemap as default } from '@palnadu/storefront-features/seo/catalogue';
+export { platformSitemap as default } from '@palnadu/storefront-features/seo/platform';

@@ -1,4 +1,7 @@
 import { z } from 'zod';
+import { emailServerEnvSchema, resolveEmailConfig, type EmailConfig } from './email.js';
+
+export type { EmailConfig } from './email.js';
 
 function resolvePublicAppUrl(raw: string | undefined, nodeEnv: string): string {
   const candidate = raw && raw.length > 0 ? raw : 'http://127.0.0.1:3000';
@@ -64,12 +67,11 @@ const serverConfigSchema = z.object({
   PUBLIC_APP_URL: z.string().trim().optional(),
   ALLOWED_ORIGINS: z.string().trim().optional(),
   WHATSAPP_AUTO_DISPATCH_ENABLED: optionalBool(false),
-  LEGACY_INVENTORY_ENABLED: optionalBool(false),
-  LEGACY_INTEGRATIONS_ENABLED: optionalBool(false),
   STORAGE_DRIVER: z.enum(['memory', 'disk', 'cloudinary']).default('memory'),
   CLOUDINARY_CLOUD_NAME: z.string().trim().optional(),
   CLOUDINARY_API_KEY: z.string().trim().optional(),
   CLOUDINARY_API_SECRET: z.string().trim().optional(),
+  ...emailServerEnvSchema,
 });
 
 export interface ServerConfig {
@@ -91,14 +93,13 @@ export interface ServerConfig {
   publicAppUrl: string;
   allowedOrigins: string[];
   whatsappAutoDispatchEnabled: boolean;
-  legacyInventoryEnabled: boolean;
-  legacyIntegrationsEnabled: boolean;
   storageDriver: 'memory' | 'disk' | 'cloudinary';
   cloudinary?: {
     cloudName: string;
     apiKey: string;
     apiSecret: string;
   };
+  email: EmailConfig;
 }
 
 export function parseAllowedOrigins(raw: string | undefined, nodeEnv: string): string[] {
@@ -215,8 +216,6 @@ export function parseServerConfig(environment: Record<string, string | undefined
     publicAppUrl: resolvePublicAppUrl(d.PUBLIC_APP_URL, d.NODE_ENV),
     allowedOrigins: parseAllowedOrigins(d.ALLOWED_ORIGINS, d.NODE_ENV),
     whatsappAutoDispatchEnabled: d.WHATSAPP_AUTO_DISPATCH_ENABLED,
-    legacyInventoryEnabled: d.LEGACY_INVENTORY_ENABLED,
-    legacyIntegrationsEnabled: d.LEGACY_INTEGRATIONS_ENABLED,
     storageDriver: d.STORAGE_DRIVER,
     cloudinary: resolveCloudinaryConfig(
       d.STORAGE_DRIVER,
@@ -224,5 +223,6 @@ export function parseServerConfig(environment: Record<string, string | undefined
       d.CLOUDINARY_API_KEY,
       d.CLOUDINARY_API_SECRET,
     ),
+    email: resolveEmailConfig(d),
   };
 }

@@ -55,7 +55,19 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   transpilePackages: ['@palnadu/ui', '@palnadu/admin-features', '@palnadu/api-client'],
   async headers() {
-    return [{ source: '/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] }];
+    const privateHeaders = [
+      { key: 'Cache-Control', value: 'private, no-store' },
+      { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+      { key: 'Referrer-Policy', value: 'no-referrer' },
+    ];
+    return [
+      { source: '/admin/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] },
+      { source: '/login', headers: privateHeaders },
+      { source: '/register', headers: privateHeaders },
+      { source: '/forgot-password', headers: privateHeaders },
+      { source: '/reset-password', headers: privateHeaders },
+      { source: '/verify-email', headers: privateHeaders },
+    ];
   },
   async rewrites() {
     const apiUrl = resolveApiUrl();

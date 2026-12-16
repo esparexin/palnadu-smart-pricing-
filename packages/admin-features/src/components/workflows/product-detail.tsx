@@ -68,11 +68,7 @@ export default function ProductDetailWorkflow({
     );
   }
 
-  const quoteLinkPath = buildShopProductPath(
-    activeShop?.slug,
-    product.slug,
-    activeShop ? activeShop.isDefault : true,
-  );
+  const quoteLinkPath = buildShopProductPath(activeShop?.slug, product.slug);
 
   return (
     <div className="space-y-6">

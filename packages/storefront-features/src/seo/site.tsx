@@ -1,7 +1,8 @@
 import type { Metadata, MetadataRoute } from 'next';
 import type { PublicProductDto, PublicShopProfile } from '@palnadu/contracts';
+import { SMARTQUOTE_BRAND } from '@palnadu/contracts/brand';
 
-export const siteName = 'Palnadu Smart Pricing';
+export const siteName = SMARTQUOTE_BRAND.fullTitle;
 export const privateMetadata: Metadata = {
   title: siteName,
   robots: { index: false, follow: false },
@@ -26,7 +27,20 @@ export function robots(): MetadataRoute.Robots {
   }
   return {
     // Crawlers need access to the noindex directive on private pages.
-    rules: { userAgent: '*', allow: '/', disallow: ['/api/', '/admin/'] },
+    rules: {
+      userAgent: '*',
+      allow: '/',
+      disallow: [
+        '/api/',
+        '/admin/',
+        '/login',
+        '/register',
+        '/forgot-password',
+        '/reset-password',
+        '/verify-email',
+        '/onboarding',
+      ],
+    },
     sitemap: origin ? origin + '/sitemap.xml' : undefined,
   };
 }

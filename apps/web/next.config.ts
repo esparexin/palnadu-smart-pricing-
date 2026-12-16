@@ -73,9 +73,14 @@ const nextConfig: NextConfig = {
       { key: 'Referrer-Policy', value: 'no-referrer' },
     ];
     return [
-      { source: '/quotations/:path*', headers: privateHeaders },
+      { source: '/s/:shopSlug/quotations/:path*', headers: privateHeaders },
+      { source: '/s/:shopSlug/basket/:path*', headers: privateHeaders },
       { source: '/admin/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] },
-      { source: '/basket/:path*', headers: privateHeaders },
+      { source: '/login', headers: privateHeaders },
+      { source: '/register', headers: privateHeaders },
+      { source: '/forgot-password', headers: privateHeaders },
+      { source: '/reset-password', headers: privateHeaders },
+      { source: '/verify-email', headers: privateHeaders },
     ];
   },
   async rewrites() {

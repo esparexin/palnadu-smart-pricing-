@@ -1,4 +1,8 @@
-import type { AdminQuotationDetail, CompanyProfile } from '@palnadu/contracts';
+import {
+  SMARTQUOTE_BRAND,
+  type AdminQuotationDetail,
+  type CompanyProfile,
+} from '@palnadu/contracts';
 
 function formatMoney(paise: number): string {
   return `INR ${(paise / 100).toFixed(2)}`;
@@ -14,7 +18,7 @@ function escapePdfText(input: string): string {
 
 function buildCompanyLines(company: CompanyProfile | null): string[] {
   const contactParts = [company?.contactEmail, company?.contactPhone].filter(Boolean).join(' ');
-  const lines = [`${company?.companyName || 'Palnadu Smart Pricing'} - OFFICIAL QUOTATION`];
+  const lines = [`${company?.companyName || SMARTQUOTE_BRAND.fullTitle} - OFFICIAL QUOTATION`];
   if (company?.tradingName) lines.push(company.tradingName);
   if (company?.registeredAddress) {
     lines.push(company.registeredAddress.replace(/\s+/g, ' ').slice(0, 120));

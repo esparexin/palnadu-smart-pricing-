@@ -1,16 +1,11 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import type { QuotationMetricsResponse } from '@palnadu/contracts';
+import { formatCurrencyFromPaise, type QuotationMetricsResponse } from '@palnadu/contracts';
 import { apiClient } from '@palnadu/api-client';
 
-function formatCurrency(paise: number): string {
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    maximumFractionDigits: 0,
-  }).format(paise / 100);
-}
+const formatCurrency = (paise: number) =>
+  formatCurrencyFromPaise(paise, { maximumFractionDigits: 0 });
 
 export function QuotationCommercialSummary() {
   const [metrics, setMetrics] = useState<QuotationMetricsResponse | null>(null);
@@ -51,10 +46,9 @@ export function QuotationCommercialSummary() {
         </span>
       </div>
 
-      <div className="rounded-md border border-amber-200 bg-amber-50/60 p-3 text-xs text-amber-800">
-        <strong>Governance Requirement:</strong> Metrics represent non-binding commercial estimates
-        only. Totals must never be classified as sales, revenue, turnover, confirmed orders, or
-        conversion. Top products are ranked strictly by distinct submitted requests.
+      <div className="rounded-md border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
+        Figures reflect submitted quote requests and commercial estimates (not confirmed invoices or
+        sales).
       </div>
 
       {loading ? (

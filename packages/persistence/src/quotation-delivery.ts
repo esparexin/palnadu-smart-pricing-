@@ -1,5 +1,6 @@
 import { and, eq } from 'drizzle-orm';
 import {
+  SMARTQUOTE_BRAND,
   type AdminQuotationDetail,
   type QuotationDeliveryStatus,
   PRICING_DISCLOSURES,
@@ -16,7 +17,7 @@ export function formatQuotationEstimateText(quotation: AdminQuotationDetail): st
     `Quotation Estimate #${quotation.referenceNumber}`,
     `Dear ${quotation.customerName},`,
     '',
-    'Thank you for your quotation request with Palnadu Smart Pricing. Here is your itemised estimate:',
+    `Thank you for your quotation request via ${SMARTQUOTE_BRAND.fullTitle}. Here is your itemised estimate:`,
     '',
   ];
 

@@ -22,10 +22,9 @@ describe('parseServerConfig', () => {
       publicAppUrl: 'http://127.0.0.1:3000',
       allowedOrigins: [],
       whatsappAutoDispatchEnabled: false,
-      legacyInventoryEnabled: false,
-      legacyIntegrationsEnabled: false,
       storageDriver: 'memory',
       cloudinary: undefined,
+      email: { provider: 'disabled' },
     });
   });
 
@@ -243,21 +242,5 @@ describe('parseServerConfig', () => {
       WHATSAPP_AUTO_DISPATCH_ENABLED: 'false',
     });
     expect(cfg.whatsappAutoDispatchEnabled).toBe(false);
-  });
-
-  it('disables legacy inventory and integrations modules by default and parses explicit true', () => {
-    const defaults = parseServerConfig({
-      DATABASE_URL: 'postgres://user:pass@localhost:5432/c',
-    });
-    expect(defaults.legacyInventoryEnabled).toBe(false);
-    expect(defaults.legacyIntegrationsEnabled).toBe(false);
-
-    const enabled = parseServerConfig({
-      DATABASE_URL: 'postgres://user:pass@localhost:5432/c',
-      LEGACY_INVENTORY_ENABLED: 'true',
-      LEGACY_INTEGRATIONS_ENABLED: 'true',
-    });
-    expect(enabled.legacyInventoryEnabled).toBe(true);
-    expect(enabled.legacyIntegrationsEnabled).toBe(true);
   });
 });

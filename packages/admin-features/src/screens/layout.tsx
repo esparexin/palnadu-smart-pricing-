@@ -5,22 +5,32 @@ import { usePathname, useRouter } from 'next/navigation';
 import { AuthProvider, useAuth } from '../context/auth-context';
 import { AdminHeader } from '../components/admin-header';
 import { AdminNav } from '../components/admin-nav';
+import { CatalogueTabs } from '../components/admin/catalogue-tabs';
 import { LoadingState } from '@palnadu/ui/loading-state';
 import { NotificationBanner } from '@palnadu/ui/notification-banner';
 
 function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { isLoading, isAuthenticated } = useAuth();
+  const { isLoading, isAuthenticated, activeShopId } = useAuth();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const isLoginPage = pathname === '/admin/login';
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated && !isLoginPage) {
-      router.replace('/admin/login');
+      router.replace('/login');
     }
   }, [isLoading, isAuthenticated, isLoginPage, router]);
+
+  useEffect(() => {
+    if (!isMobileMenuOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isMobileMenuOpen]);
 
   if (isLoginPage) {
     return <main className="min-h-screen bg-slate-100">{children}</main>;
@@ -96,7 +106,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
                   </svg>
                 </button>
               </div>
-              <AdminNav onItemClick={() => setIsMobileMenuOpen(false)} />
+              <AdminNav showMobileStorefront onItemClick={() => setIsMobileMenuOpen(false)} />
             </div>
           </div>
         )}
@@ -108,7 +118,10 @@ function AdminShell({ children }: { children: React.ReactNode }) {
           className="min-w-0 flex-1 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 lg:pb-8 focus:outline-none"
         >
           <NotificationBanner />
-          {children}
+          <div key={activeShopId ?? 'default'}>
+            <CatalogueTabs />
+            {children}
+          </div>
         </main>
       </div>
     </div>

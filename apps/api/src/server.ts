@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import Fastify, { LogController } from 'fastify';
 import swagger from '@fastify/swagger';
 import cors from '@fastify/cors';
@@ -16,7 +15,13 @@ import {
 import cookie from '@fastify/cookie';
 import rateLimit from '@fastify/rate-limit';
 import type { ServerConfig } from '@palnadu/server-config';
-import { createStorageAdapter, type DatabaseClient, type StoragePort } from '@palnadu/persistence';
+import {
+  createEmailDeliveryAdapter,
+  createStorageAdapter,
+  type DatabaseClient,
+  type EmailDeliveryPort,
+  type StoragePort,
+} from '@palnadu/persistence';
 import {
   authPlugin,
   createCsrfProtection,
@@ -33,80 +38,30 @@ import { shopsPlugin } from './shops/shops.plugin.js';
 import { masterDataPlugin } from './master-data/master-data.plugin.js';
 import { mediaPlugin } from './media/media.plugin.js';
 import { importExportPlugin } from './import-export/import-export.plugin.js';
-import { inventoryPlugin } from './inventory/inventory.plugin.js';
 import { whatsappPlugin } from './whatsapp/whatsapp.plugin.js';
-import { integrationsPlugin } from './integrations/integrations.plugin.js';
 import { registerPerformanceHooks } from './performance.js';
+import {
+  getErrorCode,
+  getRequestId,
+  getStatusCode,
+  isValidationError,
+  LOGGER_REDACT_PATHS,
+  serverErrorResponse as errorResponse,
+} from './server-helpers.js';
+
+export { LOGGER_REDACT_PATHS };
 
 export interface ApiDependencies {
   config: ServerConfig;
   database: DatabaseClient;
   storage?: StoragePort;
+  email?: EmailDeliveryPort;
 }
 
-function getStatusCode(error: unknown): number | undefined {
-  return typeof error === 'object' &&
-    error !== null &&
-    'statusCode' in error &&
-    typeof error.statusCode === 'number'
-    ? error.statusCode
-    : undefined;
-}
-
-function isValidationError(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'validation' in error &&
-    error.validation !== undefined
-  );
-}
-
-function getErrorCode(error: unknown): string | undefined {
-  return typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    typeof error.code === 'string'
-    ? error.code
-    : undefined;
-}
-
-function errorResponse(code: string, message: string, requestId: string) {
-  return { error: { code, message, requestId } };
-}
-
-function getRequestId(request: { headers: Record<string, string | string[] | undefined> }): string {
-  const suppliedId = request.headers['x-request-id'];
-  return typeof suppliedId === 'string' && /^[A-Za-z0-9._:-]{1,128}$/.test(suppliedId)
-    ? suppliedId
-    : randomUUID();
-}
-
-export const LOGGER_REDACT_PATHS = [
-  'req.headers.authorization',
-  'req.headers.cookie',
-  'req.headers["x-api-key"]',
-  'req.headers.authkey',
-  'res.headers["set-cookie"]',
-  '*.password',
-  '*.currentPassword',
-  '*.newPassword',
-  '*.passwordHash',
-  '*.secret',
-  '*.authKey',
-  '*.msg91AuthKey',
-  '*.sessionSecret',
-  '*.sessionToken',
-  '*.token',
-] as const;
-
-export async function buildServer({ config, database, storage }: ApiDependencies) {
+export async function buildServer({ config, database, storage, email }: ApiDependencies) {
   const effectiveStorage =
-    storage ??
-    createStorageAdapter({
-      type: config.storageDriver,
-      cloudinary: config.cloudinary,
-    });
+    storage ?? createStorageAdapter({ type: config.storageDriver, cloudinary: config.cloudinary });
+  const effectiveEmail = email ?? createEmailDeliveryAdapter(config.email);
 
   const app = Fastify({
     logger: {
@@ -216,7 +171,7 @@ export async function buildServer({ config, database, storage }: ApiDependencies
 
   app.get('/api/v1/openapi.json', async () => app.swagger());
 
-  await app.register(authPlugin, { config, database });
+  await app.register(authPlugin, { config, database, email: effectiveEmail });
   await app.register(cataloguePlugin, { config, database });
   await app.register(quotationsPlugin, { config, database });
   await app.register(settingsPlugin, { config, database });
@@ -224,13 +179,7 @@ export async function buildServer({ config, database, storage }: ApiDependencies
   await app.register(masterDataPlugin, { config, database });
   await app.register(mediaPlugin, { config, database, storage: effectiveStorage });
   await app.register(importExportPlugin, { config, database });
-  if (config.legacyInventoryEnabled) {
-    await app.register(inventoryPlugin, { config, database });
-  }
   await app.register(whatsappPlugin, { config, database });
-  if (config.legacyIntegrationsEnabled) {
-    await app.register(integrationsPlugin, { config, database });
-  }
 
   return app;
 }

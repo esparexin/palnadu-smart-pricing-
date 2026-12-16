@@ -76,6 +76,16 @@ describe('API foundation', () => {
     expect(document.paths['/api/v1/admin/auth/login'].post.responses['200']).toBeDefined();
     expect(document.paths['/api/v1/admin/auth/logout'].post.responses['200']).toBeDefined();
     expect(document.paths['/api/v1/admin/auth/me'].get.responses['200']).toBeDefined();
+    expect(document.paths['/api/v1/admin/auth/profile'].patch.responses['200']).toBeDefined();
+    expect(document.paths['/api/v1/owner/auth/register'].post.responses['201']).toBeDefined();
+    expect(
+      document.paths['/api/v1/owner/auth/forgot-password'].post.responses['200'],
+    ).toBeDefined();
+    expect(document.paths['/api/v1/owner/auth/reset-password'].post.responses['200']).toBeDefined();
+    expect(document.paths['/api/v1/owner/auth/verify-email'].post.responses['200']).toBeDefined();
+    expect(
+      document.paths['/api/v1/owner/auth/resend-verification'].post.responses['200'],
+    ).toBeDefined();
   });
 
   it('returns the shared error contract for unknown routes', async () => {
@@ -136,7 +146,7 @@ describe('API foundation', () => {
     expect(LOGGER_REDACT_PATHS).toContain('res.headers["set-cookie"]');
   });
 
-  it('disables legacy inventory and integrations routes by default', async () => {
+  it('does not expose retired inventory or integrations routes', async () => {
     const server = await buildServer({ config, database: createMockDatabase() });
     servers.push(server);
 

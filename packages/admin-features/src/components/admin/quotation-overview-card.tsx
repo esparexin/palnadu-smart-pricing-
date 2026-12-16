@@ -1,13 +1,7 @@
 import React from 'react';
-import type { AdminQuotationDetail } from '@palnadu/contracts';
+import { formatCurrencyFromPaise, type AdminQuotationDetail } from '@palnadu/contracts';
 
-function formatInr(paise: number): string {
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    maximumFractionDigits: 0,
-  }).format(paise / 100);
-}
+const formatInr = (paise: number) => formatCurrencyFromPaise(paise, { maximumFractionDigits: 0 });
 
 export interface QuotationOverviewCardProps {
   quotation: AdminQuotationDetail;
@@ -46,7 +40,7 @@ export function QuotationOverviewCard({ quotation }: QuotationOverviewCardProps)
             </div>
           </div>
           <div>
-            <div className="text-xs text-slate-500">Quotation Grand Total</div>
+            <div className="text-xs text-slate-500">Estimated Total</div>
             <div className="font-mono text-lg font-black text-blue-600">
               {formatInr(quotation.grandTotalPaise)}
             </div>

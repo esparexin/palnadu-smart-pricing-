@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { SMARTQUOTE_BRAND } from '@palnadu/contracts/brand';
 import { PRICING_DISCLOSURES } from '@palnadu/contracts/pricing-disclosures';
 import { useShop } from '../../context/shop-context';
 
@@ -18,8 +19,8 @@ export function StorefrontFooter({ address }: { address?: string }) {
               {displayName}
             </h3>
             <p className="mt-2 text-sm text-slate-600">
-              Commercial equipment catalogue and quotation discovery. Request custom quotations for
-              projects and volume orders.
+              Browse our product catalogue and add items to your quote basket for custom pricing and
+              volume quotations.
             </p>
             {displayAddress && (
               <address className="mt-2 not-italic text-sm text-slate-600">{displayAddress}</address>
@@ -70,8 +71,13 @@ export function StorefrontFooter({ address }: { address?: string }) {
             </p>
           </div>
         </div>
-        <div className="mt-8 border-t border-slate-200 pt-6 text-center text-xs text-slate-500">
-          &copy; {new Date().getFullYear()} {displayName}. All rights reserved.
+        <div className="mt-8 flex flex-col items-center justify-between gap-2 border-t border-slate-200 pt-6 text-center text-xs text-slate-500 sm:flex-row">
+          <span>
+            &copy; {new Date().getFullYear()} {displayName}. All rights reserved.
+          </span>
+          <a href="/" className="font-medium text-slate-600 hover:text-emerald-700">
+            {SMARTQUOTE_BRAND.fullTitle}
+          </a>
         </div>
       </div>
     </footer>

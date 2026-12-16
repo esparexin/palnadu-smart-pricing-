@@ -1,6 +1,7 @@
 import { and, eq, gt, lte, sql } from 'drizzle-orm';
-import { validateNewPassword } from '@palnadu/contracts';
-import type { DatabaseClient } from './client.js';
+import { validateNewPassword, type AccountType } from '@palnadu/contracts';
+import type { DbExecutor } from './client.js';
+import { resolveAccountType } from './auth-password.js';
 import { hashSessionToken, hashPassword } from './crypto.js';
 import { adminSessions, adminUsers } from './schema.js';
 
@@ -14,11 +15,13 @@ export {
 export {
   AuthServiceError,
   changeAdminPassword,
+  resolveAccountType,
+  toAdminUserDto,
   type AuthErrorCode,
   type ChangeAdminPasswordInput,
 } from './auth-password.js';
 
-export type DbExecutor = DatabaseClient['db'];
+export type { DbExecutor };
 
 export interface CreateAdminSessionInput {
   userId: string;
@@ -126,6 +129,8 @@ export interface ProvisionAdminUserInput {
   name: string;
   password: string;
   permissions?: string[];
+  accountType?: AccountType;
+  emailVerifiedAt?: Date | null;
 }
 
 export interface SafeAdminUser {
@@ -133,6 +138,8 @@ export interface SafeAdminUser {
   email: string;
   name: string;
   status: 'active' | 'suspended';
+  accountType: AccountType;
+  emailVerifiedAt: Date | null;
   permissions: string[];
   createdAt: Date;
   updatedAt: Date;
@@ -193,6 +200,8 @@ export async function provisionAdminUser(
 
   const passwordHash = await hashPassword(input.password);
   const permissions = Array.from(new Set(input.permissions || []));
+  const accountType = input.accountType ?? resolveAccountType(undefined, permissions);
+  const emailVerifiedAt = input.emailVerifiedAt === undefined ? new Date() : input.emailVerifiedAt;
 
   const [created] = await db
     .insert(adminUsers)
@@ -201,6 +210,8 @@ export async function provisionAdminUser(
       name: trimmedName,
       passwordHash,
       status: 'active',
+      accountType,
+      emailVerifiedAt,
       permissions,
     })
     .returning({
@@ -208,6 +219,8 @@ export async function provisionAdminUser(
       email: adminUsers.email,
       name: adminUsers.name,
       status: adminUsers.status,
+      accountType: adminUsers.accountType,
+      emailVerifiedAt: adminUsers.emailVerifiedAt,
       permissions: adminUsers.permissions,
       createdAt: adminUsers.createdAt,
       updatedAt: adminUsers.updatedAt,
