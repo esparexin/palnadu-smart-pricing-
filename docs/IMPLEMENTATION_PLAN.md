@@ -114,12 +114,23 @@ Use [scope and decisions](SMARTQUOTE_SCOPE.md) for boundaries and [progress](IMP
 
 ## SQ-15
 
-**Centralized Master Data and Dynamic Product Catalogue · Proposed after SQ-14**
+**Multi-Shop, Centralized Master Data, Dynamic Catalogue & Smart Quotation · PR 1 In Progress**
 
-- [ ] Review existing category, brand, specification and variant contracts before defining global categories, brands and reusable attributes.
-- [ ] Propose dynamic product forms with shop-specific custom requirements and validation. Preserve existing products, imports, variant pricing and historical quotations. Confirm ownership and compatibility before implementation.
+Execution is split into bounded PRs (`One Task = One Branch = One PR`), keeping existing free-tier hosting/PostgreSQL, historical tables/migrations, SQ-14 SEO/performance gains, private pricing rules, and mobile-first low-clutter UI/UX intact.
 
-Advanced OCR remains a future enhancement outside SQ-15.
+- **PR 1 — Governance, RBAC Unification & Hidden Route Hardening (Ready for Review)**
+  - [x] Centralize canonical permissions (`@palnadu/contracts/auth`) and shared `slugify`, fix `admin:manage` access across catalogue CRUD routes, align `pricing:manage` private export gating, and fix `clearPrimaryImages` sibling clearing.
+  - [x] Disable legacy `inventory` and `integrations` HTTP plugins by default (`LEGACY_INVENTORY_ENABLED=false`, `LEGACY_INTEGRATIONS_ENABLED=false`) without deleting historical tables/migrations, and fail closed (`403`) on unconfigured integration webhooks.
+- **PR 2 — Multi-Shop Tenant Foundation, Onboarding & `/s/<shopSlug>` Routing**
+  - [ ] Add `shops`, shop memberships/roles, simple shop registration/onboarding/profile/storefront setup, path-based `/s/<shopSlug>` storefront & product "Get Quote" entry points, and strict database/API/cache/storage tenant isolation. Preserve existing single-shop records safely during migration.
+- **PR 3 — Centralized Master Data (`Global`, `Shop-Specific`, `Product-Specific`) & Models**
+  - [ ] Support reusable global and shop-specific categories, brands, models, brand-model relationships, optional/compatible models, attributes, units, and options. Keep shop-created definitions private by default; enable explicit sharing and Super Admin review/promotion/canonical linking while preserving references and display labels. Preserve existing master data as `shop-specific` unless verified for promotion.
+- **PR 4 — Dynamic Product Forms & Inline Master Data Creation**
+  - [ ] Generate applicable product fields from category/attribute/model definitions (including conditional and multi-value attributes), allow inline shop-owner creation of missing categories, brands, models, units, and attributes directly from product forms, and preserve manual entry, duplication, CSV compatibility, and existing quotations.
+- **PR 5 — Smart Quotation Phase (Mixed Catalogue + Unlisted Requests & Revisions)**
+  - [ ] Support unlisted customer product requests (name/model + quantity) alongside catalogue items in the same quotation basket, optional auto-issuance for configured/authorized prices while marking unpriced items `Price Awaited`, configurable shop response timeframe, later price confirmation keeping earlier quoted prices immutable under the same quotation reference and immutable revision history, and `Not Available` exclusion from totals, reusing Guest Profile, PDF download, and native sharing.
+
+Advanced OCR, inventory/ERP stock sync, paid notification gateways, subscription billing, custom domains, and dedicated cloud provisioning remain deferred outside SQ-15.
 
 ## Completion checks
 

@@ -4,6 +4,13 @@
 
 ## Current handoff
 
+- 2026-12-16 (`feat/sq15-pr1-governance-rbac-hardening`). Completed SQ-15 PR 1 (Governance, RBAC Unification & Hidden Route Hardening) and reconciled SQ-15 owner decisions in [DECISION_REGISTER.md](architecture/DECISION_REGISTER.md) and [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md#sq-15):
+  - Added centralized `@palnadu/contracts/auth` (`CANONICAL_PERMISSIONS`, `CanonicalPermissionSchema`, `PERMISSION_GROUPS`, `hasAnyPermission`) and unified `slugify` in `@palnadu/contracts` (replacing duplicates in `brand-modal.tsx`, `category-modal.tsx`, `product-create.tsx`, and `import-metadata.ts`).
+  - Fixed `admin:manage` authorization across catalogue routes (`products`, `categories`, `brands`, `variants`, `images`, `relationships`), aligned route/nav permissions cleanly to `PERMISSION_GROUPS`, and allowed `pricing:manage` (alongside `catalogue:manage`/`admin:manage`) for `includePricing` CSV exports while keeping `catalogue:read`-only users blocked (`403`).
+  - Gated legacy `inventory` and `integrations` HTTP plugins off by default (`LEGACY_INVENTORY_ENABLED=false`, `LEGACY_INTEGRATIONS_ENABLED=false`) while keeping historical tables/migrations untouched, and hardened integration webhooks against missing secrets (`403 WEBHOOK_SECRET_NOT_CONFIGURED`) and non-UUID connector IDs (`400`) with `requestId` error symmetry.
+  - Fixed `clearPrimaryImages(db, productId, excludeId)` in `packages/persistence/src/catalogue-images.ts` to preserve `excludeId` via `ne(productImages.id, excludeId)`.
+  - Verified `check:workspace`, `check:governance`, `format:check`, `eslint . --max-warnings 0`, `build`, `typecheck`, `73/73` unit files (`399` tests), and full serial `78/78` files (`456` tests) against disposable PostgreSQL 17 (`drizzle-kit migrate` + `--no-file-parallelism`). Ephemeral container removed. PR 2–5 (`shops`, centralized master data & models, dynamic forms, Smart Quotation phase) await PR 1 review/merge.
+
 - 2026-12-16 (`feat/seo-search-to-quote`, after PR #59). SQ-14 is ready for owner review. [Setup and local measurements](deployment/STOREFRONT_DISCOVERY.md) cover both public Next hosts. Shared public contracts drive server rendering, social previews, canonical URLs, structured data and sitemap discovery. The admin app also sends noindex. The follow-up streamlined discovery and basket actions, fixed duplicate additions and preserved in-memory Guest Profile and quote drafts. Pricing, approvals, PDF sharing, APIs and the database remain unchanged.
   - The frozen offline install, workspace, governance, formatting, zero-warning lint, builds, type checks and high-severity audit passed. All 447 tests passed with disposable PostgreSQL 17, including 33 focused storefront and client checks. The container was removed.
   - A repeat parallel run hit a duplicate PostgreSQL type while two test files migrated the same empty database. Use Vitest with `--no-file-parallelism` on a fresh disposable database to avoid the race. No migration changes were made.
@@ -50,6 +57,8 @@
 | [SQ-11](IMPLEMENTATION_PLAN.md#sq-11) | Done        | `listQuotations` batched, paginated UI, storefront search debounced        |
 | [SQ-12](IMPLEMENTATION_PLAN.md#sq-12) | Done        | Complexity warnings resolved (`--max-warnings 0`), docs reconciled         |
 | [SQ-13](IMPLEMENTATION_PLAN.md#sq-13) | Done        | Builds, workspace/governance checks, unit/DB tests & UI flows verified     |
+| [SQ-14](IMPLEMENTATION_PLAN.md#sq-14) | Done        | Merged via PR #60 (`c836972`)                                              |
+| [SQ-15](IMPLEMENTATION_PLAN.md#sq-15) | In progress | PR 1 ready for review; PR 2–5 pending sequential branch approval           |
 
 ## Resume protocol
 
