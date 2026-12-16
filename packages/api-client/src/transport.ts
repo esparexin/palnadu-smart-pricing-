@@ -1,4 +1,9 @@
-import type { ApiErrorResponse, HealthResponse, ReadinessResponse } from '@palnadu/contracts';
+import {
+  SHOP_ID_HEADER,
+  type ApiErrorResponse,
+  type HealthResponse,
+  type ReadinessResponse,
+} from '@palnadu/contracts';
 
 export class ApiClientError extends Error {
   public readonly status: number;
@@ -18,7 +23,11 @@ export interface ApiClientOptions {
   baseUrl?: string;
 }
 
-function buildHeaders(init?: RequestInit): Headers {
+function buildHeaders(
+  init?: RequestInit,
+  endpoint?: string,
+  activeShopId?: string | null,
+): Headers {
   const headers = new Headers(init?.headers);
   if (!headers.has('Accept')) {
     headers.set('Accept', 'application/json');
@@ -26,6 +35,9 @@ function buildHeaders(init?: RequestInit): Headers {
   const isFormData = typeof FormData !== 'undefined' && init?.body instanceof FormData;
   if (init?.body && !headers.has('Content-Type') && !isFormData) {
     headers.set('Content-Type', 'application/json');
+  }
+  if (activeShopId && endpoint?.startsWith('/api/v1/admin') && !headers.has(SHOP_ID_HEADER)) {
+    headers.set(SHOP_ID_HEADER, activeShopId);
   }
   return headers;
 }
@@ -51,15 +63,24 @@ function handleError(response: Response, payload: unknown): never {
 
 export class ApiTransport {
   private readonly baseUrl: string;
+  private activeShopId: string | null = null;
   protected readonly includeCredentials: boolean = false;
 
   constructor(options: ApiClientOptions = {}) {
     this.baseUrl = options.baseUrl ?? (process.env.NEXT_PUBLIC_API_URL || '');
   }
 
+  public setActiveShopId(shopId: string | null): void {
+    this.activeShopId = shopId?.trim() || null;
+  }
+
+  public getActiveShopId(): string | null {
+    return this.activeShopId;
+  }
+
   public async request<T>(endpoint: string, init?: RequestInit): Promise<T> {
     const url = `${this.baseUrl}${endpoint}`;
-    const headers = buildHeaders(init);
+    const headers = buildHeaders(init, endpoint, this.activeShopId);
 
     const response = await fetch(url, {
       ...(this.includeCredentials ? { credentials: 'include' as const } : {}),

@@ -25,6 +25,7 @@ import {
   type DatabaseClient,
 } from '@palnadu/persistence';
 import { errorResponse, requireAdminAuth, requireAdminPermission } from '../auth/auth.guards.js';
+import { requireShopContext } from '../auth/shop-context.guards.js';
 
 export interface ImportExportRouteOptions {
   database: DatabaseClient;
@@ -64,10 +65,12 @@ export const importExportRoutes: FastifyPluginAsync<ImportExportRouteOptions> = 
   const adminRead = [
     requireAdminAuth(database),
     requireAdminPermission(...PERMISSION_GROUPS.CATALOGUE_READ),
+    requireShopContext(database),
   ];
   const adminWrite = [
     requireAdminAuth(database),
     requireAdminPermission(...PERMISSION_GROUPS.CATALOGUE_MANAGE),
+    requireShopContext(database),
   ];
 
   app.get('/imports/template', { preHandler: adminRead }, async (_req, reply) => {
@@ -91,26 +94,15 @@ export const importExportRoutes: FastifyPluginAsync<ImportExportRouteOptions> = 
       },
     },
     async (req, reply) => {
-      const { csvContent, mode, fileName } = req.body;
-      const creatorId = req.admin?.id ?? null;
       try {
-        const result = await validateAndPreviewImport(database.db, {
-          csvContent,
-          mode,
-          fileName,
-          creatorId,
+        const result = await validateAndPreviewImport(database.db, req.shop!.id, {
+          ...req.body,
+          creatorId: req.admin?.id ?? null,
         });
         return reply.status(200).send(ImportPreviewResponseSchema.parse(result));
       } catch (err) {
-        return reply
-          .status(400)
-          .send(
-            errorResponse(
-              'IMPORT_ERROR',
-              err instanceof Error ? err.message : 'Import failed',
-              req.id,
-            ),
-          );
+        const msg = err instanceof Error ? err.message : 'Import failed';
+        return reply.status(400).send(errorResponse('IMPORT_ERROR', msg, req.id));
       }
     },
   );
@@ -128,20 +120,14 @@ export const importExportRoutes: FastifyPluginAsync<ImportExportRouteOptions> = 
       },
     },
     async (req, reply) => {
+      const shopId = req.shop!.id;
       try {
-        const result = await commitImportBatch(database.db, req.params.batchId);
-        if (result.appliedRows > 0) bumpCatalogueRevision(req.log);
+        const result = await commitImportBatch(database.db, shopId, req.params.batchId);
+        if (result.appliedRows > 0) bumpCatalogueRevision(shopId, req.log);
         return reply.status(200).send(ImportConfirmResponseSchema.parse(result));
       } catch (err) {
-        return reply
-          .status(400)
-          .send(
-            errorResponse(
-              'COMMIT_ERROR',
-              err instanceof Error ? err.message : 'Commit failed',
-              req.id,
-            ),
-          );
+        const msg = err instanceof Error ? err.message : 'Commit failed';
+        return reply.status(400).send(errorResponse('COMMIT_ERROR', msg, req.id));
       }
     },
   );
@@ -158,7 +144,12 @@ export const importExportRoutes: FastifyPluginAsync<ImportExportRouteOptions> = 
       },
     },
     async (req, reply) => {
-      const batches = await listImportBatches(database.db, req.query.limit, req.query.offset);
+      const batches = await listImportBatches(
+        database.db,
+        req.shop!.id,
+        req.query.limit,
+        req.query.offset,
+      );
       return reply.status(200).send(batches.map(toImportBatchDto));
     },
   );
@@ -176,11 +167,12 @@ export const importExportRoutes: FastifyPluginAsync<ImportExportRouteOptions> = 
       },
     },
     async (req, reply) => {
-      const batch = await getImportBatchById(database.db, req.params.batchId);
+      const shopId = req.shop!.id;
+      const batch = await getImportBatchById(database.db, shopId, req.params.batchId);
       if (!batch) {
         return reply.status(404).send(errorResponse('NOT_FOUND', 'Import batch not found', req.id));
       }
-      const rows = await getImportRowsByBatchId(database.db, batch.id);
+      const rows = await getImportRowsByBatchId(database.db, shopId, batch.id);
       const errors = rows.flatMap((r) => (Array.isArray(r.errors) ? r.errors : []));
       return reply.status(200).send({ ...toImportBatchDto(batch), errors });
     },
@@ -195,7 +187,12 @@ export const importExportRoutes: FastifyPluginAsync<ImportExportRouteOptions> = 
       },
     },
     async (req, reply) => {
-      const csv = await exportBatchErrorsCsv(database.db, req.params.batchId);
+      const shopId = req.shop!.id;
+      const batch = await getImportBatchById(database.db, shopId, req.params.batchId);
+      if (!batch) {
+        return reply.status(404).send(errorResponse('NOT_FOUND', 'Import batch not found', req.id));
+      }
+      const csv = await exportBatchErrorsCsv(database.db, shopId, req.params.batchId);
       return reply
         .header('content-type', 'text/csv; charset=utf-8')
         .header(
@@ -229,7 +226,7 @@ export const importExportRoutes: FastifyPluginAsync<ImportExportRouteOptions> = 
             ),
           );
       }
-      const csv = await exportProductsToCsv(database.db, req.body);
+      const csv = await exportProductsToCsv(database.db, req.shop!.id, req.body);
       return reply
         .header('content-type', 'text/csv; charset=utf-8')
         .header('content-disposition', 'attachment; filename="products-export.csv"')

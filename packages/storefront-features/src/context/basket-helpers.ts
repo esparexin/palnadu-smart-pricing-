@@ -1,5 +1,15 @@
 import type { PublicProductDto } from '@palnadu/contracts';
 
+export const DEFAULT_BASKET_STORAGE_KEY = 'palnadu_quote_basket';
+
+export function getBasketStorageKey(shopSlug?: string | null): string {
+  const normalized = shopSlug?.trim().toLowerCase();
+  if (!normalized || normalized === 'default') {
+    return DEFAULT_BASKET_STORAGE_KEY;
+  }
+  return `${DEFAULT_BASKET_STORAGE_KEY}:${normalized}`;
+}
+
 export interface BasketItem {
   productId: string;
   productName: string;

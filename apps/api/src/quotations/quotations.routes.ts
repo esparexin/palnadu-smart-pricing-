@@ -1,11 +1,14 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
+import { z } from 'zod';
 import {
   ApiErrorResponseSchema,
   CustomerEnquiryCreateSchema,
   CustomerEnquiryResponseSchema,
+  SlugSchema,
 } from '@palnadu/contracts';
 import {
+  and,
   dispatchQuotationWhatsAppEstimate,
   eq,
   quotationRequests,
@@ -15,6 +18,7 @@ import {
 } from '@palnadu/persistence';
 import type { ServerConfig } from '@palnadu/server-config';
 import { errorResponse } from '../auth/auth.guards.js';
+import { resolvePublicShopContext, type ResolvedPublicShop } from '../auth/shop-context.guards.js';
 import {
   computeGuestExpiry,
   createGuestCsrfProtection,
@@ -28,6 +32,8 @@ export interface QuotationsRouteOptions {
   database: DatabaseClient;
 }
 
+const PublicShopQuerySchema = z.object({ shopSlug: SlugSchema.optional() }).strict();
+
 function readErrorCode(err: unknown): string | undefined {
   return typeof err === 'object' && err !== null && 'code' in err
     ? (err as { code?: string }).code
@@ -39,6 +45,7 @@ async function attachEnquiryGuestSession(
   reply: Parameters<typeof setGuestSessionCookie>[0],
   database: DatabaseClient,
   config: ServerConfig,
+  shop: ResolvedPublicShop,
   existingGuest: Awaited<ReturnType<typeof resolveGuestSession>>,
   createdId: string,
   body: { customerName: string; customerEmail?: string | null; customerPhone?: string | null },
@@ -46,19 +53,20 @@ async function attachEnquiryGuestSession(
   if (existingGuest) {
     const expiry = computeGuestExpiry(config);
     await syncGuestSessionFromEnquiry(database.db, existingGuest.session, body, expiry);
-    setGuestSessionCookie(reply, existingGuest.token, config, expiry);
+    setGuestSessionCookie(reply, shop, existingGuest.token, config, expiry);
     return;
   }
-  const newSession = await getOrCreateGuestSession(request, reply, database, config, body);
+  const newSession = await getOrCreateGuestSession(request, reply, database, config, shop, body);
   await database.db
     .update(quotationRequests)
     .set({ guestSessionId: newSession.id })
-    .where(eq(quotationRequests.id, createdId));
+    .where(and(eq(quotationRequests.id, createdId), eq(quotationRequests.shopId, shop.id)));
 }
 
 async function maybeDispatchWhatsApp(
   config: ServerConfig,
   database: DatabaseClient,
+  shopId: string,
   quotation: { id: string; customerPhone: string | null; deliveryStatus: string | null },
   isReplay: boolean,
   logError: (err: unknown, msg: string) => void,
@@ -68,7 +76,7 @@ async function maybeDispatchWhatsApp(
     return current;
   }
   try {
-    const res = await dispatchQuotationWhatsAppEstimate(database.db, quotation.id);
+    const res = await dispatchQuotationWhatsAppEstimate(database.db, shopId, quotation.id);
     return res.deliveryStatus;
   } catch (err) {
     logError(err, 'Failed to dispatch automated WhatsApp quotation');
@@ -90,6 +98,7 @@ export const quotationsRoutes: FastifyPluginAsync<QuotationsRouteOptions> = asyn
       preHandler: csrfCheck,
       config: { rateLimit: { max: 20, timeWindow: '1 minute' } },
       schema: {
+        querystring: PublicShopQuerySchema,
         body: CustomerEnquiryCreateSchema,
         response: {
           201: CustomerEnquiryResponseSchema,
@@ -101,14 +110,16 @@ export const quotationsRoutes: FastifyPluginAsync<QuotationsRouteOptions> = asyn
       },
     },
     async (request, reply) => {
+      const shop = await resolvePublicShopContext(database, request, reply, request.query.shopSlug);
+      if (!shop) return;
+
       try {
-        const existingGuest = await resolveGuestSession(request, database);
+        const existingGuest = await resolveGuestSession(request, database, shop);
         const { quotation: created, isReplay } = await submitQuotationEnquiry(
           database.db,
+          shop.id,
           request.body,
-          {
-            guestSessionId: existingGuest?.session.id ?? null,
-          },
+          { guestSessionId: existingGuest?.session.id ?? null },
         );
 
         if (!isReplay) {
@@ -117,6 +128,7 @@ export const quotationsRoutes: FastifyPluginAsync<QuotationsRouteOptions> = asyn
             reply,
             database,
             config,
+            shop,
             existingGuest,
             created.id,
             request.body,
@@ -126,6 +138,7 @@ export const quotationsRoutes: FastifyPluginAsync<QuotationsRouteOptions> = asyn
         const deliveryStatus = await maybeDispatchWhatsApp(
           config,
           database,
+          shop.id,
           created,
           isReplay,
           (err, msg) => request.log.error(err, msg),

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseServerConfig } from '@palnadu/server-config';
-import type { DatabaseClient } from '@palnadu/persistence';
+import { DEFAULT_SHOP_ID, type DatabaseClient } from '@palnadu/persistence';
 import { buildServer, SESSION_COOKIE_NAME } from './server.js';
 
 const config = parseServerConfig({
@@ -27,6 +27,51 @@ const AUTH_ROW = [
     user: TEST_ADMIN,
   },
 ];
+
+const SHOP_ROWS = [
+  {
+    shop: {
+      id: DEFAULT_SHOP_ID,
+      name: 'Default',
+      slug: 'default',
+      status: 'active',
+      isDefault: true,
+      tradingName: null,
+      registeredAddress: null,
+      contactEmail: null,
+      contactPhone: null,
+      websiteUrl: null,
+      gstin: null,
+      logoUrl: null,
+      quotationTerms: null,
+      bankDetails: null,
+      termsVersion: '1.0',
+      privacyVersion: '1.0',
+      termsAcceptedAt: new Date(),
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    },
+    membership: { role: 'owner', status: 'active' },
+  },
+];
+
+function mockAdminSelect(auth = AUTH_ROW, extra: Record<string, unknown> = {}) {
+  return vi.fn(() => ({
+    from: (table: unknown) => {
+      const name = (table as Record<symbol, unknown> | null)?.[Symbol.for('drizzle:Name')];
+      return {
+        innerJoin: () => ({
+          where: () => ({
+            limit: vi.fn().mockResolvedValue(auth),
+            orderBy: vi.fn().mockResolvedValue(name === 'shop_memberships' ? SHOP_ROWS : []),
+          }),
+        }),
+        where: () => Promise.resolve([]),
+        ...extra,
+      };
+    },
+  }));
+}
 
 function reqHeaders(server: { signCookie: (v: string) => string }) {
   return {
@@ -61,11 +106,7 @@ describe('Import & Export API Routes', () => {
       close: vi.fn(),
       ping: vi.fn().mockResolvedValue(undefined),
       db: {
-        select: vi.fn().mockReturnValue({
-          from: () => ({
-            innerJoin: () => ({ where: () => ({ limit: vi.fn().mockResolvedValue(AUTH_ROW) }) }),
-          }),
-        }),
+        select: mockAdminSelect(),
       } as unknown as DatabaseClient['db'],
     };
     server = await buildServer({ config, database: db });
@@ -87,12 +128,7 @@ describe('Import & Export API Routes', () => {
       close: vi.fn(),
       ping: vi.fn().mockResolvedValue(undefined),
       db: {
-        select: vi.fn().mockReturnValue({
-          from: () => ({
-            innerJoin: () => ({ where: () => ({ limit: vi.fn().mockResolvedValue(AUTH_ROW) }) }),
-            where: () => Promise.resolve([]),
-          }),
-        }),
+        select: mockAdminSelect(),
         insert: vi.fn().mockReturnValue({
           values: () => ({
             returning: vi.fn().mockResolvedValue([
@@ -142,9 +178,7 @@ describe('Import & Export API Routes', () => {
               }),
             }),
           }),
-        select: () => ({
-          from: () => ({ innerJoin: () => ({ where: () => ({ limit: async () => AUTH_ROW }) }) }),
-        }),
+        select: mockAdminSelect(),
       } as unknown as DatabaseClient['db'],
     };
     server = await buildServer({ config, database: db });
@@ -162,26 +196,23 @@ describe('Import & Export API Routes', () => {
       close: vi.fn(),
       ping: vi.fn().mockResolvedValue(undefined),
       db: {
-        select: vi.fn().mockReturnValue({
-          from: () => ({
-            innerJoin: () => ({ where: () => ({ limit: vi.fn().mockResolvedValue(AUTH_ROW) }) }),
+        select: mockAdminSelect(AUTH_ROW, {
+          leftJoin: () => ({
             leftJoin: () => ({
-              leftJoin: () => ({
-                where: () => ({
-                  orderBy: vi.fn().mockResolvedValue([
-                    {
-                      id: randomUUID(),
-                      name: 'Widget X',
-                      slug: 'widget-x',
-                      status: 'published',
-                      variantId: randomUUID(),
-                      sku: 'WX-1',
-                      brandName: 'Acme',
-                      mrpPaise: 1000,
-                      offerPricePaise: 800,
-                    },
-                  ]),
-                }),
+              where: () => ({
+                orderBy: vi.fn().mockResolvedValue([
+                  {
+                    id: randomUUID(),
+                    name: 'Widget X',
+                    slug: 'widget-x',
+                    status: 'published',
+                    variantId: randomUUID(),
+                    sku: 'WX-1',
+                    brandName: 'Acme',
+                    mrpPaise: 1000,
+                    offerPricePaise: 800,
+                  },
+                ]),
               }),
             }),
           }),
@@ -208,13 +239,10 @@ describe('Import & Export API Routes', () => {
       close: vi.fn(),
       ping: vi.fn().mockResolvedValue(undefined),
       db: {
-        select: vi.fn().mockReturnValue({
-          from: () => ({
-            innerJoin: () => ({ where: () => ({ limit: vi.fn().mockResolvedValue(readAuthRow) }) }),
+        select: mockAdminSelect(readAuthRow, {
+          leftJoin: () => ({
             leftJoin: () => ({
-              leftJoin: () => ({
-                where: () => ({ orderBy: vi.fn().mockResolvedValue([]) }),
-              }),
+              where: () => ({ orderBy: vi.fn().mockResolvedValue([]) }),
             }),
           }),
         }),
@@ -247,15 +275,10 @@ describe('Import & Export API Routes', () => {
       close: vi.fn(),
       ping: vi.fn().mockResolvedValue(undefined),
       db: {
-        select: vi.fn().mockReturnValue({
-          from: () => ({
-            innerJoin: () => ({
-              where: () => ({ limit: vi.fn().mockResolvedValue(pricingAuthRow) }),
-            }),
+        select: mockAdminSelect(pricingAuthRow, {
+          leftJoin: () => ({
             leftJoin: () => ({
-              leftJoin: () => ({
-                where: () => ({ orderBy: vi.fn().mockResolvedValue([]) }),
-              }),
+              where: () => ({ orderBy: vi.fn().mockResolvedValue([]) }),
             }),
           }),
         }),

@@ -8,6 +8,7 @@ import {
 } from '@palnadu/contracts';
 import { getCompanyProfile, updateCompanyProfile, type DatabaseClient } from '@palnadu/persistence';
 import { requireAdminAuth, requireAdminPermission } from '../auth/auth.guards.js';
+import { requireShopContext } from '../auth/shop-context.guards.js';
 
 export interface CompanySettingsRouteOptions {
   database: DatabaseClient;
@@ -23,10 +24,12 @@ export const companySettingsRoutes: FastifyPluginAsync<CompanySettingsRouteOptio
   const adminRead = [
     requireAdminAuth(database),
     requireAdminPermission(...PERMISSION_GROUPS.COMPANY_SETTINGS_READ),
+    requireShopContext(database),
   ];
   const adminManage = [
     requireAdminAuth(database),
     requireAdminPermission(...PERMISSION_GROUPS.SETTINGS_MANAGE),
+    requireShopContext(database),
   ];
 
   // GET /api/v1/admin/settings/company
@@ -42,8 +45,8 @@ export const companySettingsRoutes: FastifyPluginAsync<CompanySettingsRouteOptio
         },
       },
     },
-    async () => {
-      const profile = await getCompanyProfile(database.db);
+    async (request) => {
+      const profile = await getCompanyProfile(database.db, request.shop!.id);
       return profile;
     },
   );
@@ -64,7 +67,7 @@ export const companySettingsRoutes: FastifyPluginAsync<CompanySettingsRouteOptio
       },
     },
     async (request) => {
-      const updated = await updateCompanyProfile(database.db, request.body);
+      const updated = await updateCompanyProfile(database.db, request.shop!.id, request.body);
       return updated;
     },
   );

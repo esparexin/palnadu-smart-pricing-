@@ -1,8 +1,23 @@
 import { randomUUID } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseServerConfig } from '@palnadu/server-config';
-import type { DatabaseClient } from '@palnadu/persistence';
+import { DEFAULT_SHOP_ID, DEFAULT_SHOP_SLUG, type DatabaseClient } from '@palnadu/persistence';
 import { buildServer, GUEST_SESSION_COOKIE_NAME } from './server.js';
+
+const DEFAULT_PUBLIC_SHOP = {
+  id: DEFAULT_SHOP_ID,
+  slug: DEFAULT_SHOP_SLUG,
+  name: 'Palnadu Smart Pricing',
+  isDefault: true,
+};
+
+function mockPublicShopSelect() {
+  return {
+    from: () => ({
+      where: () => ({ limit: () => [DEFAULT_PUBLIC_SHOP] }),
+    }),
+  };
+}
 
 const config = parseServerConfig({
   DATABASE_URL: 'postgres://user:pass@localhost:5432/catalog',
@@ -34,7 +49,11 @@ describe('Guest Quotations API security & isolation', () => {
   });
 
   it('returns empty guest state when no guest cookie is present', async () => {
-    const db = { close: vi.fn(), ping: vi.fn(), db: {} } as unknown as DatabaseClient;
+    const db = {
+      close: vi.fn(),
+      ping: vi.fn(),
+      db: { select: vi.fn().mockImplementation(mockPublicShopSelect) },
+    } as unknown as DatabaseClient;
     const server = await buildServer({ config, database: db });
     servers.push(server);
 
@@ -70,6 +89,7 @@ describe('Guest Quotations API security & isolation', () => {
       close: vi.fn(),
       ping: vi.fn(),
       db: {
+        select: vi.fn().mockImplementation(mockPublicShopSelect),
         insert: vi.fn().mockReturnValue({
           values: () => ({ returning: () => [sessionRow] }),
         }),
@@ -121,7 +141,11 @@ describe('Guest Quotations API security & isolation', () => {
   });
 
   it('rejects tampered guest session cookie on protected guest endpoints with 401', async () => {
-    const db = { close: vi.fn(), ping: vi.fn(), db: {} } as unknown as DatabaseClient;
+    const db = {
+      close: vi.fn(),
+      ping: vi.fn(),
+      db: { select: vi.fn().mockImplementation(mockPublicShopSelect) },
+    } as unknown as DatabaseClient;
     const server = await buildServer({ config, database: db });
     servers.push(server);
 
@@ -138,6 +162,7 @@ describe('Guest Quotations API security & isolation', () => {
   it('does not allow PDF download before quotation is issued (returns 409 QUOTATION_NOT_ISSUED)', async () => {
     const guestSession = {
       id: randomUUID(),
+      shopId: DEFAULT_SHOP_ID,
       sessionTokenHash: 'hash',
       customerName: 'Buyer',
       customerEmail: null,
@@ -176,6 +201,7 @@ describe('Guest Quotations API security & isolation', () => {
       db: {
         select: vi
           .fn()
+          .mockReturnValueOnce(mockPublicShopSelect())
           .mockReturnValueOnce({
             from: () => ({ where: () => ({ limit: () => [guestSession] }) }),
           })

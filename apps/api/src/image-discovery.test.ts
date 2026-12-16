@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseServerConfig } from '@palnadu/server-config';
-import type { DatabaseClient } from '@palnadu/persistence';
+import { DEFAULT_SHOP_ID, type DatabaseClient } from '@palnadu/persistence';
 import { buildServer, SESSION_COOKIE_NAME } from './server.js';
 
 const config = parseServerConfig({
@@ -45,11 +45,46 @@ const AUTH_ROW = [
   },
 ];
 
+const SHOP_ROWS = [
+  {
+    shop: {
+      id: DEFAULT_SHOP_ID,
+      name: 'Default',
+      slug: 'default',
+      status: 'active',
+      isDefault: true,
+      tradingName: null,
+      registeredAddress: null,
+      contactEmail: null,
+      contactPhone: null,
+      websiteUrl: null,
+      gstin: null,
+      logoUrl: null,
+      quotationTerms: null,
+      bankDetails: null,
+      termsVersion: '1.0',
+      privacyVersion: '1.0',
+      termsAcceptedAt: new Date(),
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    },
+    membership: { role: 'owner', status: 'active' },
+  },
+];
+
 function authChain() {
   return {
-    from: () => ({
-      innerJoin: () => ({ where: () => ({ limit: vi.fn().mockResolvedValue(AUTH_ROW) }) }),
-    }),
+    from: (table: unknown) => {
+      const name = (table as Record<symbol, unknown> | null)?.[Symbol.for('drizzle:Name')];
+      return {
+        innerJoin: () => ({
+          where: () => ({
+            limit: vi.fn().mockResolvedValue(AUTH_ROW),
+            orderBy: vi.fn().mockResolvedValue(name === 'shop_memberships' ? SHOP_ROWS : []),
+          }),
+        }),
+      };
+    },
   };
 }
 
@@ -96,6 +131,7 @@ describe('Product Image Discovery API', () => {
     const mockDb = createMockDatabase();
     const mockSelect = vi.spyOn(mockDb.db, 'select');
     mockSelect.mockImplementationOnce(() => authChain() as never);
+    mockSelect.mockImplementationOnce(() => authChain() as never);
     mockSelect.mockImplementationOnce(
       () =>
         ({
@@ -138,12 +174,27 @@ describe('Product Image Discovery API', () => {
     const mockDb = createMockDatabase();
     const mockSelect = vi.spyOn(mockDb.db, 'select');
     mockSelect.mockImplementationOnce(() => authChain() as never);
+    mockSelect.mockImplementationOnce(() => authChain() as never);
     mockSelect.mockImplementationOnce(
       () =>
         ({
           from: () => ({
             where: () => ({
-              orderBy: vi.fn().mockResolvedValue([{ ...SAMPLE_CANDIDATE, productId }]),
+              limit: vi.fn().mockResolvedValue([{ id: productId, shopId: DEFAULT_SHOP_ID }]),
+            }),
+          }),
+        }) as never,
+    );
+    mockSelect.mockImplementationOnce(
+      () =>
+        ({
+          from: () => ({
+            innerJoin: () => ({
+              where: () => ({
+                orderBy: vi
+                  .fn()
+                  .mockResolvedValue([{ candidate: { ...SAMPLE_CANDIDATE, productId } }]),
+              }),
             }),
           }),
         }) as never,
@@ -164,12 +215,22 @@ describe('Product Image Discovery API', () => {
     const productId = randomUUID();
     const candidateId = randomUUID();
     const mockDb = createMockDatabase();
+    vi.spyOn(mockDb.db, 'execute').mockResolvedValue([{ id: productId, status: 'draft' }] as never);
     let selectCalls = 0;
     vi.spyOn(mockDb.db, 'select').mockImplementation(() => {
       selectCalls++;
-      if (selectCalls === 1) return authChain() as never;
+      if (selectCalls <= 2) return authChain() as never;
       return {
         from: () => ({
+          innerJoin: () => ({
+            where: () => ({
+              limit: vi
+                .fn()
+                .mockResolvedValue([
+                  { candidate: { ...SAMPLE_CANDIDATE, id: candidateId, productId } },
+                ]),
+            }),
+          }),
           where: () => {
             const list = [{ ...SAMPLE_CANDIDATE, id: candidateId, productId, count: 0 }];
             return Object.assign(Promise.resolve(list), {
@@ -216,18 +277,23 @@ describe('Product Image Discovery API', () => {
     const mockDb = createMockDatabase();
     const mockSelect = vi.spyOn(mockDb.db, 'select');
     mockSelect.mockImplementationOnce(() => authChain() as never);
-    mockSelect.mockImplementationOnce(
-      () =>
-        ({
-          from: () => ({
+    mockSelect.mockImplementationOnce(() => authChain() as never);
+    const candidateChain = () =>
+      ({
+        from: () => ({
+          innerJoin: () => ({
             where: () => ({
               limit: vi
                 .fn()
-                .mockResolvedValue([{ ...SAMPLE_CANDIDATE, id: candidateId, productId }]),
+                .mockResolvedValue([
+                  { candidate: { ...SAMPLE_CANDIDATE, id: candidateId, productId } },
+                ]),
             }),
           }),
-        }) as never,
-    );
+        }),
+      }) as never;
+    mockSelect.mockImplementationOnce(candidateChain);
+    mockSelect.mockImplementationOnce(candidateChain);
 
     vi.spyOn(mockDb.db, 'update').mockReturnValue({
       set: vi.fn().mockReturnValue({

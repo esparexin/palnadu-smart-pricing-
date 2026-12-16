@@ -4,6 +4,7 @@ import { parseServerConfig } from '@palnadu/server-config';
 import { CustomerEnquiryResponseSchema } from '@palnadu/contracts';
 import {
   calculateQuotationLines,
+  DEFAULT_SHOP_ID,
   type DatabaseClient,
   type products,
   type productVariants,
@@ -281,8 +282,33 @@ describe('Quotations API & Financial Calculation Engine', () => {
         },
       ];
 
+      const shopRow = {
+        shop: {
+          id: DEFAULT_SHOP_ID,
+          name: 'Default',
+          slug: 'default',
+          status: 'active',
+          isDefault: true,
+          tradingName: null,
+          registeredAddress: null,
+          contactEmail: null,
+          contactPhone: null,
+          websiteUrl: null,
+          gstin: null,
+          logoUrl: null,
+          quotationTerms: null,
+          bankDetails: null,
+          termsVersion: '1.0',
+          privacyVersion: '1.0',
+          termsAcceptedAt: new Date(),
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+        membership: { role: 'owner', status: 'active' },
+      };
+
       interface MockChain extends Promise<unknown> {
-        from: () => MockChain;
+        from: (t?: unknown) => MockChain;
         where: () => MockChain;
         innerJoin: () => MockChain;
         groupBy: () => MockChain;
@@ -291,15 +317,17 @@ describe('Quotations API & Financial Calculation Engine', () => {
         offset: () => MockChain;
       }
 
-      const makeChain = (val: unknown): MockChain => {
+      const makeChain = (val: unknown, tableName?: unknown): MockChain => {
         const p = Promise.resolve(val) as MockChain;
-        p.from = () => makeChain(val);
-        p.where = () => makeChain(val);
-        p.innerJoin = () => makeChain(authRow);
-        p.groupBy = () => makeChain(val);
-        p.orderBy = () => makeChain([]);
-        p.limit = (n?: number) => makeChain(n === 1 ? authRow : []);
-        p.offset = () => makeChain(val);
+        p.from = (t?: unknown) =>
+          makeChain(val, (t as Record<symbol, unknown> | null)?.[Symbol.for('drizzle:Name')]);
+        p.where = () => makeChain(val, tableName);
+        p.innerJoin = () =>
+          makeChain(tableName === 'shop_memberships' ? [shopRow] : authRow, tableName);
+        p.groupBy = () => makeChain(val, tableName);
+        p.orderBy = () => makeChain(tableName === 'shop_memberships' ? [shopRow] : [], tableName);
+        p.limit = (n?: number) => makeChain(n === 1 ? authRow : [], tableName);
+        p.offset = () => makeChain(val, tableName);
         return p;
       };
 
@@ -380,13 +408,45 @@ describe('Quotations API & Financial Calculation Engine', () => {
         },
       ];
       const quotationId = randomUUID();
+      const shopRow = {
+        shop: {
+          id: DEFAULT_SHOP_ID,
+          name: 'Default',
+          slug: 'default',
+          status: 'active',
+          isDefault: true,
+          tradingName: null,
+          registeredAddress: null,
+          contactEmail: null,
+          contactPhone: null,
+          websiteUrl: null,
+          gstin: null,
+          logoUrl: null,
+          quotationTerms: null,
+          bankDetails: null,
+          termsVersion: '1.0',
+          privacyVersion: '1.0',
+          termsAcceptedAt: new Date(),
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+        membership: { role: 'owner', status: 'active' },
+      };
       const db = createMockDatabase({
         db: {
           select: vi.fn().mockReturnValue({
-            from: () => ({
-              innerJoin: () => ({ where: () => ({ limit: () => authRow }) }),
-              where: () => ({ limit: () => [{ id: quotationId, status: 'issued' }] }),
-            }),
+            from: (table: unknown) => {
+              const name = (table as Record<symbol, unknown> | null)?.[Symbol.for('drizzle:Name')];
+              return {
+                innerJoin: () => ({
+                  where: () => ({
+                    limit: () => authRow,
+                    orderBy: async () => (name === 'shop_memberships' ? [shopRow] : []),
+                  }),
+                }),
+                where: () => ({ limit: () => [{ id: quotationId, status: 'issued' }] }),
+              };
+            },
           }),
         } as unknown as DatabaseClient['db'],
       });
@@ -428,9 +488,17 @@ describe('Quotations API & Financial Calculation Engine', () => {
         updatedAt: new Date(),
       };
       const selectSpy = vi.fn().mockReturnValue({
-        from: () => ({
-          where: () => ({ limit: () => [existing] }),
-        }),
+        from: (table: unknown) => {
+          const name = (table as Record<symbol, unknown> | null)?.[Symbol.for('drizzle:Name')];
+          return {
+            where: () => ({
+              limit: () =>
+                name === 'shops'
+                  ? [{ id: DEFAULT_SHOP_ID, slug: 'default', name: 'Default' }]
+                  : [existing],
+            }),
+          };
+        },
       });
       const db = createMockDatabase({
         db: {
@@ -456,8 +524,8 @@ describe('Quotations API & Financial Calculation Engine', () => {
         referenceNumber: 'ENQ-20261215-REPLAY',
         deliveryStatus: 'sent',
       });
-      // Only the idempotency lookup select should run; WhatsApp dispatch must not query quotation_items or configs
-      expect(selectSpy).toHaveBeenCalledTimes(1);
+      // Shop lookup + idempotency lookup only; WhatsApp dispatch must not query quotation_items or configs
+      expect(selectSpy).toHaveBeenCalledTimes(2);
     });
   });
 });

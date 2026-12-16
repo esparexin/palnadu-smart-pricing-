@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseServerConfig } from '@palnadu/server-config';
-import { MemoryStorageAdapter, type DatabaseClient } from '@palnadu/persistence';
+import { DEFAULT_SHOP_ID, MemoryStorageAdapter, type DatabaseClient } from '@palnadu/persistence';
 import { buildServer, SESSION_COOKIE_NAME } from './server.js';
 
 const config = parseServerConfig({
@@ -34,28 +34,72 @@ const SAMPLE_PNG_BUFFER = Buffer.from(
   'base64',
 );
 
-function mockAuthSession(mockDb: DatabaseClient, sessionId = randomUUID(), userId = randomUUID()) {
+function mockAuthSession(
+  mockDb: DatabaseClient,
+  sessionId = randomUUID(),
+  userId = randomUUID(),
+  productId?: string,
+) {
+  const shopRow = {
+    shop: {
+      id: DEFAULT_SHOP_ID,
+      name: 'Default',
+      slug: 'default',
+      status: 'active',
+      isDefault: true,
+      tradingName: null,
+      registeredAddress: null,
+      contactEmail: null,
+      contactPhone: null,
+      websiteUrl: null,
+      gstin: null,
+      logoUrl: null,
+      quotationTerms: null,
+      bankDetails: null,
+      termsVersion: '1.0',
+      privacyVersion: '1.0',
+      termsAcceptedAt: new Date(),
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    },
+    membership: { role: 'owner', status: 'active' },
+  };
+  if (productId) {
+    vi.spyOn(mockDb.db, 'execute').mockResolvedValue([{ id: productId, status: 'draft' }] as never);
+  }
   vi.spyOn(mockDb.db, 'select').mockReturnValue({
-    from: vi.fn().mockReturnValue({
-      innerJoin: vi.fn().mockReturnValue({
-        where: vi.fn().mockReturnValue({
-          limit: vi.fn().mockResolvedValue([
-            {
-              session: { id: sessionId, userId, expiresAt: new Date(Date.now() + 100000) },
-              user: {
-                id: userId,
-                email: 'admin@palnadusmart.in',
-                name: 'Admin',
-                status: 'active',
-                permissions: ['catalogue:manage', 'admin:manage'],
-                createdAt: new Date(),
-                updatedAt: new Date(),
+    from: vi.fn((table: unknown) => {
+      const tableName = (table as Record<symbol, unknown> | null)?.[Symbol.for('drizzle:Name')];
+      return {
+        innerJoin: vi.fn().mockReturnValue({
+          where: vi.fn().mockReturnValue({
+            orderBy: vi.fn().mockResolvedValue(tableName === 'shop_memberships' ? [shopRow] : []),
+            limit: vi.fn().mockResolvedValue([
+              {
+                session: { id: sessionId, userId, expiresAt: new Date(Date.now() + 100000) },
+                user: {
+                  id: userId,
+                  email: 'admin@palnadusmart.in',
+                  name: 'Admin',
+                  status: 'active',
+                  permissions: ['catalogue:manage', 'admin:manage'],
+                  createdAt: new Date(),
+                  updatedAt: new Date(),
+                },
               },
-            },
-          ]),
+            ]),
+          }),
         }),
-      }),
-      where: vi.fn().mockResolvedValue([{ count: 0 }]),
+        where: vi.fn(() => {
+          const rows =
+            tableName === 'products' && productId
+              ? [{ id: productId, shopId: DEFAULT_SHOP_ID, status: 'draft' }]
+              : [{ count: 0 }];
+          return Object.assign(Promise.resolve(rows), {
+            limit: vi.fn().mockResolvedValue(rows),
+          });
+        }),
+      };
     }),
   } as never);
 }
@@ -150,7 +194,7 @@ describe('Media Upload API', () => {
     expect(res.statusCode).toBe(201);
     const body = res.json();
     expect(body.url).toBeDefined();
-    expect(body.key).toMatch(/^products\/\d{8}\//);
+    expect(body.key).toMatch(new RegExp(`^shops/${DEFAULT_SHOP_ID}/products/\\d{8}/`));
     expect(body.contentType).toBe('image/webp');
     expect(body.width).toBe(1);
     expect(body.height).toBe(1);
@@ -161,7 +205,7 @@ describe('Media Upload API', () => {
     const storage = new MemoryStorageAdapter();
 
     const mockDb = createMockDatabase();
-    mockAuthSession(mockDb);
+    mockAuthSession(mockDb, undefined, undefined, productId);
 
     vi.spyOn(mockDb.db, 'insert').mockReturnValue({
       values: vi.fn().mockReturnValue({

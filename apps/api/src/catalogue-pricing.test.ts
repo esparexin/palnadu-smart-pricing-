@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseServerConfig } from '@palnadu/server-config';
-import type { DatabaseClient } from '@palnadu/persistence';
+import { DEFAULT_SHOP_ID, type DatabaseClient } from '@palnadu/persistence';
 import { buildServer, SESSION_COOKIE_NAME } from './server.js';
 
 const config = parseServerConfig({
@@ -28,6 +28,33 @@ const AUTH_ROW = [
   },
 ];
 
+const SHOP_MEMBERSHIP_ROW = [
+  {
+    shop: {
+      id: DEFAULT_SHOP_ID,
+      name: 'Default',
+      slug: 'default',
+      status: 'active',
+      isDefault: true,
+      tradingName: null,
+      registeredAddress: null,
+      contactEmail: null,
+      contactPhone: null,
+      websiteUrl: null,
+      gstin: null,
+      logoUrl: null,
+      quotationTerms: null,
+      bankDetails: null,
+      termsVersion: '1.0',
+      privacyVersion: '1.0',
+      termsAcceptedAt: new Date(),
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    },
+    membership: { role: 'owner', status: 'active' },
+  },
+];
+
 describe('Catalogue Product Pricing Validation', () => {
   const servers: Awaited<ReturnType<typeof buildServer>>[] = [];
 
@@ -41,10 +68,18 @@ describe('Catalogue Product Pricing Validation', () => {
       ping: vi.fn().mockResolvedValue(undefined),
       db: {
         select: () => ({
-          from: () => ({
-            innerJoin: () => ({ where: () => ({ limit: async () => AUTH_ROW }) }),
-            where: () => ({ limit: async () => [] }),
-          }),
+          from: (table: unknown) => {
+            const name = (table as Record<symbol, unknown>)[Symbol.for('drizzle:Name')];
+            return {
+              innerJoin: () => ({
+                where: () => ({
+                  limit: async () => AUTH_ROW,
+                  orderBy: async () => (name === 'shop_memberships' ? SHOP_MEMBERSHIP_ROW : []),
+                }),
+              }),
+              where: () => ({ limit: async () => [] }),
+            };
+          },
         }),
       } as unknown as DatabaseClient['db'],
     };
@@ -106,7 +141,12 @@ describe('Catalogue Product Pricing Validation', () => {
           from: (table: unknown) => {
             const name = (table as Record<symbol, unknown>)[Symbol.for('drizzle:Name')];
             return {
-              innerJoin: () => ({ where: () => ({ limit: async () => AUTH_ROW }) }),
+              innerJoin: () => ({
+                where: () => ({
+                  limit: async () => AUTH_ROW,
+                  orderBy: async () => (name === 'shop_memberships' ? SHOP_MEMBERSHIP_ROW : []),
+                }),
+              }),
               where: () => ({
                 limit: async () => (name === 'products' ? [existingProduct] : []),
                 orderBy: async () => (name === 'product_variants' ? [inheritingVariant] : []),
