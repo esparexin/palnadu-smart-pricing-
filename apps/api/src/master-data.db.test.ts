@@ -231,6 +231,28 @@ describe('Centralized Master Data & Super Admin Governance (PostgreSQL)', () => 
     expect(prodA.json().modelId).toBe(modelA.id);
     expect(prodA.json().compatibleModelIds).toEqual([modelA.id]);
 
+    const patchProdA = await req(
+      'PATCH',
+      `/api/v1/admin/products/${prodA.json().id}`,
+      ownerACookie,
+      {
+        specifications: {
+          [`a-${slug}`]: '4mp',
+          protocols: ['onvif', 'rtsp'],
+          customNote: 'Indoor metal housing',
+        },
+        compatibleModelIds: [],
+      },
+      shopAId,
+    );
+    expect(patchProdA.statusCode).toBe(200);
+    expect(patchProdA.json().specifications).toEqual({
+      [`a-${slug}`]: '4mp',
+      protocols: ['onvif', 'rtsp'],
+      customNote: 'Indoor metal housing',
+    });
+    expect(patchProdA.json().compatibleModelIds).toEqual([]);
+
     // Shop B cannot read, mutate, or reference Shop A's private model, unit, or attribute
     const modelsB = await req(
       'GET',

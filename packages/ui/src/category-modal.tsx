@@ -10,7 +10,7 @@ export interface CategoryModalProps {
   categories: CategoryResponse[];
   isOpen: boolean;
   onClose: () => void;
-  onSuccess: () => void;
+  onSuccess: (saved?: CategoryResponse) => void;
 }
 
 function categoryFields(category: CategoryModalProps['category']) {
@@ -64,8 +64,8 @@ export function CategoryModal({
     setIsSubmitting(true);
     try {
       const selectedParent = parentId.trim() ? parentId : null;
-      await save({ name: name.trim(), slug: slug.trim(), parentId: selectedParent });
-      onSuccess();
+      const saved = await save({ name: name.trim(), slug: slug.trim(), parentId: selectedParent });
+      onSuccess(saved as CategoryResponse | undefined);
       onClose();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to save category';

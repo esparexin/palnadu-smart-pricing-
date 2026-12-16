@@ -18,10 +18,12 @@ export default function ProductDetailWorkflow({
   productId,
   onClose,
   onSaved,
+  onDuplicate,
 }: {
   productId: string;
   onClose?: () => void;
   onSaved?: () => void;
+  onDuplicate?: (product: AdminProductDetailResponse) => void;
 }) {
   const { activeShop } = useAuth();
   const { notify } = useNotification();
@@ -91,6 +93,22 @@ export default function ProductDetailWorkflow({
           </h1>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center shrink-0">
+          {onDuplicate ? (
+            <button
+              type="button"
+              onClick={() => onDuplicate(product)}
+              className="touch-target inline-flex items-center justify-center min-h-[44px] sm:min-h-[36px] w-full sm:w-auto rounded-md border border-slate-300 bg-white px-3 py-1.5 font-medium text-xs text-slate-700 hover:bg-slate-50 shrink-0"
+            >
+              Duplicate
+            </button>
+          ) : (
+            <Link
+              href={`/admin/products/new?duplicateFrom=${product.id}`}
+              className="touch-target inline-flex items-center justify-center min-h-[44px] sm:min-h-[36px] w-full sm:w-auto rounded-md border border-slate-300 bg-white px-3 py-1.5 font-medium text-xs text-slate-700 hover:bg-slate-50 shrink-0"
+            >
+              Duplicate
+            </Link>
+          )}
           {product.status === 'published' && (
             <button
               type="button"

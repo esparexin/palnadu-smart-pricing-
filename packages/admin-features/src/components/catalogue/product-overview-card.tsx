@@ -1,24 +1,47 @@
 'use client';
 
-import { useWorkflowActivity } from '@palnadu/ui/workflow-activity';
 import React, { useRef, useState } from 'react';
 import {
   PRODUCT_IMAGE_LIMITS,
   type AdminProductDetailResponse,
+  type CategoryAttributeDto,
   type ProductStatus,
 } from '@palnadu/contracts';
 import { apiClient } from '@palnadu/api-client';
 import { PricingFields, productPricing, type PricingState } from '@palnadu/ui/pricing-fields';
+import { useWorkflowActivity } from '@palnadu/ui/workflow-activity';
+import { useCatalogueMasters } from '../../hooks/use-catalogue-masters';
+import { cleanSpecificationsForSave, validateDynamicRequiredSpecs } from '../../lib/dynamic-specs';
+import { MasterInfoSection } from './master-info-section';
+import { MasterUnitModelFields } from './master-unit-model-fields';
+import { ProductClassificationSection } from './product-classification-section';
+import { ProductSpecsSection } from './product-specs-section';
 
-export interface ProductOverviewCardProps {
+export function ProductOverviewCard({
+  product,
+  onRefresh,
+}: {
   product: AdminProductDetailResponse;
   onRefresh: () => void;
-}
-
-export function ProductOverviewCard({ product, onRefresh }: ProductOverviewCardProps) {
+}) {
+  const { brands, categories, units, models, reloadMasters, addBrand, addCategory } =
+    useCatalogueMasters();
   const [name, setName] = useState(product.name);
   const [model, setModel] = useState(product.model ?? '');
+  const [modelId, setModelId] = useState(product.modelId ?? '');
   const [unit, setUnit] = useState(product.unit);
+  const [unitId, setUnitId] = useState(product.unitId ?? '');
+  const [brandId, setBrandId] = useState(product.brandId ?? '');
+  const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>(
+    product.categories.map((c) => c.id),
+  );
+  const [compatibleModelIds, setCompatibleModelIds] = useState<string[]>(
+    product.compatibleModelIds ?? [],
+  );
+  const [specifications, setSpecifications] = useState<Record<string, unknown>>(
+    product.specifications ?? {},
+  );
+  const [dynamicAttrs, setDynamicAttrs] = useState<CategoryAttributeDto[]>([]);
   const [description, setDescription] = useState(product.description ?? '');
   const [status, setStatus] = useState<ProductStatus>(product.status);
 
@@ -44,18 +67,17 @@ export function ProductOverviewCard({ product, onRefresh }: ProductOverviewCardP
     setError(null);
     setSuccessMessage(null);
 
-    const prices = productPricing(pricing);
-    const { mrpPaise, offerPricePaise } = prices;
-    if (mrpPaise > 0 && offerPricePaise > mrpPaise) {
-      setError('Offer price cannot exceed MRP.');
-      return;
-    }
+    const specErr = validateDynamicRequiredSpecs(dynamicAttrs, specifications);
+    if (specErr) return setError(specErr);
 
+    const prices = productPricing(pricing);
+    if (prices.mrpPaise > 0 && prices.offerPricePaise > prices.mrpPaise) {
+      return setError('Offer price cannot exceed MRP.');
+    }
     if (status === 'published' && product.images.length < PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED) {
-      setError(
-        `Cannot publish product: At least ${PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED} images are required (currently has ${product.images.length}). Add images below before publishing.`,
+      return setError(
+        `Cannot publish: At least ${PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED} images required.`,
       );
-      return;
     }
 
     submitLock.current = true;
@@ -63,8 +85,14 @@ export function ProductOverviewCard({ product, onRefresh }: ProductOverviewCardP
     try {
       await apiClient.catalogue.updateProduct(product.id, {
         name: name.trim(),
+        brandId: brandId || null,
+        categoryIds: selectedCategoryIds,
         model: model.trim() || null,
+        modelId: modelId || null,
         unit: unit.trim() || 'piece',
+        unitId: unitId || null,
+        compatibleModelIds,
+        specifications: cleanSpecificationsForSave(specifications, dynamicAttrs),
         description: description.trim() || null,
         status,
         ...prices,
@@ -81,22 +109,18 @@ export function ProductOverviewCard({ product, onRefresh }: ProductOverviewCardP
   };
 
   return (
-    <form
-      onChangeCapture={activity.markDirty}
-      onSubmit={handleSave}
-      className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-5"
-    >
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 pb-3">
+    <form onChangeCapture={activity.markDirty} onSubmit={handleSave} className="space-y-5">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
         <div>
-          <h2 className="font-semibold text-lg text-slate-900">Master Information &amp; Pricing</h2>
+          <h2 className="font-semibold text-base text-slate-900">Master Data &amp; Pricing</h2>
           <p className="text-xs text-slate-500">
-            Edit master catalogue details, publication status, and pricing.
+            Update classification, dynamic specifications, models, units, and pricing.
           </p>
         </div>
         <button
           type="submit"
           disabled={isSubmitting}
-          className="touch-target w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center rounded-md bg-emerald-600 px-5 py-2 font-semibold text-xs text-white hover:bg-emerald-700 disabled:opacity-50 transition"
+          className="touch-target w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center rounded-md bg-emerald-600 px-5 py-2 font-semibold text-xs text-white hover:bg-emerald-700 disabled:opacity-50"
         >
           {isSubmitting ? 'Saving...' : 'Save Product Changes'}
         </button>
@@ -107,118 +131,80 @@ export function ProductOverviewCard({ product, onRefresh }: ProductOverviewCardP
           {error}
         </div>
       )}
-
       {successMessage && (
         <div className="rounded-md bg-emerald-50 p-3 text-emerald-800 text-xs" role="status">
           {successMessage}
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="sm:col-span-2">
-          <label htmlFor="edit-name" className="block font-medium text-slate-700 text-xs">
-            Product Name *
-          </label>
-          <input
-            disabled={isSubmitting}
-            id="edit-name"
-            type="text"
-            required
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="touch-target mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
-          />
-        </div>
-        <div>
-          <label htmlFor="edit-status" className="block font-medium text-slate-700 text-xs">
-            Publication Status
-          </label>
-          <select
-            disabled={isSubmitting}
-            id="edit-status"
-            value={status}
-            onChange={(e) => setStatus(e.target.value as ProductStatus)}
-            className="touch-target mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
-          >
-            <option value="draft">Draft (Private)</option>
-            <option value="published">Published (Storefront Active)</option>
-            <option value="archived">Archived</option>
-          </select>
-          <p className="text-[11px] text-slate-500 mt-1">
-            Requires 2–8 images (currently has {product.images.length}).
-          </p>
-        </div>
+      <ProductClassificationSection
+        brandId={brandId}
+        onBrandChange={setBrandId}
+        brands={brands}
+        onBrandCreated={addBrand}
+        status={status}
+        onStatusChange={setStatus}
+        categories={categories}
+        selectedCategoryIds={selectedCategoryIds}
+        onCategoryToggle={(id) =>
+          setSelectedCategoryIds((prev) =>
+            prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id],
+          )
+        }
+        onCategoryCreated={addCategory}
+        disabled={isSubmitting}
+      />
 
-        <div>
-          <label htmlFor="edit-model" className="block font-medium text-slate-700 text-xs">
-            Model Number
-          </label>
-          <input
-            disabled={isSubmitting}
-            id="edit-model"
-            type="text"
-            value={model}
-            onChange={(e) => setModel(e.target.value)}
-            className="touch-target mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
-          />
-        </div>
-
-        <div>
-          <label htmlFor="edit-unit" className="block font-medium text-slate-700 text-xs">
-            Unit of Measure *
-          </label>
-          <input
-            disabled={isSubmitting}
-            id="edit-unit"
-            type="text"
-            required
-            value={unit}
-            onChange={(e) => setUnit(e.target.value)}
-            className="touch-target mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
-          />
-        </div>
-
-        <div>
-          <span className="block font-medium text-slate-700 text-xs">Brand</span>
-          <div className="mt-2 text-xs font-semibold text-slate-800">
-            {product.brand?.name ?? <span className="text-slate-400 italic">No Brand</span>}
-          </div>
-        </div>
-
-        <div className="sm:col-span-3">
-          <span className="block font-medium text-slate-700 text-xs">Assigned Categories</span>
-          <div className="mt-1.5 flex flex-wrap gap-1.5">
-            {product.categories && product.categories.length > 0 ? (
-              product.categories.map((c) => (
-                <span
-                  key={c.id}
-                  className="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-800"
-                >
-                  {c.name}
-                </span>
-              ))
-            ) : (
-              <span className="text-slate-400 italic text-xs">No Categories Assigned</span>
-            )}
-          </div>
-        </div>
-      </div>
-
-      <div>
-        <label htmlFor="edit-desc" className="block font-medium text-slate-700 text-xs">
-          Product Description
-        </label>
-        <textarea
+      <MasterInfoSection
+        name={name}
+        onNameChange={setName}
+        description={description}
+        onDescriptionChange={setDescription}
+        disabled={isSubmitting}
+      >
+        <MasterUnitModelFields
+          unit={unit}
+          unitId={unitId}
+          onUnitChange={(u, uid) => {
+            setUnit(u);
+            setUnitId(uid);
+          }}
+          model={model}
+          modelId={modelId}
+          onModelChange={(m, mid) => {
+            setModel(m);
+            setModelId(mid);
+          }}
+          compatibleModelIds={compatibleModelIds}
+          onCompatibleToggle={(id) =>
+            setCompatibleModelIds((prev) =>
+              prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+            )
+          }
+          units={units}
+          models={models}
+          brands={brands}
+          brandId={brandId}
+          primaryCategoryId={selectedCategoryIds[0]}
+          onMasterReload={reloadMasters}
           disabled={isSubmitting}
-          id="edit-desc"
-          rows={3}
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          className="mt-1 w-full rounded-md border border-slate-300 p-2.5 text-sm focus:border-emerald-500 focus:outline-none"
         />
-      </div>
+      </MasterInfoSection>
 
-      <PricingFields disabled={isSubmitting} value={pricing} onChange={setPricing} />
+      <ProductSpecsSection
+        selectedCategoryIds={selectedCategoryIds}
+        categories={categories}
+        units={units}
+        brands={brands}
+        specifications={specifications}
+        onChange={setSpecifications}
+        onAttributesLoaded={setDynamicAttrs}
+        disabled={isSubmitting}
+      />
+
+      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <PricingFields disabled={isSubmitting} value={pricing} onChange={setPricing} />
+      </div>
     </form>
   );
 }

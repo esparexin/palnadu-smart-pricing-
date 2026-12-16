@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { WorkflowDialog } from '@palnadu/ui/workflow-dialog';
 import ProductDetailWorkflow from '../components/workflows/product-detail';
 import ProductCreateWorkflow from '../components/workflows/product-create';
+import { buildDuplicateDraft, type ProductFormDraft } from '../lib/dynamic-specs';
 
 import type { AdminProductListItem, BrandResponse, ProductStatus } from '@palnadu/contracts';
 import { apiClient } from '@palnadu/api-client';
@@ -25,11 +26,13 @@ function ProductMobileCard({
   product: p,
   brandName,
   onOpen,
+  onDuplicate,
   onDelete,
 }: {
   product: AdminProductListItem;
   brandName?: string;
   onOpen: (id: string) => void;
+  onDuplicate: (id: string) => void;
   onDelete: (product: AdminProductListItem) => void;
 }) {
   return (
@@ -67,6 +70,16 @@ function ProductMobileCard({
         </span>
       </div>
       <div className="flex items-center justify-end gap-2" onClick={(e) => e.stopPropagation()}>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onDuplicate(p.id);
+          }}
+          className="touch-target inline-flex items-center rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+        >
+          Duplicate
+        </button>
         <Link
           href={`/admin/products/${p.id}`}
           onClick={(e) => {
@@ -99,11 +112,13 @@ function ProductTableRow({
   product: p,
   brandName,
   onOpen,
+  onDuplicate,
   onDelete,
 }: {
   product: AdminProductListItem;
   brandName?: string;
   onOpen: (id: string) => void;
+  onDuplicate: (id: string) => void;
   onDelete: (product: AdminProductListItem) => void;
 }) {
   return (
@@ -152,6 +167,16 @@ function ProductTableRow({
       </td>
       <td className="px-6 py-4 text-right" onClick={(e) => e.stopPropagation()}>
         <div className="inline-flex items-center gap-2">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onDuplicate(p.id);
+            }}
+            className="touch-target rounded px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+          >
+            Duplicate
+          </button>
           <Link
             href={`/admin/products/${p.id}`}
             onClick={(e) => {
@@ -198,32 +223,45 @@ function CreateProductLink({ className, onOpen }: { className: string; onOpen: (
   );
 }
 
+type ProductWorkflowState =
+  null | { mode: 'new'; draft?: ProductFormDraft } | { mode: 'edit'; productId: string };
+
 function ProductWorkflowModal({
   workflow,
   onClose,
   onCreated,
   onSaved,
+  onDuplicateDraft,
 }: {
-  workflow: string | null;
+  workflow: ProductWorkflowState;
   onClose: () => void;
   onCreated: (id: string) => void;
   onSaved: () => void;
+  onDuplicateDraft: (draft: ProductFormDraft) => void;
 }) {
   if (!workflow) return null;
+  const title =
+    workflow.mode === 'new'
+      ? workflow.draft
+        ? 'Duplicate Product'
+        : 'Create Product'
+      : 'Product Details';
   return (
-    <WorkflowDialog
-      fullScreen
-      title={workflow === 'new' ? 'Create Product' : 'Product Details'}
-      onClose={onClose}
-    >
-      {workflow === 'new' ? (
-        <ProductCreateWorkflow onClose={onClose} onCreated={onCreated} />
+    <WorkflowDialog fullScreen title={title} onClose={onClose}>
+      {workflow.mode === 'new' ? (
+        <ProductCreateWorkflow
+          key={workflow.draft ? `dup-${workflow.draft.slug}` : 'new'}
+          initialDraft={workflow.draft}
+          onClose={onClose}
+          onCreated={onCreated}
+        />
       ) : (
         <ProductDetailWorkflow
-          key={workflow}
-          productId={workflow}
+          key={workflow.productId}
+          productId={workflow.productId}
           onClose={onClose}
           onSaved={onSaved}
+          onDuplicate={(prod) => onDuplicateDraft(buildDuplicateDraft(prod))}
         />
       )}
     </WorkflowDialog>
@@ -231,7 +269,7 @@ function ProductWorkflowModal({
 }
 
 export default function ProductsPage() {
-  const [workflow, setWorkflow] = useState<string | null>(null);
+  const [workflow, setWorkflow] = useState<ProductWorkflowState>(null);
   const [products, setProducts] = useState<AdminProductListItem[]>([]);
   const [brands, setBrands] = useState<BrandResponse[]>([]);
   const [total, setTotal] = useState(0);
@@ -297,6 +335,18 @@ export default function ProductsPage() {
     }
   };
 
+  const handleDuplicate = async (productId: string) => {
+    try {
+      const detail = await apiClient.catalogue.getProduct(productId);
+      setWorkflow({ mode: 'new', draft: buildDuplicateDraft(detail) });
+    } catch (err: unknown) {
+      notify({
+        type: 'error',
+        message: err instanceof Error ? err.message : 'Failed to load product for duplication',
+      });
+    }
+  };
+
   const brandMap = new Map(brands.map((b) => [b.id, b.name]));
   const totalPages = Math.ceil(total / limit);
 
@@ -316,7 +366,7 @@ export default function ProductsPage() {
           onClick={(event) => {
             if (!event.metaKey && !event.ctrlKey && !event.shiftKey) {
               event.preventDefault();
-              setWorkflow('new');
+              setWorkflow({ mode: 'new' });
             }
           }}
           className="hidden md:inline-flex touch-target items-center justify-center rounded-lg bg-emerald-600 px-4 py-2 font-medium text-sm text-white hover:bg-emerald-700"
@@ -356,7 +406,7 @@ export default function ProductsPage() {
           description="Try adjusting your search criteria or create a new product."
           action={{
             label: '+ Create First Product',
-            onClick: () => setWorkflow('new'),
+            onClick: () => setWorkflow({ mode: 'new' }),
           }}
         />
       )}
@@ -369,7 +419,8 @@ export default function ProductsPage() {
                 key={p.id}
                 product={p}
                 brandName={p.brandId ? brandMap.get(p.brandId) : undefined}
-                onOpen={setWorkflow}
+                onOpen={(id) => setWorkflow({ mode: 'edit', productId: id })}
+                onDuplicate={(id) => void handleDuplicate(id)}
                 onDelete={setPendingDelete}
               />
             ))}
@@ -403,7 +454,8 @@ export default function ProductsPage() {
                       key={p.id}
                       product={p}
                       brandName={p.brandId ? brandMap.get(p.brandId) : undefined}
-                      onOpen={setWorkflow}
+                      onOpen={(id) => setWorkflow({ mode: 'edit', productId: id })}
+                      onDuplicate={(id) => void handleDuplicate(id)}
                       onDelete={setPendingDelete}
                     />
                   ))}
@@ -442,7 +494,7 @@ export default function ProductsPage() {
       {!workflow && (
         <div className="md:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white/95 p-3.5 shadow-lg backdrop-blur pb-[max(0.875rem,env(safe-area-inset-bottom))]">
           <CreateProductLink
-            onOpen={() => setWorkflow('new')}
+            onOpen={() => setWorkflow({ mode: 'new' })}
             className="touch-target flex w-full items-center justify-center rounded-lg bg-emerald-600 px-4 py-2.5 font-semibold text-sm text-white shadow-sm hover:bg-emerald-700"
           />
         </div>
@@ -462,12 +514,13 @@ export default function ProductsPage() {
         workflow={workflow}
         onClose={() => setWorkflow(null)}
         onCreated={(id) => {
-          setWorkflow(id);
+          setWorkflow({ mode: 'edit', productId: id });
           void loadData(true);
         }}
         onSaved={() => {
           void loadData(true);
         }}
+        onDuplicateDraft={(draft) => setWorkflow({ mode: 'new', draft })}
       />
     </div>
   );
