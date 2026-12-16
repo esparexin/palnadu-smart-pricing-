@@ -99,6 +99,13 @@
       "when": 1797392380910,
       "tag": "0013_multi_shop_foundation",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797434355187,
+      "tag": "0014_centralized_master_data",
+      "breakpoints": true
     }
   ]
 }

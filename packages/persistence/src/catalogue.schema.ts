@@ -1,6 +1,5 @@
 import { sql } from 'drizzle-orm';
 import {
-  type AnyPgColumn,
   bigint,
   check,
   index,
@@ -11,70 +10,16 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
+import { brands, categories } from './catalogue-classification.schema.js';
+import { masterModels, masterUnits } from './master-data.schema.js';
 import { DEFAULT_SHOP_ID, shops } from './shops.schema.js';
+
+export { brands, categories } from './catalogue-classification.schema.js';
 
 const timestamps = {
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 };
-
-export const brands = pgTable(
-  'brands',
-  {
-    id: uuid('id').defaultRandom().primaryKey(),
-    shopId: uuid('shop_id')
-      .default(DEFAULT_SHOP_ID)
-      .notNull()
-      .references(() => shops.id, { onDelete: 'restrict' }),
-    name: text('name').notNull(),
-    slug: text('slug').notNull(),
-    ...timestamps,
-  },
-  (table) => [
-    uniqueIndex('brands_shop_normalized_name_uq').on(
-      table.shopId,
-      sql`lower(btrim(${table.name}))`,
-    ),
-    uniqueIndex('brands_shop_normalized_slug_uq').on(
-      table.shopId,
-      sql`lower(btrim(${table.slug}))`,
-    ),
-    index('brands_shop_id_idx').on(table.shopId),
-  ],
-);
-
-export const categories = pgTable(
-  'categories',
-  {
-    id: uuid('id').defaultRandom().primaryKey(),
-    shopId: uuid('shop_id')
-      .default(DEFAULT_SHOP_ID)
-      .notNull()
-      .references(() => shops.id, { onDelete: 'restrict' }),
-    parentId: uuid('parent_id').references((): AnyPgColumn => categories.id, {
-      onDelete: 'restrict',
-    }),
-    name: text('name').notNull(),
-    slug: text('slug').notNull(),
-    ...timestamps,
-  },
-  (table) => [
-    check(
-      'categories_no_self_parent_ck',
-      sql`${table.parentId} is null or ${table.parentId} <> ${table.id}`,
-    ),
-    uniqueIndex('categories_shop_normalized_name_uq').on(
-      table.shopId,
-      sql`lower(btrim(${table.name}))`,
-    ),
-    uniqueIndex('categories_shop_normalized_slug_uq').on(
-      table.shopId,
-      sql`lower(btrim(${table.slug}))`,
-    ),
-    index('categories_shop_id_idx').on(table.shopId),
-    index('categories_parent_id_idx').on(table.parentId),
-  ],
-);
 
 export const products = pgTable(
   'products',
@@ -85,6 +30,8 @@ export const products = pgTable(
       .notNull()
       .references(() => shops.id, { onDelete: 'restrict' }),
     brandId: uuid('brand_id').references(() => brands.id, { onDelete: 'restrict' }),
+    modelId: uuid('model_id').references(() => masterModels.id, { onDelete: 'set null' }),
+    unitId: uuid('unit_id').references(() => masterUnits.id, { onDelete: 'set null' }),
     name: text('name').notNull(),
     slug: text('slug').notNull(),
     model: text('model'),
@@ -117,6 +64,7 @@ export const products = pgTable(
     ),
     index('products_shop_status_name_idx').on(table.shopId, table.status, table.name),
     index('products_brand_id_idx').on(table.brandId),
+    index('products_model_id_idx').on(table.modelId),
     index('products_status_idx').on(table.status),
     index('products_status_name_idx').on(table.status, table.name),
   ],

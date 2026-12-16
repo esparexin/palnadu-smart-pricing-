@@ -10,6 +10,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
+import { masterModels } from './master-data.schema.js';
 import { products, productVariants } from './catalogue.schema.js';
 
 export const productImages = pgTable(
@@ -68,5 +69,22 @@ export const productRelationships = pgTable(
       table.relationshipType,
     ),
     index('product_relationships_target_id_idx').on(table.targetProductId),
+  ],
+);
+
+export const productCompatibleModels = pgTable(
+  'product_compatible_models',
+  {
+    productId: uuid('product_id')
+      .notNull()
+      .references(() => products.id, { onDelete: 'cascade' }),
+    modelId: uuid('model_id')
+      .notNull()
+      .references(() => masterModels.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('product_compatible_models_uq').on(table.productId, table.modelId),
+    index('product_compatible_models_model_id_idx').on(table.modelId),
   ],
 );

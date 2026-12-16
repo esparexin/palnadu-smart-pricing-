@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PaginationQuerySchema } from './common.js';
 import {
   BrandResponseSchema,
   CategoryResponseSchema,
@@ -11,13 +12,12 @@ import {
 } from './catalogue.js';
 import { PricingDiscountTypeSchema, PricingResultSchema } from './pricing.js';
 
-export const PaginationQuerySchema = z
-  .object({
-    limit: z.coerce.number().int().min(1).max(100).default(50),
-    offset: z.coerce.number().int().min(0).default(0),
-    q: z.string().trim().max(100).optional(),
-  })
-  .strict();
+export {
+  PaginationQuerySchema,
+  SuccessResponseSchema,
+  type PaginationQuery,
+  type SuccessResponse,
+} from './common.js';
 
 export const AdminBrandUpdateSchema = z
   .object({
@@ -147,8 +147,11 @@ export const AdminProductUpdateSchema = z
     name: z.string().trim().min(1).max(255).optional(),
     slug: SlugSchema.optional(),
     model: z.string().trim().max(100).nullable().optional(),
+    modelId: z.string().uuid().nullable().optional(),
+    compatibleModelIds: z.array(z.string().uuid()).max(50).optional(),
     description: z.string().trim().max(5000).nullable().optional(),
     unit: ProductUnitSchema.optional(),
+    unitId: z.string().uuid().nullable().optional(),
     specifications: z.record(z.string(), z.unknown()).optional(),
     status: ProductStatusSchema.optional(),
     mrpPaise: z.number().int().nonnegative().optional(),
@@ -196,8 +199,11 @@ export const AdminProductDetailResponseSchema = z
     name: z.string(),
     slug: z.string(),
     model: z.string().nullable(),
+    modelId: z.string().uuid().nullable().optional(),
+    compatibleModelIds: z.array(z.string().uuid()).optional(),
     description: z.string().nullable(),
     unit: z.string(),
+    unitId: z.string().uuid().nullable().optional(),
     specifications: z.record(z.string(), z.unknown()),
     status: ProductStatusSchema,
     mrpPaise: z.number().int().nonnegative(),
@@ -215,13 +221,6 @@ export const AdminProductDetailResponseSchema = z
   })
   .strict();
 
-export const SuccessResponseSchema = z
-  .object({
-    success: z.literal(true),
-  })
-  .strict();
-
-export type PaginationQuery = z.infer<typeof PaginationQuerySchema>;
 export type AdminBrandUpdate = z.infer<typeof AdminBrandUpdateSchema>;
 export type BrandListResponse = z.infer<typeof BrandListResponseSchema>;
 export type AdminCategoryUpdate = z.infer<typeof AdminCategoryUpdateSchema>;
@@ -241,4 +240,3 @@ export type ProductListQuery = z.infer<typeof ProductListQuerySchema>;
 export type AdminProductListItem = z.infer<typeof AdminProductListItemSchema>;
 export type AdminProductListResponse = z.infer<typeof AdminProductListResponseSchema>;
 export type AdminProductDetailResponse = z.infer<typeof AdminProductDetailResponseSchema>;
-export type SuccessResponse = z.infer<typeof SuccessResponseSchema>;
