@@ -30,14 +30,16 @@ export async function recordFailedLoginAttempt(
     return { failedAttempts: 1, locked: false, retryAfterSeconds: 0 };
   }
 
-  const now = new Date();
-  const lockUntil = new Date(now.getTime() + PIN_POLICY.LOCKOUT_SECONDS * 1000);
+  const maxAttempts = sql.raw(String(PIN_POLICY.MAX_FAILED_ATTEMPTS));
+  const lockoutInterval = sql.raw(`interval '${PIN_POLICY.LOCKOUT_SECONDS} seconds'`);
+  const nextAttemptsExpr = sql`case when ${adminUsers.lockedUntil} is not null and ${adminUsers.lockedUntil} <= now() then 1 else ${adminUsers.failedLoginAttempts} + 1 end`;
+
   const [updated] = await db
     .update(adminUsers)
     .set({
-      failedLoginAttempts: sql`case when ${adminUsers.lockedUntil} is not null and ${adminUsers.lockedUntil} <= ${now} then 1 else ${adminUsers.failedLoginAttempts} + 1 end`,
-      lockedUntil: sql`case when (case when ${adminUsers.lockedUntil} is not null and ${adminUsers.lockedUntil} <= ${now} then 1 else ${adminUsers.failedLoginAttempts} + 1 end) >= ${PIN_POLICY.MAX_FAILED_ATTEMPTS} then ${lockUntil} else null end`,
-      updatedAt: now,
+      failedLoginAttempts: nextAttemptsExpr,
+      lockedUntil: sql`case when (${nextAttemptsExpr}) >= ${maxAttempts} then now() + ${lockoutInterval} else null end`,
+      updatedAt: sql`now()`,
     })
     .where(eq(adminUsers.id, userId))
     .returning({
@@ -48,7 +50,7 @@ export async function recordFailedLoginAttempt(
   if (!updated) {
     return { failedAttempts: 1, locked: false, retryAfterSeconds: 0 };
   }
-  const lockout = getUserLockoutState(updated, now);
+  const lockout = getUserLockoutState(updated);
   return {
     failedAttempts: updated.failedLoginAttempts,
     locked: lockout.locked,
@@ -60,6 +62,6 @@ export async function resetLoginLockout(db: DbExecutor, userId: string): Promise
   if (!('update' in db) || typeof db.update !== 'function') return;
   await db
     .update(adminUsers)
-    .set({ failedLoginAttempts: 0, lockedUntil: null, updatedAt: new Date() })
+    .set({ failedLoginAttempts: 0, lockedUntil: null, updatedAt: sql`now()` })
     .where(eq(adminUsers.id, userId));
 }
