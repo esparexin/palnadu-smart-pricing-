@@ -10,6 +10,7 @@ import { CatalogueClient } from '@palnadu/api-client/catalogue-client';
 import { QuotationsClient } from '@palnadu/api-client/quotations-client';
 import { SettingsClient } from '@palnadu/api-client/settings-client';
 import { ShopsClient } from '@palnadu/api-client/shops-client';
+import { MasterDataClient } from '@palnadu/api-client/master-data-client';
 import { MediaClient } from '@palnadu/api-client/media-client';
 import { InventoryClient } from '@palnadu/api-client/inventory-client';
 import { WhatsAppClient } from '@palnadu/api-client/whatsapp-client';
@@ -26,6 +27,7 @@ export class ApiClient extends ApiTransport {
   public readonly quotations: QuotationsClient;
   public readonly settings: SettingsClient;
   public readonly shops: ShopsClient;
+  public readonly masterData: MasterDataClient;
   public readonly media: MediaClient;
   public readonly inventory: InventoryClient;
   public readonly whatsapp: WhatsAppClient;
@@ -37,6 +39,7 @@ export class ApiClient extends ApiTransport {
     this.quotations = new QuotationsClient(this);
     this.settings = new SettingsClient(this);
     this.shops = new ShopsClient(this);
+    this.masterData = new MasterDataClient(this);
     this.media = new MediaClient(this);
     this.inventory = new InventoryClient(this);
     this.whatsapp = new WhatsAppClient(this);

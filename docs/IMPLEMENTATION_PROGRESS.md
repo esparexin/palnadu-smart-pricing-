@@ -4,6 +4,13 @@
 
 ## Current handoff
 
+- 2026-12-16 (`feat/sq15-pr3-centralized-master-data`, after PR #65 `631f283`). Completed SQ-15 PR 3 (Centralized Master Data & Reusable Models):
+  - Extended `@palnadu/contracts` (`common.ts`, `catalogue.ts`, `catalogue-admin.ts`, `master-data.ts`) with `MasterDataScope` (`global`/`shop`), `MasterDataVisibility` (`private`/`shared_pending`/`approved_global`), schemas/DTOs for `masterUnits`, `masterModels`, `masterAttributes`, `categoryAttributes`, `compatibleModelIds`, optional `modelId`/`unitId` on products, and `SuperAdminReviewAction`.
+  - Updated `@palnadu/persistence` schemas and generated additive migration `0014_centralized_master_data.sql` (`master_units` seeded with 9 starter global units, `master_models`, `master_attributes`, `category_attributes`, `product_compatible_models`, plus `scope`/`visibility`/`canonical_id` on `brands`/`categories` while preserving legacy rows as `shop`/`private` and retaining `DEFAULT_SHOP_ID` defaults on nullable `shop_id`).
+  - Implemented tenant-isolated + global-readable master data repositories (`master-units.ts`, `master-models.ts`, `master-attributes.ts`, `category-attributes.ts` mapping, `master-data-promotion.ts`, `master-data-governance.ts`) with copy-on-promote + `canonicalId` linking so promoted global records never leak shop FKs, private pricing, or quotation data; updated brand/category/product/public-catalogue queries to include readable `global` definitions while blocking shop edits/deletes on global records.
+  - Registered Fastify API endpoints (`/api/v1/admin/master-units`, `/master-models`, `/master-attributes`, `/categories/:id/attributes`, `/super/master-data/...`), `client.masterData` in `@palnadu/api-client`, and mobile-first `/admin/master-data` screen (`AdminMasterDataScreen`, `MasterDataFormModal`, `MasterDataRowList`, `PendingReviewList`) using `WorkflowDialog` and bottom-fixed mobile CTAs.
+  - Verified on disposable PostgreSQL 17 (`127.0.0.1:55439`, container removed): idempotent `db:migrate` (`0000`–`0014`), `drizzle-kit check`, `format:check`, `check:workspace`, `check:governance`, `eslint . --max-warnings 0`, full `pnpm build` & `pnpm typecheck`, and full serial Vitest regression suite (`93/93` files, `493/493` tests passing including `master-data.db.test.ts`, `master-data-client.test.ts`, `postgres.db.test.ts`, and `tenant-isolation-catalogue.db.test.ts`).
+
 - 2026-12-16 (`feat/sq15-pr2d-auth-password-hardening`, after PR #64 `fef1d26`). Completed SQ-15 PR 2D (Authentication & Password Security Hardening):
   - Evaluated `scrypt` (`N=16384, r=8, p=1`, `16 MiB` RAM/hash) against Node `crypto.argon2` (`argon2id`, `19 MiB` & `46 MiB` OWASP profiles): retained `scrypt` for universal `Node >=24.0.0` compatibility (`crypto.argon2` requires `>=24.7.0`) and Render Starter `512 MiB` concurrency headroom (~`40.4 ms` single, ~`109.5 ms` 5x concurrent), and added `needsPasswordRehash` in `packages/persistence/src/crypto.ts`.
   - Centralized `PASSWORD_POLICY` (`12–128` chars verbatim passphrases, common/repeated/sequential & email-substring screening, `StrongPasswordSchema`, `ChangePasswordRequestSchema`) in `packages/contracts/src/password-policy.ts` and `auth.ts`, plus `AUTH_MAX_FAILED_ATTEMPTS` (`5`), `AUTH_LOCKOUT_SECONDS` (`900`), `AUTH_PROGRESSIVE_DELAY_MS` (`150`), and `AUTH_IP_RATE_LIMIT_MAX` (`20`) in `@palnadu/server-config`.
@@ -67,23 +74,23 @@
 
 ## Task ledger
 
-| Task                                  | State       | Evidence or open item                                                                                         |
-| ------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------- |
-| [SQ-01](IMPLEMENTATION_PLAN.md#sq-01) | Done        | D-15 applied; `import-accuracy.db.test.ts` (7/7) passed on Postgres 17                                        |
-| [SQ-02](IMPLEMENTATION_PLAN.md#sq-02) | Done (code) | Replay, delivery regression & basket retry fixed; D-07 resend policy open                                     |
-| [SQ-03](IMPLEMENTATION_PLAN.md#sq-03) | Done        | Shared pricing validation enforced on `POST/PATCH /products` & variants                                       |
-| [SQ-04](IMPLEMENTATION_PLAN.md#sq-04) | Done (code) | Zod schemas on `import-export.routes.ts`; nav permissions aligned                                             |
-| [SQ-05](IMPLEMENTATION_PLAN.md#sq-05) | Done        | Inventory/ERP nav hidden; zero active stock enforcement confirmed                                             |
-| [SQ-06](IMPLEMENTATION_PLAN.md#sq-06) | Done (code) | Slug manual-override fix; D-09 discovery provider policy remains open                                         |
-| [SQ-07](IMPLEMENTATION_PLAN.md#sq-07) | Done (code) | `QuotationStatusBar` transition-driven; D-08 editing/reissue remains open                                     |
-| [SQ-08](IMPLEMENTATION_PLAN.md#sq-08) | Done        | Sticky footer `WorkflowDialog` & `ConfirmDialog` replacing native alerts                                      |
-| [SQ-09](IMPLEMENTATION_PLAN.md#sq-09) | Done        | Mobile bottom-fixed & contextual desktop CTAs across admin/storefront                                         |
-| [SQ-10](IMPLEMENTATION_PLAN.md#sq-10) | Done        | Headless Chromium passed on `375x667`, `768x1024`, `1280x800` (mocked API)                                    |
-| [SQ-11](IMPLEMENTATION_PLAN.md#sq-11) | Done        | `listQuotations` batched, paginated UI, storefront search debounced                                           |
-| [SQ-12](IMPLEMENTATION_PLAN.md#sq-12) | Done        | Complexity warnings resolved (`--max-warnings 0`), docs reconciled                                            |
-| [SQ-13](IMPLEMENTATION_PLAN.md#sq-13) | Done        | Builds, workspace/governance checks, unit/DB tests & UI flows verified                                        |
-| [SQ-14](IMPLEMENTATION_PLAN.md#sq-14) | Done        | Merged via PR #60 (`c836972`)                                                                                 |
-| [SQ-15](IMPLEMENTATION_PLAN.md#sq-15) | In progress | PR 1 (`#61`), PR 2A (`#62`), PR 2B (`#63`), PR 2C (`#64`) merged; PR 2D ready for review; PR 2E & 3–5 pending |
+| Task                                  | State       | Evidence or open item                                                                                                       |
+| ------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------- |
+| [SQ-01](IMPLEMENTATION_PLAN.md#sq-01) | Done        | D-15 applied; `import-accuracy.db.test.ts` (7/7) passed on Postgres 17                                                      |
+| [SQ-02](IMPLEMENTATION_PLAN.md#sq-02) | Done (code) | Replay, delivery regression & basket retry fixed; D-07 resend policy open                                                   |
+| [SQ-03](IMPLEMENTATION_PLAN.md#sq-03) | Done        | Shared pricing validation enforced on `POST/PATCH /products` & variants                                                     |
+| [SQ-04](IMPLEMENTATION_PLAN.md#sq-04) | Done (code) | Zod schemas on `import-export.routes.ts`; nav permissions aligned                                                           |
+| [SQ-05](IMPLEMENTATION_PLAN.md#sq-05) | Done        | Inventory/ERP nav hidden; zero active stock enforcement confirmed                                                           |
+| [SQ-06](IMPLEMENTATION_PLAN.md#sq-06) | Done (code) | Slug manual-override fix; D-09 discovery provider policy remains open                                                       |
+| [SQ-07](IMPLEMENTATION_PLAN.md#sq-07) | Done (code) | `QuotationStatusBar` transition-driven; D-08 editing/reissue remains open                                                   |
+| [SQ-08](IMPLEMENTATION_PLAN.md#sq-08) | Done        | Sticky footer `WorkflowDialog` & `ConfirmDialog` replacing native alerts                                                    |
+| [SQ-09](IMPLEMENTATION_PLAN.md#sq-09) | Done        | Mobile bottom-fixed & contextual desktop CTAs across admin/storefront                                                       |
+| [SQ-10](IMPLEMENTATION_PLAN.md#sq-10) | Done        | Headless Chromium passed on `375x667`, `768x1024`, `1280x800` (mocked API)                                                  |
+| [SQ-11](IMPLEMENTATION_PLAN.md#sq-11) | Done        | `listQuotations` batched, paginated UI, storefront search debounced                                                         |
+| [SQ-12](IMPLEMENTATION_PLAN.md#sq-12) | Done        | Complexity warnings resolved (`--max-warnings 0`), docs reconciled                                                          |
+| [SQ-13](IMPLEMENTATION_PLAN.md#sq-13) | Done        | Builds, workspace/governance checks, unit/DB tests & UI flows verified                                                      |
+| [SQ-14](IMPLEMENTATION_PLAN.md#sq-14) | Done        | Merged via PR #60 (`c836972`)                                                                                               |
+| [SQ-15](IMPLEMENTATION_PLAN.md#sq-15) | In progress | PR 1 (`#61`), PR 2A (`#62`), PR 2B (`#63`), PR 2C (`#64`), PR 2D (`#65`) merged; PR 3 ready for review; PR 2E & 4–5 pending |
 
 ## Resume protocol
 
