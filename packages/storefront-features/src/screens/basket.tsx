@@ -6,6 +6,7 @@ import Link from 'next/link';
 import type { CustomerEnquiryResponse, GuestProfileDto } from '@palnadu/contracts';
 import { useBasket } from '../context/basket-context';
 import { useStorefront } from '../provider';
+import { useShop } from '../context/shop-context';
 import { StorefrontHeader } from '../components/storefront/storefront-header';
 import { StorefrontFooter } from '../components/storefront/storefront-footer';
 import { BasketItemRow } from '../components/storefront/basket-item-row';
@@ -16,6 +17,7 @@ import { PricingDisclosure } from '../components/storefront/pricing-disclosure';
 export default function BasketPage() {
   const drafts = useNavigationDrafts();
   const storefront = useStorefront();
+  const { href } = useShop();
   const { items, itemCount, isMounted, updateQuantity, removeItem, clearBasket } = useBasket();
   const [submittedResult, setSubmittedResult] = useState<CustomerEnquiryResponse | null>(null);
   const [guestProfile, setGuestProfile] = useState<GuestProfileDto | null>(null);
@@ -96,7 +98,7 @@ export default function BasketPage() {
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8 pb-24 md:pb-8">
         {/* Breadcrumb Navigation */}
         <nav className="mb-6 flex items-center gap-2 text-xs text-slate-500">
-          <Link href="/" className="hover:text-blue-600 focus:outline-none focus:underline">
+          <Link href={href('/')} className="hover:text-blue-600 focus:outline-none focus:underline">
             Catalogue
           </Link>
           <span>/</span>
@@ -134,7 +136,7 @@ export default function BasketPage() {
             </p>
             <div className="mt-6">
               <Link
-                href="/"
+                href={href('/')}
                 className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
                 Browse Catalogue

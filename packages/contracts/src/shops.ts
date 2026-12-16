@@ -139,6 +139,51 @@ export const ShopListResponseSchema = z
   })
   .strict();
 
+export const PublicShopProfileSchema = z
+  .object({
+    id: z.string().uuid(),
+    name: z.string(),
+    slug: z.string(),
+    isDefault: z.boolean(),
+    tradingName: z.string().nullable(),
+    registeredAddress: z.string().nullable(),
+    contactEmail: z.string().nullable(),
+    contactPhone: z.string().nullable(),
+    websiteUrl: z.string().nullable(),
+    logoUrl: z.string().nullable(),
+  })
+  .strict();
+
+export const PublicShopSummarySchema = z
+  .object({
+    slug: z.string(),
+    name: z.string(),
+    isDefault: z.boolean(),
+    updatedAt: z.string().datetime(),
+  })
+  .strict();
+
+export const PublicShopListResponseSchema = z
+  .object({
+    items: z.array(PublicShopSummarySchema),
+  })
+  .strict();
+
+export function buildShopStorefrontPath(shopSlug?: string | null, isDefault = false): string {
+  const normalized = shopSlug?.trim().toLowerCase();
+  if (!normalized || isDefault) return '/';
+  return `/s/${normalized}`;
+}
+
+export function buildShopProductPath(
+  shopSlug: string | null | undefined,
+  productSlug: string,
+  isDefault = false,
+): string {
+  const base = buildShopStorefrontPath(shopSlug, isDefault);
+  return base === '/' ? `/products/${productSlug}` : `${base}/products/${productSlug}`;
+}
+
 export const AdminShopCreateSchema = z
   .object({
     name: z.string().trim().min(2).max(150),
@@ -183,5 +228,8 @@ export type ShopResponse = z.infer<typeof ShopResponseSchema>;
 export type ShopMembershipSummary = z.infer<typeof ShopMembershipSummarySchema>;
 export type ShopWithMembership = z.infer<typeof ShopWithMembershipSchema>;
 export type ShopListResponse = z.infer<typeof ShopListResponseSchema>;
+export type PublicShopProfile = z.infer<typeof PublicShopProfileSchema>;
+export type PublicShopSummary = z.infer<typeof PublicShopSummarySchema>;
+export type PublicShopListResponse = z.infer<typeof PublicShopListResponseSchema>;
 export type AdminShopCreate = z.infer<typeof AdminShopCreateSchema>;
 export type AdminShopUpdate = z.infer<typeof AdminShopUpdateSchema>;

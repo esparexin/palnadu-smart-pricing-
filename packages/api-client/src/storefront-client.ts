@@ -11,6 +11,8 @@ import type {
   PublicProductListResponse,
   PublicProductQuery,
   PublicRecommendationListResponse,
+  PublicShopListResponse,
+  PublicShopProfile,
 } from '@palnadu/contracts';
 import { buildQuery, type RequestExecutor } from '@palnadu/api-client/request';
 import {
@@ -35,9 +37,17 @@ export class StorefrontClient {
   private productBySlugCache = new Map<string, { data: PublicProductDto; timestamp: number }>();
   private pendingProductBySlug = new Map<string, Promise<PublicProductDto>>();
   private readonly executor: RequestExecutor;
+  private readonly defaultShopSlug?: string;
 
-  constructor(executor: RequestExecutor) {
+  constructor(executor: RequestExecutor, defaultShopSlug?: string) {
     this.executor = executor;
+    this.defaultShopSlug = defaultShopSlug?.trim().toLowerCase() || undefined;
+  }
+
+  public forShop(shopSlug?: string): StorefrontClient {
+    const normalized = shopSlug?.trim().toLowerCase() || undefined;
+    if (normalized === this.defaultShopSlug) return this;
+    return new StorefrontClient(this.executor, normalized);
   }
 
   public seedCatalogue(
@@ -45,9 +55,10 @@ export class StorefrontClient {
     data: PublicProductListResponse,
     params: Partial<PublicProductQuery>,
   ): void {
+    const merged = { ...params, shopSlug: params.shopSlug ?? this.defaultShopSlug };
     const timestamp = Date.now();
-    this.categoriesCache.set(`${cacheScope(params.shopSlug)}:`, { data: categories, timestamp });
-    this.productsCache.set(buildQuery(params) || '__all__', { data, timestamp });
+    this.categoriesCache.set(`${cacheScope(merged.shopSlug)}:`, { data: categories, timestamp });
+    this.productsCache.set(buildQuery(merged) || '__all__', { data, timestamp });
   }
 
   public clearCache(): void {
@@ -61,14 +72,24 @@ export class StorefrontClient {
     this.pendingProductBySlug.clear();
   }
 
+  public getShop(shopSlug = this.defaultShopSlug): Promise<PublicShopProfile> {
+    return this.executor.request<PublicShopProfile>(
+      `/api/v1/public/shop${buildQuery({ shopSlug })}`,
+    );
+  }
+
+  public listPublicShops(): Promise<PublicShopListResponse> {
+    return this.executor.request<PublicShopListResponse>('/api/v1/public/shops');
+  }
+
   public async listProducts(
     params?: Partial<PublicProductQuery>,
   ): Promise<PublicProductListResponse> {
-    const qs = buildQuery(params as Record<string, unknown>);
+    const merged = { ...params, shopSlug: params?.shopSlug ?? this.defaultShopSlug };
+    const qs = buildQuery(merged as Record<string, unknown>);
     const key = qs || '__all__';
     const cached = this.productsCache.get(key);
     if (cached && Date.now() - cached.timestamp < 30_000) return cached.data;
-
     const pending = this.pendingProducts.get(key);
     if (pending) return pending;
 
@@ -87,11 +108,13 @@ export class StorefrontClient {
     return promise;
   }
 
-  public async getProductBySlug(slug: string, shopSlug?: string): Promise<PublicProductDto> {
+  public async getProductBySlug(
+    slug: string,
+    shopSlug = this.defaultShopSlug,
+  ): Promise<PublicProductDto> {
     const key = `${cacheScope(shopSlug)}:${slug.trim().toLowerCase()}`;
     const cached = this.productBySlugCache.get(key);
     if (cached && Date.now() - cached.timestamp < 30_000) return cached.data;
-
     const pending = this.pendingProductBySlug.get(key);
     if (pending) return pending;
 
@@ -111,11 +134,13 @@ export class StorefrontClient {
     return promise;
   }
 
-  public async listCategories(q?: string, shopSlug?: string): Promise<CategoryResponse[]> {
+  public async listCategories(
+    q?: string,
+    shopSlug = this.defaultShopSlug,
+  ): Promise<CategoryResponse[]> {
     const key = `${cacheScope(shopSlug)}:${q?.trim() || ''}`;
     const cached = this.categoriesCache.get(key);
     if (cached && Date.now() - cached.timestamp < 60_000) return cached.data;
-
     const pending = this.pendingCategories.get(key);
     if (pending) return pending;
 
@@ -134,11 +159,10 @@ export class StorefrontClient {
     return promise;
   }
 
-  public async listBrands(q?: string, shopSlug?: string): Promise<BrandResponse[]> {
+  public async listBrands(q?: string, shopSlug = this.defaultShopSlug): Promise<BrandResponse[]> {
     const key = `${cacheScope(shopSlug)}:${q?.trim() || ''}`;
     const cached = this.brandsCache.get(key);
     if (cached && Date.now() - cached.timestamp < 60_000) return cached.data;
-
     const pending = this.pendingBrands.get(key);
     if (pending) return pending;
 
@@ -159,7 +183,7 @@ export class StorefrontClient {
 
   public getRecommendations(
     productId: string,
-    shopSlug?: string,
+    shopSlug = this.defaultShopSlug,
   ): Promise<PublicRecommendationListResponse> {
     return this.executor.request<PublicRecommendationListResponse>(
       `/api/v1/public/products/${encodeURIComponent(productId)}/recommendations${buildQuery({ shopSlug })}`,
@@ -168,39 +192,41 @@ export class StorefrontClient {
 
   public submitEnquiry(
     data: CustomerEnquiryCreate,
-    shopSlug?: string,
+    shopSlug = this.defaultShopSlug,
   ): Promise<CustomerEnquiryResponse> {
     return this.executor.request<CustomerEnquiryResponse>(
       `/api/v1/public/enquiries${buildQuery({ shopSlug })}`,
-      {
-        method: 'POST',
-        credentials: 'include',
-        body: JSON.stringify(data),
-      },
+      { method: 'POST', credentials: 'include', body: JSON.stringify(data) },
     );
   }
 
-  public listGuestQuotations(shopSlug?: string): Promise<GuestQuotationListResponse> {
+  public listGuestQuotations(shopSlug = this.defaultShopSlug): Promise<GuestQuotationListResponse> {
     return listGuestQuotationsReq(this.executor, shopSlug);
   }
 
-  public getGuestQuotation(id: string, shopSlug?: string): Promise<GuestQuotationDetail> {
+  public getGuestQuotation(
+    id: string,
+    shopSlug = this.defaultShopSlug,
+  ): Promise<GuestQuotationDetail> {
     return getGuestQuotationReq(this.executor, id, shopSlug);
   }
 
-  public updateGuestProfile(data: GuestProfileUpdate, shopSlug?: string): Promise<GuestProfileDto> {
+  public updateGuestProfile(
+    data: GuestProfileUpdate,
+    shopSlug = this.defaultShopSlug,
+  ): Promise<GuestProfileDto> {
     return updateGuestProfileReq(this.executor, data, shopSlug);
   }
 
   public updateGuestQuotationEmail(
     quotationId: string,
     customerEmail: string | null,
-    shopSlug?: string,
+    shopSlug = this.defaultShopSlug,
   ): Promise<GuestQuotationDetail> {
     return updateGuestQuotationEmailReq(this.executor, quotationId, customerEmail, shopSlug);
   }
 
-  public getGuestQuotationPdfUrl(quotationId: string, shopSlug?: string): string {
+  public getGuestQuotationPdfUrl(quotationId: string, shopSlug = this.defaultShopSlug): string {
     const base = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/+$/, '');
     return `${base}/api/v1/public/guest/quotations/${encodeURIComponent(quotationId)}/pdf${buildQuery({ shopSlug })}`;
   }

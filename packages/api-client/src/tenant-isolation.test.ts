@@ -66,4 +66,38 @@ describe('API Client & Storefront Cache Tenant Isolation', () => {
     );
     expect(storefront.getGuestQuotationPdfUrl('q-1', 'shop-b')).toContain('shopSlug=shop-b');
   });
+
+  it('binds StorefrontClient.forShop(slug) cleanly across shop profile and list endpoints', async () => {
+    const requestMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        id: '00000000-0000-4000-8000-000000000002',
+        slug: 'laptop-world',
+        name: 'Laptop World',
+        isDefault: false,
+        tradingName: 'Laptop World',
+        registeredAddress: null,
+        contactEmail: null,
+        contactPhone: null,
+        websiteUrl: null,
+        logoUrl: null,
+      })
+      .mockResolvedValueOnce({ items: [] })
+      .mockResolvedValueOnce({ items: [], total: 0 });
+
+    const rootClient = new StorefrontClient({ request: requestMock });
+    const scoped = rootClient.forShop('Laptop-World');
+    const shop = await scoped.getShop();
+    expect(shop.slug).toBe('laptop-world');
+
+    await scoped.listPublicShops();
+    await scoped.listProducts({ limit: 10 });
+
+    expect(requestMock).toHaveBeenNthCalledWith(1, '/api/v1/public/shop?shopSlug=laptop-world');
+    expect(requestMock).toHaveBeenNthCalledWith(2, '/api/v1/public/shops');
+    expect(requestMock).toHaveBeenNthCalledWith(
+      3,
+      '/api/v1/public/products?limit=10&shopSlug=laptop-world',
+    );
+  });
 });

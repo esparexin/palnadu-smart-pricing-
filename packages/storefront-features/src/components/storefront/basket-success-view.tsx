@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { useShop } from '../../context/shop-context';
 
 export interface BasketSuccessViewProps {
   referenceNumber: string;
@@ -16,6 +17,7 @@ export function BasketSuccessView({
   deliveryStatus,
   onNewEnquiry,
 }: BasketSuccessViewProps) {
+  const { href } = useShop();
   const formattedDate = new Date(createdAt).toLocaleString();
 
   return (
@@ -83,7 +85,7 @@ export function BasketSuccessView({
       {/* Action Navigation */}
       <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
         <Link
-          href="/quotations"
+          href={href('/quotations')}
           className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg bg-emerald-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"
         >
           View in My Quotations
@@ -96,7 +98,7 @@ export function BasketSuccessView({
           Submit Another Request
         </button>
         <Link
-          href="/"
+          href={href('/')}
           className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
         >
           Return to Commercial Catalogue

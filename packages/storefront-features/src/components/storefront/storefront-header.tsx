@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useBasket } from '../../context/basket-context';
+import { useShop } from '../../context/shop-context';
 
 const WorkflowDialog = dynamic(
   () => import('@palnadu/ui/workflow-dialog').then((m) => m.WorkflowDialog),
@@ -14,47 +15,58 @@ const WorkflowDialog = dynamic(
 export function StorefrontHeader({ catalogue = false }: { catalogue?: boolean }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { itemCount, isMounted } = useBasket();
+  const { shop, displayName, href } = useShop();
   const router = useRouter();
 
   const handleSearchClick = () => {
-    router.push('/?focus=search');
+    router.push(href('/?focus=search'));
   };
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
         <Link
-          href="/"
-          className="flex items-center gap-2 text-base sm:text-lg font-bold tracking-tight text-slate-900 transition hover:text-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded"
+          href={href('/')}
+          className="flex min-w-0 items-center gap-2 text-base sm:text-lg font-bold tracking-tight text-slate-900 transition hover:text-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded"
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-600 font-black text-white text-base">
-            P
-          </span>
-          <span>Palnadu Smart Pricing</span>
+          {shop?.logoUrl ? (
+            <img
+              src={shop.logoUrl}
+              alt={`${displayName} logo`}
+              width={36}
+              height={36}
+              className="h-9 w-9 shrink-0 rounded-lg border border-slate-200 bg-white object-contain"
+            />
+          ) : (
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-600 font-black text-white text-base">
+              {displayName.charAt(0).toUpperCase()}
+            </span>
+          )}
+          <span className="truncate">{displayName}</span>
         </Link>
 
         {/* Desktop Navigation */}
         <nav className="hidden md:flex items-center gap-3 lg:gap-6">
           <Link
-            href="/"
+            href={href('/')}
             className="text-sm font-medium text-slate-700 transition hover:text-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded py-2 px-1"
           >
             All Products
           </Link>
           <Link
-            href="/categories"
+            href={href('/categories')}
             className="text-sm font-medium text-slate-700 transition hover:text-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded py-2 px-1"
           >
             Categories
           </Link>
           <Link
-            href="/quotations"
+            href={href('/quotations')}
             className="text-sm font-medium text-slate-700 transition hover:text-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 rounded py-2 px-1"
           >
             My Quotations
           </Link>
           <Link
-            href="/basket"
+            href={href('/basket')}
             className="relative flex min-h-[44px] items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm font-medium text-slate-800 transition hover:border-blue-500 hover:bg-blue-50/50 hover:text-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
           >
             <svg
@@ -136,28 +148,28 @@ export function StorefrontHeader({ catalogue = false }: { catalogue?: boolean })
         <WorkflowDialog title="Navigation" fullScreen onClose={() => setMobileMenuOpen(false)}>
           <div className="flex flex-col gap-2">
             <Link
-              href="/"
+              href={href('/')}
               onClick={() => setMobileMenuOpen(false)}
               className="flex min-h-[44px] items-center rounded-md px-3 py-2 text-base font-medium text-slate-700 hover:bg-slate-100"
             >
               All Products
             </Link>
             <Link
-              href="/categories"
+              href={href('/categories')}
               onClick={() => setMobileMenuOpen(false)}
               className="flex min-h-[44px] items-center rounded-md px-3 py-2 text-base font-medium text-slate-700 hover:bg-slate-100"
             >
               Categories
             </Link>
             <Link
-              href="/quotations"
+              href={href('/quotations')}
               onClick={() => setMobileMenuOpen(false)}
               className="flex min-h-[44px] items-center rounded-md px-3 py-2 text-base font-medium text-slate-700 hover:bg-slate-100"
             >
               My Quotations
             </Link>
             <Link
-              href="/basket"
+              href={href('/basket')}
               onClick={() => setMobileMenuOpen(false)}
               className="flex min-h-[44px] items-center justify-between rounded-md px-3 py-2 text-base font-medium text-slate-700 hover:bg-slate-100"
             >

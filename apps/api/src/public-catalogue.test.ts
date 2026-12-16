@@ -16,7 +16,18 @@ const config = parseServerConfig({
 });
 
 function createMockDatabase(overrides: Partial<DatabaseClient> = {}): DatabaseClient {
-  const defaultShop = { id: DEFAULT_SHOP_ID, slug: 'default', name: 'Palnadu Smart Pricing' };
+  const defaultShop = {
+    id: DEFAULT_SHOP_ID,
+    slug: 'default',
+    name: 'Palnadu Smart Pricing',
+    isDefault: true,
+    tradingName: 'Palnadu Trading',
+    registeredAddress: 'Main Road, Guntur',
+    contactEmail: 'hello@example.com',
+    contactPhone: '9876543210',
+    websiteUrl: 'https://example.com',
+    logoUrl: null,
+  };
   return {
     close: vi.fn(),
     ping: vi.fn().mockResolvedValue(undefined),
@@ -66,6 +77,8 @@ describe('Public Catalogue API & Price Confidentiality', () => {
       expect(doc.paths['/api/v1/public/products/{productId}/recommendations']?.get).toBeDefined();
       expect(doc.paths['/api/v1/public/categories']?.get).toBeDefined();
       expect(doc.paths['/api/v1/public/brands']?.get).toBeDefined();
+      expect(doc.paths['/api/v1/public/shop']?.get).toBeDefined();
+      expect(doc.paths['/api/v1/public/shops']?.get).toBeDefined();
 
       expect(doc.paths['/api/v1/catalogue/products']?.get).toBeDefined();
       expect(doc.paths['/api/v1/catalogue/products/{slug}']?.get).toBeDefined();
@@ -302,6 +315,23 @@ describe('Public Catalogue API & Price Confidentiality', () => {
       });
       expect(conditionalRes.statusCode).toBe(304);
       expect(conditionalRes.body).toBe('');
+    });
+
+    it('returns public shop branding without private financial or tax fields', async () => {
+      const server = await buildServer({
+        config,
+        database: createMockDatabase(),
+      });
+      servers.push(server);
+
+      const res = await server.inject({ method: 'GET', url: '/api/v1/public/shop' });
+      expect(res.statusCode).toBe(200);
+      const body = res.json();
+      expect(body.slug).toBe('default');
+      expect(body.tradingName).toBe('Palnadu Trading');
+      expect(body.gstin).toBeUndefined();
+      expect(body.bankDetails).toBeUndefined();
+      expect(body.quotationTerms).toBeUndefined();
     });
   });
 });

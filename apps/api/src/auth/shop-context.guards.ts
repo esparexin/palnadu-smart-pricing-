@@ -4,6 +4,7 @@ import {
   SHOP_ID_HEADER,
   SHOP_SLUG_HEADER,
   SlugSchema,
+  type PublicShopProfile,
   type ShopWithMembership,
 } from '@palnadu/contracts';
 import {
@@ -21,12 +22,7 @@ declare module 'fastify' {
 
 const UuidSchema = z.string().uuid();
 
-export interface ResolvedPublicShop {
-  id: string;
-  slug: string;
-  name: string;
-  isDefault: boolean;
-}
+export type ResolvedPublicShop = PublicShopProfile;
 
 export function requireShopContext(database: DatabaseClient) {
   return async (request: FastifyRequest, reply: FastifyReply) => {

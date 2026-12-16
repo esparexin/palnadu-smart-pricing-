@@ -5,6 +5,7 @@ import React from 'react';
 import Link from 'next/link';
 import type { PublicProductDto } from '@palnadu/contracts';
 import { useQuoteItem } from '../../context/use-quote-item';
+import { useShop } from '../../context/shop-context';
 import { PricingDisclosure } from './pricing-disclosure';
 
 // Product grid columns minus page gutters, gaps, borders and image padding.
@@ -25,6 +26,8 @@ export const ProductCard = React.memo(function ProductCard({
   priority,
 }: ProductCardProps) {
   const { added, inBasket: isInBasket, add } = useQuoteItem(product);
+  const { href } = useShop();
+  const productUrl = href(`/products/${product.slug}`);
 
   const primaryImage = product.images.find((img) => img.isPrimary) ?? product.images[0];
   const hasVariants = product.variants.length > 0;
@@ -67,7 +70,7 @@ export const ProductCard = React.memo(function ProductCard({
           </p>
           <h2 className="mt-2 text-base font-semibold text-slate-900 group-hover:text-blue-600 line-clamp-2 break-words">
             <Link
-              href={`/products/${product.slug}`}
+              href={productUrl}
               className="after:absolute after:inset-0 focus:outline-none focus:underline rounded"
             >
               {product.name}
@@ -94,7 +97,7 @@ export const ProductCard = React.memo(function ProductCard({
       <div className="relative border-t border-slate-100 p-4 pt-3">
         {hasVariants ? (
           <Link
-            href={`/products/${product.slug}`}
+            href={productUrl}
             className="flex min-h-[44px] w-full items-center justify-center rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
           >
             Select Configuration ({product.variants.length} Options)
@@ -102,7 +105,7 @@ export const ProductCard = React.memo(function ProductCard({
         ) : (
           <div className="grid grid-cols-2 gap-2">
             <Link
-              href={`/products/${product.slug}`}
+              href={productUrl}
               className="flex min-h-[44px] items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500 text-center"
             >
               View Specs

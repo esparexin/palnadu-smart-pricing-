@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { PublicRecommendationItem } from '@palnadu/contracts';
 import { useStorefront } from '../../provider';
+import { useShop } from '../../context/shop-context';
 
 export interface ProductRecommendationsListProps {
   productId: string;
@@ -14,6 +15,7 @@ export interface ProductRecommendationsListProps {
 export function ProductRecommendationsList({ productId }: ProductRecommendationsListProps) {
   const storefront = useStorefront();
   const router = useRouter();
+  const { href } = useShop();
   const [recommendations, setRecommendations] = useState<PublicRecommendationItem[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -44,13 +46,14 @@ export function ProductRecommendationsList({ productId }: ProductRecommendations
       <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {recommendations.map((rec) => {
           const target = rec.product;
+          const targetUrl = href(`/products/${target.slug}`);
           const image = target.images[0];
           return (
             <div
               key={target.id}
-              onClick={() => router.push(`/products/${target.slug}`)}
+              onClick={() => router.push(targetUrl)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter') router.push(`/products/${target.slug}`);
+                if (e.key === 'Enter') router.push(targetUrl);
               }}
               tabIndex={0}
               role="link"
@@ -76,7 +79,7 @@ export function ProductRecommendationsList({ productId }: ProductRecommendations
                   </span>
                   <h4 className="mt-1 text-xs font-semibold text-slate-900 truncate break-words">
                     <Link
-                      href={`/products/${target.slug}`}
+                      href={targetUrl}
                       onClick={(e) => e.stopPropagation()}
                       className="hover:text-blue-600 focus:outline-none focus:underline"
                     >
@@ -96,7 +99,7 @@ export function ProductRecommendationsList({ productId }: ProductRecommendations
                 onClick={(e) => e.stopPropagation()}
               >
                 <Link
-                  href={`/products/${target.slug}`}
+                  href={targetUrl}
                   onClick={(e) => e.stopPropagation()}
                   className="flex min-h-[44px] items-center justify-center text-xs font-medium text-blue-600 hover:text-blue-700"
                 >

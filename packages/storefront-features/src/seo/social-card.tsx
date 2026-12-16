@@ -1,8 +1,21 @@
 import React from 'react';
 import { ImageResponse } from 'next/og';
+import { SlugSchema } from '@palnadu/contracts';
+import { readShop } from './catalogue';
 import { siteName } from './site';
 
-export function GET() {
+export async function GET(request: Request) {
+  let heading: string = siteName;
+  try {
+    const slug = new URL(request.url).searchParams.get('shopSlug');
+    if (slug && SlugSchema.safeParse(slug).success) {
+      const shop = await readShop(slug);
+      if (shop) heading = shop.tradingName || shop.name;
+    }
+  } catch {
+    // Fall back to default branding
+  }
+
   return new ImageResponse(
     <div
       style={{
@@ -17,7 +30,7 @@ export function GET() {
         fontSize: 76,
       }}
     >
-      <div style={{ color: '#93c5fd', fontSize: 44, marginBottom: 36 }}>{siteName}</div>
+      <div style={{ color: '#93c5fd', fontSize: 44, marginBottom: 36 }}>{heading}</div>
       Commercial equipment
       <div>Catalogue &amp; quotations</div>
     </div>,

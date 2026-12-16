@@ -16,8 +16,12 @@ function buildCompanyLines(company: CompanyProfile | null): string[] {
   const contactParts = [company?.contactEmail, company?.contactPhone].filter(Boolean).join(' ');
   const lines = [`${company?.companyName || 'Palnadu Smart Pricing'} - OFFICIAL QUOTATION`];
   if (company?.tradingName) lines.push(company.tradingName);
+  if (company?.registeredAddress) {
+    lines.push(company.registeredAddress.replace(/\s+/g, ' ').slice(0, 120));
+  }
   if (company?.gstin) lines.push(`GSTIN: ${company.gstin}`);
   if (contactParts) lines.push(`Contact: ${contactParts}`);
+  if (company?.websiteUrl) lines.push(`Web: ${company.websiteUrl}`);
   return lines;
 }
 

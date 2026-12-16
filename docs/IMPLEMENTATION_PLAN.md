@@ -114,21 +114,21 @@ Use [scope and decisions](SMARTQUOTE_SCOPE.md) for boundaries and [progress](IMP
 
 ## SQ-15
 
-**Multi-Shop, Centralized Master Data, Dynamic Catalogue & Smart Quotation · PR 2A Ready for Review**
+**Multi-Shop, Centralized Master Data, Dynamic Catalogue & Smart Quotation · PR 2C Ready for Review**
 
 Execution is split into bounded PRs (`One Task = One Branch = One PR`), keeping existing free-tier hosting/PostgreSQL, historical tables/migrations, SQ-14 SEO/performance gains, private pricing rules, and mobile-first low-clutter UI/UX intact.
 
 - **PR 1 — Governance, RBAC Unification & Hidden Route Hardening (Merged via PR #61)**
   - [x] Centralize canonical permissions (`@palnadu/contracts/auth`) and shared `slugify`, fix `admin:manage` access across catalogue CRUD routes, align `pricing:manage` private export gating, and fix `clearPrimaryImages` sibling clearing.
   - [x] Disable legacy `inventory` and `integrations` HTTP plugins by default (`LEGACY_INVENTORY_ENABLED=false`, `LEGACY_INTEGRATIONS_ENABLED=false`) without deleting historical tables/migrations, and fail closed (`403`) on unconfigured integration webhooks.
-- **PR 2A — Multi-Shop Database Foundation (Ready for Review)**
+- **PR 2A — Multi-Shop Database Foundation (Merged via PR #62)**
   - [x] Add `shops` and `shop_memberships` tables, additive `shop_id` columns/indexes and safe backfills preserving existing records and historical quotations, reserved slug protection, versioned Terms & Privacy acceptance, and authenticated shop management (`/api/v1/admin/shops` and mobile-friendly `/admin/shops`) without exposing existing business data to newly created shops or enabling public registration.
-- **PR 2B — Strict Server-Side Tenant Isolation (Ready for Review)**
+- **PR 2B — Strict Server-Side Tenant Isolation (Merged via PR #63)**
   - [x] Add centralized admin `requireShopContext` (active membership + active shop, never bypassing via `super_admin:manage`, rejecting missing/ambiguous context cleanly) and independent public `resolvePublicShopContext`.
   - [x] Enforce mandatory `shopId` scoping across all catalogue, pricing, quotation, guest session, PDF, import/export, discovery, media upload path, and shop settings persistence/API layers, blocking cross-shop references (`brandId`, `categoryIds`, `targetProductId`, `variantId`, CSV IDs/SKUs).
   - [x] Isolate per-shop `catalogue-revision`, HTTP `ETag`/`Vary` headers, revalidation tags, API client `x-shop-id` context, per-shop guest session cookies, and storefront `localStorage` basket keys, verified with multi-shop Postgres integration tests.
-- **PR 2C — Shop-Scoped Storefront Routing, Branding & Get Quote Links**
-  - [ ] Add path-based `/s/<shopSlug>` storefront routing (`apps/web`, `apps/storefront`), independent shop branding and quotation PDF headers, shop-scoped SEO metadata/JSON-LD/sitemaps preserving SQ-14, and copyable storefront/product Get Quote links.
+- **PR 2C — Shop-Scoped Storefront Routing, Branding & Get Quote Links (Ready for Review)**
+  - [x] Add path-based `/s/<shopSlug>` storefront routing (`apps/web`, `apps/storefront`), independent shop branding and quotation PDF headers, shop-scoped SEO metadata/JSON-LD/sitemaps preserving SQ-14, and copyable storefront/product Get Quote links.
 - **PR 2D — Authentication & Password Security Hardening**
   - [ ] Benchmark Node `crypto.argon2` vs existing `scrypt` (`crypto.ts`) for memory/concurrency; harden login, logout, self-service password change, session rotation on auth state changes, rate limiting, and common-password checks while keeping public registration disabled.
 - **PR 2E — Email Ownership Verification & Password Recovery (Blocked until Email Provider Approved)**

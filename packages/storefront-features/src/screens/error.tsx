@@ -2,8 +2,10 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { useShop } from '../context/shop-context';
 
 export default function ErrorScreen({ reset, message }: { reset: () => void; message: string }) {
+  const { href } = useShop();
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 py-16 text-center">
       <div className="max-w-md">
@@ -23,7 +25,7 @@ export default function ErrorScreen({ reset, message }: { reset: () => void; mes
             Try Again
           </button>
           <Link
-            href="/"
+            href={href('/')}
             className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500"
           >
             Return to Catalogue

@@ -9,10 +9,13 @@ import {
   PublicProductListResponseSchema,
   PublicProductQuerySchema,
   PublicRecommendationListResponseSchema,
+  PublicShopListResponseSchema,
+  PublicShopProfileSchema,
   SlugSchema,
 } from '@palnadu/contracts';
 import {
   findPublicProductBySlug,
+  listActivePublicShopsForSitemap,
   listPublicBrands,
   listPublicCategories,
   listPublicProducts,
@@ -174,6 +177,44 @@ export const publicCatalogueRoutes: FastifyPluginAsync<PublicCatalogueRouteOptio
       setPublicCacheHeaders(reply, shop.id, shop.slug);
       const items = await listPublicBrands(database.db, shop.id, { q: request.query.q });
       return items.map(formatBrand);
+    },
+  );
+
+  // GET /shop - Retrieve active shop public branding
+  app.get(
+    '/shop',
+    {
+      schema: {
+        querystring: PublicShopQuerySchema,
+        response: {
+          200: PublicShopProfileSchema,
+          400: ApiErrorResponseSchema,
+          404: ApiErrorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const shop = await resolvePublicShopContext(database, request, reply, request.query.shopSlug);
+      if (!shop) return;
+      setPublicCacheHeaders(reply, shop.id, shop.slug);
+      return shop;
+    },
+  );
+
+  // GET /shops - List active shops with published products for sitemap discovery
+  app.get(
+    '/shops',
+    {
+      schema: {
+        response: {
+          200: PublicShopListResponseSchema,
+        },
+      },
+    },
+    async (_request, reply) => {
+      reply.header('Cache-Control', PUBLIC_CATALOGUE_CACHE_HEADER);
+      const items = await listActivePublicShopsForSitemap(database.db);
+      return { items };
     },
   );
 };

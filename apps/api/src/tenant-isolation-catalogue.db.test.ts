@@ -366,5 +366,48 @@ describe('Multi-Shop Tenant Isolation — Catalogue, Imports & Media (PostgreSQL
     expect(
       (await req('GET', '/api/v1/public/products?shopSlug=nonexistent-shop-xyz')).statusCode,
     ).toBe(404);
+
+    // Shop profile branding & sitemap listing isolation
+    await req(
+      'PATCH',
+      `/api/v1/admin/shops/${shopBId}`,
+      ownerBCookie,
+      {
+        tradingName: 'Shop B Brand',
+        gstin: '36AABCB9999B1Z5',
+        bankDetails: 'SECRET-BANK-ACCOUNT',
+        contactEmail: 'shopb@example.com',
+      },
+      shopBId,
+    );
+    const pubShopB = await req('GET', `/api/v1/public/shop?shopSlug=${shopBSlug}`);
+    expect(pubShopB.statusCode).toBe(200);
+    expect(pubShopB.json().tradingName).toBe('Shop B Brand');
+    expect(pubShopB.json().gstin).toBeUndefined();
+    expect(pubShopB.json().bankDetails).toBeUndefined();
+
+    expect(
+      (await req('GET', `/api/v1/public/shop?shopSlug=shop-susp-${shopBSlug.slice(-6)}`))
+        .statusCode,
+    ).toBe(404);
+    expect((await req('GET', '/api/v1/public/shop?shopSlug=nonexistent-shop-xyz')).statusCode).toBe(
+      404,
+    );
+
+    // Empty active shop should not be listed in sitemap discovery until it publishes a product
+    const emptyShopSlug = `empty-${shopBSlug.slice(-6)}`;
+    await req('POST', '/api/v1/admin/shops', ownerBCookie, {
+      name: 'Empty Shop',
+      slug: emptyShopSlug,
+      acceptTerms: true,
+      termsVersion: LEGAL_DOCUMENT_VERSIONS.TERMS,
+      privacyVersion: LEGAL_DOCUMENT_VERSIONS.PRIVACY,
+    });
+    const publicShopsRes = await req('GET', '/api/v1/public/shops');
+    expect(publicShopsRes.statusCode).toBe(200);
+    const listedSlugs = (publicShopsRes.json().items as Array<{ slug: string }>).map((s) => s.slug);
+    expect(listedSlugs).toContain(shopBSlug);
+    expect(listedSlugs).not.toContain(emptyShopSlug);
+    expect(listedSlugs).not.toContain(`shop-susp-${shopBSlug.slice(-6)}`);
   });
 });
