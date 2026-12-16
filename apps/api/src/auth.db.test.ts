@@ -106,7 +106,7 @@ describe('Admin Authentication API (PostgreSQL Integration)', () => {
         name: 'Short Pass Admin',
         password: 'short',
       }),
-    ).rejects.toThrow('at least 8 characters');
+    ).rejects.toThrow('at least 12 characters');
   });
 
   it('authenticates valid administrator, sets secure cookie, and allows /me resolution', async () => {
@@ -518,5 +518,166 @@ describe('Admin Authentication API (PostgreSQL Integration)', () => {
         message: 'Session expired, revoked, or invalid',
       },
     });
+  });
+
+  it('supports self-service password change with current-password verification, session rotation, and multi-session revocation', async () => {
+    const email = `pwd-change-${randomUUID()}@example.com`;
+    const initialPassword = 'InitialStrongPassword#2026';
+    const nextPassword = '  UpdatedPassphrase#2027  ';
+
+    await provisionAdminUser(database.db, {
+      email,
+      name: 'Password Change Admin',
+      password: initialPassword,
+      permissions: ['catalogue:read'],
+    });
+
+    const device1Login = await server.inject({
+      method: 'POST',
+      url: '/api/v1/admin/auth/login',
+      headers: { host: 'localhost:3001' },
+      payload: { email, password: initialPassword },
+    });
+    const device2Login = await server.inject({
+      method: 'POST',
+      url: '/api/v1/admin/auth/login',
+      headers: { host: 'localhost:3001' },
+      payload: { email, password: initialPassword },
+    });
+    expect(device1Login.statusCode).toBe(200);
+    expect(device2Login.statusCode).toBe(200);
+    expect(device1Login.headers['cache-control']).toBe('no-store');
+
+    const cookie1 = `${SESSION_COOKIE_NAME}=${device1Login.cookies.find((c) => c.name === SESSION_COOKIE_NAME)!.value}`;
+    const cookie2 = `${SESSION_COOKIE_NAME}=${device2Login.cookies.find((c) => c.name === SESSION_COOKIE_NAME)!.value}`;
+
+    const noOrigin = await server.inject({
+      method: 'POST',
+      url: '/api/v1/admin/auth/change-password',
+      headers: { host: 'localhost:3001', cookie: cookie1 },
+      payload: { currentPassword: initialPassword, newPassword: nextPassword },
+    });
+    expect(noOrigin.statusCode).toBe(403);
+
+    const badCurrent = await server.inject({
+      method: 'POST',
+      url: '/api/v1/admin/auth/change-password',
+      headers: { host: 'localhost:3001', origin: 'http://localhost:3001', cookie: cookie1 },
+      payload: { currentPassword: 'WrongCurrentPassword#99', newPassword: nextPassword },
+    });
+    expect(badCurrent.statusCode).toBe(401);
+    expect(badCurrent.json().error.code).toBe('INVALID_CURRENT_PASSWORD');
+
+    const commonReject = await server.inject({
+      method: 'POST',
+      url: '/api/v1/admin/auth/change-password',
+      headers: { host: 'localhost:3001', origin: 'http://localhost:3001', cookie: cookie1 },
+      payload: { currentPassword: initialPassword, newPassword: 'Password1234' },
+    });
+    expect(commonReject.statusCode).toBe(400);
+
+    const changeRes = await server.inject({
+      method: 'POST',
+      url: '/api/v1/admin/auth/change-password',
+      headers: { host: 'localhost:3001', origin: 'http://localhost:3001', cookie: cookie1 },
+      payload: { currentPassword: initialPassword, newPassword: nextPassword },
+    });
+    expect(changeRes.statusCode).toBe(200);
+    expect(changeRes.headers['cache-control']).toBe('no-store');
+    expect(changeRes.json().success).toBe(true);
+    const rotatedCookieRaw = changeRes.cookies.find((c) => c.name === SESSION_COOKIE_NAME)?.value;
+    expect(rotatedCookieRaw).toBeDefined();
+    const rotatedCookie = `${SESSION_COOKIE_NAME}=${rotatedCookieRaw}`;
+    expect(rotatedCookie).not.toBe(cookie1);
+
+    // Prior device sessions (both caller's old cookie and other browser session) are revoked
+    expect(
+      (
+        await server.inject({
+          method: 'GET',
+          url: '/api/v1/admin/auth/me',
+          headers: { cookie: cookie1 },
+        })
+      ).statusCode,
+    ).toBe(401);
+    expect(
+      (
+        await server.inject({
+          method: 'GET',
+          url: '/api/v1/admin/auth/me',
+          headers: { cookie: cookie2 },
+        })
+      ).statusCode,
+    ).toBe(401);
+    expect(
+      (
+        await server.inject({
+          method: 'GET',
+          url: '/api/v1/admin/auth/me',
+          headers: { cookie: rotatedCookie },
+        })
+      ).statusCode,
+    ).toBe(200);
+
+    // Old password fails; new password with verbatim whitespace succeeds and rotates previous cookie
+    expect(
+      (
+        await server.inject({
+          method: 'POST',
+          url: '/api/v1/admin/auth/login',
+          headers: { host: 'localhost:3001' },
+          payload: { email, password: initialPassword },
+        })
+      ).statusCode,
+    ).toBe(401);
+
+    const reLoginRes = await server.inject({
+      method: 'POST',
+      url: '/api/v1/admin/auth/login',
+      headers: { host: 'localhost:3001', origin: 'http://localhost:3001', cookie: rotatedCookie },
+      payload: { email, password: nextPassword },
+    });
+    expect(reLoginRes.statusCode).toBe(200);
+    expect(
+      (
+        await server.inject({
+          method: 'GET',
+          url: '/api/v1/admin/auth/me',
+          headers: { cookie: rotatedCookie },
+        })
+      ).statusCode,
+    ).toBe(401);
+  });
+
+  it('handles concurrent valid logins cleanly with distinct rotated sessions', async () => {
+    const email = `concurrent-${randomUUID()}@example.com`;
+    const password = 'ConcurrentPassword#2026';
+
+    await provisionAdminUser(database.db, {
+      email,
+      name: 'Concurrent Admin',
+      password,
+      permissions: ['catalogue:read'],
+    });
+
+    const responses = await Promise.all(
+      Array.from({ length: 5 }, () =>
+        server.inject({
+          method: 'POST',
+          url: '/api/v1/admin/auth/login',
+          headers: { host: 'localhost:3001' },
+          payload: { email, password },
+        }),
+      ),
+    );
+
+    const tokens = new Set<string>();
+    for (const res of responses) {
+      expect(res.statusCode).toBe(200);
+      const token = res.cookies.find((c) => c.name === SESSION_COOKIE_NAME)?.value;
+      expect(token).toBeDefined();
+      tokens.add(token!);
+    }
+    expect(tokens.size).toBe(5);
   });
 });

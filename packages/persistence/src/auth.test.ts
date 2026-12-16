@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { generateSessionToken, hashPassword, hashSessionToken, verifyPassword } from './auth.js';
+import {
+  generateSessionToken,
+  hashPassword,
+  hashSessionToken,
+  needsPasswordRehash,
+  verifyPassword,
+} from './auth.js';
 
 describe('authentication & session cryptography', () => {
   describe('hashPassword & verifyPassword', () => {
@@ -104,6 +110,17 @@ describe('authentication & session cryptography', () => {
         await verifyPassword('password', `$scrypt$N=16384,r=8,p=1$${validSalt}$${validKey}a`),
       ).toBe(false);
     });
+
+    it('detects outdated or malformed password hashes for future rehashing', async () => {
+      const current = await hashPassword('CorrectHorseBatteryStaple!2026');
+      expect(needsPasswordRehash(current)).toBe(false);
+      expect(
+        needsPasswordRehash(
+          '$scrypt$N=8192,r=8,p=1$0123456789abcdef0123456789abcdef$' + '0'.repeat(128),
+        ),
+      ).toBe(true);
+      expect(needsPasswordRehash('$argon2id$v=19$m=19456,t=2,p=1$abc$def')).toBe(true);
+    });
   });
 
   describe('generateSessionToken & hashSessionToken', () => {
@@ -128,6 +145,17 @@ describe('authentication & session cryptography', () => {
 
       const diffHash = hashSessionToken('another-token-value-67890');
       expect(diffHash).not.toBe(hash1);
+    });
+
+    it('detects outdated or malformed password hashes for future rehashing', async () => {
+      const current = await hashPassword('CorrectHorseBatteryStaple!2026');
+      expect(needsPasswordRehash(current)).toBe(false);
+      expect(
+        needsPasswordRehash(
+          '$scrypt$N=8192,r=8,p=1$0123456789abcdef0123456789abcdef$' + '0'.repeat(128),
+        ),
+      ).toBe(true);
+      expect(needsPasswordRehash('$argon2id$v=19$m=19456,t=2,p=1$abc$def')).toBe(true);
     });
   });
 });

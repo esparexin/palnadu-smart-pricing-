@@ -4,6 +4,7 @@ export { migrate } from 'drizzle-orm/postgres-js/migrator';
 export { and, eq } from 'drizzle-orm';
 export * from './schema.js';
 export * from './auth.js';
+export * from './auth-password.js';
 export * from './shops.js';
 export * from './shop-context.js';
 export * from './pricing.js';

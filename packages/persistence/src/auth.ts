@@ -1,9 +1,22 @@
 import { and, eq, gt, lte, sql } from 'drizzle-orm';
+import { validateNewPassword } from '@palnadu/contracts';
 import type { DatabaseClient } from './client.js';
 import { hashSessionToken, hashPassword } from './crypto.js';
 import { adminSessions, adminUsers } from './schema.js';
 
-export { hashPassword, verifyPassword, generateSessionToken, hashSessionToken } from './crypto.js';
+export {
+  hashPassword,
+  verifyPassword,
+  needsPasswordRehash,
+  generateSessionToken,
+  hashSessionToken,
+} from './crypto.js';
+export {
+  AuthServiceError,
+  changeAdminPassword,
+  type AuthErrorCode,
+  type ChangeAdminPasswordInput,
+} from './auth-password.js';
 
 export type DbExecutor = DatabaseClient['db'];
 
@@ -160,8 +173,12 @@ export async function provisionAdminUser(
     throw new Error('Name cannot be blank');
   }
 
-  if (typeof input.password !== 'string' || input.password.length < 8) {
-    throw new Error('Password must be at least 8 characters');
+  const passwordIssue = validateNewPassword(input.password, {
+    email: normalizedEmail,
+    name: trimmedName,
+  });
+  if (passwordIssue) {
+    throw new Error(passwordIssue);
   }
 
   const existing = await db
