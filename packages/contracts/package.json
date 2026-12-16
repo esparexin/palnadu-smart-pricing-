@@ -13,6 +13,11 @@
       "import": "./dist/auth.js",
       "default": "./dist/auth.js"
     },
+    "./shops": {
+      "types": "./dist/shops.d.ts",
+      "import": "./dist/shops.js",
+      "default": "./dist/shops.js"
+    },
     "./pricing-disclosures": {
       "types": "./dist/pricing-disclosures.d.ts",
       "import": "./dist/pricing-disclosures.js",
