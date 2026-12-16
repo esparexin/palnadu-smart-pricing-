@@ -103,21 +103,21 @@ Root-cause investigation on `cfb6c9c` identified three causes for the bundle and
 2. `CatalogueImage` imported `next/image` (`~14.3 kB` raw / `5.6 kB` gzipped across `/`, `/products/[slug]`, `/basket`), and `StorefrontHeader` eagerly imported `WorkflowDialog`. Replacing `next/image` with a native responsive `<img srcSet sizes>` + React 19 `preload` helper (preserving `/_next/image` WebP resizing and fallback for local `/uploads/...`) and dynamically importing `WorkflowDialog` only when opening the mobile drawer reduced client JavaScript without adding dependencies.
 3. Without `sharp` in storefront app dependencies, uncached `/_next/image` requests pay Next's JS image optimizer cold latency, and default `imageSizes` jumped from `384` to `640` / `750` at `q=75`. Tightening `images` (`formats: ['image/webp']`, `qualities: [70, 75]`, `imageSizes: [64, 128, 320, 480]`, `deviceSizes: [640, 750, 1080, 1200, 1920]`) and using `q=70` on grid/thumbnail slots shrinks desktop and mobile image transfers.
 
-| Measurement (identical synthetic 15-product WebP fixture) | Before (`cfb6c9c`) | After (optimized) |
-| --- | ---: | ---: |
-| Catalogue `/` First-Load JS (`apps/web` & `apps/storefront`) | 155 kB | **116 kB** (-39 kB) |
-| Product `/products/[slug]` First-Load JS (`web` / `storefront`) | 155 / 154 kB | **116 kB** |
-| Basket `/basket` First-Load JS | 155 kB | **116 kB** (-39 kB) |
-| Categories `/categories` First-Load JS | 147 kB | **113 kB** (-34 kB) |
-| Guest quotations `/quotations` First-Load JS (`web` / `storefront`) | 151 / 150 kB | **119 / 118 kB** |
-| Desktop cold LCP (`1280 × 800`, 3 cold-cache runs, median / p75) | 112 ms / 180 ms | 108 ms / 144 ms |
-| Desktop warm LCP (`1280 × 800`, 5 runs, median / p75) | 44 ms / 48 ms | 48 ms / 64 ms |
-| Mobile warm LCP (`390 × 844`, 5 runs, median / p75) | 40 ms / 40 ms | 40 ms / 40 ms |
-| Mobile throttled LCP (`4x` CPU + `1.6 Mbps` / `150 ms` RTT, 5 runs) | 556 ms / 560 ms | 564 ms / 564 ms (0 CLS) |
-| Wire JS transfer (Desktop / Mobile) | 174.8 / 161.7 kB | **139.0 / 121.8 kB** |
-| LCP image transfer (Desktop `w=384→320` / Mobile `w=750` `q=75→70`) | 3,594 / 21,350 B | **2,400 / 18,152 B** |
-| Median first key to persisted basket (Desktop / Mobile) | 377 ms / 380 ms | 378 ms / 384 ms |
-| Pre-interaction CLS / p75 INP (Desktop / Mobile) | 0 / 32 ms / 32 ms | 0 / 24 ms / 16 ms |
+| Measurement (identical synthetic 15-product WebP fixture)           | Before (`cfb6c9c`) |       After (optimized) |
+| ------------------------------------------------------------------- | -----------------: | ----------------------: |
+| Catalogue `/` First-Load JS (`apps/web` & `apps/storefront`)        |             155 kB |     **116 kB** (-39 kB) |
+| Product `/products/[slug]` First-Load JS (`web` / `storefront`)     |       155 / 154 kB |              **116 kB** |
+| Basket `/basket` First-Load JS                                      |             155 kB |     **116 kB** (-39 kB) |
+| Categories `/categories` First-Load JS                              |             147 kB |     **113 kB** (-34 kB) |
+| Guest quotations `/quotations` First-Load JS (`web` / `storefront`) |       151 / 150 kB |        **119 / 118 kB** |
+| Desktop cold LCP (`1280 × 800`, 3 cold-cache runs, median / p75)    |    112 ms / 180 ms |         108 ms / 144 ms |
+| Desktop warm LCP (`1280 × 800`, 5 runs, median / p75)               |      44 ms / 48 ms |           48 ms / 64 ms |
+| Mobile warm LCP (`390 × 844`, 5 runs, median / p75)                 |      40 ms / 40 ms |           40 ms / 40 ms |
+| Mobile throttled LCP (`4x` CPU + `1.6 Mbps` / `150 ms` RTT, 5 runs) |    556 ms / 560 ms | 564 ms / 564 ms (0 CLS) |
+| Wire JS transfer (Desktop / Mobile)                                 |   174.8 / 161.7 kB |    **139.0 / 121.8 kB** |
+| LCP image transfer (Desktop `w=384→320` / Mobile `w=750` `q=75→70`) |   3,594 / 21,350 B |    **2,400 / 18,152 B** |
+| Median first key to persisted basket (Desktop / Mobile)             |    377 ms / 380 ms |         378 ms / 384 ms |
+| Pre-interaction CLS / p75 INP (Desktop / Mobile)                    |  0 / 32 ms / 32 ms |       0 / 24 ms / 16 ms |
 
 These local loopback measurements (`chrome-headless-shell` + synthetic 106–114 kB WebP photos) confirm the client bundle reduction (-34 to -39 kB) and smaller image transfers under identical lab conditions, while standalone `lighthouse` CLI was not installed in this environment to re-score the 2.6 s simulated run directly. Production CDN/image-cache warming and real mobile field p75 remain external checks after release.
 
