@@ -22,6 +22,16 @@
       "types": "./dist/pricing-disclosures.d.ts",
       "import": "./dist/pricing-disclosures.js",
       "default": "./dist/pricing-disclosures.js"
+    },
+    "./brand": {
+      "types": "./dist/brand.d.ts",
+      "import": "./dist/brand.js",
+      "default": "./dist/brand.js"
+    },
+    "./currency": {
+      "types": "./dist/currency.d.ts",
+      "import": "./dist/currency.js",
+      "default": "./dist/currency.js"
     }
   },
   "files": [

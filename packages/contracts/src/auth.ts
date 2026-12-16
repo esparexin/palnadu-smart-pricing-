@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { PASSWORD_POLICY, StrongPasswordSchema } from './password-policy.js';
+import { NewSixDigitPinSchema, PIN_POLICY, SixDigitPinSchema } from './pin-policy.js';
 
 export {
   PASSWORD_POLICY,
@@ -7,6 +8,14 @@ export {
   isCommonPassword,
   validateNewPassword,
 } from './password-policy.js';
+export {
+  PIN_POLICY,
+  NewSixDigitPinSchema,
+  OtpCodeSchema,
+  SixDigitPinSchema,
+  isWeakPin,
+  validateNewPin,
+} from './pin-policy.js';
 
 /**
  * Canonical role-based permissions enforced across the API and admin UI.
@@ -115,6 +124,20 @@ export const AdminPermissionSchema = z
   });
 
 export const AdminUserStatusSchema = z.enum(['active', 'suspended']);
+export const AccountTypeSchema = z.enum(['shop_owner', 'platform_admin']);
+export const AuthPortalSchema = z.enum(['owner', 'platform_admin']);
+
+export const OWNER_DEFAULT_PERMISSIONS = [
+  CANONICAL_PERMISSIONS.SHOP_MANAGE,
+  CANONICAL_PERMISSIONS.ADMIN_MANAGE,
+  CANONICAL_PERMISSIONS.CATALOGUE_READ,
+  CANONICAL_PERMISSIONS.CATALOGUE_MANAGE,
+  CANONICAL_PERMISSIONS.PRICING_MANAGE,
+  CANONICAL_PERMISSIONS.QUOTATIONS_READ,
+  CANONICAL_PERMISSIONS.QUOTATIONS_MANAGE,
+  CANONICAL_PERMISSIONS.SETTINGS_READ,
+  CANONICAL_PERMISSIONS.SETTINGS_MANAGE,
+] as const;
 
 export const AdminUserSchema = z
   .object({
@@ -122,6 +145,8 @@ export const AdminUserSchema = z
     email: z.string().trim().email().toLowerCase(),
     name: z.string().trim().min(1),
     status: AdminUserStatusSchema,
+    accountType: AccountTypeSchema.optional(),
+    emailVerifiedAt: z.string().datetime().nullable().optional(),
     permissions: z
       .array(AdminPermissionSchema)
       .refine((items) => new Set(items).size === items.length, {
@@ -135,18 +160,24 @@ export const AdminUserSchema = z
 export const LoginRequestSchema = z
   .object({
     email: z.string().trim().email().toLowerCase(),
-    password: z.string().min(PASSWORD_POLICY.LOGIN_MIN_LENGTH).max(PASSWORD_POLICY.MAX_LENGTH),
+    password: z.string().min(PIN_POLICY.LENGTH).max(PASSWORD_POLICY.MAX_LENGTH).optional(),
+    pin: SixDigitPinSchema.optional(),
+    portal: AuthPortalSchema.optional(),
   })
-  .strict();
+  .strict()
+  .refine((data) => Boolean(data.pin ?? data.password), {
+    message: 'A 6-digit PIN or password is required',
+    path: ['pin'],
+  });
 
 export const ChangePasswordRequestSchema = z
   .object({
     currentPassword: z.string().min(1).max(PASSWORD_POLICY.MAX_LENGTH),
-    newPassword: StrongPasswordSchema,
+    newPassword: z.union([NewSixDigitPinSchema, StrongPasswordSchema]),
   })
   .strict()
   .refine((data) => data.newPassword !== data.currentPassword, {
-    message: 'New password must be different from your current password',
+    message: 'New credential must be different from your current credential',
     path: ['newPassword'],
   });
 
@@ -172,6 +203,8 @@ export const LogoutResponseSchema = z
 
 export type AdminPermission = z.infer<typeof AdminPermissionSchema>;
 export type AdminUserStatus = z.infer<typeof AdminUserStatusSchema>;
+export type AccountType = z.infer<typeof AccountTypeSchema>;
+export type AuthPortal = z.infer<typeof AuthPortalSchema>;
 export type AdminUser = z.infer<typeof AdminUserSchema>;
 export type LoginRequest = z.infer<typeof LoginRequestSchema>;
 export type ChangePasswordRequest = z.infer<typeof ChangePasswordRequestSchema>;

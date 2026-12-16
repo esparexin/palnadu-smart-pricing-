@@ -1,21 +1,26 @@
 import { eq } from 'drizzle-orm';
-import type { CompanyProfile, UpdateCompanyProfile } from '@palnadu/contracts';
+import {
+  SMARTQUOTE_BRAND,
+  type CompanyProfile,
+  type UpdateCompanyProfile,
+} from '@palnadu/contracts';
 import { companySettings } from './company.schema.js';
 import { DEFAULT_SHOP_ID, shops } from './shops.schema.js';
 import type { DbExecutor } from './client.js';
 
-const DEFAULT_PROFILE: CompanyProfile = {
-  companyName: 'Palnadu Solar & Electricals',
-  tradingName: 'Palnadu Smart Systems',
-  registeredAddress: 'Commercial Complex, Narasaraopet, Palnadu District, AP 522601',
-  contactEmail: 'sales@palnadusmart.in',
-  contactPhone: '+91 8647 222333',
-  websiteUrl: 'https://palnadusmart.in',
-  gstin: '37AAAAA0000A1Z5',
+const EMPTY_FALLBACK_PROFILE: CompanyProfile = {
+  companyName: SMARTQUOTE_BRAND.fullTitle,
+  tradingName: null,
+  registeredAddress: null,
+  contactEmail: null,
+  contactPhone: null,
+  websiteUrl: null,
+  gstin: null,
   logoUrl: null,
-  quotationTerms:
-    '1. Quotation valid for 15 days from issue date.\n2. Standard warranty applies per manufacturer specification.\n3. Goods once sold will not be accepted without prior RMA approval.',
-  bankDetails: 'State Bank of India\nA/C No: 123456789012\nIFSC: SBIN0001234\nBranch: Narasaraopet',
+  quotationTerms: null,
+  bankDetails: null,
+  autoIssueQuotations: false,
+  responseTimeframe: null,
 };
 
 function shopToCompanyProfile(shop: typeof shops.$inferSelect): CompanyProfile {
@@ -42,12 +47,7 @@ export async function getCompanyProfile(
 ): Promise<CompanyProfile> {
   const shopRows = await db.select().from(shops).where(eq(shops.id, shopId)).limit(1);
   const shop = shopRows[0];
-
-  if (shop && !shop.isDefault) {
-    return shopToCompanyProfile(shop);
-  }
-
-  if (shop && (shop.tradingName || shop.registeredAddress || shop.quotationTerms || shop.gstin)) {
+  if (shop) {
     return shopToCompanyProfile(shop);
   }
 
@@ -74,11 +74,7 @@ export async function getCompanyProfile(
     };
   }
 
-  if (shop) return shopToCompanyProfile(shop);
-
-  const { updatedAt: _, ...fields } = DEFAULT_PROFILE;
-  await db.insert(companySettings).values({ id: 'default', ...fields });
-  return DEFAULT_PROFILE;
+  return EMPTY_FALLBACK_PROFILE;
 }
 
 export async function updateCompanyProfile(
