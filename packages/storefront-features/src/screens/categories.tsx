@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { CategoryResponse } from '@palnadu/contracts';
 import { useStorefront } from '../provider';
+import { useShop } from '../context/shop-context';
 import { StorefrontHeader } from '../components/storefront/storefront-header';
 import { StorefrontFooter } from '../components/storefront/storefront-footer';
 import { CategoryIcon } from '../components/storefront/category-icon';
@@ -14,6 +15,7 @@ import { EmptyState } from '@palnadu/ui/empty-state';
 
 export default function CategoriesBrowsePage({ initial }: { initial?: CategoryResponse[] }) {
   const storefront = useStorefront();
+  const { href } = useShop();
   const [categories, setCategories] = useState<CategoryResponse[]>(initial ?? []);
   const [loading, setLoading] = useState(!initial);
   const [error, setError] = useState<string | null>(null);
@@ -29,7 +31,7 @@ export default function CategoriesBrowsePage({ initial }: { initial?: CategoryRe
         setLoading(false);
         // If only one category exists, avoid redundant category selection and display its products directly
         if (data.length === 1 && data[0]) {
-          router.replace(`/?category=${data[0].slug}`);
+          router.replace(href('/?category=' + encodeURIComponent(data[0].slug)));
         }
       })
       .catch((err) => {
@@ -73,7 +75,7 @@ export default function CategoriesBrowsePage({ initial }: { initial?: CategoryRe
           <EmptyState
             title="No categories found"
             description="No active categories with published products are currently available."
-            action={{ label: 'Return to Catalogue', onClick: () => router.push('/') }}
+            action={{ label: 'Return to Catalogue', onClick: () => router.push(href('/')) }}
           />
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -82,7 +84,7 @@ export default function CategoriesBrowsePage({ initial }: { initial?: CategoryRe
               return (
                 <li key={cat.id} className="rounded-xl border border-slate-200 bg-white">
                   <Link
-                    href={'/?category=' + cat.slug}
+                    href={href('/?category=' + encodeURIComponent(cat.slug))}
                     className="flex min-h-[60px] items-center gap-3 rounded-xl px-4 py-3 font-semibold hover:text-blue-700"
                   >
                     <CategoryIcon
@@ -101,7 +103,7 @@ export default function CategoriesBrowsePage({ initial }: { initial?: CategoryRe
                         <li key={sub.id}>
                           <Link
                             className="flex min-h-[44px] items-center px-4 pl-12 text-sm text-blue-700 hover:underline"
-                            href={'/?category=' + sub.slug}
+                            href={href('/?category=' + encodeURIComponent(sub.slug))}
                           >
                             {sub.name}
                           </Link>

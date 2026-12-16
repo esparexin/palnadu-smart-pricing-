@@ -5,6 +5,7 @@ import { useNavigationDrafts } from '../../context/navigation';
 import { useRouter } from 'next/navigation';
 import type { PublicProductDto } from '@palnadu/contracts';
 import { useQuoteItem } from '../../context/use-quote-item';
+import { useShop } from '../../context/shop-context';
 
 export interface ProductActionBarProps {
   product: PublicProductDto;
@@ -26,6 +27,7 @@ function useConfiguration(product: PublicProductDto) {
 
 export function ProductActionBar({ product }: ProductActionBarProps) {
   const router = useRouter();
+  const { href } = useShop();
 
   const { selectedVariantId, setSelectedVariantId, quantity, setQuantity } =
     useConfiguration(product);
@@ -38,7 +40,7 @@ export function ProductActionBar({ product }: ProductActionBarProps) {
   const handleAddToBasket = () => add(quantity);
   const handleGetQuote = () => {
     if (!isAlreadyInBasket) handleAddToBasket();
-    router.push('/basket');
+    router.push(href('/basket'));
   };
 
   return (

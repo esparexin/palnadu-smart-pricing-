@@ -1,16 +1,23 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { CANONICAL_PERMISSIONS, type ShopWithMembership } from '@palnadu/contracts';
+import {
+  buildShopStorefrontPath,
+  CANONICAL_PERMISSIONS,
+  type ShopWithMembership,
+} from '@palnadu/contracts';
 import { apiClient } from '@palnadu/api-client';
 import { EmptyState } from '@palnadu/ui/empty-state';
 import { ErrorState } from '@palnadu/ui/error-state';
 import { LoadingState } from '@palnadu/ui/loading-state';
+import { useNotification } from '@palnadu/ui/notification-context';
 import { useAuth } from '../context/auth-context';
 import { ShopFormModal } from '../components/shops/shop-form-modal';
+import { copyPublicQuoteLink } from '../lib/quote-links';
 
 export default function AdminShopsScreen() {
   const { hasPermission } = useAuth();
+  const { notify } = useNotification();
   const canManage =
     hasPermission(CANONICAL_PERMISSIONS.SHOP_MANAGE) ||
     hasPermission(CANONICAL_PERMISSIONS.ADMIN_MANAGE) ||
@@ -64,22 +71,34 @@ export default function AdminShopsScreen() {
           <div className="space-y-3 md:hidden">
             {shops.map((shop) => {
               const editable = canManage && (isSuperAdmin || shop.membership?.role === 'owner');
+              const storefrontPath = buildShopStorefrontPath(shop.slug, shop.isDefault);
               return (
                 <div key={shop.id} className="rounded-lg border border-slate-200 bg-white p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="truncate font-semibold text-slate-900 text-sm">{shop.name}</p>
-                      <p className="truncate font-mono text-slate-500 text-xs">/s/{shop.slug}</p>
+                      <p className="truncate font-mono text-slate-500 text-xs">{storefrontPath}</p>
                     </div>
-                    {editable && (
+                    <div className="flex shrink-0 items-center gap-3">
                       <button
                         type="button"
-                        onClick={() => setModalShop(shop)}
-                        className="touch-target shrink-0 font-medium text-emerald-700 text-xs"
+                        onClick={() =>
+                          void copyPublicQuoteLink(storefrontPath, notify, 'Storefront link')
+                        }
+                        className="touch-target font-medium text-slate-700 text-xs hover:text-slate-900"
                       >
-                        Edit
+                        Copy Link
                       </button>
-                    )}
+                      {editable && (
+                        <button
+                          type="button"
+                          onClick={() => setModalShop(shop)}
+                          className="touch-target shrink-0 font-medium text-emerald-700 text-xs"
+                        >
+                          Edit
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
               );
@@ -99,23 +118,37 @@ export default function AdminShopsScreen() {
               <tbody className="divide-y divide-slate-200">
                 {shops.map((shop) => {
                   const editable = canManage && (isSuperAdmin || shop.membership?.role === 'owner');
+                  const storefrontPath = buildShopStorefrontPath(shop.slug, shop.isDefault);
                   return (
                     <tr key={shop.id}>
                       <td className="px-4 py-3 font-medium text-slate-900">{shop.name}</td>
-                      <td className="px-4 py-3 font-mono text-slate-600 text-xs">/s/{shop.slug}</td>
+                      <td className="px-4 py-3 font-mono text-slate-600 text-xs">
+                        {storefrontPath}
+                      </td>
                       <td className="px-4 py-3 text-slate-600 capitalize">
                         {shop.membership?.role ?? 'super_admin'}
                       </td>
                       <td className="px-4 py-3 text-right">
-                        {editable && (
+                        <div className="inline-flex items-center justify-end gap-3">
                           <button
                             type="button"
-                            onClick={() => setModalShop(shop)}
-                            className="font-medium text-emerald-700 text-xs hover:text-emerald-800"
+                            onClick={() =>
+                              void copyPublicQuoteLink(storefrontPath, notify, 'Storefront link')
+                            }
+                            className="font-medium text-slate-700 text-xs hover:text-slate-900"
                           >
-                            Edit
+                            Copy Link
                           </button>
-                        )}
+                          {editable && (
+                            <button
+                              type="button"
+                              onClick={() => setModalShop(shop)}
+                              className="font-medium text-emerald-700 text-xs hover:text-emerald-800"
+                            >
+                              Edit
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );

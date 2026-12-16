@@ -1,6 +1,11 @@
 import React from 'react';
-import type { PublicProductDto } from '@palnadu/contracts';
-import { siteName, productImage } from './site';
+import {
+  buildShopProductPath,
+  buildShopStorefrontPath,
+  type PublicProductDto,
+  type PublicShopProfile,
+} from '@palnadu/contracts';
+import { productImage, safeHttpsUrl, siteName } from './site';
 
 export function JsonLd({ nodes }: { nodes: object[] }) {
   const json = JSON.stringify({ '@context': 'https://schema.org', '@graph': nodes }).replace(
@@ -22,30 +27,44 @@ export function itemList(items: { name: string; url: string }[], type = 'ItemLis
   };
 }
 
-export function organization(origin: string) {
+function organizationAddress(shop?: PublicShopProfile | null) {
+  const shopAddress = shop?.registeredAddress?.trim();
+  if (shopAddress) return { '@type': 'PostalAddress', streetAddress: shopAddress };
   const streetAddress = process.env.STOREFRONT_STREET?.trim();
   const addressLocality = process.env.STOREFRONT_CITY?.trim();
   const addressCountry = process.env.STOREFRONT_COUNTRY?.trim();
-  const address =
-    streetAddress && addressLocality && addressCountry
-      ? {
-          '@type': 'PostalAddress',
-          streetAddress,
-          addressLocality,
-          addressCountry,
-        }
-      : undefined;
+  if (streetAddress && addressLocality && addressCountry) {
+    return { '@type': 'PostalAddress', streetAddress, addressLocality, addressCountry };
+  }
+  return undefined;
+}
+
+export function organization(origin: string, shop?: PublicShopProfile | null) {
+  const name = shop?.tradingName ?? shop?.name ?? siteName;
+  const shopUrl = origin + buildShopStorefrontPath(shop?.slug, shop?.isDefault ?? true);
+  const address = organizationAddress(shop);
+
   return {
     '@type': address ? 'LocalBusiness' : 'Organization',
-    '@id': origin + '/#business',
-    name: siteName,
-    url: origin + '/',
+    '@id': `${shopUrl}#business`,
+    name,
+    url: shopUrl,
+    logo: safeHttpsUrl(shop?.logoUrl, origin),
+    email: shop?.contactEmail ?? undefined,
+    telephone: shop?.contactPhone ?? undefined,
+    sameAs: safeHttpsUrl(shop?.websiteUrl, origin),
     address,
   };
 }
 
-export function productGraph(origin: string, product: PublicProductDto) {
-  const url = origin + '/products/' + product.slug;
+export function productGraph(
+  origin: string,
+  product: PublicProductDto,
+  shop?: PublicShopProfile | null,
+) {
+  const isDefault = shop?.isDefault ?? true;
+  const catalogueUrl = origin + buildShopStorefrontPath(shop?.slug, isDefault);
+  const url = origin + buildShopProductPath(shop?.slug, product.slug, isDefault);
   return [
     {
       '@type': 'Product',
@@ -59,7 +78,7 @@ export function productGraph(origin: string, product: PublicProductDto) {
     },
     itemList(
       [
-        { name: 'Catalogue', url: origin + '/' },
+        { name: shop?.tradingName || shop?.name || 'Catalogue', url: catalogueUrl },
         { name: product.name, url },
       ],
       'BreadcrumbList',

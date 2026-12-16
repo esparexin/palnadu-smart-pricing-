@@ -11,9 +11,11 @@ import { GuestQuotationModal } from '../components/storefront/guest-quotation-mo
 import { StorefrontFooter } from '../components/storefront/storefront-footer';
 import { StorefrontHeader } from '../components/storefront/storefront-header';
 import { useStorefront } from '../provider';
+import { useShop } from '../context/shop-context';
 
 export default function GuestQuotationsPage() {
   const storefront = useStorefront();
+  const { href } = useShop();
   const { notify } = useNotification();
   const [profile, setProfile] = useState<GuestProfileDto | null>(null);
   const [quotations, setQuotations] = useState<GuestQuotationDetail[]>([]);
@@ -91,7 +93,7 @@ export default function GuestQuotationsPage() {
             </p>
           </div>
           <Link
-            href="/"
+            href={href('/')}
             className="hidden md:inline-flex min-h-[44px] items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
           >
             Browse Catalogue
@@ -112,7 +114,7 @@ export default function GuestQuotationsPage() {
           ) : quotations.length === 0 ? (
             <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
               No quotation requests found in this browser session yet. Submit an enquiry from your{' '}
-              <Link href="/basket" className="font-semibold text-blue-600 hover:underline">
+              <Link href={href('/basket')} className="font-semibold text-blue-600 hover:underline">
                 Quote Basket
               </Link>
               .
@@ -241,7 +243,7 @@ export default function GuestQuotationsPage() {
 
       <div className="md:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white/95 p-3.5 shadow-lg backdrop-blur pb-safe">
         <Link
-          href="/"
+          href={href('/')}
           className="flex min-h-[44px] w-full items-center justify-center rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700"
         >
           Browse Catalogue

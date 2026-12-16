@@ -1,10 +1,12 @@
 'use client';
 
-import React, { createContext, useContext } from 'react';
+import React, { createContext, useContext, useMemo } from 'react';
+import type { PublicShopProfile } from '@palnadu/contracts';
 import type { StorefrontClient } from '@palnadu/api-client/storefront-client';
 import { NotificationProvider } from '@palnadu/ui/notification-context';
 import { NavigationProvider } from './context/navigation';
 import { BasketProvider } from './context/basket-context';
+import { ShopProvider } from './context/shop-context';
 
 const ClientContext = createContext<StorefrontClient | null>(null);
 
@@ -16,18 +18,30 @@ export function useStorefront() {
 
 export function StorefrontProvider({
   client,
+  shopSlug,
+  shop = null,
   children,
 }: {
   client: StorefrontClient;
+  shopSlug?: string;
+  shop?: PublicShopProfile | null;
   children: React.ReactNode;
 }) {
+  const scopedClient = useMemo(
+    () => (shopSlug ? client.forShop(shopSlug) : client),
+    [client, shopSlug],
+  );
+  const tenantKey = shopSlug?.trim().toLowerCase() || 'default';
+
   return (
-    <ClientContext.Provider value={client}>
-      <NotificationProvider>
-        <NavigationProvider>
-          <BasketProvider>{children}</BasketProvider>
-        </NavigationProvider>
-      </NotificationProvider>
-    </ClientContext.Provider>
+    <ShopProvider shopSlug={shopSlug} shop={shop}>
+      <ClientContext.Provider value={scopedClient}>
+        <NotificationProvider>
+          <NavigationProvider key={tenantKey}>
+            <BasketProvider shopSlug={shopSlug}>{children}</BasketProvider>
+          </NavigationProvider>
+        </NotificationProvider>
+      </ClientContext.Provider>
+    </ShopProvider>
   );
 }

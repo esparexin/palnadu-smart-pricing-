@@ -5,6 +5,7 @@ import React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { BasketItem } from '../../context/basket-context';
+import { useShop } from '../../context/shop-context';
 
 export interface BasketItemRowProps {
   item: BasketItem;
@@ -14,15 +15,17 @@ export interface BasketItemRowProps {
 
 export function BasketItemRow({ item, onUpdateQuantity, onRemove }: BasketItemRowProps) {
   const router = useRouter();
+  const { href } = useShop();
+  const productUrl = href(`/products/${item.productSlug}`);
 
   return (
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 border-b border-slate-200 bg-white hover:bg-slate-50/50 transition">
       {/* Product Information */}
       <div
         className="flex items-center gap-3.5 flex-1 min-w-0 cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-lg p-1"
-        onClick={() => router.push(`/products/${item.productSlug}`)}
+        onClick={() => router.push(productUrl)}
         onKeyDown={(e) => {
-          if (e.key === 'Enter') router.push(`/products/${item.productSlug}`);
+          if (e.key === 'Enter') router.push(productUrl);
         }}
         tabIndex={0}
         role="link"
@@ -55,7 +58,7 @@ export function BasketItemRow({ item, onUpdateQuantity, onRemove }: BasketItemRo
 
         <div className="min-w-0 flex-1">
           <Link
-            href={`/products/${item.productSlug}`}
+            href={productUrl}
             onClick={(e) => e.stopPropagation()}
             className="text-sm font-semibold text-slate-900 group-hover:text-blue-600 focus:outline-none focus:underline truncate block"
           >

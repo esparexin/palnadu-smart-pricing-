@@ -85,8 +85,10 @@ it('preserves automatic category filtering and omits redirecting pages from the 
   respond([category]);
   respond({ items: [product], total: 2 });
   respond({ items: [{ ...product, slug: 'tripod' }], total: 2 });
+  respond({ items: [] });
   expect(await sitemap()).toEqual(
     ['/', '/products/camera', '/products/tripod'].map((path) => ({ url: origin + path })),
   );
-  expect(request.mock.calls.at(-1)?.[0]).toContain('offset=1');
+  expect(request.mock.calls.at(-2)?.[0]).toContain('offset=1');
+  expect(request.mock.calls.at(-1)?.[0]).toContain('/api/v1/public/shops');
 });

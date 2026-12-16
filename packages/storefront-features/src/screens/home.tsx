@@ -5,6 +5,7 @@ import Link from 'next/link';
 import type { InitialCatalogue } from './catalogue-query';
 import { useCatalogue } from './use-catalogue';
 import { useBasket } from '../context/basket-context';
+import { useShop } from '../context/shop-context';
 import { StorefrontHeader } from '../components/storefront/storefront-header';
 import { StorefrontFooter } from '../components/storefront/storefront-footer';
 import { ProductFilters } from '../components/storefront/product-filters';
@@ -19,6 +20,7 @@ export default function StorefrontHomePage({
   address?: string;
 }) {
   const { itemCount } = useBasket();
+  const { href } = useShop();
   const catalogue = useCatalogue(initial);
   const {
     search,
@@ -83,7 +85,7 @@ export default function StorefrontHomePage({
       {itemCount > 0 && (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white p-3 pb-safe md:hidden">
           <Link
-            href="/basket"
+            href={href('/basket')}
             className="flex min-h-[44px] items-center justify-center rounded-lg bg-blue-600 px-3 text-sm font-semibold text-white"
           >
             Review quote basket ({itemCount})
