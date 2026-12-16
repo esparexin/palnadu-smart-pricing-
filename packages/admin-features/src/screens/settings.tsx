@@ -1,13 +1,19 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import type { CompanyProfile, UpdateCompanyProfile } from '@palnadu/contracts';
+import {
+  buildShopStorefrontPath,
+  type CompanyProfile,
+  type UpdateCompanyProfile,
+} from '@palnadu/contracts';
 import { apiClient } from '@palnadu/api-client';
 import { LoadingState } from '@palnadu/ui/loading-state';
 import { ErrorState } from '@palnadu/ui/error-state';
 import { CompanyIdentityFields } from '../components/admin/company-identity-fields';
+import { useAuth } from '../context/auth-context';
 
 export default function AdminSettingsPage() {
+  const { activeShop, refreshUser } = useAuth();
   const [profile, setProfile] = useState<CompanyProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -84,7 +90,8 @@ export default function AdminSettingsPage() {
     try {
       const updated = await apiClient.settings.updateCompanyProfile(payload);
       setProfile(updated);
-      setSuccessMessage('Company profile and quotation branding updated successfully.');
+      await refreshUser();
+      setSuccessMessage('Company profile and storefront branding updated successfully.');
       setTimeout(() => setSuccessMessage(null), 4000);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to update company profile');
@@ -99,14 +106,24 @@ export default function AdminSettingsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-          Company Settings & Branding
-        </h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Configure legal entity details, tax identification, and defaults for generated quotation
-          documents.
-        </p>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            Shop Profile, Branding &amp; Quotation Settings
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Configure your public storefront identity, tax identification, and defaults for
+            generated quotation documents.
+          </p>
+        </div>
+        {activeShop && (
+          <a
+            href={buildShopStorefrontPath(activeShop.slug)}
+            className="touch-target shrink-0 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
+          >
+            Preview Storefront &rarr;
+          </a>
+        )}
       </div>
 
       {successMessage && (
@@ -159,7 +176,7 @@ export default function AdminSettingsPage() {
 
           <div>
             <label htmlFor="bankDetails" className="block text-xs font-semibold text-slate-700">
-              Bank Account & RTGS/NEFT Details
+              Optional Remittance / Bank Note (shown on estimate document if provided)
             </label>
             <textarea
               id="bankDetails"

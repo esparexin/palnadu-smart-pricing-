@@ -1,19 +1,13 @@
 'use client';
 
 import React from 'react';
-import type { QuotationLineItemDto } from '@palnadu/contracts';
+import { formatCurrencyFromPaise, type QuotationLineItemDto } from '@palnadu/contracts';
 
 export interface QuotationItemsTableProps {
   items: QuotationLineItemDto[];
 }
 
-function formatInr(paise: number): string {
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    maximumFractionDigits: 0,
-  }).format(paise / 100);
-}
+const formatInr = (paise: number) => formatCurrencyFromPaise(paise, { maximumFractionDigits: 0 });
 
 export function QuotationItemsTable({ items }: QuotationItemsTableProps) {
   return (

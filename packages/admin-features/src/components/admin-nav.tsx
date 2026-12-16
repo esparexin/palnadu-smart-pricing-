@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { CANONICAL_PERMISSIONS } from '@palnadu/contracts';
+import { buildShopStorefrontPath, CANONICAL_PERMISSIONS } from '@palnadu/contracts';
 import { useAuth } from '../context/auth-context';
 import { NAV_ITEMS, type NavItem } from './admin-nav-items';
 
@@ -11,11 +11,12 @@ export type { NavItem };
 
 export interface AdminNavProps {
   onItemClick?: () => void;
+  showMobileStorefront?: boolean;
 }
 
-export function AdminNav({ onItemClick }: AdminNavProps) {
+export function AdminNav({ onItemClick, showMobileStorefront = false }: AdminNavProps) {
   const pathname = usePathname();
-  const { hasPermission } = useAuth();
+  const { hasPermission, activeShop } = useAuth();
 
   const visibleItems = NAV_ITEMS.filter((item) => {
     if (item.hidden) return false;
@@ -30,9 +31,31 @@ export function AdminNav({ onItemClick }: AdminNavProps) {
 
   return (
     <nav aria-label="Admin Navigation" className="space-y-1">
+      {showMobileStorefront && activeShop && (
+        <a
+          href={buildShopStorefrontPath(activeShop.slug)}
+          onClick={onItemClick}
+          className="touch-target mb-3 flex w-full items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm font-semibold text-emerald-800 hover:bg-emerald-100"
+        >
+          <span className="truncate">Open {activeShop.tradingName || activeShop.name}</span>
+          <span aria-hidden="true" className="shrink-0 pl-2">
+            &rarr;
+          </span>
+        </a>
+      )}
       {visibleItems.map((item) => {
         const isActive =
-          item.href === '/admin' ? pathname === '/admin' : pathname.startsWith(item.href);
+          item.href === '/admin'
+            ? pathname === '/admin'
+            : item.href === '/admin/products'
+              ? [
+                  '/admin/products',
+                  '/admin/categories',
+                  '/admin/brands',
+                  '/admin/master-data',
+                  '/admin/imports',
+                ].some((p) => pathname.startsWith(p))
+              : pathname.startsWith(item.href);
 
         return (
           <Link

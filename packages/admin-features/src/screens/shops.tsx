@@ -16,7 +16,7 @@ import { ShopFormModal } from '../components/shops/shop-form-modal';
 import { copyPublicQuoteLink } from '../lib/quote-links';
 
 export default function AdminShopsScreen() {
-  const { hasPermission } = useAuth();
+  const { hasPermission, activeShopId, setActiveShopId, refreshUser } = useAuth();
   const { notify } = useNotification();
   const canManage =
     hasPermission(CANONICAL_PERMISSIONS.SHOP_MANAGE) ||
@@ -46,6 +46,10 @@ export default function AdminShopsScreen() {
     loadShops();
   }, [loadShops]);
 
+  const handleShopSaved = useCallback(async () => {
+    await Promise.all([loadShops(), refreshUser()]);
+  }, [loadShops, refreshUser]);
+
   if (loading) return <LoadingState label="Loading shops..." />;
   if (error) return <ErrorState title="Shops Error" message={error} retry={loadShops} />;
 
@@ -71,7 +75,7 @@ export default function AdminShopsScreen() {
           <div className="space-y-3 md:hidden">
             {shops.map((shop) => {
               const editable = canManage && (isSuperAdmin || shop.membership?.role === 'owner');
-              const storefrontPath = buildShopStorefrontPath(shop.slug, shop.isDefault);
+              const storefrontPath = buildShopStorefrontPath(shop.slug);
               return (
                 <div key={shop.id} className="rounded-lg border border-slate-200 bg-white p-4">
                   <div className="flex items-start justify-between gap-3">
@@ -80,6 +84,21 @@ export default function AdminShopsScreen() {
                       <p className="truncate font-mono text-slate-500 text-xs">{storefrontPath}</p>
                     </div>
                     <div className="flex shrink-0 items-center gap-3">
+                      {shop.id !== activeShopId && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveShopId(shop.id);
+                            notify({
+                              type: 'info',
+                              message: `Switched active shop to ${shop.name}`,
+                            });
+                          }}
+                          className="touch-target font-medium text-blue-700 text-xs hover:text-blue-800"
+                        >
+                          Switch
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() =>
@@ -118,7 +137,7 @@ export default function AdminShopsScreen() {
               <tbody className="divide-y divide-slate-200">
                 {shops.map((shop) => {
                   const editable = canManage && (isSuperAdmin || shop.membership?.role === 'owner');
-                  const storefrontPath = buildShopStorefrontPath(shop.slug, shop.isDefault);
+                  const storefrontPath = buildShopStorefrontPath(shop.slug);
                   return (
                     <tr key={shop.id}>
                       <td className="px-4 py-3 font-medium text-slate-900">{shop.name}</td>
@@ -130,6 +149,25 @@ export default function AdminShopsScreen() {
                       </td>
                       <td className="px-4 py-3 text-right">
                         <div className="inline-flex items-center justify-end gap-3">
+                          {shop.id !== activeShopId ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setActiveShopId(shop.id);
+                                notify({
+                                  type: 'info',
+                                  message: `Switched active shop to ${shop.name}`,
+                                });
+                              }}
+                              className="font-medium text-blue-700 text-xs hover:text-blue-800"
+                            >
+                              Switch
+                            </button>
+                          ) : (
+                            <span className="rounded bg-emerald-100 px-2 py-0.5 font-medium text-emerald-800 text-xs">
+                              Active
+                            </span>
+                          )}
                           <button
                             type="button"
                             onClick={() =>
@@ -176,7 +214,7 @@ export default function AdminShopsScreen() {
           key={modalShop?.id ?? 'new-shop'}
           shop={modalShop}
           onClose={() => setModalShop(undefined)}
-          onSuccess={loadShops}
+          onSuccess={handleShopSaved}
         />
       )}
     </div>

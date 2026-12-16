@@ -1,15 +1,9 @@
 'use client';
 
 import React from 'react';
-import type { QuotationRevisionDto } from '@palnadu/contracts';
+import { formatCurrencyFromPaise, type QuotationRevisionDto } from '@palnadu/contracts';
 
-function formatInr(paise: number): string {
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    maximumFractionDigits: 2,
-  }).format(paise / 100);
-}
+const formatInr = (paise: number) => formatCurrencyFromPaise(paise, { maximumFractionDigits: 2 });
 
 export function QuotationRevisionsList({ revisions }: { revisions?: QuotationRevisionDto[] }) {
   if (!revisions || revisions.length === 0) return null;
