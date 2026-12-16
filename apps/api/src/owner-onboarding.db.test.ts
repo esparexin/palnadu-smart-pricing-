@@ -145,6 +145,22 @@ describe('End-to-End Shop Owner Journey & Tenant Isolation (PostgreSQL)', () => 
       categoryIds: [categoryId],
       mrpPaise: 500000,
       offerPricePaise: 420000,
+      images: [
+        {
+          url: 'https://cdn.example.test/dome-front.jpg',
+          altText: 'Dome camera front view',
+          sortOrder: 0,
+          isPrimary: true,
+          rightsStatus: 'verified_commercial',
+        },
+        {
+          url: 'https://cdn.example.test/dome-side.jpg',
+          altText: 'Dome camera side view',
+          sortOrder: 1,
+          isPrimary: false,
+          rightsStatus: 'verified_commercial',
+        },
+      ],
     });
     expect(prodRes.statusCode).toBe(201);
     const productId = prodRes.json().id;

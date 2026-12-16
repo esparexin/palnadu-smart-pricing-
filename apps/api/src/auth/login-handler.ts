@@ -44,13 +44,15 @@ export async function handleLoginRequest(
       );
   }
 
+  const defaultInvalidMsg =
+    pin !== undefined ? 'Invalid email or PIN' : 'Invalid email or password';
   const user = await findAdminUserByNormalizedEmail(database.db, loginEmail);
   if (!user) {
     await verifyPassword(credential, DUMMY_SCRYPT_HASH);
     await throttle.recordFailure(loginEmail, request.ip);
     return reply
       .status(401)
-      .send(errorResponse('INVALID_CREDENTIALS', 'Invalid email or PIN/password', request.id));
+      .send(errorResponse('INVALID_CREDENTIALS', defaultInvalidMsg, request.id));
   }
 
   const lockState = getUserLockoutState(user);
@@ -84,15 +86,11 @@ export async function handleLoginRequest(
         );
     }
     const remaining = Math.max(0, PIN_POLICY.MAX_FAILED_ATTEMPTS - attempt.failedAttempts);
-    return reply
-      .status(401)
-      .send(
-        errorResponse(
-          'INVALID_CREDENTIALS',
-          `Invalid credentials. ${remaining} attempt${remaining === 1 ? '' : 's'} remaining before temporary lockout.`,
-          request.id,
-        ),
-      );
+    const failureMessage =
+      pin !== undefined
+        ? `Invalid credentials. ${remaining} attempt${remaining === 1 ? '' : 's'} remaining before temporary lockout.`
+        : defaultInvalidMsg;
+    return reply.status(401).send(errorResponse('INVALID_CREDENTIALS', failureMessage, request.id));
   }
 
   if (user.status !== 'active') {

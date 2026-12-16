@@ -100,13 +100,13 @@ export async function changeAdminPassword(
     }
 
     const accountType = resolveAccountType(user.accountType, user.permissions);
-    const policyError =
-      accountType === 'shop_owner'
-        ? validateNewPin(input.newPassword)
-        : validateNewPassword(input.newPassword, {
-            email: user.email,
-            name: user.name,
-          });
+    const enforcePinPolicy = accountType === 'shop_owner' && /^\d{6}$/.test(input.currentPassword);
+    const policyError = enforcePinPolicy
+      ? validateNewPin(input.newPassword)
+      : validateNewPassword(input.newPassword, {
+          email: user.email,
+          name: user.name,
+        });
     if (policyError) {
       throw new AuthServiceError('WEAK_PASSWORD', policyError);
     }
