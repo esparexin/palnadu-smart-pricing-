@@ -114,7 +114,7 @@ Use [scope and decisions](SMARTQUOTE_SCOPE.md) for boundaries and [progress](IMP
 
 ## SQ-15
 
-**Multi-Shop, Centralized Master Data, Dynamic Catalogue & Smart Quotation · PR 2C Ready for Review**
+**Multi-Shop, Centralized Master Data, Dynamic Catalogue & Smart Quotation · PR 2D Ready for Review**
 
 Execution is split into bounded PRs (`One Task = One Branch = One PR`), keeping existing free-tier hosting/PostgreSQL, historical tables/migrations, SQ-14 SEO/performance gains, private pricing rules, and mobile-first low-clutter UI/UX intact.
 
@@ -127,10 +127,10 @@ Execution is split into bounded PRs (`One Task = One Branch = One PR`), keeping 
   - [x] Add centralized admin `requireShopContext` (active membership + active shop, never bypassing via `super_admin:manage`, rejecting missing/ambiguous context cleanly) and independent public `resolvePublicShopContext`.
   - [x] Enforce mandatory `shopId` scoping across all catalogue, pricing, quotation, guest session, PDF, import/export, discovery, media upload path, and shop settings persistence/API layers, blocking cross-shop references (`brandId`, `categoryIds`, `targetProductId`, `variantId`, CSV IDs/SKUs).
   - [x] Isolate per-shop `catalogue-revision`, HTTP `ETag`/`Vary` headers, revalidation tags, API client `x-shop-id` context, per-shop guest session cookies, and storefront `localStorage` basket keys, verified with multi-shop Postgres integration tests.
-- **PR 2C — Shop-Scoped Storefront Routing, Branding & Get Quote Links (Ready for Review)**
+- **PR 2C — Shop-Scoped Storefront Routing, Branding & Get Quote Links (Merged via PR #64)**
   - [x] Add path-based `/s/<shopSlug>` storefront routing (`apps/web`, `apps/storefront`), independent shop branding and quotation PDF headers, shop-scoped SEO metadata/JSON-LD/sitemaps preserving SQ-14, and copyable storefront/product Get Quote links.
-- **PR 2D — Authentication & Password Security Hardening**
-  - [ ] Benchmark Node `crypto.argon2` vs existing `scrypt` (`crypto.ts`) for memory/concurrency; harden login, logout, self-service password change, session rotation on auth state changes, rate limiting, and common-password checks while keeping public registration disabled.
+- **PR 2D — Authentication & Password Security Hardening (Ready for Review)**
+  - [x] Benchmark Node `crypto.argon2` vs existing `scrypt` (`crypto.ts`) for memory/concurrency; harden login, logout, self-service password change, session rotation on auth state changes, rate limiting, and common-password checks while keeping public registration disabled.
 - **PR 2E — Email Ownership Verification & Password Recovery (Blocked until Email Provider Approved)**
   - [ ] Configure owner-approved email provider/credentials, add hashed expiring single-use email verification and password reset tokens (reusing token patterns safely without leaking tokens), and enable public shop-owner registration.
 - **PR 3 — Centralized Master Data (`Global`, `Shop-Specific`, `Product-Specific`) & Models**
