@@ -3,11 +3,15 @@ import {
   AdminPermissionSchema,
   AdminUserSchema,
   ApiErrorResponseSchema,
+  CANONICAL_PERMISSIONS,
+  CanonicalPermissionSchema,
   HealthResponseSchema,
   LoginRequestSchema,
   LogoutResponseSchema,
+  PERMISSION_GROUPS,
   ReadinessResponseSchema,
   SessionResponseSchema,
+  hasAnyPermission,
 } from './index.js';
 
 describe('shared API contracts', () => {
@@ -192,5 +196,19 @@ describe('shared API contracts', () => {
   it('validates logout response', () => {
     expect(LogoutResponseSchema.parse({ success: true })).toEqual({ success: true });
     expect(() => LogoutResponseSchema.parse({ success: false })).toThrow();
+  });
+
+  it('exposes canonical permissions and permission group matching helpers', () => {
+    expect(CanonicalPermissionSchema.parse(CANONICAL_PERMISSIONS.ADMIN_MANAGE)).toBe(
+      'admin:manage',
+    );
+    expect(CanonicalPermissionSchema.parse(CANONICAL_PERMISSIONS.PRICING_MANAGE)).toBe(
+      'pricing:manage',
+    );
+    expect(
+      hasAnyPermission(['catalogue:read', 'pricing:manage'], PERMISSION_GROUPS.PRICING_EXPORT),
+    ).toBe(true);
+    expect(hasAnyPermission(['catalogue:read'], PERMISSION_GROUPS.PRICING_EXPORT)).toBe(false);
+    expect(hasAnyPermission(undefined, PERMISSION_GROUPS.CATALOGUE_READ)).toBe(false);
   });
 });

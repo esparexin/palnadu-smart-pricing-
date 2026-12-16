@@ -1,10 +1,11 @@
 import React from 'react';
+import { CANONICAL_PERMISSIONS, PERMISSION_GROUPS } from '@palnadu/contracts';
 
 export interface NavItem {
   name: string;
   href: string;
   requiredPermission?: string;
-  allowedPermissions?: string[];
+  allowedPermissions?: readonly string[];
   hidden?: boolean;
   icon: (props: { className?: string }) => React.JSX.Element;
 }
@@ -33,8 +34,8 @@ export const NAV_ITEMS: NavItem[] = [
   {
     name: 'Products',
     href: '/admin/products',
-    requiredPermission: 'catalogue:read',
-    allowedPermissions: ['catalogue:read', 'catalogue:manage', 'admin:manage'],
+    requiredPermission: CANONICAL_PERMISSIONS.CATALOGUE_READ,
+    allowedPermissions: PERMISSION_GROUPS.CATALOGUE_READ,
     icon: ({ className }) => (
       <svg
         className={className}
@@ -55,8 +56,8 @@ export const NAV_ITEMS: NavItem[] = [
   {
     name: 'Brands',
     href: '/admin/brands',
-    requiredPermission: 'catalogue:read',
-    allowedPermissions: ['catalogue:read', 'catalogue:manage', 'admin:manage'],
+    requiredPermission: CANONICAL_PERMISSIONS.CATALOGUE_READ,
+    allowedPermissions: PERMISSION_GROUPS.CATALOGUE_READ,
     icon: ({ className }) => (
       <svg
         className={className}
@@ -77,8 +78,8 @@ export const NAV_ITEMS: NavItem[] = [
   {
     name: 'Categories',
     href: '/admin/categories',
-    requiredPermission: 'catalogue:read',
-    allowedPermissions: ['catalogue:read', 'catalogue:manage', 'admin:manage'],
+    requiredPermission: CANONICAL_PERMISSIONS.CATALOGUE_READ,
+    allowedPermissions: PERMISSION_GROUPS.CATALOGUE_READ,
     icon: ({ className }) => (
       <svg
         className={className}
@@ -99,8 +100,8 @@ export const NAV_ITEMS: NavItem[] = [
   {
     name: 'Quotations',
     href: '/admin/quotations',
-    requiredPermission: 'quotations:read',
-    allowedPermissions: ['quotations:read', 'quotations:manage', 'admin:manage'],
+    requiredPermission: CANONICAL_PERMISSIONS.QUOTATIONS_READ,
+    allowedPermissions: PERMISSION_GROUPS.QUOTATIONS_READ,
     icon: ({ className }) => (
       <svg
         className={className}
@@ -121,8 +122,8 @@ export const NAV_ITEMS: NavItem[] = [
   {
     name: 'Imports',
     href: '/admin/imports',
-    requiredPermission: 'catalogue:read',
-    allowedPermissions: ['catalogue:read', 'catalogue:write', 'catalogue:manage', 'admin:manage'],
+    requiredPermission: CANONICAL_PERMISSIONS.CATALOGUE_READ,
+    allowedPermissions: PERMISSION_GROUPS.CATALOGUE_READ,
     icon: ({ className }) => (
       <svg
         className={className}
@@ -143,7 +144,7 @@ export const NAV_ITEMS: NavItem[] = [
   {
     name: 'Inventory',
     href: '/admin/inventory',
-    requiredPermission: 'catalogue:read',
+    requiredPermission: CANONICAL_PERMISSIONS.CATALOGUE_READ,
     hidden: true,
     icon: ({ className }) => (
       <svg
@@ -165,8 +166,8 @@ export const NAV_ITEMS: NavItem[] = [
   {
     name: 'WhatsApp',
     href: '/admin/whatsapp',
-    requiredPermission: 'settings:read',
-    allowedPermissions: ['settings:read', 'settings:manage', 'admin:manage'],
+    requiredPermission: CANONICAL_PERMISSIONS.SETTINGS_READ,
+    allowedPermissions: PERMISSION_GROUPS.SETTINGS_READ,
     icon: ({ className }) => (
       <svg
         className={className}
@@ -187,7 +188,7 @@ export const NAV_ITEMS: NavItem[] = [
   {
     name: 'Integrations',
     href: '/admin/integrations',
-    requiredPermission: 'settings:read',
+    requiredPermission: CANONICAL_PERMISSIONS.SETTINGS_READ,
     hidden: true,
     icon: ({ className }) => (
       <svg
@@ -209,8 +210,8 @@ export const NAV_ITEMS: NavItem[] = [
   {
     name: 'Settings',
     href: '/admin/settings',
-    requiredPermission: 'settings:read',
-    allowedPermissions: ['settings:read', 'settings:manage', 'quotations:manage', 'admin:manage'],
+    requiredPermission: CANONICAL_PERMISSIONS.SETTINGS_READ,
+    allowedPermissions: PERMISSION_GROUPS.COMPANY_SETTINGS_READ,
     icon: ({ className }) => (
       <svg
         className={className}

@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { CANONICAL_PERMISSIONS } from '@palnadu/contracts';
 import { useAuth } from '../context/auth-context';
 import { NAV_ITEMS, type NavItem } from './admin-nav-items';
 
@@ -22,7 +23,9 @@ export function AdminNav({ onItemClick }: AdminNavProps) {
       return item.allowedPermissions.some((perm) => hasPermission(perm));
     }
     if (!item.requiredPermission) return true;
-    return hasPermission(item.requiredPermission) || hasPermission('admin:manage');
+    return (
+      hasPermission(item.requiredPermission) || hasPermission(CANONICAL_PERMISSIONS.ADMIN_MANAGE)
+    );
   });
 
   return (

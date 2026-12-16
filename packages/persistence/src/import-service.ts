@@ -1,13 +1,13 @@
 import {
   ProductImportRowInputSchema,
   ProductImportUpdateSchema,
+  slugify,
   type ImportMode,
 } from '@palnadu/contracts';
 import type { DbExecutor } from './client.js';
 import { parseCsv } from './csv.js';
 import { createImportBatch, insertImportRows } from './catalogue-import-export.js';
 import { normalizeRow } from './import-template.js';
-import { slugify } from './import-metadata.js';
 import { loadCatalogue, matchTarget, type Catalogue } from './import-targets.js';
 import { describeChanges, problem, validatePrices, type PlannedRow } from './import-validation.js';
 

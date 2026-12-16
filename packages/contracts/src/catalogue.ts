@@ -13,6 +13,15 @@ export const SlugSchema = z
     message: 'Slug must contain only lowercase alphanumeric characters and single hyphens',
   });
 
+/** Generates a URL-safe lowercase hyphenated slug matching SlugSchema. */
+export function slugify(text: string): string {
+  return text
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
 export const ProductUnitSchema = z.string().trim().min(1).max(50).default('piece');
 
 export const AdminBrandCreateSchema = z

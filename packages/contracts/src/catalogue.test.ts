@@ -9,6 +9,7 @@ import {
   PublicProductQuerySchema,
   PublicRecommendationItemSchema,
   SlugSchema,
+  slugify,
 } from './catalogue.js';
 
 describe('Catalogue Contracts (packages/contracts)', () => {
@@ -23,6 +24,8 @@ describe('Catalogue Contracts (packages/contracts)', () => {
     expect(() => SlugSchema.parse('trailing-hyphen-')).toThrow();
     expect(() => SlugSchema.parse('double--hyphens')).toThrow();
     expect(() => SlugSchema.parse('')).toThrow();
+    expect(slugify('  CCTV Cameras & DVR (4K)  ')).toBe('cctv-cameras-dvr-4k');
+    expect(slugify('Hello___World--Test')).toBe('hello-world-test');
   });
 
   it('validates brand and category creation schemas', () => {
