@@ -36,6 +36,8 @@ export const shops = pgTable(
     logoUrl: text('logo_url'),
     quotationTerms: text('quotation_terms'),
     bankDetails: text('bank_details'),
+    autoIssueQuotations: boolean('auto_issue_quotations').default(false).notNull(),
+    responseTimeframe: text('response_timeframe'),
     termsVersion: text('terms_version'),
     privacyVersion: text('privacy_version'),
     termsAcceptedAt: timestamp('terms_accepted_at', { withTimezone: true }),

@@ -114,6 +114,8 @@ export const ShopResponseSchema = z
     logoUrl: z.string().nullable(),
     quotationTerms: z.string().nullable(),
     bankDetails: z.string().nullable(),
+    autoIssueQuotations: z.boolean().optional(),
+    responseTimeframe: z.string().nullable().optional(),
     termsVersion: z.string().nullable(),
     privacyVersion: z.string().nullable(),
     termsAcceptedAt: z.string().datetime().nullable(),
@@ -151,6 +153,8 @@ export const PublicShopProfileSchema = z
     contactPhone: z.string().nullable(),
     websiteUrl: z.string().nullable(),
     logoUrl: z.string().nullable(),
+    autoIssueQuotations: z.boolean().optional(),
+    responseTimeframe: z.string().nullable().optional(),
   })
   .strict();
 
@@ -197,6 +201,8 @@ export const AdminShopCreateSchema = z
     logoUrl: SafeLogoUrlSchema.nullable().optional(),
     quotationTerms: z.string().trim().max(2000).nullable().optional(),
     bankDetails: z.string().trim().max(1000).nullable().optional(),
+    autoIssueQuotations: z.boolean().optional(),
+    responseTimeframe: z.string().trim().max(120).nullable().optional(),
     acceptTerms: z.boolean().refine((v) => v === true, {
       message: 'Acceptance of Terms and Privacy Policy is required',
     }),
@@ -218,6 +224,8 @@ export const AdminShopUpdateSchema = z
     logoUrl: SafeLogoUrlSchema.nullable().optional(),
     quotationTerms: z.string().trim().max(2000).nullable().optional(),
     bankDetails: z.string().trim().max(1000).nullable().optional(),
+    autoIssueQuotations: z.boolean().optional(),
+    responseTimeframe: z.string().trim().max(120).nullable().optional(),
   })
   .strict();
 

@@ -34,6 +34,8 @@ export const quotationRequests = pgTable(
     customerPhone: text('customer_phone'),
     customerNotes: text('customer_notes'),
     status: text('status').default('submitted').notNull(),
+    revisionNumber: integer('revision_number').default(0).notNull(),
+    expectedResponseText: text('expected_response_text'),
     idempotencyKey: text('idempotency_key'),
     subtotalPaise: bigint('subtotal_paise', { mode: 'number' }).default(0).notNull(),
     discountTotalPaise: bigint('discount_total_paise', { mode: 'number' }).default(0).notNull(),
@@ -82,6 +84,7 @@ export const quotationRequests = pgTable(
       'quotation_requests_email_delivery_status_ck',
       sql`${table.emailDeliveryStatus} in ('not_applicable', 'pending', 'sent', 'failed')`,
     ),
+    check('quotation_requests_revision_nonnegative_ck', sql`${table.revisionNumber} >= 0`),
   ],
 );
 
@@ -92,13 +95,14 @@ export const quotationItems = pgTable(
     quotationId: uuid('quotation_id')
       .notNull()
       .references(() => quotationRequests.id, { onDelete: 'cascade' }),
-    productId: uuid('product_id')
-      .notNull()
-      .references(() => products.id, { onDelete: 'restrict' }),
+    productId: uuid('product_id').references(() => products.id, { onDelete: 'restrict' }),
     variantId: uuid('variant_id').references(() => productVariants.id, { onDelete: 'set null' }),
+    itemType: text('item_type').default('catalogue').notNull(),
+    pricingStatus: text('pricing_status').default('quoted').notNull(),
     productName: text('product_name').notNull(),
     productSlug: text('product_slug').notNull(),
     variantModel: text('variant_model'),
+    requestedSpecs: text('requested_specs'),
     sku: text('sku'),
     quantity: integer('quantity').default(1).notNull(),
     unit: text('unit').default('piece').notNull(),
@@ -125,5 +129,35 @@ export const quotationItems = pgTable(
     check('quotation_items_line_total_nonnegative_ck', sql`${table.lineTotalPaise} >= 0`),
     index('quotation_items_quotation_id_idx').on(table.quotationId),
     index('quotation_items_product_id_idx').on(table.productId),
+    check('quotation_items_item_type_ck', sql`${table.itemType} in ('catalogue', 'unlisted')`),
+    check(
+      'quotation_items_pricing_status_ck',
+      sql`${table.pricingStatus} in ('quoted', 'price_awaited', 'not_available')`,
+    ),
+  ],
+);
+
+export const quotationRevisions = pgTable(
+  'quotation_revisions',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    quotationId: uuid('quotation_id')
+      .notNull()
+      .references(() => quotationRequests.id, { onDelete: 'cascade' }),
+    shopId: uuid('shop_id')
+      .default(DEFAULT_SHOP_ID)
+      .notNull()
+      .references(() => shops.id, { onDelete: 'restrict' }),
+    revisionNumber: integer('revision_number').notNull(),
+    subtotalPaise: bigint('subtotal_paise', { mode: 'number' }).default(0).notNull(),
+    discountTotalPaise: bigint('discount_total_paise', { mode: 'number' }).default(0).notNull(),
+    grandTotalPaise: bigint('grand_total_paise', { mode: 'number' }).default(0).notNull(),
+    itemsSnapshot: jsonb('items_snapshot').notNull(),
+    companySnapshot: jsonb('company_snapshot'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('quotation_revisions_q_rev_uq').on(table.quotationId, table.revisionNumber),
+    index('quotation_revisions_shop_idx').on(table.shopId),
   ],
 );
