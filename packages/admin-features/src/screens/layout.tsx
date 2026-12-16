@@ -8,7 +8,6 @@ import { AdminNav } from '../components/admin-nav';
 import { CatalogueTabs } from '../components/admin/catalogue-tabs';
 import { ErrorBoundary } from '@palnadu/ui/error-boundary';
 import { LoadingState } from '@palnadu/ui/loading-state';
-import { NotificationBanner } from '@palnadu/ui/notification-banner';
 
 function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -118,7 +117,6 @@ function AdminShell({ children }: { children: React.ReactNode }) {
           tabIndex={-1}
           className="min-w-0 flex-1 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 lg:pb-8 focus:outline-none"
         >
-          <NotificationBanner />
           <div key={activeShopId ?? 'default'}>
             <CatalogueTabs />
             <ErrorBoundary title="Module rendering error">{children}</ErrorBoundary>

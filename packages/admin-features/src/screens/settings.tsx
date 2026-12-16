@@ -7,18 +7,20 @@ import {
   type UpdateCompanyProfile,
 } from '@palnadu/contracts';
 import { apiClient } from '@palnadu/api-client';
+import { InlineAlert } from '@palnadu/ui/inline-alert';
 import { LoadingState } from '@palnadu/ui/loading-state';
 import { ErrorState } from '@palnadu/ui/error-state';
+import { useNotification } from '@palnadu/ui/notification-context';
 import { CompanyIdentityFields } from '../components/admin/company-identity-fields';
 import { useAuth } from '../context/auth-context';
 
 export default function AdminSettingsPage() {
   const { activeShop, refreshUser } = useAuth();
+  const { notify } = useNotification();
   const [profile, setProfile] = useState<CompanyProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   // Form State
   const [companyName, setCompanyName] = useState('');
@@ -69,7 +71,6 @@ export default function AdminSettingsPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
-    setSuccessMessage(null);
     setError(null);
 
     const payload: UpdateCompanyProfile = {
@@ -91,8 +92,10 @@ export default function AdminSettingsPage() {
       const updated = await apiClient.settings.updateCompanyProfile(payload);
       setProfile(updated);
       await refreshUser();
-      setSuccessMessage('Company profile and storefront branding updated successfully.');
-      setTimeout(() => setSuccessMessage(null), 4000);
+      notify({
+        type: 'success',
+        message: 'Company profile and storefront branding updated successfully.',
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to update company profile');
     } finally {
@@ -126,17 +129,7 @@ export default function AdminSettingsPage() {
         )}
       </div>
 
-      {successMessage && (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-800">
-          {successMessage}
-        </div>
-      )}
-
-      {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-800">
-          {error}
-        </div>
-      )}
+      {error && <InlineAlert tone="error" message={error} onDismiss={() => setError(null)} />}
 
       <form onSubmit={handleSubmit} className="space-y-6">
         <CompanyIdentityFields

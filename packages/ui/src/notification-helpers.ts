@@ -5,6 +5,7 @@ export interface NotificationItem {
   type: NotificationType;
   message: string;
   title?: string;
+  durationMs: number;
   createdAt: number;
 }
 
@@ -41,6 +42,7 @@ export function addNotification(
       type: options.type,
       message: options.message,
       title: options.title,
+      durationMs: options.durationMs ?? DEFAULT_DURATIONS[options.type],
       createdAt: Date.now(),
     },
   ];

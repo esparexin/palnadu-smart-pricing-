@@ -3,7 +3,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { GuestProfileDto, GuestQuotationDetail } from '@palnadu/contracts';
-import { NotificationBanner } from '@palnadu/ui/notification-banner';
 import { useNotification } from '@palnadu/ui/notification-context';
 import { shareOrDownloadPdf, type PdfShareOutcome } from '@palnadu/ui/pdf-share';
 import { GuestProfileCard } from '../components/storefront/guest-profile-card';
@@ -81,8 +80,6 @@ export default function GuestQuotationsPage() {
       <StorefrontHeader />
 
       <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-6 pb-24 sm:px-6 md:pb-8 lg:px-8">
-        <NotificationBanner />
-
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-slate-900">

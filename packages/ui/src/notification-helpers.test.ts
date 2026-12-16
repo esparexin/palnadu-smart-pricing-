@@ -22,6 +22,7 @@ describe('notification-helpers', () => {
     expect(updated[0].id).toBe('id-1');
     expect(updated[0].type).toBe('success');
     expect(updated[0].message).toBe('Item saved');
+    expect(updated[0].durationMs).toBe(DEFAULT_DURATIONS.success);
     expect(updated[0].createdAt).toBeGreaterThan(0);
   });
 
@@ -31,6 +32,7 @@ describe('notification-helpers', () => {
         id: 'id-1',
         type: 'error',
         message: 'Network error occurred',
+        durationMs: 0,
         createdAt: 1000,
       },
     ];
@@ -51,6 +53,7 @@ describe('notification-helpers', () => {
         id: 'id-1',
         type: 'error',
         message: 'Action failed',
+        durationMs: 0,
         createdAt: 1000,
       },
     ];
@@ -63,8 +66,8 @@ describe('notification-helpers', () => {
 
   it('removes notification by id', () => {
     const list: NotificationItem[] = [
-      { id: 'id-1', type: 'info', message: 'First', createdAt: 100 },
-      { id: 'id-2', type: 'warning', message: 'Second', createdAt: 200 },
+      { id: 'id-1', type: 'info', message: 'First', durationMs: 5000, createdAt: 100 },
+      { id: 'id-2', type: 'warning', message: 'Second', durationMs: 0, createdAt: 200 },
     ];
 
     const remaining = removeNotification(list, 'id-1');
