@@ -14,7 +14,7 @@ import { ProductSpecificationsTable } from '../components/storefront/product-spe
 import { ProductRecommendationsList } from '../components/storefront/product-recommendations-list';
 import { ProductActionBar } from '../components/storefront/product-action-bar';
 import { PricingDisclosure } from '../components/storefront/pricing-disclosure';
-import { LoadingState } from '@palnadu/ui/loading-state';
+import { DetailSkeleton } from '@palnadu/ui/skeleton';
 import { ErrorState } from '@palnadu/ui/error-state';
 
 export default function ProductDetailPage({ initial }: { initial?: PublicProductDto }) {
@@ -54,7 +54,7 @@ export default function ProductDetailPage({ initial }: { initial?: PublicProduct
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8 pb-32 md:pb-8">
         {loading ? (
-          <LoadingState label="Loading product specifications..." />
+          <DetailSkeleton label="Loading product specifications..." />
         ) : error || !product ? (
           <div className="py-12">
             <ErrorState

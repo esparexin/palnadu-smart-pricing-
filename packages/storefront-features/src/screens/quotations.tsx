@@ -3,8 +3,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { GuestProfileDto, GuestQuotationDetail } from '@palnadu/contracts';
+import { EmptyState } from '@palnadu/ui/empty-state';
 import { useNotification } from '@palnadu/ui/notification-context';
 import { shareOrDownloadPdf, type PdfShareOutcome } from '@palnadu/ui/pdf-share';
+import { TableSkeleton } from '@palnadu/ui/skeleton';
 import { GuestProfileCard } from '../components/storefront/guest-profile-card';
 import { GuestQuotationModal } from '../components/storefront/guest-quotation-modal';
 import { StorefrontFooter } from '../components/storefront/storefront-footer';
@@ -105,17 +107,14 @@ export default function GuestQuotationsPage() {
           </h2>
 
           {loading ? (
-            <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-              Loading your quotations...
-            </div>
+            <TableSkeleton label="Loading your quotations..." rows={3} />
           ) : quotations.length === 0 ? (
-            <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-              No quotation requests found in this browser session yet. Submit an enquiry from your{' '}
-              <Link href={href('/basket')} className="font-semibold text-blue-600 hover:underline">
-                Quote Basket
-              </Link>
-              .
-            </div>
+            <EmptyState
+              variant="blue"
+              title="No quotation requests yet"
+              description="No quotation requests found in this browser session yet. Submit an enquiry from your Quote Basket."
+              action={{ label: 'Open Quote Basket', href: href('/basket') }}
+            />
           ) : (
             <>
               <div className="space-y-3 md:hidden">

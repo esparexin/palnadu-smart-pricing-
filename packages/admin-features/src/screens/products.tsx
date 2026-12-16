@@ -394,7 +394,15 @@ export default function ProductsPage() {
         }}
       />
 
-      {isLoading && <LoadingState label="Loading catalogue products..." />}
+      {isLoading && products.length === 0 && (
+        <LoadingState variant="table" label="Loading catalogue products..." />
+      )}
+
+      {isLoading && products.length > 0 && (
+        <p role="status" aria-live="polite" className="text-xs font-medium text-slate-500">
+          Refreshing product list...
+        </p>
+      )}
 
       {error && !isLoading && (
         <ErrorState title="Could not load products" message={error} retry={loadData} />
@@ -411,7 +419,7 @@ export default function ProductsPage() {
         />
       )}
 
-      {!isLoading && !error && products.length > 0 && (
+      {!error && products.length > 0 && (
         <div className="space-y-4">
           <div className="md:hidden space-y-3">
             {products.map((p) => (

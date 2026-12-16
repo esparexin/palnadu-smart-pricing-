@@ -4,6 +4,8 @@ import { useNavigationDrafts } from '../context/navigation';
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import type { CustomerEnquiryResponse, GuestProfileDto } from '@palnadu/contracts';
+import { EmptyState } from '@palnadu/ui/empty-state';
+import { DetailSkeleton } from '@palnadu/ui/skeleton';
 import { useBasket } from '../context/basket-context';
 import { useStorefront } from '../provider';
 import { useShop } from '../context/shop-context';
@@ -116,33 +118,17 @@ export default function BasketPage() {
             }}
           />
         ) : !isMounted ? (
-          <div className="py-12 text-center text-sm text-slate-500">Loading basket...</div>
+          <DetailSkeleton label="Loading quote basket..." />
         ) : items.length === 0 ? (
-          <div className="mx-auto max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-slate-100 text-slate-400">
-              <svg className="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={1.5}
-                  d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
-                />
-              </svg>
-            </div>
-            <h2 className="mt-4 text-lg font-bold text-slate-900">Your Quote Basket is Empty</h2>
-            <p className="mt-1 text-sm text-slate-500">
-              Browse our commercial catalogue and select products to request an authoritative price
-              quotation.
-            </p>
-            <div className="mt-6 flex flex-col gap-3 items-center">
-              <Link
-                href={href('/')}
-                className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                Browse Catalogue
-              </Link>
+          <div className="mx-auto max-w-lg">
+            <EmptyState
+              variant="blue"
+              title="Your Quote Basket is Empty"
+              description="Browse our commercial catalogue and select products to request an authoritative price quotation."
+              action={{ label: 'Browse Catalogue', href: href('/') }}
+            >
               <UnlistedItemForm />
-            </div>
+            </EmptyState>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">

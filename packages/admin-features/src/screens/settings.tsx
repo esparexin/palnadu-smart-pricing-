@@ -103,7 +103,7 @@ export default function AdminSettingsPage() {
     }
   };
 
-  if (loading) return <LoadingState label="Loading company settings..." />;
+  if (loading) return <LoadingState variant="detail" label="Loading company settings..." />;
   if (error && !profile)
     return <ErrorState title="Settings Error" message={error} retry={fetchProfile} />;
 

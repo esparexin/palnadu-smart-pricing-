@@ -11,6 +11,50 @@ import { useNotification } from '@palnadu/ui/notification-context';
 import { BrandModal } from '../components/catalogue/brand-modal';
 import { BrandLogo } from '../components/catalogue/brand-logo';
 
+function BrandsFeedbackState({
+  isLoading,
+  error,
+  hasBrands,
+  search,
+  onRetry,
+  onCreate,
+}: {
+  isLoading: boolean;
+  error: string | null;
+  hasBrands: boolean;
+  search: string;
+  onRetry: () => void;
+  onCreate: () => void;
+}) {
+  if (isLoading && !hasBrands) {
+    return <LoadingState variant="table" label="Loading catalogue brands..." />;
+  }
+  if (error && !isLoading) {
+    return <ErrorState title="Could not load brands" message={error} retry={onRetry} />;
+  }
+  if (!isLoading && !error && !hasBrands) {
+    return (
+      <EmptyState
+        title="No brands found"
+        description={
+          search
+            ? 'No brands matched your search criteria.'
+            : 'Create your first brand to organize products.'
+        }
+        action={{ label: '+ Create First Brand', onClick: onCreate }}
+      />
+    );
+  }
+  if (isLoading && hasBrands) {
+    return (
+      <p role="status" aria-live="polite" className="text-xs font-medium text-slate-500">
+        Refreshing brands...
+      </p>
+    );
+  }
+  return null;
+}
+
 export default function BrandsPage({ showLogo = false }: { showLogo?: boolean }) {
   const [brands, setBrands] = useState<BrandResponse[]>([]);
   const [total, setTotal] = useState(0);
@@ -99,31 +143,19 @@ export default function BrandsPage({ showLogo = false }: { showLogo?: boolean })
         />
       </div>
 
-      {isLoading && <LoadingState label="Loading catalogue brands..." />}
+      <BrandsFeedbackState
+        isLoading={isLoading}
+        error={error}
+        hasBrands={brands.length > 0}
+        search={search}
+        onRetry={loadBrands}
+        onCreate={() => {
+          setSelectedBrand(null);
+          setModalOpen(true);
+        }}
+      />
 
-      {error && !isLoading && (
-        <ErrorState title="Could not load brands" message={error} retry={loadBrands} />
-      )}
-
-      {!isLoading && !error && brands.length === 0 && (
-        <EmptyState
-          title="No brands found"
-          description={
-            search
-              ? 'No brands matched your search criteria.'
-              : 'Create your first brand to organize products.'
-          }
-          action={{
-            label: '+ Create First Brand',
-            onClick: () => {
-              setSelectedBrand(null);
-              setModalOpen(true);
-            },
-          }}
-        />
-      )}
-
-      {!isLoading && !error && brands.length > 0 && (
+      {!error && brands.length > 0 && (
         <>
           <div className="md:hidden space-y-3">
             {brands.map((b) => (
