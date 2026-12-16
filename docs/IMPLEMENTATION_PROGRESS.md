@@ -4,6 +4,12 @@
 
 ## Current handoff
 
+- 2026-12-16 (`feat/sq15-pr6-practical-testing-readiness`, after PR #68 `a553f18`). Completed SQ-15 PR 6 (Practical Testing & Production Readiness):
+  - Added `apps/api/src/practical-multi-shop.db.test.ts` validating representative **Mobile**, **Laptop**, and **CCTV** shop workflows end-to-end on PostgreSQL 17: starter global unit (`piece`) + shop-private brands/categories/conditional attributes/models/compatible models, strict tenant isolation across shops, zero private price exposure on public APIs, mixed catalogue + unlisted quotation auto-issuance + manual approval + revision pricing without touching prior quoted lines.
+  - Verified full workspace quality & security gates: `pnpm check:workspace`, `pnpm check:governance`, `pnpm format:check`, `pnpm exec eslint . --max-warnings 0`, full `pnpm build` & `pnpm typecheck`, `pnpm audit --audit-level high` (`0` vulnerabilities), idempotent repeat `db:migrate` (`0000`–`0015`) + `drizzle-kit check`, and full serial Vitest regression suite (`97/97` files, `500/500` tests passing on PostgreSQL 17).
+  - Verified live headless Chromium (`chrome-headless-shell` 1259) across `320×568`, `375×667`, `768×1024`, and `1280×800` against built `apps/storefront`, `apps/web`, and `apps/admin` backed by live Fastify (`127.0.0.1:3001`) + PostgreSQL 17: **`28/28` viewport/route checks passed** (`0` horizontal overflow, `0` uncaught exceptions, `0` proxy errors) covering `/s/<shopSlug>`, `/basket` (unlisted request form), `/quotations`, `/admin/master-data`, `/admin/products/new`, and `/admin/quotations`. Ephemeral DB container removed.
+  - Audited free-tier deployment baselines (`render.yaml`, `docs/deployment/RUNBOOK.md`, `.env.example`): `DB_POOL_MAX=5` with dual runtime/direct PostgreSQL URLs, Cloudinary media storage, CORS `ALLOWED_ORIGINS`, `WHATSAPP_AUTO_DISPATCH_ENABLED=false`, and dormant legacy inventory/ERP plugins. Remaining owner release gates (not repo code defects): confirm live Prisma Postgres/Render account storage quotas, snapshot backups, and expiry terms in cloud dashboards, and approve an email provider to unblock **PR 2E** (public self-registration remains disabled until then).
+
 - 2026-12-16 (`feat/sq15-pr5-smart-quotations`, after PR #67 `9134f67`). Completed SQ-15 PR 5 (Smart Quotations — Mixed Catalogue + Unlisted Requests, Partial Auto-Issue & Revisions):
   - Extended `@palnadu/contracts` (`quotations-revisions.ts`, `quotations.ts`, `guest-quotations.ts`, `shops.ts`, `company-settings.ts`) with `UnlistedEnquiryItemSchema`, `QuotationLineItemType` (`catalogue` | `unlisted`), `QuotationItemPricingStatus` (`quoted` | `price_awaited` | `not_available`), nullable `productId` on `quotation_items`, `AdminQuotationItemsResolveSchema`, `QuotationRevisionDtoSchema`, and configurable shop `autoIssueQuotations` + `responseTimeframe`.
   - Updated `@palnadu/persistence` schemas (`quotation_revisions` table, nullable `quotation_items.product_id`, `shops.auto_issue_quotations` / `response_timeframe`) and generated additive migration `0015_smart_quotations.sql` preserving historical quotations and defaults.
@@ -87,23 +93,23 @@
 
 ## Task ledger
 
-| Task                                  | State       | Evidence or open item                                                        |
-| ------------------------------------- | ----------- | ---------------------------------------------------------------------------- |
-| [SQ-01](IMPLEMENTATION_PLAN.md#sq-01) | Done        | D-15 applied; `import-accuracy.db.test.ts` (7/7) passed on Postgres 17       |
-| [SQ-02](IMPLEMENTATION_PLAN.md#sq-02) | Done (code) | Replay, delivery regression & basket retry fixed; D-07 resend policy open    |
-| [SQ-03](IMPLEMENTATION_PLAN.md#sq-03) | Done        | Shared pricing validation enforced on `POST/PATCH /products` & variants      |
-| [SQ-04](IMPLEMENTATION_PLAN.md#sq-04) | Done (code) | Zod schemas on `import-export.routes.ts`; nav permissions aligned            |
-| [SQ-05](IMPLEMENTATION_PLAN.md#sq-05) | Done        | Inventory/ERP nav hidden; zero active stock enforcement confirmed            |
-| [SQ-06](IMPLEMENTATION_PLAN.md#sq-06) | Done (code) | Slug manual-override fix; D-09 discovery provider policy remains open        |
-| [SQ-07](IMPLEMENTATION_PLAN.md#sq-07) | Done (code) | `QuotationStatusBar` transition-driven; D-08 editing/reissue remains open    |
-| [SQ-08](IMPLEMENTATION_PLAN.md#sq-08) | Done        | Sticky footer `WorkflowDialog` & `ConfirmDialog` replacing native alerts     |
-| [SQ-09](IMPLEMENTATION_PLAN.md#sq-09) | Done        | Mobile bottom-fixed & contextual desktop CTAs across admin/storefront        |
-| [SQ-10](IMPLEMENTATION_PLAN.md#sq-10) | Done        | Headless Chromium passed on `375x667`, `768x1024`, `1280x800` (mocked API)   |
-| [SQ-11](IMPLEMENTATION_PLAN.md#sq-11) | Done        | `listQuotations` batched, paginated UI, storefront search debounced          |
-| [SQ-12](IMPLEMENTATION_PLAN.md#sq-12) | Done        | Complexity warnings resolved (`--max-warnings 0`), docs reconciled           |
-| [SQ-13](IMPLEMENTATION_PLAN.md#sq-13) | Done        | Builds, workspace/governance checks, unit/DB tests & UI flows verified       |
-| [SQ-14](IMPLEMENTATION_PLAN.md#sq-14) | Done        | Merged via PR #60 (`c836972`)                                                |
-| [SQ-15](IMPLEMENTATION_PLAN.md#sq-15) | In progress | PR 1 (`#61`) → PR 4 (`#67`) merged; PR 5 ready for review; PR 2E & 6 pending |
+| Task                                  | State       | Evidence or open item                                                                           |
+| ------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------- |
+| [SQ-01](IMPLEMENTATION_PLAN.md#sq-01) | Done        | D-15 applied; `import-accuracy.db.test.ts` (7/7) passed on Postgres 17                          |
+| [SQ-02](IMPLEMENTATION_PLAN.md#sq-02) | Done (code) | Replay, delivery regression & basket retry fixed; D-07 resend policy open                       |
+| [SQ-03](IMPLEMENTATION_PLAN.md#sq-03) | Done        | Shared pricing validation enforced on `POST/PATCH /products` & variants                         |
+| [SQ-04](IMPLEMENTATION_PLAN.md#sq-04) | Done (code) | Zod schemas on `import-export.routes.ts`; nav permissions aligned                               |
+| [SQ-05](IMPLEMENTATION_PLAN.md#sq-05) | Done        | Inventory/ERP nav hidden; zero active stock enforcement confirmed                               |
+| [SQ-06](IMPLEMENTATION_PLAN.md#sq-06) | Done (code) | Slug manual-override fix; D-09 discovery provider policy remains open                           |
+| [SQ-07](IMPLEMENTATION_PLAN.md#sq-07) | Done (code) | `QuotationStatusBar` transition-driven; D-08 editing/reissue remains open                       |
+| [SQ-08](IMPLEMENTATION_PLAN.md#sq-08) | Done        | Sticky footer `WorkflowDialog` & `ConfirmDialog` replacing native alerts                        |
+| [SQ-09](IMPLEMENTATION_PLAN.md#sq-09) | Done        | Mobile bottom-fixed & contextual desktop CTAs across admin/storefront                           |
+| [SQ-10](IMPLEMENTATION_PLAN.md#sq-10) | Done        | Headless Chromium passed on `375x667`, `768x1024`, `1280x800` (mocked API)                      |
+| [SQ-11](IMPLEMENTATION_PLAN.md#sq-11) | Done        | `listQuotations` batched, paginated UI, storefront search debounced                             |
+| [SQ-12](IMPLEMENTATION_PLAN.md#sq-12) | Done        | Complexity warnings resolved (`--max-warnings 0`), docs reconciled                              |
+| [SQ-13](IMPLEMENTATION_PLAN.md#sq-13) | Done        | Builds, workspace/governance checks, unit/DB tests & UI flows verified                          |
+| [SQ-14](IMPLEMENTATION_PLAN.md#sq-14) | Done        | Merged via PR #60 (`c836972`)                                                                   |
+| [SQ-15](IMPLEMENTATION_PLAN.md#sq-15) | In progress | PR 1 (`#61`) → PR 5 (`#68`) merged; PR 6 ready for review; PR 2E blocked pending email provider |
 
 ## Resume protocol
 

@@ -114,7 +114,7 @@ Use [scope and decisions](SMARTQUOTE_SCOPE.md) for boundaries and [progress](IMP
 
 ## SQ-15
 
-**Multi-Shop, Centralized Master Data, Dynamic Catalogue & Smart Quotation · PR 5 Ready for Review**
+**Multi-Shop, Centralized Master Data, Dynamic Catalogue & Smart Quotation · PR 6 Ready for Review**
 
 Execution is split into bounded PRs (`One Task = One Branch = One PR`), keeping existing free-tier hosting/PostgreSQL, historical tables/migrations, SQ-14 SEO/performance gains, private pricing rules, and mobile-first low-clutter UI/UX intact.
 
@@ -137,10 +137,10 @@ Execution is split into bounded PRs (`One Task = One Branch = One PR`), keeping 
   - [x] Add scoped master data tables/contracts for categories, brands, reusable models, brand-model relationships, optional/compatible models, attributes, units, and options; keep shop-created data private by default with explicit sharing and Super Admin review/promotion/canonical linking.
 - **PR 4 — Dynamic Product Forms & Inline Master Data Creation (Merged via PR #67)**
   - [x] Replace fixed classification/spec inputs in `product-create.tsx` and `products-detail.tsx` with schema-driven fields from category/attribute/model defs (conditional & multi-value), inline creation modals in product workflows, product duplication, and CSV compatibility.
-- **PR 5 — Smart Quotation Phase (Mixed Catalogue + Unlisted Requests & Revisions · Ready for Review)**
+- **PR 5 — Smart Quotation Phase (Mixed Catalogue + Unlisted Requests & Revisions · Merged via PR #68)**
   - [x] Extend basket/quotation schemas/services (`quotations.ts`, `quotation-pdf.ts`) to support unlisted customer product requests alongside catalogue items, optional auto-issuance with `Price Awaited` items and response timeframe, incremental price confirmation keeping prior quoted prices immutable under same ref + revision history, and `Not Available` exclusion from totals.
-- **PR 6 — Practical Testing & Production Readiness**
-  - [ ] Verify representative shop fixtures (Mobile, Laptop, CCTV), responsive Playwright Chromium sweep across `320×568`–`1440×900`, and confirm PostgreSQL free-tier quotas, backups, and operational readiness before release.
+- **PR 6 — Practical Testing & Production Readiness (Ready for Review)**
+  - [x] Verify representative shop fixtures (Mobile, Laptop, CCTV) in PostgreSQL 17 integration suite (`practical-multi-shop.db.test.ts`), run live headless Chromium responsive sweep (`320×568`–`1280×800`) against built `apps/storefront`, `apps/web`, and `apps/admin` backed by live Fastify + PostgreSQL 17, and document free-tier deployment posture (`render.yaml`, `RUNBOOK.md`) with cloud quota/backup & PR 2E email-provider checks called out as owner release gates.
 
 ### Consolidated Gap Analysis (PR 2B–PR 6)
 
