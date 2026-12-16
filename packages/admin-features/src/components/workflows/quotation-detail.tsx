@@ -12,6 +12,8 @@ import { QuotationDocument } from '../admin/quotation-document';
 import { QuotationStatusBar } from '../admin/quotation-status-bar';
 import { QuotationItemsTable } from '../admin/quotation-items-table';
 import { QuotationOverviewCard } from '../admin/quotation-overview-card';
+import { QuotationPendingPanel } from '../admin/quotation-pending-panel';
+import { QuotationRevisionsList } from '../admin/quotation-revisions-list';
 
 export default function QuotationDetailWorkflow({
   id,
@@ -164,7 +166,15 @@ export default function QuotationDetailWorkflow({
             onRetryDelivery={handleRetryDelivery}
           />
           <QuotationOverviewCard quotation={quotation} />
+          <QuotationPendingPanel
+            quotation={quotation}
+            onUpdated={(updated) => {
+              setQuotation(updated);
+              onSaved?.(updated);
+            }}
+          />
           <QuotationItemsTable items={quotation.items} />
+          <QuotationRevisionsList revisions={quotation.revisions} />
         </div>
       )}
     </div>

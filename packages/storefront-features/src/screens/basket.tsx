@@ -13,6 +13,8 @@ import { BasketItemRow } from '../components/storefront/basket-item-row';
 import { BasketSubmissionForm } from '../components/storefront/basket-submission-form';
 import { BasketSuccessView } from '../components/storefront/basket-success-view';
 import { PricingDisclosure } from '../components/storefront/pricing-disclosure';
+import { UnlistedItemForm } from '../components/storefront/unlisted-item-form';
+import { toCustomerEnquiryItem } from '../context/basket-helpers';
 
 export default function BasketPage() {
   const drafts = useNavigationDrafts();
@@ -56,11 +58,7 @@ export default function BasketPage() {
     setIsSubmitting(true);
     setSubmitError(null);
 
-    const payloadItems = items.map((i) => ({
-      productId: i.productId,
-      variantId: i.variantId || null,
-      quantity: i.quantity,
-    }));
+    const payloadItems = items.map(toCustomerEnquiryItem);
     const fingerprint = JSON.stringify({ ...formData, items: payloadItems });
     const activeIdempotencyKey =
       idempotencyRef.current?.fingerprint === fingerprint
@@ -109,7 +107,9 @@ export default function BasketPage() {
           <BasketSuccessView
             referenceNumber={submittedResult.referenceNumber}
             createdAt={submittedResult.createdAt}
+            status={submittedResult.status}
             deliveryStatus={submittedResult.deliveryStatus}
+            expectedResponseText={submittedResult.expectedResponseText}
             onNewEnquiry={() => {
               setSubmittedResult(null);
               idempotencyRef.current = null;
@@ -134,13 +134,14 @@ export default function BasketPage() {
               Browse our commercial catalogue and select products to request an authoritative price
               quotation.
             </p>
-            <div className="mt-6">
+            <div className="mt-6 flex flex-col gap-3 items-center">
               <Link
                 href={href('/')}
                 className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
                 Browse Catalogue
               </Link>
+              <UnlistedItemForm />
             </div>
           </div>
         ) : (
@@ -173,6 +174,8 @@ export default function BasketPage() {
                   />
                 ))}
               </div>
+
+              <UnlistedItemForm />
 
               {/* Indicative Quotation Notice */}
               <PricingDisclosure variant="basket" />

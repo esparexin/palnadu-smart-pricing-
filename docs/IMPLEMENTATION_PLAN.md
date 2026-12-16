@@ -114,7 +114,7 @@ Use [scope and decisions](SMARTQUOTE_SCOPE.md) for boundaries and [progress](IMP
 
 ## SQ-15
 
-**Multi-Shop, Centralized Master Data, Dynamic Catalogue & Smart Quotation · PR 4 Ready for Review**
+**Multi-Shop, Centralized Master Data, Dynamic Catalogue & Smart Quotation · PR 5 Ready for Review**
 
 Execution is split into bounded PRs (`One Task = One Branch = One PR`), keeping existing free-tier hosting/PostgreSQL, historical tables/migrations, SQ-14 SEO/performance gains, private pricing rules, and mobile-first low-clutter UI/UX intact.
 
@@ -135,10 +135,10 @@ Execution is split into bounded PRs (`One Task = One Branch = One PR`), keeping 
   - [ ] Configure owner-approved email provider/credentials, add hashed expiring single-use email verification and password reset tokens (reusing token patterns safely without leaking tokens), and enable public shop-owner registration.
 - **PR 3 — Centralized Master Data (`Global`, `Shop-Specific`, `Product-Specific`) & Models (Merged via PR #66)**
   - [x] Add scoped master data tables/contracts for categories, brands, reusable models, brand-model relationships, optional/compatible models, attributes, units, and options; keep shop-created data private by default with explicit sharing and Super Admin review/promotion/canonical linking.
-- **PR 4 — Dynamic Product Forms & Inline Master Data Creation (Ready for Review)**
+- **PR 4 — Dynamic Product Forms & Inline Master Data Creation (Merged via PR #67)**
   - [x] Replace fixed classification/spec inputs in `product-create.tsx` and `products-detail.tsx` with schema-driven fields from category/attribute/model defs (conditional & multi-value), inline creation modals in product workflows, product duplication, and CSV compatibility.
-- **PR 5 — Smart Quotation Phase (Mixed Catalogue + Unlisted Requests & Revisions)**
-  - [ ] Extend basket/quotation schemas/services (`quotations.ts`, `quotation-pdf.ts`) to support unlisted customer product requests alongside catalogue items, optional auto-issuance with `Price Awaited` items and response timeframe, incremental price confirmation keeping prior quoted prices immutable under same ref + revision history, and `Not Available` exclusion from totals.
+- **PR 5 — Smart Quotation Phase (Mixed Catalogue + Unlisted Requests & Revisions · Ready for Review)**
+  - [x] Extend basket/quotation schemas/services (`quotations.ts`, `quotation-pdf.ts`) to support unlisted customer product requests alongside catalogue items, optional auto-issuance with `Price Awaited` items and response timeframe, incremental price confirmation keeping prior quoted prices immutable under same ref + revision history, and `Not Available` exclusion from totals.
 - **PR 6 — Practical Testing & Production Readiness**
   - [ ] Verify representative shop fixtures (Mobile, Laptop, CCTV), responsive Playwright Chromium sweep across `320×568`–`1440×900`, and confirm PostgreSQL free-tier quotas, backups, and operational readiness before release.
 

@@ -1,4 +1,4 @@
-import type { PublicProductDto } from '@palnadu/contracts';
+import type { CustomerEnquiryItem, PublicProductDto } from '@palnadu/contracts';
 
 export const DEFAULT_BASKET_STORAGE_KEY = 'palnadu_quote_basket';
 
@@ -11,6 +11,7 @@ export function getBasketStorageKey(shopSlug?: string | null): string {
 }
 
 export interface BasketItem {
+  itemType?: 'catalogue' | 'unlisted';
   productId: string;
   productName: string;
   productSlug: string;
@@ -18,9 +19,29 @@ export interface BasketItem {
   unit: string;
   variantId: string | null;
   variantModel: string | null;
+  requestedSpecs?: string | null;
   sku: string | null;
   quantity: number;
   imageUrl: string | null;
+}
+
+export function toCustomerEnquiryItem(item: BasketItem): CustomerEnquiryItem {
+  if (item.itemType === 'unlisted') {
+    return {
+      itemType: 'unlisted',
+      productName: item.productName,
+      variantModel: item.variantModel || item.model || null,
+      unit: item.unit || 'piece',
+      requestedSpecs: item.requestedSpecs || null,
+      quantity: item.quantity,
+    };
+  }
+  return {
+    itemType: 'catalogue',
+    productId: item.productId,
+    variantId: item.variantId || null,
+    quantity: item.quantity,
+  };
 }
 
 export function addItemToBasket(
