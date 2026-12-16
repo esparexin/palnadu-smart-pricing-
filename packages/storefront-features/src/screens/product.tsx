@@ -7,6 +7,7 @@ import type { PublicProductDto } from '@palnadu/contracts';
 import { useStorefront } from '../provider';
 import { StorefrontHeader } from '../components/storefront/storefront-header';
 import { StorefrontFooter } from '../components/storefront/storefront-footer';
+import { BrandLogo } from '../components/storefront/brand-logo';
 import { ProductGallery } from '../components/storefront/product-gallery';
 import { ProductSpecificationsTable } from '../components/storefront/product-specifications-table';
 import { ProductRecommendationsList } from '../components/storefront/product-recommendations-list';
@@ -15,13 +16,13 @@ import { PricingDisclosure } from '../components/storefront/pricing-disclosure';
 import { LoadingState } from '@palnadu/ui/loading-state';
 import { ErrorState } from '@palnadu/ui/error-state';
 
-export default function ProductDetailPage() {
+export default function ProductDetailPage({ initial }: { initial?: PublicProductDto }) {
   const storefront = useStorefront();
   const params = useParams();
   const slug = params?.slug as string;
 
-  const [product, setProduct] = useState<PublicProductDto | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [product, setProduct] = useState<PublicProductDto | null>(initial ?? null);
+  const [loading, setLoading] = useState(!initial);
   const [error, setError] = useState<string | null>(null);
 
   const fetchProduct = () => {
@@ -42,11 +43,11 @@ export default function ProductDetailPage() {
   };
 
   useEffect(() => {
-    fetchProduct();
+    if (!initial) fetchProduct();
   }, [storefront, slug]);
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50">
+    <div className="storefront flex min-h-screen flex-col bg-slate-50">
       <StorefrontHeader />
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8 pb-32 md:pb-8">
@@ -96,27 +97,25 @@ export default function ProductDetailPage() {
 
               <div className="flex flex-col justify-between space-y-6">
                 <div>
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
                     {product.brand && (
-                      <span className="rounded bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
-                        {product.brand.name}
-                      </span>
+                      <BrandLogo slug={product.brand.slug} name={product.brand.name} />
                     )}
                     {product.categories.map((c) => (
-                      <span
+                      <Link
                         key={c.id}
-                        className="rounded bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700"
+                        className="inline-flex min-h-[44px] items-center hover:underline"
+                        href={'/?category=' + c.slug}
                       >
                         {c.name}
-                      </span>
+                      </Link>
                     ))}
                   </div>
-
-                  <h1 className="mt-3 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl break-words">
+                  <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl break-words">
                     {product.name}
                   </h1>
 
-                  {product.model && (
+                  {product.model && !product.name.includes(product.model) && (
                     <p className="mt-1 font-mono text-xs text-slate-500 break-all">
                       Model: {product.model}
                     </p>

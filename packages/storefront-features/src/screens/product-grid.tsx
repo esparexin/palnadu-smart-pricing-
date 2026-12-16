@@ -1,7 +1,7 @@
 import React from 'react';
 import type { PublicProductDto } from '@palnadu/contracts';
 import { ProductCard } from '../components/storefront/product-card';
-import { LoadingState } from '@palnadu/ui/loading-state';
+import { CatalogueSkeleton } from './catalogue-skeleton';
 import { ErrorState } from '@palnadu/ui/error-state';
 import { EmptyState } from '@palnadu/ui/empty-state';
 interface ProductGridContentProps {
@@ -28,7 +28,7 @@ export function ProductGridContent({
   onResetFilters,
 }: ProductGridContentProps) {
   if (loading) {
-    return <LoadingState label="Loading catalogue products..." />;
+    return <CatalogueSkeleton />;
   }
   if (error) {
     return (
@@ -44,14 +44,17 @@ export function ProductGridContent({
     return (
       <EmptyState
         title="No products found"
-        description="No commercial products match your current search or filter criteria in the database."
+        description="Try another search or clear your filters."
         action={{ label: 'Clear Filters', onClick: onResetFilters }}
       />
     );
   }
   return (
     <>
-      <div className="mb-4 flex items-center justify-between text-xs text-slate-500 font-medium">
+      <div
+        role="status"
+        className="mb-4 flex items-center justify-between text-xs text-slate-500 font-medium"
+      >
         <span>
           Showing {products.length} of {total} products
         </span>
@@ -63,8 +66,8 @@ export function ProductGridContent({
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {products.map((p) => (
-          <ProductCard key={p.id} product={p} />
+        {products.map((p, index) => (
+          <ProductCard key={p.id} product={p} priority={index === 0} />
         ))}
       </div>
 

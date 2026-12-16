@@ -1,4 +1,5 @@
 'use client';
+import { CatalogueImage } from './catalogue-image';
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -57,9 +58,10 @@ export function ProductRecommendationsList({ productId }: ProductRecommendations
               className="flex flex-col justify-between rounded-lg border border-slate-200 p-3 hover:border-blue-300 hover:shadow-sm transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
             >
               <div className="flex gap-3">
-                <div className="h-16 w-16 flex-shrink-0 bg-slate-50 rounded border border-slate-100 flex items-center justify-center overflow-hidden">
+                <div className="relative h-16 w-16 flex-shrink-0 bg-slate-50 rounded border border-slate-100 flex items-center justify-center overflow-hidden">
                   {image ? (
-                    <img
+                    <CatalogueImage
+                      sizes="64px"
                       src={image.url}
                       alt={image.altText || target.name}
                       className="h-full w-full object-contain p-1"

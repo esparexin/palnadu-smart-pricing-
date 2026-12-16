@@ -53,6 +53,13 @@ function resolveApiUrl(): string {
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  images: {
+    formats: ['image/webp'],
+    qualities: [70, 75],
+    imageSizes: [64, 128, 320, 480],
+    deviceSizes: [640, 750, 1080, 1200, 1920],
+    minimumCacheTTL: 2_678_400,
+  },
   transpilePackages: [
     '@palnadu/storefront-features',
     '@palnadu/ui',
@@ -66,8 +73,9 @@ const nextConfig: NextConfig = {
       { key: 'Referrer-Policy', value: 'no-referrer' },
     ];
     return [
-      { source: '/quotations', headers: privateHeaders },
-      { source: '/basket', headers: privateHeaders },
+      { source: '/quotations/:path*', headers: privateHeaders },
+      { source: '/admin/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] },
+      { source: '/basket/:path*', headers: privateHeaders },
     ];
   },
   async rewrites() {

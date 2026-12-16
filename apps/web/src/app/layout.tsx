@@ -1,13 +1,9 @@
 import React from 'react';
-import type { Metadata } from 'next';
 import './globals.css';
+import '@palnadu/ui/storefront-motion.css';
 import Providers from './providers';
 
-export const metadata: Metadata = {
-  title: 'Palnadu Smart Pricing | Commercial Products & Quotations',
-  description:
-    'Authoritative commercial equipment catalogue, specifications, and quotation discovery.',
-};
+export { privateMetadata as metadata } from '@palnadu/storefront-features/seo/site';
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

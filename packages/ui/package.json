@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./storefront-motion.css": "./src/storefront-motion.css",
     "./workflow-dialog": "./src/workflow-dialog.tsx",
     "./quotation-document": "./src/quotation-document.tsx",
     "./quotation-document-sections": "./src/quotation-document-sections.tsx",

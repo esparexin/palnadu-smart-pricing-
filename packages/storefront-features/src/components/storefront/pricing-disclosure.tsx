@@ -1,5 +1,5 @@
 import React from 'react';
-import { PRICING_DISCLOSURES } from '@palnadu/contracts';
+import { PRICING_DISCLOSURES } from '@palnadu/contracts/pricing-disclosures';
 
 export interface PricingDisclosureProps {
   variant?: 'primary' | 'compact' | 'basket';

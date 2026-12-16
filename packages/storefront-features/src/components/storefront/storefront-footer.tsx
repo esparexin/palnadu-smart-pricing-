@@ -1,8 +1,8 @@
 import React from 'react';
 import Link from 'next/link';
-import { PRICING_DISCLOSURES } from '@palnadu/contracts';
+import { PRICING_DISCLOSURES } from '@palnadu/contracts/pricing-disclosures';
 
-export function StorefrontFooter() {
+export function StorefrontFooter({ address }: { address?: string }) {
   return (
     <footer className="border-t border-slate-200 bg-white">
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -15,6 +15,7 @@ export function StorefrontFooter() {
               Commercial equipment catalogue and authoritative pricing discovery. Request custom
               quotations for projects and volume orders.
             </p>
+            {address && <address className="mt-2 text-sm text-slate-600">{address}</address>}
           </div>
           <div>
             <h3 className="text-sm font-semibold tracking-wider text-slate-900 uppercase">

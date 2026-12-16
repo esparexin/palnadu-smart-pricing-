@@ -4,6 +4,7 @@ import './globals.css';
 import { NotificationProvider } from '@palnadu/ui/notification-context';
 
 export const metadata: Metadata = {
+  robots: { index: false, follow: false },
   title: 'Palnadu Smart Pricing | Administration Portal',
   description: 'Private authenticated administration portal for Smart Pricing.',
 };

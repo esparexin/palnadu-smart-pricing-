@@ -1,4 +1,5 @@
 'use client';
+import { CatalogueImage } from './catalogue-image';
 
 import React from 'react';
 import Link from 'next/link';
@@ -27,13 +28,13 @@ export function BasketItemRow({ item, onUpdateQuantity, onRemove }: BasketItemRo
         role="link"
         aria-label={`View ${item.productName}`}
       >
-        <div className="h-16 w-16 flex-shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-100 flex items-center justify-center">
+        <div className="relative h-16 w-16 flex-shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-100 flex items-center justify-center">
           {item.imageUrl ? (
-            <img
+            <CatalogueImage
+              sizes="64px"
               src={item.imageUrl}
               alt={item.productName}
               className="h-full w-full object-contain p-1 transition duration-150 group-hover:scale-105"
-              loading="lazy"
             />
           ) : (
             <svg

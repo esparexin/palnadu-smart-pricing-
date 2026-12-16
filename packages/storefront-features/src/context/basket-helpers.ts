@@ -1,3 +1,5 @@
+import type { PublicProductDto } from '@palnadu/contracts';
+
 export interface BasketItem {
   productId: string;
   productName: string;
@@ -65,4 +67,22 @@ export function removeBasketItem(
 
 export function calculateBasketItemCount(items: BasketItem[]): number {
   return items.reduce((acc, i) => acc + i.quantity, 0);
+}
+
+export function quoteItem(
+  product: PublicProductDto,
+  variant?: PublicProductDto['variants'][number],
+): Omit<BasketItem, 'quantity'> {
+  const image = product.images.find((item) => item.isPrimary) ?? product.images[0];
+  return {
+    productId: product.id,
+    productName: product.name,
+    productSlug: product.slug,
+    model: product.model,
+    unit: product.unit,
+    variantId: variant?.id ?? null,
+    variantModel: variant?.model ?? null,
+    sku: variant?.sku ?? null,
+    imageUrl: image?.url ?? null,
+  };
 }
