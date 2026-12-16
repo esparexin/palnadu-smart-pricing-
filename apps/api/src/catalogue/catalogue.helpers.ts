@@ -160,33 +160,33 @@ export function toProductDetailDto(
   p: NonNullable<Awaited<ReturnType<typeof fetchProductDetail>>>,
 ): AdminProductDetailResponse {
   return {
-    ...p,
+    id: p.id,
+    brandId: p.brandId,
+    name: p.name,
+    slug: p.slug,
+    model: p.model,
+    description: p.description,
+    unit: p.unit,
+    specifications: p.specifications,
     status: p.status as AdminProductDetailResponse['status'],
+    mrpPaise: p.mrpPaise,
+    offerPricePaise: p.offerPricePaise,
     discountType: p.discountType as AdminProductDetailResponse['discountType'],
-    brand: p.brand
-      ? {
-          ...p.brand,
-          createdAt: p.brand.createdAt.toISOString(),
-          updatedAt: p.brand.updatedAt.toISOString(),
-        }
-      : null,
-    categories: p.categories.map((c) => ({
-      ...c,
-      createdAt: c.createdAt.toISOString(),
-      updatedAt: c.updatedAt.toISOString(),
-    })),
-    variants: p.variants.map((v) => ({
-      ...v,
-      discountType: v.discountType as VariantResponse['discountType'],
-      createdAt: v.createdAt.toISOString(),
-      updatedAt: v.updatedAt.toISOString(),
-    })),
+    discountValue: p.discountValue,
+    brand: p.brand ? formatBrand(p.brand) : null,
+    categories: p.categories.map(formatCategory),
+    variants: p.variants.map(toVariantDto),
     images: p.images.map(toImageDto),
     relationships: p.relationships.map((r) => ({
-      ...r,
+      id: r.id,
+      sourceProductId: r.sourceProductId,
+      targetProductId: r.targetProductId,
       relationshipType: r.relationshipType as RelationshipResponse['relationshipType'],
+      confirmedByAdmin: r.confirmedByAdmin,
+      notes: r.notes,
       createdAt: r.createdAt.toISOString(),
     })),
+    effectivePricing: p.effectivePricing,
     createdAt: p.createdAt.toISOString(),
     updatedAt: p.updatedAt.toISOString(),
   };

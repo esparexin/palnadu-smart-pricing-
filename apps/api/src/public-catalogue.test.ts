@@ -6,7 +6,7 @@ import {
   PublicProductQuerySchema,
   type PublicProductDto,
 } from '@palnadu/contracts';
-import { mapToPublicProductDto, type DatabaseClient } from '@palnadu/persistence';
+import { DEFAULT_SHOP_ID, mapToPublicProductDto, type DatabaseClient } from '@palnadu/persistence';
 import { buildServer } from './server.js';
 
 const config = parseServerConfig({
@@ -74,6 +74,7 @@ describe('Public Catalogue API & Price Confidentiality', () => {
     it('strictly omits all pricing and discount fields from PublicProductDto', () => {
       const rawProduct = {
         id: randomUUID(),
+        shopId: DEFAULT_SHOP_ID,
         slug: 'ptz-dome-camera',
         name: '4MP PTZ Dome Camera',
         brandId: randomUUID(),
@@ -104,6 +105,7 @@ describe('Public Catalogue API & Price Confidentiality', () => {
       const rawVariants = [
         {
           id: randomUUID(),
+          shopId: DEFAULT_SHOP_ID,
           productId: rawProduct.id,
           sku: 'PTZ-400-W',
           model: 'PTZ-400-White',
