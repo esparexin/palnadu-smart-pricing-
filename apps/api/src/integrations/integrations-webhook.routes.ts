@@ -1,7 +1,11 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { timingSafeEqual } from 'node:crypto';
+import { z } from 'zod';
 import type { DatabaseClient } from '@palnadu/persistence';
 import { decryptSecret, executeSyncJob, getConnectorWithSecret } from '@palnadu/persistence';
+import { errorResponse } from '../auth/auth.guards.js';
+
+const ConnectorIdSchema = z.string().uuid();
 
 export interface IntegrationsWebhookRoutesOptions {
   database: DatabaseClient;
@@ -40,39 +44,53 @@ export const integrationsWebhookRoutes: FastifyPluginAsync<
 
   app.post('/webhook/:connectorId', async (request, reply) => {
     const { connectorId } = request.params as { connectorId: string };
+    if (!ConnectorIdSchema.safeParse(connectorId).success) {
+      return reply
+        .status(400)
+        .send(errorResponse('INVALID_REQUEST', 'Invalid connector identifier', request.id));
+    }
+
     const connector = await getConnectorWithSecret(database.db, connectorId);
 
     if (!connector) {
-      return reply.status(404).send({
-        error: { code: 'NOT_FOUND', message: 'Connector not found' },
-      });
+      return reply.status(404).send(errorResponse('NOT_FOUND', 'Connector not found', request.id));
     }
 
     if (!connector.enabled) {
-      return reply.status(400).send({
-        error: { code: 'CONNECTOR_DISABLED', message: 'Connector is disabled' },
-      });
+      return reply
+        .status(400)
+        .send(errorResponse('CONNECTOR_DISABLED', 'Connector is disabled', request.id));
     }
 
-    if (connector.authSecretEncrypted) {
-      const incomingToken =
-        (request.headers['x-api-key'] as string | undefined) ||
-        (request.headers.authorization
-          ? request.headers.authorization.replace(/^Bearer\s+/i, '').trim()
-          : undefined);
+    if (!connector.authSecretEncrypted) {
+      return reply
+        .status(403)
+        .send(
+          errorResponse(
+            'WEBHOOK_SECRET_NOT_CONFIGURED',
+            'Webhook authentication secret is not configured',
+            request.id,
+          ),
+        );
+    }
 
-      try {
-        const decryptedSecret = decryptSecret(connector.authSecretEncrypted);
-        if (!verifyToken(incomingToken, decryptedSecret)) {
-          return reply.status(401).send({
-            error: { code: 'UNAUTHORIZED', message: 'Invalid integration secret' },
-          });
-        }
-      } catch {
-        return reply.status(500).send({
-          error: { code: 'CRYPTO_ERROR', message: 'Secret decryption failed' },
-        });
+    const incomingToken =
+      (request.headers['x-api-key'] as string | undefined) ||
+      (request.headers.authorization
+        ? request.headers.authorization.replace(/^Bearer\s+/i, '').trim()
+        : undefined);
+
+    try {
+      const decryptedSecret = decryptSecret(connector.authSecretEncrypted);
+      if (!verifyToken(incomingToken, decryptedSecret)) {
+        return reply
+          .status(401)
+          .send(errorResponse('UNAUTHORIZED', 'Invalid integration secret', request.id));
       }
+    } catch {
+      return reply
+        .status(500)
+        .send(errorResponse('CRYPTO_ERROR', 'Secret decryption failed', request.id));
     }
 
     let payloadData = '';

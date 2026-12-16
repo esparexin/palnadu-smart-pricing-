@@ -6,6 +6,7 @@ import {
   AdminProductListResponseSchema,
   AdminProductUpdateSchema,
   ApiErrorResponseSchema,
+  PERMISSION_GROUPS,
   ProductListQuerySchema,
   SuccessResponseSchema,
   type AdminProductListItem,
@@ -40,10 +41,13 @@ export const productsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (
 ) => {
   const { database } = options;
   const app = rawApp.withTypeProvider<ZodTypeProvider>();
-  const adminManage = [requireAdminAuth(database), requireAdminPermission('catalogue:manage')];
+  const adminManage = [
+    requireAdminAuth(database),
+    requireAdminPermission(...PERMISSION_GROUPS.CATALOGUE_MANAGE),
+  ];
   const adminRead = [
     requireAdminAuth(database),
-    requireAdminPermission('catalogue:read', 'catalogue:manage'),
+    requireAdminPermission(...PERMISSION_GROUPS.CATALOGUE_READ),
   ];
 
   // POST /api/v1/admin/products

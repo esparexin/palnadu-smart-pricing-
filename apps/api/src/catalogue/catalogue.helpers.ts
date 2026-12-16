@@ -16,6 +16,7 @@ import {
   type DatabaseClient,
   type fetchProductDetail,
   type findProductById,
+  type findProductImageById,
   type findVariantById,
   type VariantPricingOverride,
 } from '@palnadu/persistence';
@@ -139,6 +140,22 @@ export function toVariantDto(
   };
 }
 
+export function toImageDto(
+  img: NonNullable<Awaited<ReturnType<typeof findProductImageById>>>,
+): ImageResponse {
+  return {
+    id: img.id,
+    productId: img.productId,
+    variantId: img.variantId,
+    url: img.url,
+    altText: img.altText,
+    sortOrder: img.sortOrder,
+    isPrimary: img.isPrimary,
+    rightsStatus: img.rightsStatus as ImageResponse['rightsStatus'],
+    createdAt: img.createdAt.toISOString(),
+  };
+}
+
 export function toProductDetailDto(
   p: NonNullable<Awaited<ReturnType<typeof fetchProductDetail>>>,
 ): AdminProductDetailResponse {
@@ -164,11 +181,7 @@ export function toProductDetailDto(
       createdAt: v.createdAt.toISOString(),
       updatedAt: v.updatedAt.toISOString(),
     })),
-    images: p.images.map((img) => ({
-      ...img,
-      rightsStatus: img.rightsStatus as ImageResponse['rightsStatus'],
-      createdAt: img.createdAt.toISOString(),
-    })),
+    images: p.images.map(toImageDto),
     relationships: p.relationships.map((r) => ({
       ...r,
       relationshipType: r.relationshipType as RelationshipResponse['relationshipType'],

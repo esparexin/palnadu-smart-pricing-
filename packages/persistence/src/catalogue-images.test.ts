@@ -1,7 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
+import { PgDialect } from 'drizzle-orm/pg-core';
 import type { DbExecutor } from './client.js';
-import { createProductImage, deleteProductImage, updateProductImage } from './catalogue-images.js';
+import {
+  clearPrimaryImages,
+  createProductImage,
+  deleteProductImage,
+  updateProductImage,
+} from './catalogue-images.js';
 
 describe('Catalogue Images Persistence & Concurrency Invariant', () => {
   it('enforces maximum 8 images on product image creation', async () => {
@@ -206,5 +212,30 @@ describe('Catalogue Images Persistence & Concurrency Invariant', () => {
 
     const result = await deleteProductImage(mockDb, productId, imageId);
     expect(result).toBe(true);
+  });
+
+  it('excludes the target image id when clearing existing primary flags', async () => {
+    const productId = randomUUID();
+    const keepImageId = randomUUID();
+    let capturedWhere: unknown;
+
+    const mockDb = {
+      update: vi.fn().mockReturnValue({
+        set: vi.fn().mockReturnValue({
+          where: vi.fn((clause: unknown) => {
+            capturedWhere = clause;
+            return Promise.resolve([]);
+          }),
+        }),
+      }),
+    } as unknown as DbExecutor;
+
+    await clearPrimaryImages(mockDb, productId, keepImageId);
+
+    const query = new PgDialect().sqlToQuery(capturedWhere as never);
+    expect(query.sql).toContain('<>');
+    expect(query.params).toContain(productId);
+    expect(query.params).toContain(true);
+    expect(query.params).toContain(keepImageId);
   });
 });

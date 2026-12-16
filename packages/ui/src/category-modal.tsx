@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
-import type { CategoryResponse } from '@palnadu/contracts';
+import { slugify, type CategoryResponse } from '@palnadu/contracts';
 import { WorkflowDialog } from './workflow-dialog';
 
 export interface CategoryModalProps {
@@ -11,14 +11,6 @@ export interface CategoryModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
-}
-
-function slugify(text: string): string {
-  return text
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
 }
 
 function categoryFields(category: CategoryModalProps['category']) {

@@ -16,7 +16,7 @@ const TEST_ADMIN = {
   email: 'admin@palnadusmart.in',
   name: 'Admin',
   status: 'active' as const,
-  permissions: ['catalogue:manage', 'catalogue:read', 'catalogue:write', 'admin:manage'],
+  permissions: ['catalogue:manage', 'catalogue:read', 'admin:manage'],
   createdAt: new Date(),
   updatedAt: new Date(),
 };
@@ -238,5 +238,38 @@ describe('Import & Export API Routes', () => {
     });
     expect(allowedRes.statusCode).toBe(200);
     expect(allowedRes.payload).not.toContain('mrp_paise');
+  });
+
+  it('allows pricing:manage users to export private pricing', async () => {
+    const pricingUser = { ...TEST_ADMIN, permissions: ['catalogue:read', 'pricing:manage'] };
+    const pricingAuthRow = [{ ...AUTH_ROW[0], user: pricingUser }];
+    const db: DatabaseClient = {
+      close: vi.fn(),
+      ping: vi.fn().mockResolvedValue(undefined),
+      db: {
+        select: vi.fn().mockReturnValue({
+          from: () => ({
+            innerJoin: () => ({
+              where: () => ({ limit: vi.fn().mockResolvedValue(pricingAuthRow) }),
+            }),
+            leftJoin: () => ({
+              leftJoin: () => ({
+                where: () => ({ orderBy: vi.fn().mockResolvedValue([]) }),
+              }),
+            }),
+          }),
+        }),
+      } as unknown as DatabaseClient['db'],
+    };
+    server = await buildServer({ config, database: db });
+
+    const res = await server.inject({
+      method: 'POST',
+      url: '/api/v1/admin/exports/products',
+      headers: { ...reqHeaders(server), origin: 'http://localhost:3000' },
+      payload: { includePricing: true },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.payload).toContain('mrp_paise');
   });
 });

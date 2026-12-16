@@ -496,3 +496,45 @@ reported no errors and ten complexity warnings. Dependency audit findings
 were resolved by pinning cross-spawn 7.1.1 and minimatch 11.0.10 in workspace
 overrides and regenerating the lockfile. The audit reports no known vulnerabilities
 under the existing configured exclusions; no exclusions were added or changed.
+
+## SQ-15 owner decisions and phase scope — 2026-12-16
+
+Approved baseline decisions governing SQ-15 implementation (one PR per phase):
+
+- **Infrastructure & free-tier continuity:** Continue existing free-tier
+  infrastructure and local testing wherever permitted by provider terms. Retain
+  the existing PostgreSQL provider and confirm actual account limits, expiry,
+  backups, and billing risks before recommending alternatives. Do not
+  purchase, upgrade, migrate, or provision paid/dedicated services without
+  owner approval.
+- **Multi-shop storefront routing:** Use path-based routing (`/s/<shopSlug>`)
+  for shared multi-shop deployment. Defer custom domains and separate
+  customer-funded deployments until commercially required, while keeping the
+  codebase configuration-driven.
+- **Legacy Inventory & ERP Integrations hardening:** Disable unused Inventory
+  and ERP Integration HTTP APIs by default (`LEGACY_INVENTORY_ENABLED=false`,
+  `LEGACY_INTEGRATIONS_ENABLED=false`) and reject unconfigured integration
+  webhooks (`403 WEBHOOK_SECRET_NOT_CONFIGURED`) while preserving existing
+  database tables and historical migrations intact.
+- **Centralized master data & models:** Support `global`, `shop-specific`, and
+  `product-specific` scopes including categories, brands, reusable models,
+  brand-model relationships, optional/compatible models, attributes, units, and
+  options. Shop-created master data is private by default; explicit sharing
+  supports Super Admin review, reuse, canonical linking, and promotion while
+  preserving existing references and display labels. Authorized shop owners may
+  create missing master data directly from product forms. Preserve existing
+  master data as `shop-specific` on migration unless explicitly verified and
+  approved for global promotion.
+- **Centralized RBAC & tenant isolation:** Standardize canonical permission
+  contracts and consistent server-side authorization with strict tenant
+  isolation across queries, APIs, caches, and storage; grant no unrestricted
+  cross-shop access.
+- **Dedicated Smart Quotation Phase:** Support catalogue and manually added
+  unlisted products (product name/model + quantity) within the same quotation
+  basket. Allow optional auto-issuance for configured/authorized prices while
+  retaining remaining items as `Price Awaited`, configurable shop response
+  timeframe, subsequent price confirmation without changing previously quoted
+  prices under the same quotation reference with immutable issued revision
+  history, and `Not Available` item exclusion from totals—reusing Guest Profile,
+  quotation documents, PDF download, and native sharing with no dummy product
+  IDs, separate enquiry system, inventory logic, or paid notification services.

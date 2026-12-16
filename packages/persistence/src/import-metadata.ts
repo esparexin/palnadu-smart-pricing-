@@ -1,15 +1,7 @@
-import { resolveCanonicalBrand } from '@palnadu/contracts';
+import { resolveCanonicalBrand, slugify } from '@palnadu/contracts';
 import type { DbExecutor } from './client.js';
 import { createBrand, findBrandByNormalizedNameOrSlug } from './catalogue-brands.js';
 import { createCategory, findCategoryByNormalizedNameOrSlug } from './catalogue-categories.js';
-export function slugify(text: string): string {
-  return text
-    .toLowerCase()
-    .trim()
-    .replace(/[^\w\s-]/g, '')
-    .replace(/[\s_-]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-}
 
 export async function resolveBrand(db: DbExecutor, name?: string): Promise<string | null> {
   const trimmed = name?.trim();

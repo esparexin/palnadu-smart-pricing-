@@ -10,6 +10,7 @@ const config = parseServerConfig({
   LOG_LEVEL: 'silent',
   NODE_ENV: 'test',
   SESSION_SECRET: 'test-session-secret-that-is-at-least-32-chars-long',
+  LEGACY_INTEGRATIONS_ENABLED: 'true',
 });
 
 const TEST_ADMIN = {
@@ -19,9 +20,9 @@ const TEST_ADMIN = {
   status: 'active' as const,
   permissions: [
     'settings:read',
-    'settings:write',
+    'settings:manage',
     'catalogue:read',
-    'catalogue:write',
+    'catalogue:manage',
     'admin:manage',
   ],
   createdAt: new Date(),
@@ -223,5 +224,46 @@ describe('Integrations API Routes', () => {
     const body = res.json();
     expect(body.success).toBe(true);
     expect(body.job).toBeDefined();
+  });
+
+  it('rejects webhook push with 403 when connector has no configured secret', async () => {
+    const noSecretRow = { ...mockConnectorRow, authSecretEncrypted: null };
+    const database = {
+      db: {
+        select: () => ({
+          from: () => ({
+            where: () => Promise.resolve([noSecretRow]),
+          }),
+        }),
+      },
+      ping: async () => {},
+      close: async () => {},
+    } as unknown as DatabaseClient;
+
+    server = await buildServer({ config, database });
+
+    const res = await server.inject({
+      method: 'POST',
+      url: `/api/v1/integrations/webhook/${connectorId}`,
+      payload: { jobType: 'inventory', payloadData: '[]' },
+    });
+
+    expect(res.statusCode).toBe(403);
+    expect(res.json().error.code).toBe('WEBHOOK_SECRET_NOT_CONFIGURED');
+    expect(res.json().error.requestId).toBeDefined();
+  });
+
+  it('rejects non-UUID webhook connector identifiers with 400', async () => {
+    const database = createMockDb();
+    server = await buildServer({ config, database });
+
+    const res = await server.inject({
+      method: 'POST',
+      url: '/api/v1/integrations/webhook/not-a-uuid',
+      payload: { jobType: 'inventory', payloadData: '[]' },
+    });
+
+    expect(res.statusCode).toBe(400);
+    expect(res.json().error.code).toBe('INVALID_REQUEST');
   });
 });

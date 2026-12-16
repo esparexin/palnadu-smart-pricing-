@@ -5,6 +5,7 @@ import {
   AdminVariantCreateSchema,
   AdminVariantUpdateSchema,
   ApiErrorResponseSchema,
+  PERMISSION_GROUPS,
   SuccessResponseSchema,
   VariantResponseSchema,
   type PricingDiscountType,
@@ -34,10 +35,13 @@ export const variantsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (
 ) => {
   const { database } = options;
   const app = rawApp.withTypeProvider<ZodTypeProvider>();
-  const adminManage = [requireAdminAuth(database), requireAdminPermission('catalogue:manage')];
+  const adminManage = [
+    requireAdminAuth(database),
+    requireAdminPermission(...PERMISSION_GROUPS.CATALOGUE_MANAGE),
+  ];
   const adminRead = [
     requireAdminAuth(database),
-    requireAdminPermission('catalogue:read', 'catalogue:manage'),
+    requireAdminPermission(...PERMISSION_GROUPS.CATALOGUE_READ),
   ];
 
   // POST /api/v1/admin/products/:productId/variants

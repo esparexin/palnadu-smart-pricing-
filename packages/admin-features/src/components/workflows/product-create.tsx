@@ -6,6 +6,7 @@ import { useWorkflowActivity } from '@palnadu/ui/workflow-activity';
 import { useRouter } from 'next/navigation';
 import {
   PRODUCT_IMAGE_LIMITS,
+  slugify,
   type BrandResponse,
   type CategoryResponse,
   type ProductStatus,
@@ -15,14 +16,6 @@ import { PricingFields, productPricing, type PricingState } from '@palnadu/ui/pr
 import { ProductClassificationSection } from '../catalogue/product-classification-section';
 import { MasterInfoSection } from '../catalogue/master-info-section';
 import { NewProductImagesSection, type StagedImage } from '../catalogue/new-product-images-section';
-
-function slugify(text: string): string {
-  return text
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
-}
 
 function submitButtonLabel(
   isSubmitting: boolean,

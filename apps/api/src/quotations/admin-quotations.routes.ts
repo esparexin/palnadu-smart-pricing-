@@ -7,6 +7,7 @@ import {
   AdminQuotationListResponseSchema,
   AdminQuotationStatusUpdateSchema,
   ApiErrorResponseSchema,
+  PERMISSION_GROUPS,
   QuotationMetricsResponseSchema,
 } from '@palnadu/contracts';
 import {
@@ -41,11 +42,11 @@ export const adminQuotationsRoutes: FastifyPluginAsync<AdminQuotationsRouteOptio
   const app = rawApp.withTypeProvider<ZodTypeProvider>();
   const adminRead = [
     requireAdminAuth(database),
-    requireAdminPermission('quotations:read', 'quotations:manage', 'admin:manage'),
+    requireAdminPermission(...PERMISSION_GROUPS.QUOTATIONS_READ),
   ];
   const adminManage = [
     requireAdminAuth(database),
-    requireAdminPermission('quotations:manage', 'admin:manage'),
+    requireAdminPermission(...PERMISSION_GROUPS.QUOTATIONS_MANAGE),
   ];
 
   app.get(

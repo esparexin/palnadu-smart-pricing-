@@ -9,6 +9,7 @@ const config = parseServerConfig({
   LOG_LEVEL: 'silent',
   NODE_ENV: 'test',
   SESSION_SECRET: 'test-session-secret-that-is-at-least-32-chars-long',
+  LEGACY_INVENTORY_ENABLED: 'true',
 });
 
 const TEST_ADMIN = {
@@ -19,9 +20,8 @@ const TEST_ADMIN = {
   permissions: [
     'catalogue:manage',
     'catalogue:read',
-    'catalogue:write',
     'settings:read',
-    'settings:write',
+    'settings:manage',
     'admin:manage',
   ],
   createdAt: new Date(),
