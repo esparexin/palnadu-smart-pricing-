@@ -13,6 +13,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import { products, productVariants } from './catalogue.schema.js';
 import { guestSessions } from './guest.schema.js';
+import { DEFAULT_SHOP_ID, shops } from './shops.schema.js';
 
 const timestamps = {
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
@@ -23,6 +24,10 @@ export const quotationRequests = pgTable(
   'quotation_requests',
   {
     id: uuid('id').defaultRandom().primaryKey(),
+    shopId: uuid('shop_id')
+      .default(DEFAULT_SHOP_ID)
+      .notNull()
+      .references(() => shops.id, { onDelete: 'restrict' }),
     referenceNumber: text('reference_number').notNull(),
     customerName: text('customer_name').notNull(),
     customerEmail: text('customer_email'),
@@ -50,9 +55,9 @@ export const quotationRequests = pgTable(
     ...timestamps,
   },
   (table) => [
-    uniqueIndex('quotation_requests_ref_uq').on(table.referenceNumber),
-    uniqueIndex('quotation_requests_idempotency_uq')
-      .on(table.idempotencyKey)
+    uniqueIndex('quotation_requests_shop_ref_uq').on(table.shopId, table.referenceNumber),
+    uniqueIndex('quotation_requests_shop_idempotency_uq')
+      .on(table.shopId, table.idempotencyKey)
       .where(sql`${table.idempotencyKey} is not null`),
     check(
       'quotation_requests_status_ck',
@@ -66,6 +71,11 @@ export const quotationRequests = pgTable(
     check('quotation_requests_discount_nonnegative_ck', sql`${table.discountTotalPaise} >= 0`),
     check('quotation_requests_grand_total_nonnegative_ck', sql`${table.grandTotalPaise} >= 0`),
     index('quotation_requests_status_idx').on(table.status),
+    index('quotation_requests_shop_status_created_idx').on(
+      table.shopId,
+      table.status,
+      table.createdAt,
+    ),
     index('quotation_requests_created_at_idx').on(table.createdAt),
     index('quotation_requests_guest_session_idx').on(table.guestSessionId),
     check(

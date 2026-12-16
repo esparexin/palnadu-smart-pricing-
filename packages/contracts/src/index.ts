@@ -29,6 +29,7 @@ export type ReadinessResponse = z.infer<typeof ReadinessResponseSchema>;
 export type ApiErrorResponse = z.infer<typeof ApiErrorResponseSchema>;
 
 export * from './auth.js';
+export * from './shops.js';
 export * from './pricing.js';
 export * from './catalogue.js';
 export * from './catalogue-admin.js';

@@ -1,7 +1,12 @@
 import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createDatabase, provisionAdminUser } from '@palnadu/persistence';
+import {
+  assignShopMembership,
+  createDatabase,
+  DEFAULT_SHOP_ID,
+  provisionAdminUser,
+} from '@palnadu/persistence';
 import { parseServerConfig } from '@palnadu/server-config';
 
 export interface SeedAdminOptions {
@@ -62,12 +67,18 @@ export async function seedAdmin(
   const database = createDatabase(config);
 
   try {
-    return await provisionAdminUser(database.db, {
+    const user = await provisionAdminUser(database.db, {
       email,
       name,
       password,
       permissions: ['catalogue:manage', 'pricing:manage', 'admin:manage'],
     });
+    await assignShopMembership(database.db, {
+      shopId: DEFAULT_SHOP_ID,
+      userId: user.id,
+      role: 'owner',
+    });
+    return user;
   } finally {
     await database.close();
   }

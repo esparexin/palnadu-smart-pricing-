@@ -4,6 +4,12 @@
 
 ## Current handoff
 
+- 2026-12-16 (`feat/sq15-pr2a-multi-shop-foundation`, after PR #61 `5dfb834`). Completed SQ-15 PR 2A (Multi-Shop Database Foundation) with PR 2 split into sequential PRs 2A–2E in [DECISION_REGISTER.md](architecture/DECISION_REGISTER.md) and [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md#sq-15):
+  - Added `@palnadu/contracts/shops` (`RESERVED_SHOP_SLUGS`, `LEGAL_DOCUMENT_VERSIONS`, `ShopSlugSchema`, `AdminShopCreateSchema`, `AdminShopUpdateSchema`, `ShopWithMembershipSchema`) and `PERMISSION_GROUPS.SHOP_READ`/`SHOP_MANAGE` in `@palnadu/contracts/auth`.
+  - Added `shops` & `shop_memberships` schemas (`packages/persistence/src/shops.schema.ts`), split relation schema into `catalogue-relations.schema.ts`, added additive `shop_id` columns & shop-scoped indexes/unique constraints across `brands`, `categories`, `products`, `product_variants`, `quotation_requests`, `guest_sessions`, and `import_batches`, and generated `0013_multi_shop_foundation.sql` with transactional default-shop seeding from `company_settings` (`DEFAULT_SHOP_ID`) and `admin_users` membership backfill.
+  - Added `shops.ts`/`shops.helpers.ts`, `shopsRoutes` (`/api/v1/admin/shops`), CSRF hook on `shopsPlugin`, `ShopsClient` (`packages/api-client`), `seed-admin` default-shop owner assignment, `toProductDetailDto` explicit field projection omitting `shopId`, and mobile-first `/admin/shops` management UI (`ShopFormModal`, `ShopFormFields`, `AdminShopsScreen`). Public self-registration remains disabled and new shops cannot access existing default-shop business data.
+  - Verified populated `0000`–`0012` → `0013` upgrade migration on disposable PostgreSQL 17 (preserving legacy `company_settings`, memberships, catalogue, variants, quotations, guests, and imports under `DEFAULT_SHOP_ID`), repeat idempotent `drizzle-kit migrate` (`db:check` passed), `check:workspace`, `check:governance`, `format:check`, `eslint . --max-warnings 0`, `build`, `typecheck`, `75/75` unit files (`403` tests), `81/81` full serial Vitest files (`463` tests including `shops.db.test.ts` on PostgreSQL 17), and `pnpm audit --audit-level high` (0 known vulnerabilities). Ephemeral container removed. PR 2B–2E & PR 3–5 await PR 2A review/merge.
+
 - 2026-12-16 (`feat/sq15-pr1-governance-rbac-hardening`). Completed SQ-15 PR 1 (Governance, RBAC Unification & Hidden Route Hardening) and reconciled SQ-15 owner decisions in [DECISION_REGISTER.md](architecture/DECISION_REGISTER.md) and [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md#sq-15):
   - Added centralized `@palnadu/contracts/auth` (`CANONICAL_PERMISSIONS`, `CanonicalPermissionSchema`, `PERMISSION_GROUPS`, `hasAnyPermission`) and unified `slugify` in `@palnadu/contracts` (replacing duplicates in `brand-modal.tsx`, `category-modal.tsx`, `product-create.tsx`, and `import-metadata.ts`).
   - Fixed `admin:manage` authorization across catalogue routes (`products`, `categories`, `brands`, `variants`, `images`, `relationships`), aligned route/nav permissions cleanly to `PERMISSION_GROUPS`, and allowed `pricing:manage` (alongside `catalogue:manage`/`admin:manage`) for `includePricing` CSV exports while keeping `catalogue:read`-only users blocked (`403`).
@@ -58,7 +64,7 @@
 | [SQ-12](IMPLEMENTATION_PLAN.md#sq-12) | Done        | Complexity warnings resolved (`--max-warnings 0`), docs reconciled         |
 | [SQ-13](IMPLEMENTATION_PLAN.md#sq-13) | Done        | Builds, workspace/governance checks, unit/DB tests & UI flows verified     |
 | [SQ-14](IMPLEMENTATION_PLAN.md#sq-14) | Done        | Merged via PR #60 (`c836972`)                                              |
-| [SQ-15](IMPLEMENTATION_PLAN.md#sq-15) | In progress | PR 1 ready for review; PR 2–5 pending sequential branch approval           |
+| [SQ-15](IMPLEMENTATION_PLAN.md#sq-15) | In progress | PR 1 merged (`#61`); PR 2A ready for review; PR 2B–2E & 3–5 pending        |
 
 ## Resume protocol
 

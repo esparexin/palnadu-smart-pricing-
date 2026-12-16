@@ -208,6 +208,28 @@ export const NAV_ITEMS: NavItem[] = [
     ),
   },
   {
+    name: 'Shops',
+    href: '/admin/shops',
+    requiredPermission: CANONICAL_PERMISSIONS.SHOP_MANAGE,
+    allowedPermissions: PERMISSION_GROUPS.SHOP_READ,
+    icon: ({ className }) => (
+      <svg
+        className={className}
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        aria-hidden="true"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={2}
+          d="M3 9l1-5h16l1 5M4 9v10a1 1 0 001 1h14a1 1 0 001-1V9M9 20v-6h6v6"
+        />
+      </svg>
+    ),
+  },
+  {
     name: 'Settings',
     href: '/admin/settings',
     requiredPermission: CANONICAL_PERMISSIONS.SETTINGS_READ,

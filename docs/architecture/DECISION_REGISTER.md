@@ -538,3 +538,17 @@ Approved baseline decisions governing SQ-15 implementation (one PR per phase):
   history, and `Not Available` item exclusion from totals—reusing Guest Profile,
   quotation documents, PDF download, and native sharing with no dummy product
   IDs, separate enquiry system, inventory logic, or paid notification services.
+- **PR 2A–2E split and transitional security controls (approved 2026-12-16):**
+  PR 2 is split sequentially into **PR 2A** (multi-shop database foundation,
+  additive backfill, reserved slugs, terms acceptance, and authenticated shop
+  management), **PR 2B** (strict server-side tenant isolation across all
+  applicable resources), **PR 2C** (shop-scoped `/s/<shopSlug>` storefront
+  routing, branding, and Get Quote links), **PR 2D** (authentication &
+  password security hardening — evaluating runtime compatibility, parameters,
+  memory, and concurrency before adopting Argon2id over scrypt), and **PR 2E**
+  (email ownership verification and password recovery once an email provider is
+  approved). Until PR 2E and PR 2B are completed: keep public self-registration
+  disabled, keep external multi-shop exposure disabled, prevent newly created
+  shops from accessing existing default-shop data, never fake email
+  verification or expose tokens, and do not provision new email services or
+  paid infrastructure without approval.

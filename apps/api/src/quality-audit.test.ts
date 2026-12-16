@@ -107,9 +107,10 @@ describe('System Quality, Security & Privacy Audit', () => {
     }
 
     // Verify DTO mapping strictly strips all pricing
-    const { mapToPublicProductDto } = await import('@palnadu/persistence');
+    const { DEFAULT_SHOP_ID, mapToPublicProductDto } = await import('@palnadu/persistence');
     const rawProduct = {
       id: productId,
+      shopId: DEFAULT_SHOP_ID,
       slug: 'tmt-steel-bar-16mm',
       name: 'TMT Steel Bar 16mm',
       brandId: null,
@@ -128,6 +129,7 @@ describe('System Quality, Security & Privacy Audit', () => {
     const rawVariants = [
       {
         id: randomUUID(),
+        shopId: DEFAULT_SHOP_ID,
         productId,
         sku: 'TMT-16MM-12M',
         model: '12m Standard Length',
