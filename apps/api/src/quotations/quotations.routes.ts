@@ -147,9 +147,10 @@ export const quotationsRoutes: FastifyPluginAsync<QuotationsRouteOptions> = asyn
         return reply.status(201).send({
           id: created.id,
           referenceNumber: created.referenceNumber,
-          status: 'submitted',
+          status: created.status as 'submitted' | 'issued',
           deliveryStatus: deliveryStatus as
             'not_applicable' | 'pending' | 'sent' | 'delivered' | 'failed',
+          expectedResponseText: created.expectedResponseText ?? null,
           createdAt: created.createdAt.toISOString(),
         });
       } catch (err: unknown) {

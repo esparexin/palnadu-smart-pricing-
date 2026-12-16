@@ -17,6 +17,7 @@ describe('Quotation WhatsApp Delivery Pipeline', () => {
     customerPhone: '+919876543210',
     customerNotes: 'Deliver estimate promptly',
     status: 'submitted',
+    revisionNumber: 0,
     deliveryStatus: 'not_applicable',
     deliveryAttempts: 0,
     subtotalPaise: 100000,
@@ -26,6 +27,8 @@ describe('Quotation WhatsApp Delivery Pipeline', () => {
       {
         id: 'item-1',
         productId: 'prod-1',
+        itemType: 'catalogue',
+        pricingStatus: 'quoted',
         productName: 'Commercial Rice Mill 5HP',
         productSlug: 'commercial-rice-mill-5hp',
         variantId: null,

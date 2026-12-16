@@ -1,11 +1,22 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import type { CustomerEnquiryCreate } from '@palnadu/contracts';
 import type { DbExecutor } from './client.js';
-import { calculateQuotationLines, generateReferenceNumber } from './quotation-calculation.js';
-import { products, productVariants, quotationItems, quotationRequests } from './schema.js';
+import { getCompanyProfile } from './company-settings.js';
+import {
+  calculateQuotationLines,
+  generateReferenceNumber,
+  sumQuotedTotals,
+} from './quotation-calculation.js';
+import { recordQuotationRevision } from './quotation-revisions.js';
+import { products, productVariants, quotationItems, quotationRequests, shops } from './schema.js';
 
 export { generateReferenceNumber };
-export { findQuotationById, listQuotations, updateQuotationStatus } from './quotation-queries.js';
+export {
+  findQuotationById,
+  listQuotations,
+  updatePendingQuotationItems,
+  updateQuotationStatus,
+} from './quotation-queries.js';
 
 export interface QuotationEnquirySubmissionResult {
   quotation: typeof quotationRequests.$inferSelect;
@@ -30,27 +41,72 @@ async function resolveIdempotentReplay(
   return existing ? { quotation: existing, isReplay: true } : null;
 }
 
-function buildQuotationInsertValues(
+async function loadEnquiryLookups(
+  tx: DbExecutor,
   shopId: string,
-  input: CustomerEnquiryCreate,
-  cleanKey: string | null,
-  subtotalPaise: number,
-  discountTotalPaise: number,
-  options?: SubmitQuotationOptions,
+  items: CustomerEnquiryCreate['items'],
 ) {
+  const catalogueItems = items.filter(
+    (i): i is Extract<CustomerEnquiryCreate['items'][number], { productId: string }> =>
+      i.itemType !== 'unlisted' && 'productId' in i,
+  );
+  const productIds = [...new Set(catalogueItems.map((i) => i.productId))];
+  const variantIds = catalogueItems.map((i) => i.variantId).filter(Boolean) as string[];
+
+  const [productRows, variantRows, shopRows] = await Promise.all([
+    productIds.length > 0
+      ? tx
+          .select()
+          .from(products)
+          .where(
+            and(
+              eq(products.shopId, shopId),
+              inArray(products.id, productIds),
+              eq(products.status, 'published'),
+            ),
+          )
+      : Promise.resolve([]),
+    variantIds.length > 0
+      ? tx
+          .select()
+          .from(productVariants)
+          .where(and(eq(productVariants.shopId, shopId), inArray(productVariants.id, variantIds)))
+      : Promise.resolve([]),
+    tx.select().from(shops).where(eq(shops.id, shopId)),
+  ]);
+
   return {
-    shopId,
+    productMap: new Map(productRows.map((p) => [p.id, p])),
+    variantMap: new Map(variantRows.map((v) => [v.id, v])),
+    shopRow: shopRows[0] ?? null,
+  };
+}
+
+function buildEnquiryInsert(params: {
+  shopId: string;
+  input: CustomerEnquiryCreate;
+  cleanKey: string | null;
+  shouldAutoIssue: boolean;
+  responseTimeframe: string | null;
+  companySnapshot: unknown;
+  totals: { subtotalPaise: number; discountTotalPaise: number; grandTotalPaise: number };
+  guestSessionId?: string | null;
+}) {
+  const { input, cleanKey, shouldAutoIssue, totals } = params;
+  return {
+    shopId: params.shopId,
     referenceNumber: generateReferenceNumber(),
     customerName: input.customerName.trim(),
     customerEmail: input.customerEmail?.trim() || null,
     customerPhone: input.customerPhone?.trim() || null,
     customerNotes: input.customerNotes?.trim() || null,
-    guestSessionId: options?.guestSessionId ?? null,
-    status: 'submitted',
+    guestSessionId: params.guestSessionId ?? null,
+    status: shouldAutoIssue ? 'issued' : 'submitted',
+    revisionNumber: shouldAutoIssue ? 1 : 0,
+    expectedResponseText: params.responseTimeframe,
+    companySnapshot: params.companySnapshot,
     idempotencyKey: cleanKey,
-    subtotalPaise,
-    discountTotalPaise,
-    grandTotalPaise: subtotalPaise,
+    ...totals,
   };
 }
 
@@ -65,47 +121,27 @@ export async function submitQuotationEnquiry(
     const replay = await resolveIdempotentReplay(tx, shopId, cleanKey);
     if (replay) return replay;
 
-    const productIds = [...new Set(input.items.map((i) => i.productId))];
-    const productRows = await tx
-      .select()
-      .from(products)
-      .where(
-        and(
-          eq(products.shopId, shopId),
-          inArray(products.id, productIds),
-          eq(products.status, 'published'),
-        ),
-      );
-    const productMap = new Map(productRows.map((p) => [p.id, p]));
-
-    const variantIds = input.items.map((i) => i.variantId).filter(Boolean) as string[];
-    const variantRows =
-      variantIds.length > 0
-        ? await tx
-            .select()
-            .from(productVariants)
-            .where(and(eq(productVariants.shopId, shopId), inArray(productVariants.id, variantIds)))
-        : [];
-    const variantMap = new Map(variantRows.map((v) => [v.id, v]));
-
+    const { productMap, variantMap, shopRow } = await loadEnquiryLookups(tx, shopId, input.items);
     const calculatedLines = calculateQuotationLines(input.items, productMap, variantMap);
-    const subtotalPaise = calculatedLines.reduce((acc, l) => acc + l.lineTotalPaise, 0);
-    const discountTotalPaise = calculatedLines.reduce(
-      (acc, l) => acc + l.discountAmountPaise * l.quantity,
-      0,
-    );
+    const totals = sumQuotedTotals(calculatedLines);
+    const shouldAutoIssue =
+      Boolean(shopRow?.autoIssueQuotations) &&
+      calculatedLines.some((l) => l.pricingStatus === 'quoted');
+    const companySnapshot = shouldAutoIssue ? await getCompanyProfile(tx, shopId) : null;
 
     const [created] = await tx
       .insert(quotationRequests)
       .values(
-        buildQuotationInsertValues(
+        buildEnquiryInsert({
           shopId,
           input,
           cleanKey,
-          subtotalPaise,
-          discountTotalPaise,
-          options,
-        ),
+          shouldAutoIssue,
+          responseTimeframe: shopRow?.responseTimeframe ?? null,
+          companySnapshot,
+          totals,
+          guestSessionId: options?.guestSessionId,
+        }),
       )
       .onConflictDoNothing()
       .returning();
@@ -116,14 +152,17 @@ export async function submitQuotationEnquiry(
       throw new Error('Concurrent quotation submission failed to resolve existing record');
     }
 
-    await tx
+    const insertedItems = await tx
       .insert(quotationItems)
-      .values(calculatedLines.map((line) => ({ ...line, quotationId: created.id })));
+      .values(calculatedLines.map((line) => ({ quotationId: created.id, ...line })))
+      .returning();
+
+    if (shouldAutoIssue) await recordQuotationRevision(tx, created, insertedItems);
     return { quotation: created, isReplay: false };
   };
 
   if ('transaction' in db && typeof db.transaction === 'function') {
-    return db.transaction((tx) => execute(tx as DbExecutor));
+    return db.transaction(execute);
   }
   return execute(db);
 }

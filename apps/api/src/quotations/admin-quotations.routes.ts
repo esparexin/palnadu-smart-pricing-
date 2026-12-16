@@ -3,6 +3,7 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import {
   AdminQuotationDetailSchema,
+  AdminQuotationItemsResolveSchema,
   AdminQuotationListQuerySchema,
   AdminQuotationListResponseSchema,
   AdminQuotationStatusUpdateSchema,
@@ -15,6 +16,7 @@ import {
   findQuotationById,
   getQuotationMetrics,
   listQuotations,
+  updatePendingQuotationItems,
   updateQuotationStatus,
   type DatabaseClient,
 } from '@palnadu/persistence';
@@ -175,6 +177,51 @@ export const adminQuotationsRoutes: FastifyPluginAsync<AdminQuotationsRouteOptio
       await dispatchQuotationWhatsAppEstimate(database.db, shopId, request.params.id);
       const updated = await findQuotationById(database.db, shopId, request.params.id);
       return reply.send(updated!);
+    },
+  );
+
+  app.patch(
+    '/quotations/:id/items',
+    {
+      preHandler: adminManage,
+      schema: {
+        params: IdParamSchema,
+        body: AdminQuotationItemsResolveSchema,
+        response: {
+          200: AdminQuotationDetailSchema,
+          400: ApiErrorResponseSchema,
+          404: ApiErrorResponseSchema,
+          409: ApiErrorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      try {
+        const updated = await updatePendingQuotationItems(
+          database.db,
+          request.shop!.id,
+          request.params.id,
+          request.body,
+        );
+        if (!updated) {
+          return reply
+            .status(404)
+            .send(errorResponse('QUOTATION_NOT_FOUND', 'Quotation request not found', request.id));
+        }
+        return updated;
+      } catch (err: unknown) {
+        const code = readErrorCode(err);
+        const msg = err instanceof Error ? err.message : 'Unable to update quotation items';
+        if (code === 'QUOTATION_ITEM_NOT_FOUND') {
+          return reply.status(404).send(errorResponse(code, msg, request.id));
+        }
+        if (code === 'INVALID_PRICING')
+          return reply.status(400).send(errorResponse(code, msg, request.id));
+        if (code === 'QUOTED_PRICE_IMMUTABLE' || code === 'INVALID_QUOTATION_TRANSITION') {
+          return reply.status(409).send(errorResponse(code, msg, request.id));
+        }
+        throw err;
+      }
     },
   );
 };

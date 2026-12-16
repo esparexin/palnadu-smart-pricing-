@@ -1,40 +1,29 @@
 import { and, count, desc, eq, ilike, inArray, or } from 'drizzle-orm';
 import type {
   AdminQuotationDetail,
+  AdminQuotationItemsResolve,
   AdminQuotationListQuery,
   CompanyProfile,
   QuotationDeliveryStatus,
-  QuotationLineItemDto,
+  QuotationRevisionDto,
   QuotationStatus,
 } from '@palnadu/contracts';
 import { canTransitionQuotation } from '@palnadu/contracts';
 import { getCompanyProfile } from './company-settings.js';
 import type { DbExecutor } from './client.js';
+import {
+  listQuotationRevisions,
+  recordQuotationRevision,
+  resolveQuotationItems,
+  serializeQuotationItem,
+} from './quotation-revisions.js';
 import { quotationItems, quotationRequests } from './schema.js';
 
 export function toQuotationDetail(
   quotation: typeof quotationRequests.$inferSelect,
   itemRows: (typeof quotationItems.$inferSelect)[],
+  revisions?: QuotationRevisionDto[],
 ): AdminQuotationDetail {
-  const items: QuotationLineItemDto[] = itemRows.map((item) => ({
-    id: item.id,
-    productId: item.productId,
-    productName: item.productName,
-    productSlug: item.productSlug,
-    variantId: item.variantId,
-    variantModel: item.variantModel,
-    sku: item.sku,
-    unit: item.unit,
-    quantity: item.quantity,
-    mrpPaise: item.mrpPaise,
-    offerPricePaise: item.offerPricePaise,
-    discountType: item.discountType as QuotationLineItemDto['discountType'],
-    discountValue: item.discountValue,
-    discountAmountPaise: item.discountAmountPaise,
-    finalUnitPricePaise: item.finalUnitPricePaise,
-    lineTotalPaise: item.lineTotalPaise,
-  }));
-
   return {
     id: quotation.id,
     referenceNumber: quotation.referenceNumber,
@@ -43,6 +32,8 @@ export function toQuotationDetail(
     customerPhone: quotation.customerPhone,
     customerNotes: quotation.customerNotes,
     status: quotation.status as QuotationStatus,
+    revisionNumber: quotation.revisionNumber ?? 0,
+    expectedResponseText: quotation.expectedResponseText ?? null,
     deliveryStatus: (quotation.deliveryStatus ?? 'not_applicable') as QuotationDeliveryStatus,
     deliveryProviderId: quotation.deliveryProviderId ?? null,
     deliveryError: quotation.deliveryError ?? null,
@@ -51,7 +42,8 @@ export function toQuotationDetail(
     subtotalPaise: quotation.subtotalPaise,
     discountTotalPaise: quotation.discountTotalPaise,
     grandTotalPaise: quotation.grandTotalPaise,
-    items,
+    items: itemRows.map(serializeQuotationItem),
+    ...(revisions ? { revisions } : {}),
     companySnapshot: (quotation.companySnapshot as CompanyProfile | null) ?? null,
     createdAt: quotation.createdAt.toISOString(),
     updatedAt: quotation.updatedAt.toISOString(),
@@ -70,13 +62,16 @@ export async function findQuotationById(
     .limit(1);
   if (!quotation) return null;
 
-  const itemRows = await db
-    .select()
-    .from(quotationItems)
-    .where(eq(quotationItems.quotationId, id))
-    .orderBy(quotationItems.createdAt);
+  const [itemRows, revisions] = await Promise.all([
+    db
+      .select()
+      .from(quotationItems)
+      .where(eq(quotationItems.quotationId, id))
+      .orderBy(quotationItems.createdAt),
+    listQuotationRevisions(db, shopId, id),
+  ]);
 
-  return toQuotationDetail(quotation, itemRows);
+  return toQuotationDetail(quotation, itemRows, revisions);
 }
 
 export async function listQuotations(
@@ -121,20 +116,17 @@ export async function listQuotations(
     .where(inArray(quotationItems.quotationId, quotationIds))
     .orderBy(quotationItems.createdAt);
 
-  const itemsByQuotation = new Map<string, (typeof quotationItems.$inferSelect)[]>();
+  const itemsByQ = new Map<string, (typeof quotationItems.$inferSelect)[]>();
   for (const item of allItems) {
-    const group = itemsByQuotation.get(item.quotationId);
-    if (group) {
-      group.push(item);
-    } else {
-      itemsByQuotation.set(item.quotationId, [item]);
-    }
+    const list = itemsByQ.get(item.quotationId);
+    if (list) list.push(item);
+    else itemsByQ.set(item.quotationId, [item]);
   }
 
-  const items = requestRows.map((row) =>
-    toQuotationDetail(row, itemsByQuotation.get(row.id) ?? []),
-  );
-  return { items, total };
+  return {
+    items: requestRows.map((row) => toQuotationDetail(row, itemsByQ.get(row.id) ?? [])),
+    total,
+  };
 }
 
 export async function updateQuotationStatus(
@@ -159,13 +151,15 @@ export async function updateQuotationStatus(
   }
 
   let snapshot = current.companySnapshot;
-  if (status === 'issued' && !snapshot) {
-    snapshot = await getCompanyProfile(db, shopId);
+  let revisionNumber = current.revisionNumber;
+  if (status === 'issued') {
+    if (!snapshot) snapshot = await getCompanyProfile(db, shopId);
+    revisionNumber = Math.max(1, current.revisionNumber);
   }
 
   const [updated] = await db
     .update(quotationRequests)
-    .set({ status, companySnapshot: snapshot, updatedAt: new Date() })
+    .set({ status, revisionNumber, companySnapshot: snapshot, updatedAt: new Date() })
     .where(
       and(
         eq(quotationRequests.id, id),
@@ -175,10 +169,30 @@ export async function updateQuotationStatus(
     )
     .returning();
 
-  if (!updated)
+  if (!updated) {
     throw Object.assign(new Error('Quotation changed concurrently'), {
       statusCode: 409,
       code: 'QUOTATION_CONFLICT',
     });
+  }
+
+  if (status === 'issued') {
+    const itemRows = await db
+      .select()
+      .from(quotationItems)
+      .where(eq(quotationItems.quotationId, id))
+      .orderBy(quotationItems.createdAt);
+    await recordQuotationRevision(db, updated, itemRows);
+  }
+
   return findQuotationById(db, shopId, id);
+}
+
+export async function updatePendingQuotationItems(
+  db: DbExecutor,
+  shopId: string,
+  id: string,
+  input: AdminQuotationItemsResolve,
+): Promise<AdminQuotationDetail | null> {
+  return resolveQuotationItems(db, shopId, id, input, toQuotationDetail);
 }

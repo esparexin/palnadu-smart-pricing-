@@ -35,6 +35,8 @@ const PUBLIC_SHOP_COLUMNS = {
   contactPhone: shops.contactPhone,
   websiteUrl: shops.websiteUrl,
   logoUrl: shops.logoUrl,
+  autoIssueQuotations: shops.autoIssueQuotations,
+  responseTimeframe: shops.responseTimeframe,
 };
 
 export async function findActivePublicShop(
