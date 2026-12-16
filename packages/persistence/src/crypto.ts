@@ -139,6 +139,17 @@ export async function verifyPassword(password: string, serializedHash: string): 
 }
 
 /**
+ * Reports whether an existing serialized hash uses outdated parameters and should be rehashed.
+ */
+export function needsPasswordRehash(serializedHash: string): boolean {
+  const parts = serializedHash.split('$');
+  if (parts.length !== 5 || parts[1] !== 'scrypt') return true;
+  const parsed = parseAndValidateParams(parts[2], parts[3], parts[4]);
+  if (!parsed) return true;
+  return parsed.N !== SCRYPT_N || parsed.r !== SCRYPT_R || parsed.p !== SCRYPT_P;
+}
+
+/**
  * Generates a high-entropy 256-bit opaque session token encoded as base64url.
  */
 export function generateSessionToken(): string {

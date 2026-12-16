@@ -1,4 +1,11 @@
-import type { AdminUser, LoginRequest, LogoutResponse, SessionResponse } from '@palnadu/contracts';
+import type {
+  AdminUser,
+  ChangePasswordRequest,
+  ChangePasswordResponse,
+  LoginRequest,
+  LogoutResponse,
+  SessionResponse,
+} from '@palnadu/contracts';
 import { CatalogueClient } from '@palnadu/api-client/catalogue-client';
 import { QuotationsClient } from '@palnadu/api-client/quotations-client';
 import { SettingsClient } from '@palnadu/api-client/settings-client';
@@ -51,6 +58,13 @@ export class ApiClient extends ApiTransport {
 
   public async getMe(): Promise<AdminUser> {
     return this.request<AdminUser>('/api/v1/admin/auth/me');
+  }
+
+  public async changePassword(data: ChangePasswordRequest): Promise<ChangePasswordResponse> {
+    return this.request<ChangePasswordResponse>('/api/v1/admin/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
   }
 }
 

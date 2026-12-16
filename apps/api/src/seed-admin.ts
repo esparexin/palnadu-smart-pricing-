@@ -59,7 +59,7 @@ export async function seedAdmin(
 
   if (!email || !name || !password) {
     throw new Error(
-      'Administrator provisioning requires ADMIN_EMAIL, ADMIN_NAME, and ADMIN_PASSWORD (min 8 characters).',
+      'Administrator provisioning requires ADMIN_EMAIL, ADMIN_NAME, and ADMIN_PASSWORD (min 12 characters).',
     );
   }
 

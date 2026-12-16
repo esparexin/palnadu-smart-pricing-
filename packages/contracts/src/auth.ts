@@ -1,4 +1,12 @@
 import { z } from 'zod';
+import { PASSWORD_POLICY, StrongPasswordSchema } from './password-policy.js';
+
+export {
+  PASSWORD_POLICY,
+  StrongPasswordSchema,
+  isCommonPassword,
+  validateNewPassword,
+} from './password-policy.js';
 
 /**
  * Canonical role-based permissions enforced across the API and admin UI.
@@ -127,7 +135,25 @@ export const AdminUserSchema = z
 export const LoginRequestSchema = z
   .object({
     email: z.string().trim().email().toLowerCase(),
-    password: z.string().min(8).max(128),
+    password: z.string().min(PASSWORD_POLICY.LOGIN_MIN_LENGTH).max(PASSWORD_POLICY.MAX_LENGTH),
+  })
+  .strict();
+
+export const ChangePasswordRequestSchema = z
+  .object({
+    currentPassword: z.string().min(1).max(PASSWORD_POLICY.MAX_LENGTH),
+    newPassword: StrongPasswordSchema,
+  })
+  .strict()
+  .refine((data) => data.newPassword !== data.currentPassword, {
+    message: 'New password must be different from your current password',
+    path: ['newPassword'],
+  });
+
+export const ChangePasswordResponseSchema = z
+  .object({
+    success: z.literal(true),
+    expiresAt: z.string().datetime(),
   })
   .strict();
 
@@ -148,5 +174,7 @@ export type AdminPermission = z.infer<typeof AdminPermissionSchema>;
 export type AdminUserStatus = z.infer<typeof AdminUserStatusSchema>;
 export type AdminUser = z.infer<typeof AdminUserSchema>;
 export type LoginRequest = z.infer<typeof LoginRequestSchema>;
+export type ChangePasswordRequest = z.infer<typeof ChangePasswordRequestSchema>;
+export type ChangePasswordResponse = z.infer<typeof ChangePasswordResponseSchema>;
 export type SessionResponse = z.infer<typeof SessionResponseSchema>;
 export type LogoutResponse = z.infer<typeof LogoutResponseSchema>;

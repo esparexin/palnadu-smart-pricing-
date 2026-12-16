@@ -88,6 +88,8 @@ export const LOGGER_REDACT_PATHS = [
   'req.headers.authkey',
   'res.headers["set-cookie"]',
   '*.password',
+  '*.currentPassword',
+  '*.newPassword',
   '*.passwordHash',
   '*.secret',
   '*.authKey',

@@ -56,6 +56,10 @@ const serverConfigSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65_535).default(3001),
   SESSION_SECRET: z.string().trim().optional(),
   SESSION_TTL_HOURS: z.coerce.number().int().min(1).max(168).default(12),
+  AUTH_MAX_FAILED_ATTEMPTS: z.coerce.number().int().min(3).max(50).default(5),
+  AUTH_LOCKOUT_SECONDS: z.coerce.number().int().min(10).max(3600).default(900),
+  AUTH_PROGRESSIVE_DELAY_MS: z.coerce.number().int().min(0).max(5000).default(150),
+  AUTH_IP_RATE_LIMIT_MAX: z.coerce.number().int().min(5).max(200).default(20),
   GUEST_SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(365).default(30),
   PUBLIC_APP_URL: z.string().trim().optional(),
   ALLOWED_ORIGINS: z.string().trim().optional(),
@@ -79,6 +83,10 @@ export interface ServerConfig {
   port: number;
   sessionSecret: string;
   sessionTtlHours: number;
+  authMaxFailedAttempts: number;
+  authLockoutSeconds: number;
+  authProgressiveDelayMs: number;
+  authIpRateLimitMax: number;
   guestSessionTtlDays: number;
   publicAppUrl: string;
   allowedOrigins: string[];
@@ -199,6 +207,10 @@ export function parseServerConfig(environment: Record<string, string | undefined
     port: d.PORT,
     sessionSecret: resolveSessionSecret(d.NODE_ENV, effectiveSecret),
     sessionTtlHours: d.SESSION_TTL_HOURS,
+    authMaxFailedAttempts: d.AUTH_MAX_FAILED_ATTEMPTS,
+    authLockoutSeconds: d.AUTH_LOCKOUT_SECONDS,
+    authProgressiveDelayMs: d.AUTH_PROGRESSIVE_DELAY_MS,
+    authIpRateLimitMax: d.AUTH_IP_RATE_LIMIT_MAX,
     guestSessionTtlDays: d.GUEST_SESSION_TTL_DAYS,
     publicAppUrl: resolvePublicAppUrl(d.PUBLIC_APP_URL, d.NODE_ENV),
     allowedOrigins: parseAllowedOrigins(d.ALLOWED_ORIGINS, d.NODE_ENV),
