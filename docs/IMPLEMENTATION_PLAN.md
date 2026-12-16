@@ -114,15 +114,23 @@ Use [scope and decisions](SMARTQUOTE_SCOPE.md) for boundaries and [progress](IMP
 
 ## SQ-15
 
-**Multi-Shop, Centralized Master Data, Dynamic Catalogue & Smart Quotation · PR 1 In Progress**
+**Multi-Shop, Centralized Master Data, Dynamic Catalogue & Smart Quotation · PR 2A Ready for Review**
 
 Execution is split into bounded PRs (`One Task = One Branch = One PR`), keeping existing free-tier hosting/PostgreSQL, historical tables/migrations, SQ-14 SEO/performance gains, private pricing rules, and mobile-first low-clutter UI/UX intact.
 
-- **PR 1 — Governance, RBAC Unification & Hidden Route Hardening (Ready for Review)**
+- **PR 1 — Governance, RBAC Unification & Hidden Route Hardening (Merged via PR #61)**
   - [x] Centralize canonical permissions (`@palnadu/contracts/auth`) and shared `slugify`, fix `admin:manage` access across catalogue CRUD routes, align `pricing:manage` private export gating, and fix `clearPrimaryImages` sibling clearing.
   - [x] Disable legacy `inventory` and `integrations` HTTP plugins by default (`LEGACY_INVENTORY_ENABLED=false`, `LEGACY_INTEGRATIONS_ENABLED=false`) without deleting historical tables/migrations, and fail closed (`403`) on unconfigured integration webhooks.
-- **PR 2 — Multi-Shop Tenant Foundation, Onboarding & `/s/<shopSlug>` Routing**
-  - [ ] Add `shops`, shop memberships/roles, simple shop registration/onboarding/profile/storefront setup, path-based `/s/<shopSlug>` storefront & product "Get Quote" entry points, and strict database/API/cache/storage tenant isolation. Preserve existing single-shop records safely during migration.
+- **PR 2A — Multi-Shop Database Foundation (Ready for Review)**
+  - [x] Add `shops` and `shop_memberships` tables, additive `shop_id` columns/indexes and safe backfills preserving existing records and historical quotations, reserved slug protection, versioned Terms & Privacy acceptance, and authenticated shop management (`/api/v1/admin/shops` and mobile-friendly `/admin/shops`) without exposing existing business data to newly created shops or enabling public registration.
+- **PR 2B — Strict Server-Side Tenant Isolation**
+  - [ ] Enforce strict server-side shop scoping across products, variants, categories, brands, prices, quotations, guest sessions, imports/exports, caches, basket storage, and media paths with cross-shop isolation tests.
+- **PR 2C — Shop-Scoped Storefront Routing, Branding & Get Quote Links**
+  - [ ] Add path-based `/s/<shopSlug>` storefront routing, independent shop branding and quotation PDF headers, and copyable storefront/product Get Quote links while preserving SQ-14 SEO/accessibility/performance and private pricing.
+- **PR 2D — Authentication & Password Security Hardening**
+  - [ ] Evaluate runtime compatibility, memory, and concurrency for Argon2id vs existing `scrypt` before migrating hashes; harden login, logout, password change, session rotation, rate limiting, and common-password checks while preserving existing accounts.
+- **PR 2E — Email Ownership Verification & Password Recovery (Pending Email Provider Approval)**
+  - [ ] Add hashed single-use email verification and password reset flows and enable public shop-owner registration only after an email provider, sender domain, and credentials are approved and configured.
 - **PR 3 — Centralized Master Data (`Global`, `Shop-Specific`, `Product-Specific`) & Models**
   - [ ] Support reusable global and shop-specific categories, brands, models, brand-model relationships, optional/compatible models, attributes, units, and options. Keep shop-created definitions private by default; enable explicit sharing and Super Admin review/promotion/canonical linking while preserving references and display labels. Preserve existing master data as `shop-specific` unless verified for promotion.
 - **PR 4 — Dynamic Product Forms & Inline Master Data Creation**
