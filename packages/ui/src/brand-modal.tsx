@@ -9,7 +9,7 @@ export interface BrandModalProps {
   brand?: BrandResponse | null;
   isOpen: boolean;
   onClose: () => void;
-  onSuccess: () => void;
+  onSuccess: (saved?: BrandResponse) => void;
 }
 
 export function BrandModal({ brand, isOpen, onClose, onSuccess, save }: BrandModalProps) {
@@ -43,8 +43,8 @@ export function BrandModal({ brand, isOpen, onClose, onSuccess, save }: BrandMod
     submitting.current = true;
     setIsSubmitting(true);
     try {
-      await save({ name: name.trim(), slug: slug.trim() });
-      onSuccess();
+      const saved = await save({ name: name.trim(), slug: slug.trim() });
+      onSuccess(saved as BrandResponse | undefined);
       onClose();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to save brand';

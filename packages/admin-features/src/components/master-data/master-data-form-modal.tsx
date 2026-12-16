@@ -4,7 +4,9 @@ import React, { useState } from 'react';
 import {
   slugify,
   type BrandResponse,
+  type MasterAttributeDto,
   type MasterAttributeValueType,
+  type MasterModelDto,
   type MasterUnitDto,
 } from '@palnadu/contracts';
 import { ApiClientError, apiClient } from '@palnadu/api-client';
@@ -12,12 +14,15 @@ import { WorkflowDialog } from '@palnadu/ui/workflow-dialog';
 import { useNotification } from '@palnadu/ui/notification-context';
 
 export type MasterDataKind = 'models' | 'units' | 'attributes';
+export type MasterDataCreatedEntity = MasterModelDto | MasterUnitDto | MasterAttributeDto;
 
 export function MasterDataFormModal({
   kind,
   brands,
   units,
   isOpen,
+  defaultBrandId,
+  defaultCategoryId,
   onClose,
   onSaved,
 }: {
@@ -25,13 +30,15 @@ export function MasterDataFormModal({
   brands: BrandResponse[];
   units: MasterUnitDto[];
   isOpen: boolean;
+  defaultBrandId?: string;
+  defaultCategoryId?: string;
   onClose: () => void;
-  onSaved: () => void;
+  onSaved: (created?: MasterDataCreatedEntity) => void;
 }) {
   const { notify } = useNotification();
   const [name, setName] = useState('');
   const [symbolOrCode, setSymbolOrCode] = useState('');
-  const [brandId, setBrandId] = useState('');
+  const [brandId, setBrandId] = useState(defaultBrandId ?? '');
   const [valueType, setValueType] = useState<MasterAttributeValueType>('text');
   const [unitId, setUnitId] = useState('');
   const [optionsCsv, setOptionsCsv] = useState('');
@@ -53,17 +60,19 @@ export function MasterDataFormModal({
     const slug = slugify(trimmed);
     setSaving(true);
     try {
+      let created: MasterDataCreatedEntity;
       if (kind === 'units') {
-        await apiClient.masterData.createUnit({
+        created = await apiClient.masterData.createUnit({
           name: trimmed,
           symbol: symbolOrCode.trim() || trimmed,
           slug,
         });
       } else if (kind === 'models') {
-        await apiClient.masterData.createModel({
+        created = await apiClient.masterData.createModel({
           name: trimmed,
           slug,
-          brandId: brandId || null,
+          brandId: brandId || defaultBrandId || null,
+          categoryId: defaultCategoryId || null,
           modelNumber: symbolOrCode.trim() || null,
         });
       } else {
@@ -72,7 +81,7 @@ export function MasterDataFormModal({
           .map((s) => s.trim())
           .filter(Boolean)
           .map((label) => ({ value: slugify(label) || label.toLowerCase(), label }));
-        await apiClient.masterData.createAttribute({
+        created = await apiClient.masterData.createAttribute({
           name: trimmed,
           slug,
           valueType,
@@ -85,7 +94,7 @@ export function MasterDataFormModal({
       setName('');
       setSymbolOrCode('');
       setOptionsCsv('');
-      onSaved();
+      onSaved(created);
       onClose();
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : 'Unable to save record.');

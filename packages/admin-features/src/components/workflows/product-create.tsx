@@ -1,56 +1,164 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import Link from 'next/link';
-import { useWorkflowActivity } from '@palnadu/ui/workflow-activity';
 import { useRouter } from 'next/navigation';
+import { useWorkflowActivity } from '@palnadu/ui/workflow-activity';
 import {
   PRODUCT_IMAGE_LIMITS,
-  slugify,
-  type BrandResponse,
-  type CategoryResponse,
+  type CategoryAttributeDto,
   type ProductStatus,
 } from '@palnadu/contracts';
 import { apiClient } from '@palnadu/api-client';
-import { PricingFields, productPricing, type PricingState } from '@palnadu/ui/pricing-fields';
+import { PricingFields, productPricing } from '@palnadu/ui/pricing-fields';
+import { useCatalogueMasters } from '../../hooks/use-catalogue-masters';
+import { useProductDraft } from '../../hooks/use-product-draft';
+import {
+  cleanSpecificationsForSave,
+  validateDynamicRequiredSpecs,
+  type ProductFormDraft,
+} from '../../lib/dynamic-specs';
+import { uploadStagedImages } from '../../lib/upload-staged-images';
 import { ProductClassificationSection } from '../catalogue/product-classification-section';
 import { MasterInfoSection } from '../catalogue/master-info-section';
+import { MasterUnitModelFields } from '../catalogue/master-unit-model-fields';
+import { ProductSpecsSection } from '../catalogue/product-specs-section';
 import { NewProductImagesSection, type StagedImage } from '../catalogue/new-product-images-section';
 
-function submitButtonLabel(
-  isSubmitting: boolean,
-  uploadProgress: string | null,
+function submitLabel(busy: boolean, progress: string | null, createdId: string | null): string {
+  if (busy) return progress || 'Saving...';
+  return createdId ? 'Retry Failed Uploads' : 'Save & Create Product';
+}
+
+function validateDraftBeforeSave(
+  draft: ProductFormDraft,
+  dynamicAttrs: CategoryAttributeDto[],
+  status: ProductStatus,
+  imageCount: number,
+): { error?: string; prices?: ReturnType<typeof productPricing> } {
+  if (!draft.name.trim() || !draft.slug.trim()) {
+    return { error: 'Product name and slug are required.' };
+  }
+  const specError = validateDynamicRequiredSpecs(dynamicAttrs, draft.specifications);
+  if (specError) return { error: specError };
+
+  const prices = productPricing(draft.pricing);
+  if (prices.mrpPaise > 0 && prices.offerPricePaise > prices.mrpPaise) {
+    return { error: 'Offer price cannot exceed MRP.' };
+  }
+  if (status === 'published' && imageCount < PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED) {
+    return {
+      error: `Published products require at least ${PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED} images. Select Draft or add images.`,
+    };
+  }
+  return { prices };
+}
+
+async function createOrReuseDraft(
   createdProductId: string | null,
-): string {
-  if (isSubmitting) return uploadProgress || 'Saving...';
-  return createdProductId ? 'Retry Failed Uploads' : 'Save & Create Product';
+  draft: ProductFormDraft,
+  dynamicAttrs: CategoryAttributeDto[],
+  prices: ReturnType<typeof productPricing>,
+): Promise<string> {
+  if (createdProductId) return createdProductId;
+  const created = await apiClient.catalogue.createProduct({
+    name: draft.name.trim(),
+    slug: draft.slug.trim(),
+    model: draft.model.trim() || null,
+    modelId: draft.modelId || null,
+    unit: draft.unit.trim() || 'piece',
+    unitId: draft.unitId || null,
+    compatibleModelIds: draft.compatibleModelIds,
+    description: draft.description.trim() || null,
+    brandId: draft.brandId.trim() || null,
+    categoryIds: draft.selectedCategoryIds,
+    status: 'draft',
+    ...prices,
+    specifications: cleanSpecificationsForSave(draft.specifications, dynamicAttrs),
+    variants: [],
+    images: [],
+  });
+  return created.id;
+}
+
+function CreateActionsBar({
+  onClose,
+  onCreated,
+  createdProductId,
+  isSubmitting,
+  uploadProgress,
+}: {
+  onClose?: () => void;
+  onCreated?: (id: string) => void;
+  createdProductId: string | null;
+  isSubmitting: boolean;
+  uploadProgress: string | null;
+}) {
+  return (
+    <div
+      className={
+        onClose
+          ? 'sticky bottom-0 z-10 -mx-4 flex flex-col-reverse gap-3 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur sm:flex-row sm:justify-end'
+          : 'hidden md:flex flex-row justify-end gap-3 pt-2'
+      }
+    >
+      {createdProductId ? (
+        <Link
+          href={`/admin/products/${createdProductId}`}
+          onClick={(e) => {
+            if (onCreated) {
+              e.preventDefault();
+              onCreated(createdProductId);
+            }
+          }}
+          className="touch-target rounded-md border border-slate-300 bg-white px-5 py-2.5 font-medium text-sm text-slate-700 hover:bg-slate-50 text-center"
+        >
+          Proceed to Product Details &rarr;
+        </Link>
+      ) : !onClose ? (
+        <Link
+          href="/admin/products"
+          className="touch-target rounded-md border border-slate-300 bg-white px-5 py-2.5 font-medium text-sm text-slate-700 hover:bg-slate-50 text-center"
+        >
+          Cancel
+        </Link>
+      ) : null}
+      <button
+        type="submit"
+        disabled={isSubmitting}
+        className="touch-target rounded-md bg-emerald-600 px-6 py-2.5 font-semibold text-sm text-white hover:bg-emerald-700 disabled:opacity-50"
+      >
+        {submitLabel(isSubmitting, uploadProgress, createdProductId)}
+      </button>
+    </div>
+  );
 }
 
 export default function ProductCreateWorkflow({
+  initialDraft,
+  duplicateFromId,
   onClose,
   onCreated,
 }: {
+  initialDraft?: ProductFormDraft | null;
+  duplicateFromId?: string | null;
   onClose?: () => void;
   onCreated?: (id: string) => void;
 }) {
   const router = useRouter();
-  const [brands, setBrands] = useState<BrandResponse[]>([]);
-  const [categories, setCategories] = useState<CategoryResponse[]>([]);
-  const [name, setName] = useState('');
-  const [slug, setSlug] = useState('');
-  const [isManualSlug, setIsManualSlug] = useState(false);
-  const [model, setModel] = useState('');
-  const [unit, setUnit] = useState('piece');
-  const [description, setDescription] = useState('');
-  const [brandId, setBrandId] = useState('');
-  const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>([]);
+  const { brands, categories, units, models, reloadMasters, addBrand, addCategory } =
+    useCatalogueMasters();
+  const {
+    draft,
+    setDraft,
+    setField,
+    updateName,
+    updateSlug,
+    toggleCategory,
+    toggleCompatibleModel,
+  } = useProductDraft(initialDraft, duplicateFromId);
+  const [dynamicAttrs, setDynamicAttrs] = useState<CategoryAttributeDto[]>([]);
   const [status, setStatus] = useState<ProductStatus>('draft');
-  const [pricing, setPricing] = useState<PricingState>({
-    mrpRupees: '',
-    offerPriceRupees: '',
-    discountType: 'none',
-    discountValueInput: '0',
-  });
   const [stagedImages, setStagedImages] = useState<StagedImage[]>([]);
   const [createdProductId, setCreatedProductId] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -58,31 +166,24 @@ export default function ProductCreateWorkflow({
   const submitLock = useRef(false);
   const [uploadProgress, setUploadProgress] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    Promise.all([
-      apiClient.catalogue.listBrands({ limit: 100 }),
-      apiClient.catalogue.listCategories({ limit: 100 }),
-    ]).then(([bRes, cRes]) => {
-      setBrands(bRes.items);
-      setCategories(cRes.items);
-    });
-  }, []);
+  const fieldsLocked = isSubmitting || Boolean(createdProductId);
 
   const handleAddImages = (files: File[]) => {
     activity.markDirty();
     setStagedImages((prev) => {
-      const remainingSlots = PRODUCT_IMAGE_LIMITS.MAX_PER_PRODUCT - prev.length;
-      if (remainingSlots <= 0) return prev;
-      const toAdd = files.slice(0, remainingSlots).map((file, idx) => ({
-        id: `${Date.now()}-${idx}-${Math.random().toString(36).substring(2, 7)}`,
-        file,
-        previewUrl: URL.createObjectURL(file),
-        altText: '',
-        isPrimary: prev.length === 0 && idx === 0,
-        status: 'pending' as const,
-      }));
-      return [...prev, ...toAdd];
+      const slots = PRODUCT_IMAGE_LIMITS.MAX_PER_PRODUCT - prev.length;
+      if (slots <= 0) return prev;
+      return [
+        ...prev,
+        ...files.slice(0, slots).map((file, idx) => ({
+          id: `${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 7)}`,
+          file,
+          previewUrl: URL.createObjectURL(file),
+          altText: '',
+          isPrimary: prev.length === 0 && idx === 0,
+          status: 'pending' as const,
+        })),
+      ];
     });
   };
 
@@ -91,112 +192,44 @@ export default function ProductCreateWorkflow({
       const target = prev.find((i) => i.id === id);
       if (target?.previewUrl) URL.revokeObjectURL(target.previewUrl);
       const next = prev.filter((i) => i.id !== id);
-      if (target?.isPrimary && next.length > 0 && next[0]) {
-        next[0].isPrimary = true;
-      }
+      if (target?.isPrimary && next[0]) next[0].isPrimary = true;
       return next;
     });
-  };
-
-  const handleSetPrimary = (id: string) => {
-    setStagedImages((prev) => prev.map((img) => ({ ...img, isPrimary: img.id === id })));
-  };
-
-  const handleUpdateAltText = (id: string, altText: string) => {
-    setStagedImages((prev) => prev.map((img) => (img.id === id ? { ...img, altText } : img)));
-  };
-
-  const uploadStagedImages = async (productId: string): Promise<boolean> => {
-    let allSucceeded = true;
-    for (let i = 0; i < stagedImages.length; i++) {
-      const item = stagedImages[i];
-      if (!item || item.status === 'success') continue;
-      setUploadProgress(`Uploading image ${i + 1} of ${stagedImages.length}...`);
-      setStagedImages((prev) =>
-        prev.map((img) => (img.id === item.id ? { ...img, status: 'uploading' } : img)),
-      );
-      try {
-        await apiClient.media.uploadProductImage(productId, item.file, {
-          altText: item.altText || undefined,
-          isPrimary: item.isPrimary,
-        });
-        setStagedImages((prev) =>
-          prev.map((img) => (img.id === item.id ? { ...img, status: 'success' } : img)),
-        );
-      } catch (err: unknown) {
-        allSucceeded = false;
-        const msg = err instanceof Error ? err.message : 'Upload failed';
-        setStagedImages((prev) =>
-          prev.map((img) =>
-            img.id === item.id ? { ...img, status: 'error', errorMessage: msg } : img,
-          ),
-        );
-      }
-    }
-    return allSucceeded;
-  };
-
-  const saveDraft = async (prices: ReturnType<typeof productPricing>) => {
-    if (createdProductId) return createdProductId;
-    const created = await apiClient.catalogue.createProduct({
-      name: name.trim(),
-      slug: slug.trim(),
-      model: model.trim() || null,
-      unit: unit.trim() || 'piece',
-      description: description.trim() || null,
-      brandId: brandId.trim() || null,
-      categoryIds: selectedCategoryIds,
-      status: 'draft',
-      ...prices,
-      specifications: {},
-      variants: [],
-      images: [],
-    });
-    setCreatedProductId(created.id);
-    return created.id;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitLock.current) return;
     setError(null);
-    if (!name.trim() || !slug.trim()) {
-      setError('Product name and slug are required.');
-      return;
-    }
-    const prices = productPricing(pricing);
-    const { mrpPaise, offerPricePaise } = prices;
-    if (mrpPaise > 0 && offerPricePaise > mrpPaise) {
-      setError('Offer price cannot exceed MRP.');
-      return;
-    }
-    if (status === 'published' && stagedImages.length < PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED) {
-      setError(
-        `Published products require at least ${PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED} images. Please add more images or select Draft status.`,
-      );
-      return;
-    }
+    const check = validateDraftBeforeSave(draft, dynamicAttrs, status, stagedImages.length);
+    if (check.error || !check.prices) return setError(check.error ?? 'Invalid form data.');
 
     submitLock.current = true;
     setIsSubmitting(true);
     try {
-      const targetId = await saveDraft(prices);
-      const allUploaded = await uploadStagedImages(targetId);
-      if (allUploaded) {
-        if (
-          status === 'published' &&
-          stagedImages.length >= PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED
-        ) {
-          await apiClient.catalogue.updateProduct(targetId, { status: 'published' });
-        }
-        activity.markSaved();
-        if (onCreated) onCreated(targetId);
-        else router.push(`/admin/products/${targetId}`);
-      } else {
-        setError(
-          'Product draft saved, but some images failed to upload. Review errors below and retry.',
-        );
+      const targetId = await createOrReuseDraft(
+        createdProductId,
+        draft,
+        dynamicAttrs,
+        check.prices,
+      );
+      setCreatedProductId(targetId);
+
+      const ok = await uploadStagedImages({
+        productId: targetId,
+        images: stagedImages,
+        setImages: setStagedImages,
+        setProgress: setUploadProgress,
+      });
+      if (!ok) {
+        return setError('Draft saved, but some images failed to upload. Review errors and retry.');
       }
+      if (status === 'published') {
+        await apiClient.catalogue.updateProduct(targetId, { status: 'published' });
+      }
+      activity.markSaved();
+      if (onCreated) onCreated(targetId);
+      else router.push(`/admin/products/${targetId}`);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Operation failed');
     } finally {
@@ -207,12 +240,14 @@ export default function ProductCreateWorkflow({
   };
 
   return (
-    <div className="max-w-4xl space-y-6">
+    <div className="max-w-4xl space-y-6 pb-20 md:pb-4">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="font-bold text-2xl text-slate-900 tracking-tight">Create Product</h1>
+          <h1 className="font-bold text-2xl text-slate-900 tracking-tight">
+            {initialDraft || duplicateFromId ? 'Duplicate Product' : 'Create Product'}
+          </h1>
           <p className="mt-1 text-xs text-slate-600">
-            Define specifications, pricing, and attach product images.
+            Configure master details, dynamic category attributes, pricing, and images.
           </p>
         </div>
         {!onClose && (
@@ -242,118 +277,95 @@ export default function ProductCreateWorkflow({
         onChangeCapture={activity.markDirty}
         className="space-y-6"
       >
-        <MasterInfoSection
-          name={name}
-          onNameChange={(v) => {
-            setName(v);
-            if (!isManualSlug) setSlug(slugify(v));
-          }}
-          slug={slug}
-          onSlugChange={(v) => {
-            setIsManualSlug(v.trim().length > 0);
-            setSlug(slugify(v));
-          }}
-          model={model}
-          onModelChange={setModel}
-          unit={unit}
-          onUnitChange={setUnit}
-          description={description}
-          onDescriptionChange={setDescription}
-          disabled={isSubmitting || Boolean(createdProductId)}
-        />
-
         <ProductClassificationSection
-          brandId={brandId}
-          onBrandChange={setBrandId}
+          brandId={draft.brandId}
+          onBrandChange={(v) => setField('brandId', v)}
           brands={brands}
+          onBrandCreated={addBrand}
           status={status}
           onStatusChange={setStatus}
           categories={categories}
-          selectedCategoryIds={selectedCategoryIds}
-          onCategoryToggle={(id) =>
-            setSelectedCategoryIds((prev) =>
-              prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id],
-            )
-          }
-          onSelectAllCategories={() => {
-            activity.markDirty();
-            setSelectedCategoryIds(categories.map((c) => c.id));
-          }}
-          onDeselectAllCategories={() => {
-            activity.markDirty();
-            setSelectedCategoryIds([]);
-          }}
+          selectedCategoryIds={draft.selectedCategoryIds}
+          onCategoryToggle={toggleCategory}
+          onCategoryCreated={addCategory}
+          disabled={fieldsLocked}
         />
 
-        <PricingFields value={pricing} onChange={setPricing} />
+        <MasterInfoSection
+          name={draft.name}
+          onNameChange={updateName}
+          slug={draft.slug}
+          onSlugChange={updateSlug}
+          description={draft.description}
+          onDescriptionChange={(v) => setField('description', v)}
+          disabled={fieldsLocked}
+        >
+          <MasterUnitModelFields
+            unit={draft.unit}
+            unitId={draft.unitId}
+            onUnitChange={(u, uid) => setDraft((p) => ({ ...p, unit: u, unitId: uid }))}
+            model={draft.model}
+            modelId={draft.modelId}
+            onModelChange={(m, mid) => setDraft((p) => ({ ...p, model: m, modelId: mid }))}
+            compatibleModelIds={draft.compatibleModelIds}
+            onCompatibleToggle={toggleCompatibleModel}
+            units={units}
+            models={models}
+            brands={brands}
+            brandId={draft.brandId}
+            primaryCategoryId={draft.selectedCategoryIds[0]}
+            onMasterReload={reloadMasters}
+            disabled={fieldsLocked}
+          />
+        </MasterInfoSection>
+
+        <ProductSpecsSection
+          selectedCategoryIds={draft.selectedCategoryIds}
+          categories={categories}
+          units={units}
+          brands={brands}
+          specifications={draft.specifications}
+          onChange={(v) => setField('specifications', v)}
+          onAttributesLoaded={setDynamicAttrs}
+          disabled={fieldsLocked}
+        />
+
+        <PricingFields value={draft.pricing} onChange={(v) => setField('pricing', v)} />
 
         <NewProductImagesSection
           stagedImages={stagedImages}
           onAddImages={handleAddImages}
           onRemoveImage={handleRemoveImage}
-          onSetPrimary={handleSetPrimary}
-          onUpdateAltText={handleUpdateAltText}
+          onSetPrimary={(id) =>
+            setStagedImages((prev) => prev.map((img) => ({ ...img, isPrimary: img.id === id })))
+          }
+          onUpdateAltText={(id, alt) =>
+            setStagedImages((prev) =>
+              prev.map((img) => (img.id === id ? { ...img, altText: alt } : img)),
+            )
+          }
           disabled={isSubmitting}
         />
 
-        <div
-          className={
-            onClose
-              ? 'sticky bottom-0 z-10 -mx-4 flex flex-col-reverse gap-3 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur sm:flex-row sm:justify-end'
-              : 'hidden md:flex flex-row justify-end gap-3 pt-2'
-          }
-        >
-          {createdProductId ? (
-            <Link
-              href={`/admin/products/${createdProductId}`}
-              onClick={(event) => {
-                if (onCreated && createdProductId) {
-                  event.preventDefault();
-                  onCreated(createdProductId);
-                }
-              }}
-              className="touch-target rounded-md border border-slate-300 bg-white px-5 py-2.5 font-medium text-sm text-slate-700 hover:bg-slate-50 text-center"
-            >
-              Proceed to Product Details &rarr;
-            </Link>
-          ) : !onClose ? (
-            <Link
-              href="/admin/products"
-              className="touch-target rounded-md border border-slate-300 bg-white px-5 py-2.5 font-medium text-sm text-slate-700 hover:bg-slate-50 text-center"
-            >
-              Cancel
-            </Link>
-          ) : null}
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="touch-target rounded-md bg-emerald-600 px-6 py-2.5 font-semibold text-sm text-white hover:bg-emerald-700 disabled:opacity-50"
-          >
-            {submitButtonLabel(isSubmitting, uploadProgress, createdProductId)}
-          </button>
-        </div>
+        <CreateActionsBar
+          onClose={onClose}
+          onCreated={onCreated}
+          createdProductId={createdProductId}
+          isSubmitting={isSubmitting}
+          uploadProgress={uploadProgress}
+        />
       </form>
 
       {!onClose && (
         <div className="md:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white/95 p-3.5 shadow-lg backdrop-blur pb-[max(0.875rem,env(safe-area-inset-bottom))]">
-          <div className="flex gap-2">
-            {createdProductId && (
-              <Link
-                href={`/admin/products/${createdProductId}`}
-                className="touch-target inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 font-medium text-sm text-slate-700"
-              >
-                Open Details
-              </Link>
-            )}
-            <button
-              type="submit"
-              form="product-create-form"
-              disabled={isSubmitting}
-              className="touch-target flex-1 rounded-lg bg-emerald-600 px-4 py-2.5 font-semibold text-sm text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
-            >
-              {submitButtonLabel(isSubmitting, uploadProgress, createdProductId)}
-            </button>
-          </div>
+          <button
+            type="submit"
+            form="product-create-form"
+            disabled={isSubmitting}
+            className="touch-target w-full rounded-lg bg-emerald-600 px-4 py-2.5 font-semibold text-sm text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
+          >
+            {submitLabel(isSubmitting, uploadProgress, createdProductId)}
+          </button>
         </div>
       )}
     </div>

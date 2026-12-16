@@ -1,0 +1,157 @@
+import { describe, expect, it } from 'vitest';
+import type { AdminProductDetailResponse, CategoryAttributeDto } from '@palnadu/contracts';
+import {
+  buildDuplicateDraft,
+  cleanSpecificationsForSave,
+  isConditionalRuleSatisfied,
+  mergeCategoryAttributes,
+  validateDynamicRequiredSpecs,
+} from './dynamic-specs.js';
+
+function makeAttr(
+  overrides: Partial<CategoryAttributeDto['attribute']> & {
+    id: string;
+    name: string;
+    slug: string;
+  },
+  isRequired = false,
+  sortOrder = 0,
+): CategoryAttributeDto {
+  return {
+    attributeId: overrides.id,
+    isRequired,
+    sortOrder,
+    attribute: {
+      shopId: null,
+      scope: 'shop',
+      visibility: 'private',
+      canonicalId: null,
+      valueType: 'text',
+      unitId: null,
+      allowMultiple: false,
+      options: [],
+      conditionalRule: null,
+      createdAt: '2026-12-01T00:00:00.000Z',
+      updatedAt: '2026-12-01T00:00:00.000Z',
+      ...overrides,
+    },
+  };
+}
+
+describe('dynamic-specs helpers', () => {
+  it('merges category attributes across multiple categories and keeps stricter required flag', () => {
+    const a1 = makeAttr({ id: 'attr-1', name: 'Resolution', slug: 'resolution' }, false, 2);
+    const a1Req = makeAttr({ id: 'attr-1', name: 'Resolution', slug: 'resolution' }, true, 1);
+    const a2 = makeAttr({ id: 'attr-2', name: 'Storage', slug: 'storage' }, false, 5);
+
+    const merged = mergeCategoryAttributes([[a1, a2], [a1Req]]);
+    expect(merged.map((m) => [m.attribute.slug, m.isRequired, m.sortOrder])).toEqual([
+      ['resolution', true, 1],
+      ['storage', false, 5],
+    ]);
+  });
+
+  it('evaluates eq, neq, and in conditional rules across scalar and multi_select specs', () => {
+    expect(
+      isConditionalRuleSatisfied(
+        { dependsOnAttributeSlug: 'connection', operator: 'eq', value: 'poe' },
+        { connection: 'poe' },
+      ),
+    ).toBe(true);
+    expect(
+      isConditionalRuleSatisfied(
+        { dependsOnAttributeSlug: 'connection', operator: 'neq', value: 'wifi' },
+        { connection: 'wifi' },
+      ),
+    ).toBe(false);
+    expect(
+      isConditionalRuleSatisfied(
+        { dependsOnAttributeSlug: 'bands', operator: 'in', value: ['5g', 'dual-band'] },
+        { bands: ['2-4g', '5g'] },
+      ),
+    ).toBe(true);
+  });
+
+  it('skips hidden conditional fields in required validation and save cleanup', () => {
+    const attrs = [
+      makeAttr({ id: 'a1', name: 'Camera Type', slug: 'camera-type' }, true, 1),
+      makeAttr(
+        {
+          id: 'a2',
+          name: 'WiFi Band',
+          slug: 'wifi-band',
+          conditionalRule: { dependsOnAttributeSlug: 'camera-type', operator: 'eq', value: 'wifi' },
+        },
+        true,
+        2,
+      ),
+    ];
+
+    expect(validateDynamicRequiredSpecs(attrs, { 'camera-type': 'poe' })).toBeNull();
+    expect(validateDynamicRequiredSpecs(attrs, { 'camera-type': 'wifi' })).toContain('WiFi Band');
+    expect(
+      cleanSpecificationsForSave(
+        { 'camera-type': 'poe', 'wifi-band': '2.4GHz', notes: '  Indoor  ', blank: '   ' },
+        attrs,
+      ),
+    ).toEqual({ 'camera-type': 'poe', notes: 'Indoor' });
+  });
+
+  it('builds a clean duplicate draft resetting status to draft and copying pricing and master links', () => {
+    const product = {
+      id: 'prod-1',
+      brandId: 'brand-1',
+      name: 'Hikvision 2MP Dome',
+      slug: 'hikvision-2mp-dome',
+      model: 'DS-2MP',
+      modelId: 'model-1',
+      compatibleModelIds: ['model-2'],
+      description: 'HD Camera',
+      unit: 'pc',
+      unitId: 'unit-1',
+      specifications: { resolution: '2MP' },
+      status: 'published',
+      mrpPaise: 300000,
+      offerPricePaise: 250000,
+      discountType: 'percentage',
+      discountValue: 1000,
+      brand: null,
+      categories: [
+        {
+          id: 'cat-1',
+          name: 'CCTV',
+          slug: 'cctv',
+          parentId: null,
+          createdAt: '2026-12-01T00:00:00.000Z',
+          updatedAt: '2026-12-01T00:00:00.000Z',
+        },
+      ],
+      variants: [],
+      images: [],
+      relationships: [],
+      effectivePricing: {
+        mrpPaise: 300000,
+        offerPricePaise: 250000,
+        discountType: 'percentage',
+        discountValue: 1000,
+        discountAmountPaise: 25000,
+        finalUnitPricePaise: 225000,
+        savingsAgainstMrpPaise: 75000,
+        quantity: 1,
+        lineTotalPaise: 225000,
+      },
+      createdAt: '2026-12-01T00:00:00.000Z',
+      updatedAt: '2026-12-01T00:00:00.000Z',
+    } as unknown as AdminProductDetailResponse;
+
+    const draft = buildDuplicateDraft(product);
+    expect(draft.name).toBe('Hikvision 2MP Dome (Copy)');
+    expect(draft.slug).toBe('hikvision-2mp-dome-copy');
+    expect(draft.brandId).toBe('brand-1');
+    expect(draft.selectedCategoryIds).toEqual(['cat-1']);
+    expect(draft.compatibleModelIds).toEqual(['model-2']);
+    expect(draft.specifications).toEqual({ resolution: '2MP' });
+    expect(draft.pricing.mrpRupees).toBe('3000.00');
+    expect(draft.pricing.discountValueInput).toBe('10');
+  });
+});

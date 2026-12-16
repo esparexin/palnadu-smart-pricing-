@@ -9,6 +9,7 @@ import { LoadingState } from '@palnadu/ui/loading-state';
 import { ConfirmDialog } from '@palnadu/ui/confirm-dialog';
 import { useNotification } from '@palnadu/ui/notification-context';
 import { CategoryModal } from '../components/catalogue/category-modal';
+import { CategoryAttributesModal } from '../components/catalogue/category-attributes-modal';
 
 export default function CategoriesPage() {
   const [categories, setCategories] = useState<CategoryResponse[]>([]);
@@ -19,6 +20,7 @@ export default function CategoriesPage() {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<CategoryResponse | null>(null);
+  const [fieldsCategory, setFieldsCategory] = useState<CategoryResponse | null>(null);
   const [pendingDelete, setPendingDelete] = useState<CategoryResponse | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const { notify } = useNotification();
@@ -157,6 +159,15 @@ export default function CategoriesPage() {
                       : 'Root Level'}
                   </span>
                   <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
+                    {c.scope !== 'global' && (
+                      <button
+                        type="button"
+                        onClick={() => setFieldsCategory(c)}
+                        className="touch-target rounded-lg border border-emerald-200 px-3 py-1.5 font-medium text-emerald-700 hover:bg-emerald-50"
+                      >
+                        Fields
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => {
@@ -236,6 +247,18 @@ export default function CategoriesPage() {
                       </td>
                       <td className="px-6 py-4 text-right" onClick={(e) => e.stopPropagation()}>
                         <div className="inline-flex items-center gap-2">
+                          {c.scope !== 'global' && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setFieldsCategory(c);
+                              }}
+                              className="touch-target rounded px-2.5 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-50"
+                            >
+                              Fields
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={(e) => {
@@ -302,6 +325,8 @@ export default function CategoriesPage() {
         onClose={() => setModalOpen(false)}
         onSuccess={loadCategories}
       />
+
+      <CategoryAttributesModal category={fieldsCategory} onClose={() => setFieldsCategory(null)} />
     </div>
   );
 }
