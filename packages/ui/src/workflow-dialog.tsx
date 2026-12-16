@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 
+import { ErrorBoundary } from './error-boundary';
 import { WorkflowActivityContext, type WorkflowActivity } from './workflow-activity';
 
 export interface WorkflowDialogProps {
@@ -188,7 +189,7 @@ export function WorkflowDialog({
           }`}
         >
           <WorkflowActivityContext.Provider value={report}>
-            {children}
+            <ErrorBoundary title="Workflow rendering error">{children}</ErrorBoundary>
           </WorkflowActivityContext.Provider>
         </div>
         {footer && (

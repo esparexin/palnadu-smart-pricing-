@@ -6,6 +6,7 @@ import { AuthProvider, useAuth } from '../context/auth-context';
 import { AdminHeader } from '../components/admin-header';
 import { AdminNav } from '../components/admin-nav';
 import { CatalogueTabs } from '../components/admin/catalogue-tabs';
+import { ErrorBoundary } from '@palnadu/ui/error-boundary';
 import { LoadingState } from '@palnadu/ui/loading-state';
 import { NotificationBanner } from '@palnadu/ui/notification-banner';
 
@@ -120,7 +121,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
           <NotificationBanner />
           <div key={activeShopId ?? 'default'}>
             <CatalogueTabs />
-            {children}
+            <ErrorBoundary title="Module rendering error">{children}</ErrorBoundary>
           </div>
         </main>
       </div>
