@@ -13,19 +13,20 @@
     "./category-modal": "./src/category-modal.tsx",
     "./pricing-fields": "./src/pricing-fields.tsx",
     "./workflow-activity": "./src/workflow-activity.tsx",
-    "./stock-movement-modal": "./src/stock-movement-modal.tsx",
     "./whatsapp-send-modal": "./src/whatsapp-send-modal.tsx",
-    "./connector-form-modal": "./src/connector-form-modal.tsx",
-    "./sync-modal": "./src/sync-modal.tsx",
-    "./connector-basic-inputs": "./src/connector-basic-inputs.tsx",
-    "./connector-ssot-fields": "./src/connector-ssot-fields.tsx",
     "./image-discovery-modal": "./src/image-discovery-modal.tsx",
     "./notification-helpers": "./src/notification-helpers.ts",
     "./notification-context": "./src/notification-context.tsx",
     "./notification-banner": "./src/notification-banner.tsx",
     "./empty-state": "./src/empty-state.tsx",
     "./error-state": "./src/error-state.tsx",
-    "./loading-state": "./src/loading-state.tsx"
+    "./loading-state": "./src/loading-state.tsx",
+    "./smartquote-brand-mark": "./src/smartquote-brand-mark.tsx",
+    "./smartquote-content": "./src/smartquote-content.ts",
+    "./smartquote-shell": "./src/smartquote-shell.tsx",
+    "./smartquote-landing": "./src/smartquote-landing.tsx",
+    "./smartquote-info-pages": "./src/smartquote-info-pages.tsx",
+    "./smartquote-storefronts": "./src/smartquote-storefronts.tsx"
   },
   "dependencies": {
     "@palnadu/contracts": "workspace:*"
