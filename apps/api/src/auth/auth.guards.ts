@@ -1,6 +1,6 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { hasAnyPermission, type AdminUser } from '@palnadu/contracts';
-import { findValidSessionByToken, type DatabaseClient } from '@palnadu/persistence';
+import { findValidSessionByToken, toAdminUserDto, type DatabaseClient } from '@palnadu/persistence';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -49,15 +49,7 @@ export function requireAdminAuth(database: DatabaseClient) {
         .send(errorResponse('UNAUTHORIZED', 'Session expired, revoked, or invalid', request.id));
     }
 
-    request.admin = {
-      id: resolved.user.id,
-      email: resolved.user.email,
-      name: resolved.user.name,
-      status: resolved.user.status as AdminUser['status'],
-      permissions: resolved.user.permissions as AdminUser['permissions'],
-      createdAt: resolved.user.createdAt.toISOString(),
-      updatedAt: resolved.user.updatedAt.toISOString(),
-    };
+    request.admin = toAdminUserDto(resolved.user);
 
     request.session = {
       id: resolved.session.id,

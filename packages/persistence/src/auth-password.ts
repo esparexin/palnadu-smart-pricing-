@@ -1,8 +1,51 @@
 import { and, eq } from 'drizzle-orm';
-import { validateNewPassword } from '@palnadu/contracts';
+import {
+  CANONICAL_PERMISSIONS,
+  validateNewPassword,
+  validateNewPin,
+  type AccountType,
+  type AdminUser,
+} from '@palnadu/contracts';
 import type { DbExecutor } from './client.js';
 import { hashPassword, hashSessionToken, verifyPassword } from './crypto.js';
 import { adminSessions, adminUsers } from './schema.js';
+
+export function resolveAccountType(
+  accountType: string | undefined,
+  permissions: readonly string[],
+): AccountType {
+  if (
+    accountType === 'platform_admin' ||
+    permissions.includes(CANONICAL_PERMISSIONS.SUPER_ADMIN_MANAGE)
+  ) {
+    return 'platform_admin';
+  }
+  return 'shop_owner';
+}
+
+export function toAdminUserDto(row: {
+  id: string;
+  email: string;
+  name: string;
+  status: string;
+  accountType?: string;
+  emailVerifiedAt?: Date | null;
+  permissions: string[];
+  createdAt: Date;
+  updatedAt: Date;
+}): AdminUser {
+  return {
+    id: row.id,
+    email: row.email,
+    name: row.name,
+    status: row.status as AdminUser['status'],
+    accountType: resolveAccountType(row.accountType, row.permissions),
+    emailVerifiedAt: row.emailVerifiedAt instanceof Date ? row.emailVerifiedAt.toISOString() : null,
+    permissions: row.permissions as AdminUser['permissions'],
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
 
 export type AuthErrorCode =
   'UNAUTHORIZED' | 'INVALID_CURRENT_PASSWORD' | 'PASSWORD_REUSE' | 'WEAK_PASSWORD';
@@ -56,10 +99,14 @@ export async function changeAdminPassword(
       );
     }
 
-    const policyError = validateNewPassword(input.newPassword, {
-      email: user.email,
-      name: user.name,
-    });
+    const accountType = resolveAccountType(user.accountType, user.permissions);
+    const policyError =
+      accountType === 'shop_owner'
+        ? validateNewPin(input.newPassword)
+        : validateNewPassword(input.newPassword, {
+            email: user.email,
+            name: user.name,
+          });
     if (policyError) {
       throw new AuthServiceError('WEAK_PASSWORD', policyError);
     }
@@ -67,7 +114,12 @@ export async function changeAdminPassword(
     const nextHash = await hashPassword(input.newPassword);
     await tx
       .update(adminUsers)
-      .set({ passwordHash: nextHash, updatedAt: new Date() })
+      .set({
+        passwordHash: nextHash,
+        failedLoginAttempts: 0,
+        lockedUntil: null,
+        updatedAt: new Date(),
+      })
       .where(eq(adminUsers.id, user.id));
 
     await tx.delete(adminSessions).where(eq(adminSessions.userId, user.id));
