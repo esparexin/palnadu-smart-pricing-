@@ -1,14 +1,23 @@
 import { and, count, eq, ilike, or, sql } from 'drizzle-orm';
 import type { DbExecutor } from './client.js';
+import { scopedReadFilter } from './master-data.helpers.js';
 import { categories, productCategories } from './schema.js';
 
 export async function createCategory(
   db: DbExecutor,
-  shopId: string,
+  shopId: string | null,
   input: { name: string; slug: string; parentId?: string | null },
 ) {
   if (input.parentId) {
-    const parent = await findCategoryById(db, shopId, input.parentId);
+    const parent = shopId
+      ? await findCategoryById(db, shopId, input.parentId)
+      : ((
+          await db
+            .select()
+            .from(categories)
+            .where(and(eq(categories.id, input.parentId), eq(categories.scope, 'global')))
+            .limit(1)
+        )[0] ?? null);
     if (!parent) {
       const err = new Error('Parent category does not exist') as Error & { code?: string };
       err.code = 'PARENT_NOT_FOUND';
@@ -19,6 +28,8 @@ export async function createCategory(
     .insert(categories)
     .values({
       shopId,
+      scope: shopId ? 'shop' : 'global',
+      visibility: shopId ? 'private' : 'approved_global',
       name: input.name.trim(),
       slug: input.slug.trim().toLowerCase(),
       parentId: input.parentId ?? null,
@@ -31,14 +42,16 @@ export async function findCategoryById(db: DbExecutor, shopId: string, id: strin
   const rows = await db
     .select()
     .from(categories)
-    .where(and(eq(categories.id, id), eq(categories.shopId, shopId)))
+    .where(
+      and(eq(categories.id, id), scopedReadFilter(categories.shopId, categories.scope, shopId)),
+    )
     .limit(1);
   return rows[0] ?? null;
 }
 
 export async function findCategoryByNormalizedNameOrSlug(
   db: DbExecutor,
-  shopId: string,
+  shopId: string | null,
   name?: string,
   slug?: string,
   excludeId?: string,
@@ -52,7 +65,8 @@ export async function findCategoryByNormalizedNameOrSlug(
   }
   if (conditions.length === 0) return null;
 
-  const baseConditions = [eq(categories.shopId, shopId), or(...conditions)];
+  const scopeOwner = shopId ? eq(categories.shopId, shopId) : eq(categories.scope, 'global');
+  const baseConditions = [scopeOwner, or(...conditions)];
   if (excludeId) baseConditions.push(sql`${categories.id} <> ${excludeId}`);
 
   const rows = await db
@@ -66,10 +80,16 @@ export async function findCategoryByNormalizedNameOrSlug(
 export async function listCategories(
   db: DbExecutor,
   shopId: string,
-  params: { q?: string; parentId?: string | null; limit?: number; offset?: number },
+  params: {
+    q?: string;
+    parentId?: string | null;
+    scope?: 'all' | 'global' | 'shop';
+    limit?: number;
+    offset?: number;
+  },
 ) {
-  const { limit = 50, offset = 0, q, parentId } = params;
-  const conditions = [eq(categories.shopId, shopId)];
+  const { limit = 50, offset = 0, q, parentId, scope = 'all' } = params;
+  const conditions = [scopedReadFilter(categories.shopId, categories.scope, shopId, scope)];
 
   if (q) {
     const search = or(
@@ -113,7 +133,12 @@ export async function assertNoCategoryCycle(
   const [parent] = await db
     .select({ id: categories.id })
     .from(categories)
-    .where(and(eq(categories.id, newParentId), eq(categories.shopId, shopId)))
+    .where(
+      and(
+        eq(categories.id, newParentId),
+        scopedReadFilter(categories.shopId, categories.scope, shopId),
+      ),
+    )
     .limit(1);
 
   if (!parent) {
@@ -124,9 +149,9 @@ export async function assertNoCategoryCycle(
 
   const cycleResult = await db.execute(sql`
     WITH RECURSIVE ancestors AS (
-      SELECT id, parent_id FROM categories WHERE id = ${newParentId} AND shop_id = ${shopId}
+      SELECT id, parent_id FROM categories WHERE id = ${newParentId} AND (shop_id = ${shopId} OR scope = 'global')
       UNION ALL
-      SELECT c.id, c.parent_id FROM categories c JOIN ancestors a ON c.id = a.parent_id WHERE c.shop_id = ${shopId}
+      SELECT c.id, c.parent_id FROM categories c JOIN ancestors a ON c.id = a.parent_id WHERE (c.shop_id = ${shopId} OR c.scope = 'global')
     )
     SELECT id FROM ancestors WHERE id = ${categoryId} LIMIT 1
   `);

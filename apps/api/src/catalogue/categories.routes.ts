@@ -25,7 +25,7 @@ import {
 import { errorResponse, requireAdminAuth, requireAdminPermission } from '../auth/auth.guards.js';
 import { requireShopContext } from '../auth/shop-context.guards.js';
 import { bumpCatalogueRevision } from './catalogue-revision.js';
-import { formatCategory, IdParamSchema } from './catalogue.helpers.js';
+import { formatAdminCategory, IdParamSchema } from './catalogue.helpers.js';
 
 export interface CatalogueRouteOptions {
   database: DatabaseClient;
@@ -82,7 +82,7 @@ export const categoriesRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async
       }
       const created = await createCategory(database.db, shopId, { name, slug, parentId });
       bumpCatalogueRevision(shopId, request.log);
-      return reply.status(201).send(formatCategory(created));
+      return reply.status(201).send(formatAdminCategory(created));
     },
   );
 
@@ -104,7 +104,7 @@ export const categoriesRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async
         q,
         parentId,
       });
-      return { items: items.map(formatCategory), total };
+      return { items: items.map(formatAdminCategory), total };
     },
   );
 
@@ -125,7 +125,7 @@ export const categoriesRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async
           .status(404)
           .send(errorResponse('CATEGORY_NOT_FOUND', 'Category not found', request.id));
       }
-      return formatCategory(cat);
+      return formatAdminCategory(cat);
     },
   );
 
@@ -152,7 +152,7 @@ export const categoriesRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async
 
       return database.db.transaction(async (tx) => {
         const existing = await findCategoryById(tx, shopId, id);
-        if (!existing) {
+        if (!existing || existing.shopId !== shopId) {
           return reply
             .status(404)
             .send(errorResponse('CATEGORY_NOT_FOUND', 'Category not found', request.id));
@@ -189,7 +189,7 @@ export const categoriesRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async
 
         const updated = await updateCategory(tx, shopId, id, { name, slug, parentId });
         bumpCatalogueRevision(shopId, request.log);
-        return formatCategory(updated!);
+        return formatAdminCategory(updated!);
       });
     },
   );
@@ -213,7 +213,8 @@ export const categoriesRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async
       const { id } = request.params;
       const sendErr = (status: 404 | 409, code: string, msg: string) =>
         reply.status(status).send(errorResponse(code, msg, request.id));
-      if (!(await findCategoryById(database.db, shopId, id))) {
+      const existing = await findCategoryById(database.db, shopId, id);
+      if (!existing || existing.shopId !== shopId) {
         return sendErr(404, 'CATEGORY_NOT_FOUND', 'Category not found');
       }
       if ((await countSubcategories(database.db, shopId, id)) > 0) {

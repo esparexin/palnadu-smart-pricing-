@@ -1,10 +1,14 @@
 import { and, count, eq, sql } from 'drizzle-orm';
-import { PRODUCT_IMAGE_LIMITS } from '@palnadu/contracts';
 import type { DbExecutor } from './client.js';
-import { findBrandById } from './catalogue-brands.js';
-import { findCategoryById } from './catalogue-categories.js';
 import { findProductById } from './catalogue-product-queries.js';
-import { productCategories, productImages, products, productVariants } from './schema.js';
+import { assertProductReferencesInShop, validateImageCount } from './catalogue-product-refs.js';
+import {
+  productCategories,
+  productCompatibleModels,
+  productImages,
+  products,
+  productVariants,
+} from './schema.js';
 
 export { fetchProductDetail, findProductById, listProducts } from './catalogue-product-queries.js';
 
@@ -32,8 +36,11 @@ export interface ProductInputPayload {
   brandId?: string | null;
   categoryIds?: string[];
   model?: string | null;
+  modelId?: string | null;
+  compatibleModelIds?: string[];
   description?: string | null;
   unit?: string;
+  unitId?: string | null;
   specifications?: Record<string, unknown>;
   status?: 'draft' | 'published' | 'archived';
   mrpPaise?: number;
@@ -44,50 +51,16 @@ export interface ProductInputPayload {
   images?: ProductImageItemInput[];
 }
 
-function validateImageCount(count: number, isPublished: boolean) {
-  if (isPublished) {
-    if (
-      count < PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED ||
-      count > PRODUCT_IMAGE_LIMITS.MAX_PER_PRODUCT
-    ) {
-      const err = new Error(
-        `Published products must have between ${PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED} and ${PRODUCT_IMAGE_LIMITS.MAX_PER_PRODUCT} images`,
-      ) as Error & { code?: string };
-      err.code = 'INSUFFICIENT_IMAGES';
-      throw err;
-    }
-  } else if (count > PRODUCT_IMAGE_LIMITS.MAX_PER_PRODUCT) {
-    const err = new Error(
-      `Product cannot have more than ${PRODUCT_IMAGE_LIMITS.MAX_PER_PRODUCT} images`,
-    ) as Error & { code?: string };
-    err.code = 'IMAGE_LIMIT_EXCEEDED';
-    throw err;
-  }
-}
-
-async function assertProductReferencesInShop(
-  db: DbExecutor,
-  shopId: string,
-  brandId?: string | null,
-  categoryIds?: string[],
-) {
-  if (brandId && !(await findBrandById(db, shopId, brandId))) {
-    const err = new Error('Brand not found') as Error & { code?: string };
-    err.code = 'BRAND_NOT_FOUND';
-    throw err;
-  }
-  for (const catId of categoryIds ?? []) {
-    if (!(await findCategoryById(db, shopId, catId))) {
-      const err = new Error(`Category ${catId} not found`) as Error & { code?: string };
-      err.code = 'CATEGORY_NOT_FOUND';
-      throw err;
-    }
-  }
-}
-
 export async function createProduct(db: DbExecutor, shopId: string, input: ProductInputPayload) {
-  const { brandId, categoryIds, variants, images, ...data } = input;
-  await assertProductReferencesInShop(db, shopId, brandId, categoryIds);
+  const { brandId, categoryIds, modelId, unitId, compatibleModelIds, variants, images, ...data } =
+    input;
+  await assertProductReferencesInShop(db, shopId, {
+    brandId,
+    categoryIds,
+    modelId,
+    unitId,
+    compatibleModelIds,
+  });
   validateImageCount(images?.length ?? 0, data.status === 'published');
 
   const [created] = await db
@@ -96,6 +69,8 @@ export async function createProduct(db: DbExecutor, shopId: string, input: Produ
       ...data,
       shopId,
       brandId: brandId ?? null,
+      modelId: modelId ?? null,
+      unitId: unitId ?? null,
       slug: data.slug.trim().toLowerCase(),
     })
     .returning();
@@ -104,6 +79,12 @@ export async function createProduct(db: DbExecutor, shopId: string, input: Produ
     await db
       .insert(productCategories)
       .values(categoryIds.map((categoryId) => ({ productId: created.id, categoryId })));
+  }
+  if (compatibleModelIds?.length) {
+    const uniqueCompat = Array.from(new Set(compatibleModelIds));
+    await db
+      .insert(productCompatibleModels)
+      .values(uniqueCompat.map((compatId) => ({ productId: created.id, modelId: compatId })));
   }
   if (variants?.length) {
     await db
@@ -143,10 +124,16 @@ export async function updateProduct(
   id: string,
   input: Partial<ProductInputPayload>,
 ) {
-  const { categoryIds, brandId, slug, ...data } = input;
+  const { categoryIds, brandId, modelId, unitId, compatibleModelIds, slug, ...data } = input;
   const existing = await findProductById(db, shopId, id);
   if (!existing) return null;
-  await assertProductReferencesInShop(db, shopId, brandId, categoryIds);
+  await assertProductReferencesInShop(db, shopId, {
+    brandId,
+    categoryIds,
+    modelId,
+    unitId,
+    compatibleModelIds,
+  });
 
   if (data.status === 'published') {
     await db.execute(
@@ -167,6 +154,15 @@ export async function updateProduct(
         .values(categoryIds.map((categoryId) => ({ productId: id, categoryId })));
     }
   }
+  if (compatibleModelIds !== undefined) {
+    await db.delete(productCompatibleModels).where(eq(productCompatibleModels.productId, id));
+    if (compatibleModelIds.length > 0) {
+      const uniqueCompat = Array.from(new Set(compatibleModelIds));
+      await db
+        .insert(productCompatibleModels)
+        .values(uniqueCompat.map((compatId) => ({ productId: id, modelId: compatId })));
+    }
+  }
 
   const [updated] = await db
     .update(products)
@@ -174,6 +170,8 @@ export async function updateProduct(
       ...data,
       ...(slug ? { slug: slug.trim().toLowerCase() } : {}),
       ...(brandId !== undefined ? { brandId } : {}),
+      ...(modelId !== undefined ? { modelId } : {}),
+      ...(unitId !== undefined ? { unitId } : {}),
       updatedAt: new Date(),
     })
     .where(and(eq(products.id, id), eq(products.shopId, shopId)))
