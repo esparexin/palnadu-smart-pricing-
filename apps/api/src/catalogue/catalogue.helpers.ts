@@ -1,24 +1,39 @@
 import { z } from 'zod';
-import {
-  calculatePricing,
-  type AdminProductDetailResponse,
-  type AdminProductListItem,
-  type AdminProductUpdate,
-  type ImageResponse,
-  type PricingDiscountType,
-  type RelationshipResponse,
-  type VariantResponse,
+import type {
+  AdminProductDetailResponse,
+  AdminProductListItem,
+  AdminProductUpdate,
+  PricingDiscountType,
+  RelationshipResponse,
 } from '@palnadu/contracts';
+import {
+  formatAdminBrand,
+  formatAdminCategory,
+  formatBrand,
+  formatCategory,
+  toImageDto,
+  toVariantDto,
+} from './catalogue-formatters.js';
+
+export {
+  formatAdminBrand,
+  formatAdminCategory,
+  formatBrand,
+  formatCategory,
+  toImageDto,
+  toVariantDto,
+};
+import { calculatePricing } from '@palnadu/contracts';
 import {
   findBrandById,
   findCategoryById,
+  findMasterModelById,
+  findMasterUnitById,
   listVariantsByProductId,
   resolveEffectivePricing,
   type DatabaseClient,
   type fetchProductDetail,
   type findProductById,
-  type findProductImageById,
-  type findVariantById,
   type VariantPricingOverride,
 } from '@palnadu/persistence';
 import { errorResponse } from '../auth/auth.guards.js';
@@ -26,7 +41,16 @@ import { errorResponse } from '../auth/auth.guards.js';
 export async function missingProductReference(
   db: DatabaseClient['db'],
   shopId: string,
-  { brandId, categoryIds }: Pick<AdminProductUpdate, 'brandId' | 'categoryIds'>,
+  {
+    brandId,
+    categoryIds,
+    modelId,
+    unitId,
+    compatibleModelIds,
+  }: Pick<
+    AdminProductUpdate,
+    'brandId' | 'categoryIds' | 'modelId' | 'unitId' | 'compatibleModelIds'
+  >,
   requestId: string,
 ) {
   if (brandId && !(await findBrandById(db, shopId, brandId))) {
@@ -35,6 +59,17 @@ export async function missingProductReference(
   for (const id of categoryIds ?? []) {
     if (!(await findCategoryById(db, shopId, id))) {
       return errorResponse('CATEGORY_NOT_FOUND', `Category ${id} not found`, requestId);
+    }
+  }
+  if (modelId && !(await findMasterModelById(db, shopId, modelId))) {
+    return errorResponse('MODEL_NOT_FOUND', 'Model not found', requestId);
+  }
+  if (unitId && !(await findMasterUnitById(db, shopId, unitId))) {
+    return errorResponse('UNIT_NOT_FOUND', 'Unit not found', requestId);
+  }
+  for (const compatId of compatibleModelIds ?? []) {
+    if (!(await findMasterModelById(db, shopId, compatId))) {
+      return errorResponse('MODEL_NOT_FOUND', `Compatible model ${compatId} not found`, requestId);
     }
   }
   return null;
@@ -118,67 +153,6 @@ export function toProductListItemDto(
   };
 }
 
-export function formatCategory(c: NonNullable<Awaited<ReturnType<typeof findCategoryById>>>) {
-  return {
-    id: c.id,
-    name: c.name,
-    slug: c.slug,
-    parentId: c.parentId,
-    createdAt: c.createdAt.toISOString(),
-    updatedAt: c.updatedAt.toISOString(),
-  };
-}
-
-export function formatBrand(b: {
-  id: string;
-  name: string;
-  slug: string;
-  createdAt: Date;
-  updatedAt: Date;
-}) {
-  return {
-    id: b.id,
-    name: b.name,
-    slug: b.slug,
-    createdAt: b.createdAt.toISOString(),
-    updatedAt: b.updatedAt.toISOString(),
-  };
-}
-
-export function toVariantDto(
-  v: NonNullable<Awaited<ReturnType<typeof findVariantById>>>,
-): VariantResponse {
-  return {
-    id: v.id,
-    productId: v.productId,
-    sku: v.sku,
-    model: v.model,
-    options: v.options,
-    mrpPaise: v.mrpPaise,
-    offerPricePaise: v.offerPricePaise,
-    discountType: v.discountType as VariantResponse['discountType'],
-    discountValue: v.discountValue,
-    createdAt: v.createdAt.toISOString(),
-    updatedAt: v.updatedAt.toISOString(),
-  };
-}
-
-export function toImageDto(
-  img: NonNullable<Awaited<ReturnType<typeof findProductImageById>>>,
-): ImageResponse {
-  return {
-    id: img.id,
-    productId: img.productId,
-    variantId: img.variantId,
-    url: img.url,
-    altText: img.altText,
-    sortOrder: img.sortOrder,
-    isPrimary: img.isPrimary,
-    rightsStatus: img.rightsStatus as ImageResponse['rightsStatus'],
-    createdAt: img.createdAt.toISOString(),
-  };
-}
-
 export function toProductDetailDto(
   p: NonNullable<Awaited<ReturnType<typeof fetchProductDetail>>>,
 ): AdminProductDetailResponse {
@@ -188,8 +162,11 @@ export function toProductDetailDto(
     name: p.name,
     slug: p.slug,
     model: p.model,
+    modelId: p.modelId,
+    compatibleModelIds: p.compatibleModelIds,
     description: p.description,
     unit: p.unit,
+    unitId: p.unitId,
     specifications: p.specifications,
     status: p.status as AdminProductDetailResponse['status'],
     mrpPaise: p.mrpPaise,

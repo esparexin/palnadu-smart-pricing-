@@ -2,6 +2,8 @@ import { z } from 'zod';
 import { PricingDiscountTypeSchema } from './pricing.js';
 
 export const ProductStatusSchema = z.enum(['draft', 'published', 'archived']);
+export const MasterDataScopeSchema = z.enum(['global', 'shop']);
+export const MasterDataVisibilitySchema = z.enum(['private', 'shared_pending', 'approved_global']);
 
 export const SlugSchema = z
   .string()
@@ -36,6 +38,9 @@ export const BrandResponseSchema = z
     id: z.string().uuid(),
     name: z.string(),
     slug: z.string(),
+    scope: MasterDataScopeSchema.optional(),
+    visibility: MasterDataVisibilitySchema.optional(),
+    canonicalId: z.string().uuid().nullable().optional(),
     createdAt: z.string().datetime(),
     updatedAt: z.string().datetime(),
   })
@@ -55,6 +60,9 @@ export const CategoryResponseSchema = z
     name: z.string(),
     slug: z.string(),
     parentId: z.string().uuid().nullable(),
+    scope: MasterDataScopeSchema.optional(),
+    visibility: MasterDataVisibilitySchema.optional(),
+    canonicalId: z.string().uuid().nullable().optional(),
     createdAt: z.string().datetime(),
     updatedAt: z.string().datetime(),
   })
@@ -96,8 +104,11 @@ export const AdminProductCreateSchema = z
     name: z.string().trim().min(1).max(255),
     slug: SlugSchema,
     model: z.string().trim().max(100).nullable().optional(),
+    modelId: z.string().uuid().nullable().optional(),
+    compatibleModelIds: z.array(z.string().uuid()).max(50).optional(),
     description: z.string().trim().max(5000).nullable().optional(),
     unit: ProductUnitSchema,
+    unitId: z.string().uuid().nullable().optional(),
     specifications: z.record(z.string(), z.unknown()).default({}),
     status: ProductStatusSchema.default('draft'),
     mrpPaise: z.number().int().nonnegative().default(0),
@@ -176,6 +187,8 @@ export const PublicProductDtoSchema = z
   .strict();
 
 export type ProductStatus = z.infer<typeof ProductStatusSchema>;
+export type MasterDataScope = z.infer<typeof MasterDataScopeSchema>;
+export type MasterDataVisibility = z.infer<typeof MasterDataVisibilitySchema>;
 export type AdminBrandCreate = z.infer<typeof AdminBrandCreateSchema>;
 export type BrandResponse = z.infer<typeof BrandResponseSchema>;
 export type AdminCategoryCreate = z.infer<typeof AdminCategoryCreateSchema>;

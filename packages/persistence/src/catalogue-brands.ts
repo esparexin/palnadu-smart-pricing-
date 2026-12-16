@@ -1,16 +1,19 @@
 import { and, count, eq, ilike, or, sql } from 'drizzle-orm';
 import type { DbExecutor } from './client.js';
+import { scopedReadFilter } from './master-data.helpers.js';
 import { brands, products } from './schema.js';
 
 export async function createBrand(
   db: DbExecutor,
-  shopId: string,
+  shopId: string | null,
   input: { name: string; slug: string },
 ) {
   const [created] = await db
     .insert(brands)
     .values({
       shopId,
+      scope: shopId ? 'shop' : 'global',
+      visibility: shopId ? 'private' : 'approved_global',
       name: input.name.trim(),
       slug: input.slug.trim().toLowerCase(),
     })
@@ -22,14 +25,14 @@ export async function findBrandById(db: DbExecutor, shopId: string, id: string) 
   const rows = await db
     .select()
     .from(brands)
-    .where(and(eq(brands.id, id), eq(brands.shopId, shopId)))
+    .where(and(eq(brands.id, id), scopedReadFilter(brands.shopId, brands.scope, shopId)))
     .limit(1);
   return rows[0] ?? null;
 }
 
 export async function findBrandByNormalizedNameOrSlug(
   db: DbExecutor,
-  shopId: string,
+  shopId: string | null,
   name?: string,
   slug?: string,
   excludeId?: string,
@@ -43,7 +46,8 @@ export async function findBrandByNormalizedNameOrSlug(
   }
   if (conditions.length === 0) return null;
 
-  const baseConditions = [eq(brands.shopId, shopId), or(...conditions)];
+  const scopeOwner = shopId ? eq(brands.shopId, shopId) : eq(brands.scope, 'global');
+  const baseConditions = [scopeOwner, or(...conditions)];
   if (excludeId) baseConditions.push(sql`${brands.id} <> ${excludeId}`);
 
   const rows = await db
@@ -57,10 +61,10 @@ export async function findBrandByNormalizedNameOrSlug(
 export async function listBrands(
   db: DbExecutor,
   shopId: string,
-  params: { q?: string; limit?: number; offset?: number },
+  params: { q?: string; scope?: 'all' | 'global' | 'shop'; limit?: number; offset?: number },
 ) {
-  const { limit = 50, offset = 0, q } = params;
-  const conditions = [eq(brands.shopId, shopId)];
+  const { limit = 50, offset = 0, q, scope = 'all' } = params;
+  const conditions = [scopedReadFilter(brands.shopId, brands.scope, shopId, scope)];
   if (q) {
     const search = or(ilike(brands.name, `%${q.trim()}%`), ilike(brands.slug, `%${q.trim()}%`));
     if (search) conditions.push(search);

@@ -24,6 +24,7 @@ import {
 import { errorResponse, requireAdminAuth, requireAdminPermission } from '../auth/auth.guards.js';
 import { requireShopContext } from '../auth/shop-context.guards.js';
 import { bumpCatalogueRevision } from './catalogue-revision.js';
+import { formatAdminBrand } from './catalogue.helpers.js';
 
 export interface CatalogueRouteOptions {
   database: DatabaseClient;
@@ -72,13 +73,7 @@ export const brandsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (ra
 
       const created = await createBrand(database.db, shopId, { name, slug });
       bumpCatalogueRevision(shopId, request.log);
-      return reply.status(201).send({
-        id: created.id,
-        name: created.name,
-        slug: created.slug,
-        createdAt: created.createdAt.toISOString(),
-        updatedAt: created.updatedAt.toISOString(),
-      });
+      return reply.status(201).send(formatAdminBrand(created));
     },
   );
 
@@ -101,13 +96,7 @@ export const brandsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (ra
       });
 
       return {
-        items: items.map((b) => ({
-          id: b.id,
-          name: b.name,
-          slug: b.slug,
-          createdAt: b.createdAt.toISOString(),
-          updatedAt: b.updatedAt.toISOString(),
-        })),
+        items: items.map(formatAdminBrand),
         total,
       };
     },
@@ -130,13 +119,7 @@ export const brandsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (ra
           .status(404)
           .send(errorResponse('BRAND_NOT_FOUND', 'Brand not found', request.id));
       }
-      return {
-        id: brand.id,
-        name: brand.name,
-        slug: brand.slug,
-        createdAt: brand.createdAt.toISOString(),
-        updatedAt: brand.updatedAt.toISOString(),
-      };
+      return formatAdminBrand(brand);
     },
   );
 
@@ -162,7 +145,7 @@ export const brandsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (ra
       const { name, slug } = request.body;
 
       const existing = await findBrandById(database.db, shopId, id);
-      if (!existing) {
+      if (!existing || existing.shopId !== shopId) {
         return reply
           .status(404)
           .send(errorResponse('BRAND_NOT_FOUND', 'Brand not found', request.id));
@@ -181,13 +164,7 @@ export const brandsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (ra
 
       const updated = await updateBrand(database.db, shopId, id, { name, slug });
       bumpCatalogueRevision(shopId, request.log);
-      return {
-        id: updated!.id,
-        name: updated!.name,
-        slug: updated!.slug,
-        createdAt: updated!.createdAt.toISOString(),
-        updatedAt: updated!.updatedAt.toISOString(),
-      };
+      return formatAdminBrand(updated!);
     },
   );
 
@@ -209,7 +186,7 @@ export const brandsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (ra
       const shopId = request.shop!.id;
       const { id } = request.params;
       const existing = await findBrandById(database.db, shopId, id);
-      if (!existing) {
+      if (!existing || existing.shopId !== shopId) {
         return reply
           .status(404)
           .send(errorResponse('BRAND_NOT_FOUND', 'Brand not found', request.id));

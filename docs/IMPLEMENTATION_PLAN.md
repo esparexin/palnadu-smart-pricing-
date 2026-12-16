@@ -114,7 +114,7 @@ Use [scope and decisions](SMARTQUOTE_SCOPE.md) for boundaries and [progress](IMP
 
 ## SQ-15
 
-**Multi-Shop, Centralized Master Data, Dynamic Catalogue & Smart Quotation · PR 2D Ready for Review**
+**Multi-Shop, Centralized Master Data, Dynamic Catalogue & Smart Quotation · PR 3 Ready for Review**
 
 Execution is split into bounded PRs (`One Task = One Branch = One PR`), keeping existing free-tier hosting/PostgreSQL, historical tables/migrations, SQ-14 SEO/performance gains, private pricing rules, and mobile-first low-clutter UI/UX intact.
 
@@ -129,12 +129,12 @@ Execution is split into bounded PRs (`One Task = One Branch = One PR`), keeping 
   - [x] Isolate per-shop `catalogue-revision`, HTTP `ETag`/`Vary` headers, revalidation tags, API client `x-shop-id` context, per-shop guest session cookies, and storefront `localStorage` basket keys, verified with multi-shop Postgres integration tests.
 - **PR 2C — Shop-Scoped Storefront Routing, Branding & Get Quote Links (Merged via PR #64)**
   - [x] Add path-based `/s/<shopSlug>` storefront routing (`apps/web`, `apps/storefront`), independent shop branding and quotation PDF headers, shop-scoped SEO metadata/JSON-LD/sitemaps preserving SQ-14, and copyable storefront/product Get Quote links.
-- **PR 2D — Authentication & Password Security Hardening (Ready for Review)**
+- **PR 2D — Authentication & Password Security Hardening (Merged via PR #65)**
   - [x] Benchmark Node `crypto.argon2` vs existing `scrypt` (`crypto.ts`) for memory/concurrency; harden login, logout, self-service password change, session rotation on auth state changes, rate limiting, and common-password checks while keeping public registration disabled.
 - **PR 2E — Email Ownership Verification & Password Recovery (Blocked until Email Provider Approved)**
   - [ ] Configure owner-approved email provider/credentials, add hashed expiring single-use email verification and password reset tokens (reusing token patterns safely without leaking tokens), and enable public shop-owner registration.
-- **PR 3 — Centralized Master Data (`Global`, `Shop-Specific`, `Product-Specific`) & Models**
-  - [ ] Add scoped master data tables/contracts for categories, brands, reusable models, brand-model relationships, optional/compatible models, attributes, units, and options; keep shop-created data private by default with explicit sharing and Super Admin review/promotion/canonical linking.
+- **PR 3 — Centralized Master Data (`Global`, `Shop-Specific`, `Product-Specific`) & Models (Ready for Review)**
+  - [x] Add scoped master data tables/contracts for categories, brands, reusable models, brand-model relationships, optional/compatible models, attributes, units, and options; keep shop-created data private by default with explicit sharing and Super Admin review/promotion/canonical linking.
 - **PR 4 — Dynamic Product Forms & Inline Master Data Creation**
   - [ ] Replace fixed classification/spec inputs in `product-create.tsx` and `products-detail.tsx` with schema-driven fields from category/attribute/model defs (conditional & multi-value), inline creation modals in product workflows, product duplication, and CSV compatibility.
 - **PR 5 — Smart Quotation Phase (Mixed Catalogue + Unlisted Requests & Revisions)**

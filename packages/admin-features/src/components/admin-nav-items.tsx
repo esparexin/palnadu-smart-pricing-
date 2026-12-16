@@ -98,6 +98,31 @@ export const NAV_ITEMS: NavItem[] = [
     ),
   },
   {
+    name: 'Master Data',
+    href: '/admin/master-data',
+    requiredPermission: CANONICAL_PERMISSIONS.CATALOGUE_READ,
+    allowedPermissions: [
+      ...PERMISSION_GROUPS.CATALOGUE_READ,
+      CANONICAL_PERMISSIONS.SUPER_ADMIN_MANAGE,
+    ],
+    icon: ({ className }) => (
+      <svg
+        className={className}
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        aria-hidden="true"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={2}
+          d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4"
+        />
+      </svg>
+    ),
+  },
+  {
     name: 'Quotations',
     href: '/admin/quotations',
     requiredPermission: CANONICAL_PERMISSIONS.QUOTATIONS_READ,

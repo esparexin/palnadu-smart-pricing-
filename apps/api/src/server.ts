@@ -30,6 +30,7 @@ import { cataloguePlugin } from './catalogue/catalogue.plugin.js';
 import { quotationsPlugin } from './quotations/quotations.plugin.js';
 import { settingsPlugin } from './settings/settings.plugin.js';
 import { shopsPlugin } from './shops/shops.plugin.js';
+import { masterDataPlugin } from './master-data/master-data.plugin.js';
 import { mediaPlugin } from './media/media.plugin.js';
 import { importExportPlugin } from './import-export/import-export.plugin.js';
 import { inventoryPlugin } from './inventory/inventory.plugin.js';
@@ -220,6 +221,7 @@ export async function buildServer({ config, database, storage }: ApiDependencies
   await app.register(quotationsPlugin, { config, database });
   await app.register(settingsPlugin, { config, database });
   await app.register(shopsPlugin, { config, database });
+  await app.register(masterDataPlugin, { config, database });
   await app.register(mediaPlugin, { config, database, storage: effectiveStorage });
   await app.register(importExportPlugin, { config, database });
   if (config.legacyInventoryEnabled) {

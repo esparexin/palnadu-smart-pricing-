@@ -1,10 +1,12 @@
 import { and, count, eq, ilike, or, sql } from 'drizzle-orm';
 import type { DbExecutor } from './client.js';
 import { findBrandById } from './catalogue-brands.js';
+import { scopedReadFilter } from './master-data.helpers.js';
 import { getProductEffectivePricing } from './pricing.js';
 import {
   categories,
   productCategories,
+  productCompatibleModels,
   productImages,
   productRelationships,
   products,
@@ -46,7 +48,7 @@ export async function listProducts(
       sql`${products.id} IN (
         SELECT pc.product_id FROM product_categories pc
         INNER JOIN categories c ON c.id = pc.category_id
-        WHERE pc.category_id = ${categoryId} AND c.shop_id = ${shopId}
+        WHERE pc.category_id = ${categoryId} AND (c.shop_id = ${shopId} OR c.scope = 'global')
       )`,
     );
   }
@@ -70,33 +72,44 @@ export async function fetchProductDetail(db: DbExecutor, shopId: string, product
   const product = await findProductById(db, shopId, productId);
   if (!product) return null;
 
-  const [brandRow, catRows, variantRows, imageRows, relRows, effectivePricing] = await Promise.all([
-    product.brandId ? findBrandById(db, shopId, product.brandId) : Promise.resolve(null),
-    db
-      .select({ category: categories })
-      .from(productCategories)
-      .innerJoin(categories, eq(productCategories.categoryId, categories.id))
-      .where(and(eq(productCategories.productId, productId), eq(categories.shopId, shopId))),
-    db
-      .select()
-      .from(productVariants)
-      .where(and(eq(productVariants.productId, productId), eq(productVariants.shopId, shopId)))
-      .orderBy(productVariants.createdAt),
-    db
-      .select()
-      .from(productImages)
-      .where(eq(productImages.productId, productId))
-      .orderBy(productImages.sortOrder),
-    db
-      .select()
-      .from(productRelationships)
-      .where(eq(productRelationships.sourceProductId, productId))
-      .orderBy(productRelationships.createdAt),
-    getProductEffectivePricing(db, { productId }),
-  ]);
+  const [brandRow, catRows, variantRows, imageRows, relRows, compatRows, effectivePricing] =
+    await Promise.all([
+      product.brandId ? findBrandById(db, shopId, product.brandId) : Promise.resolve(null),
+      db
+        .select({ category: categories })
+        .from(productCategories)
+        .innerJoin(categories, eq(productCategories.categoryId, categories.id))
+        .where(
+          and(
+            eq(productCategories.productId, productId),
+            scopedReadFilter(categories.shopId, categories.scope, shopId),
+          ),
+        ),
+      db
+        .select()
+        .from(productVariants)
+        .where(and(eq(productVariants.productId, productId), eq(productVariants.shopId, shopId)))
+        .orderBy(productVariants.createdAt),
+      db
+        .select()
+        .from(productImages)
+        .where(eq(productImages.productId, productId))
+        .orderBy(productImages.sortOrder),
+      db
+        .select()
+        .from(productRelationships)
+        .where(eq(productRelationships.sourceProductId, productId))
+        .orderBy(productRelationships.createdAt),
+      db
+        .select({ modelId: productCompatibleModels.modelId })
+        .from(productCompatibleModels)
+        .where(eq(productCompatibleModels.productId, productId)),
+      getProductEffectivePricing(db, { productId }),
+    ]);
 
   return {
     ...product,
+    compatibleModelIds: compatRows.map((c) => c.modelId),
     brand: brandRow,
     categories: catRows.map((r) => r.category),
     variants: variantRows,

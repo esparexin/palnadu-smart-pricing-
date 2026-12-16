@@ -55,7 +55,7 @@ export async function listPublicProducts(
       ilike(products.slug, term),
       ilike(products.model, term),
       sql`EXISTS (SELECT 1 FROM ${productVariants} pv WHERE pv.product_id = ${products.id} AND pv.shop_id = ${shopId} AND (pv.sku ILIKE ${term} OR pv.model ILIKE ${term}))`,
-      sql`EXISTS (SELECT 1 FROM ${brands} b WHERE b.id = ${products.brandId} AND b.shop_id = ${shopId} AND b.name ILIKE ${term})`,
+      sql`EXISTS (SELECT 1 FROM ${brands} b WHERE b.id = ${products.brandId} AND (b.shop_id = ${shopId} OR b.scope = 'global') AND b.name ILIKE ${term})`,
     );
     if (searchFilter) conditions.push(searchFilter);
   }
@@ -63,18 +63,18 @@ export async function listPublicProducts(
   if (brandSlug) {
     const normBrandSlug = brandSlug.trim().toLowerCase();
     conditions.push(
-      sql`${products.brandId} IN (SELECT id FROM brands WHERE shop_id = ${shopId} AND lower(btrim(slug)) = ${normBrandSlug})`,
+      sql`${products.brandId} IN (SELECT id FROM brands WHERE (shop_id = ${shopId} OR scope = 'global') AND lower(btrim(slug)) = ${normBrandSlug})`,
     );
   }
   if (categoryId) {
     conditions.push(
-      sql`${products.id} IN (SELECT pc.product_id FROM product_categories pc JOIN categories c ON pc.category_id = c.id WHERE pc.category_id = ${categoryId} AND c.shop_id = ${shopId})`,
+      sql`${products.id} IN (SELECT pc.product_id FROM product_categories pc JOIN categories c ON pc.category_id = c.id WHERE pc.category_id = ${categoryId} AND (c.shop_id = ${shopId} OR c.scope = 'global'))`,
     );
   }
   if (categorySlug) {
     const normCatSlug = categorySlug.trim().toLowerCase();
     conditions.push(
-      sql`${products.id} IN (SELECT pc.product_id FROM product_categories pc JOIN categories c ON pc.category_id = c.id WHERE c.shop_id = ${shopId} AND lower(btrim(c.slug)) = ${normCatSlug})`,
+      sql`${products.id} IN (SELECT pc.product_id FROM product_categories pc JOIN categories c ON pc.category_id = c.id WHERE (c.shop_id = ${shopId} OR c.scope = 'global') AND lower(btrim(c.slug)) = ${normCatSlug})`,
     );
   }
 
@@ -176,12 +176,12 @@ export async function listPublicCategories(
   params?: { q?: string },
 ): Promise<Array<typeof categories.$inferSelect>> {
   const conditions = [
-    eq(categories.shopId, shopId),
+    sql`(${categories.shopId} = ${shopId} OR ${categories.scope} = 'global')`,
     sql`EXISTS (
       SELECT 1 FROM ${productCategories} pc
       INNER JOIN ${products} p ON pc.product_id = p.id
       WHERE (pc.category_id = ${categories.id} OR pc.category_id IN (
-        SELECT sub.id FROM ${categories} sub WHERE sub.parent_id = ${categories.id} AND sub.shop_id = ${shopId}
+        SELECT sub.id FROM ${categories} sub WHERE sub.parent_id = ${categories.id} AND (sub.shop_id = ${shopId} OR sub.scope = 'global')
       ))
       AND p.shop_id = ${shopId}
       AND p.status = 'published'
@@ -204,7 +204,7 @@ export async function listPublicBrands(
   params?: { q?: string },
 ): Promise<Array<typeof brands.$inferSelect>> {
   const conditions = [
-    eq(brands.shopId, shopId),
+    sql`(${brands.shopId} = ${shopId} OR ${brands.scope} = 'global')`,
     sql`EXISTS (
       SELECT 1 FROM ${products} p
       WHERE p.brand_id = ${brands.id}
