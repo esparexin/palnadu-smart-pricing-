@@ -8,6 +8,7 @@ import {
   GuestQuotationDetailSchema,
   GuestQuotationEmailUpdateSchema,
   GuestQuotationListResponseSchema,
+  SlugSchema,
 } from '@palnadu/contracts';
 import {
   findGuestQuotationById,
@@ -22,10 +23,12 @@ import {
 } from '@palnadu/persistence';
 import type { ServerConfig } from '@palnadu/server-config';
 import { errorResponse } from '../auth/auth.guards.js';
+import { resolvePublicShopContext } from '../auth/shop-context.guards.js';
 import {
   computeGuestExpiry,
   createGuestCsrfProtection,
   getOrCreateGuestSession,
+  requirePublicGuestContext,
   resolveGuestSession,
   setGuestSessionCookie,
   setPrivateGuestHeaders,
@@ -37,6 +40,7 @@ export interface GuestQuotationsRouteOptions {
 }
 
 const IdParamSchema = z.object({ id: z.string().uuid() }).strict();
+const PublicShopQuerySchema = z.object({ shopSlug: SlugSchema.optional() }).strict();
 
 export const guestQuotationsRoutes: FastifyPluginAsync<GuestQuotationsRouteOptions> = async (
   rawApp,
@@ -50,12 +54,19 @@ export const guestQuotationsRoutes: FastifyPluginAsync<GuestQuotationsRouteOptio
     '/guest/quotations',
     {
       schema: {
-        response: { 200: GuestQuotationListResponseSchema },
+        querystring: PublicShopQuerySchema,
+        response: {
+          200: GuestQuotationListResponseSchema,
+          400: ApiErrorResponseSchema,
+          404: ApiErrorResponseSchema,
+        },
       },
     },
     async (request, reply) => {
       setPrivateGuestHeaders(reply);
-      const resolved = await resolveGuestSession(request, database);
+      const shop = await resolvePublicShopContext(database, request, reply, request.query.shopSlug);
+      if (!shop) return;
+      const resolved = await resolveGuestSession(request, database, shop);
       if (!resolved) {
         return { profile: null, quotations: [] };
       }
@@ -63,8 +74,8 @@ export const guestQuotationsRoutes: FastifyPluginAsync<GuestQuotationsRouteOptio
       const refreshed =
         (await refreshGuestSessionExpiry(database.db, resolved.session.id, nextExpiry)) ??
         resolved.session;
-      setGuestSessionCookie(reply, resolved.token, config, nextExpiry);
-      const quotations = await listGuestQuotations(database.db, refreshed);
+      setGuestSessionCookie(reply, shop, resolved.token, config, nextExpiry);
+      const quotations = await listGuestQuotations(database.db, shop.id, refreshed);
       return { profile: toGuestProfileDto(refreshed), quotations };
     },
   );
@@ -75,18 +86,29 @@ export const guestQuotationsRoutes: FastifyPluginAsync<GuestQuotationsRouteOptio
       preHandler: csrfCheck,
       config: { rateLimit: { max: 30, timeWindow: '1 minute' } },
       schema: {
+        querystring: PublicShopQuerySchema,
         body: GuestProfileUpdateSchema,
         response: {
           200: GuestProfileDtoSchema,
           400: ApiErrorResponseSchema,
           403: ApiErrorResponseSchema,
+          404: ApiErrorResponseSchema,
           429: ApiErrorResponseSchema,
         },
       },
     },
     async (request, reply) => {
       setPrivateGuestHeaders(reply);
-      const session = await getOrCreateGuestSession(request, reply, database, config, request.body);
+      const shop = await resolvePublicShopContext(database, request, reply, request.query.shopSlug);
+      if (!shop) return;
+      const session = await getOrCreateGuestSession(
+        request,
+        reply,
+        database,
+        config,
+        shop,
+        request.body,
+      );
       const updated = await updateGuestProfile(database.db, session, request.body);
       return toGuestProfileDto(updated);
     },
@@ -97,8 +119,10 @@ export const guestQuotationsRoutes: FastifyPluginAsync<GuestQuotationsRouteOptio
     {
       schema: {
         params: IdParamSchema,
+        querystring: PublicShopQuerySchema,
         response: {
           200: GuestQuotationDetailSchema,
+          400: ApiErrorResponseSchema,
           401: ApiErrorResponseSchema,
           404: ApiErrorResponseSchema,
         },
@@ -106,13 +130,14 @@ export const guestQuotationsRoutes: FastifyPluginAsync<GuestQuotationsRouteOptio
     },
     async (request, reply) => {
       setPrivateGuestHeaders(reply);
-      const resolved = await resolveGuestSession(request, database);
-      if (!resolved) {
-        return reply
-          .status(401)
-          .send(errorResponse('GUEST_SESSION_REQUIRED', 'Guest session required', request.id));
-      }
-      const detail = await findGuestQuotationById(database.db, resolved.session, request.params.id);
+      const ctx = await requirePublicGuestContext(request, reply, database, request.query.shopSlug);
+      if (!ctx) return;
+      const detail = await findGuestQuotationById(
+        database.db,
+        ctx.shop.id,
+        ctx.session,
+        request.params.id,
+      );
       if (!detail) {
         return reply
           .status(404)
@@ -129,6 +154,7 @@ export const guestQuotationsRoutes: FastifyPluginAsync<GuestQuotationsRouteOptio
       config: { rateLimit: { max: 15, timeWindow: '1 minute' } },
       schema: {
         params: IdParamSchema,
+        querystring: PublicShopQuerySchema,
         body: GuestQuotationEmailUpdateSchema,
         response: {
           200: GuestQuotationDetailSchema,
@@ -142,15 +168,12 @@ export const guestQuotationsRoutes: FastifyPluginAsync<GuestQuotationsRouteOptio
     },
     async (request, reply) => {
       setPrivateGuestHeaders(reply);
-      const resolved = await resolveGuestSession(request, database);
-      if (!resolved) {
-        return reply
-          .status(401)
-          .send(errorResponse('GUEST_SESSION_REQUIRED', 'Guest session required', request.id));
-      }
+      const ctx = await requirePublicGuestContext(request, reply, database, request.query.shopSlug);
+      if (!ctx) return;
       const updated = await updateGuestQuotationEmail(
         database.db,
-        resolved.session,
+        ctx.shop.id,
+        ctx.session,
         request.params.id,
         request.body.customerEmail,
       );
@@ -171,7 +194,20 @@ export const guestQuotationsRoutes: FastifyPluginAsync<GuestQuotationsRouteOptio
         .status(400)
         .send(errorResponse('VALIDATION_ERROR', 'Invalid quotation ID', request.id));
     }
-    const resolved = await resolveGuestSession(request, database);
+    const parsedQuery = PublicShopQuerySchema.safeParse(request.query ?? {});
+    if (!parsedQuery.success) {
+      return reply
+        .status(400)
+        .send(errorResponse('INVALID_SHOP_SLUG', 'Invalid shop slug parameter', request.id));
+    }
+    const shop = await resolvePublicShopContext(
+      database,
+      request,
+      reply,
+      parsedQuery.data.shopSlug,
+    );
+    if (!shop) return;
+    const resolved = await resolveGuestSession(request, database, shop);
     if (!resolved) {
       return reply
         .status(401)
@@ -179,6 +215,7 @@ export const guestQuotationsRoutes: FastifyPluginAsync<GuestQuotationsRouteOptio
     }
     const detail = await findGuestQuotationById(
       database.db,
+      shop.id,
       resolved.session,
       parsedParams.data.id,
     );

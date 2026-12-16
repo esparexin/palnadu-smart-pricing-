@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { ImportModeSchema } from '@palnadu/contracts';
 import type { DbExecutor } from './client.js';
 import { getImportRowsByBatchId, updateImportBatchStatus } from './catalogue-import-export.js';
@@ -20,11 +20,11 @@ function imagesFor(row: PlannedRow) {
   }));
 }
 
-async function createRow(db: DbExecutor, row: PlannedRow) {
+async function createRow(db: DbExecutor, shopId: string, row: PlannedRow) {
   const data = row.data;
-  const brandId = await resolveBrand(db, data.brandName);
-  const categoryId = await resolveCategory(db, data.categoryName);
-  const product = await createProduct(db, {
+  const brandId = await resolveBrand(db, shopId, data.brandName);
+  const categoryId = await resolveCategory(db, shopId, data.categoryName);
+  const product = await createProduct(db, shopId, {
     name: data.name!,
     slug: data.slug!,
     brandId,
@@ -37,13 +37,13 @@ async function createRow(db: DbExecutor, row: PlannedRow) {
   return product.id;
 }
 
-async function applyRow(db: DbExecutor, row: PlannedRow) {
+async function applyRow(db: DbExecutor, shopId: string, row: PlannedRow) {
   const { data, target, changes } = row;
-  if (!target) return createRow(db, row);
+  if (!target) return createRow(db, shopId, row);
   const id = target.product.id;
   if (!changes.length) return id;
   if (target.variant) {
-    const updated = await updateVariant(db, id, target.variant.id, prices(data));
+    const updated = await updateVariant(db, shopId, id, target.variant.id, prices(data));
     if (!updated) throw new Error('Variant changed. Preview again.');
     return id;
   }
@@ -52,21 +52,23 @@ async function applyRow(db: DbExecutor, row: PlannedRow) {
     await db.delete(productImages).where(eq(productImages.productId, id));
     await db.insert(productImages).values(images.map((img) => ({ ...img, productId: id })));
   }
-  await updateProduct(db, id, {
+  await updateProduct(db, shopId, id, {
     name: data.name,
     description: data.description,
     status: data.status,
-    brandId: changes.includes('brandName') ? await resolveBrand(db, data.brandName) : undefined,
+    brandId: changes.includes('brandName')
+      ? await resolveBrand(db, shopId, data.brandName)
+      : undefined,
     ...prices(data),
   });
   return id;
 }
 
-async function commitLocked(db: DbExecutor, batchId: string) {
+async function commitLocked(db: DbExecutor, shopId: string, batchId: string) {
   const [batch] = await db
     .select()
     .from(importBatches)
-    .where(eq(importBatches.id, batchId))
+    .where(and(eq(importBatches.id, batchId), eq(importBatches.shopId, shopId)))
     .for('update');
   if (!batch) throw new Error('Import batch not found');
   if (batch.status === 'completed')
@@ -83,7 +85,7 @@ async function commitLocked(db: DbExecutor, batchId: string) {
     !batch.totalRows
   )
     throw new Error('A fresh preview with every row valid is required');
-  const stored = await getImportRowsByBatchId(db, batchId);
+  const stored = await getImportRowsByBatchId(db, shopId, batchId);
   if (stored.length !== batch.totalRows || stored.some((r) => r.status !== 'valid'))
     throw new Error('Incomplete preview. Preview again.');
   const snapshots = stored.map(
@@ -91,6 +93,7 @@ async function commitLocked(db: DbExecutor, batchId: string) {
   );
   const rows = await planImport(
     db,
+    shopId,
     snapshots.map((r) => r._source),
     ImportModeSchema.parse(batch.mode),
     true,
@@ -101,7 +104,7 @@ async function commitLocked(db: DbExecutor, batchId: string) {
   }
   let appliedRows = 0;
   for (const [i, row] of rows.entries()) {
-    const productId = await applyRow(db, row);
+    const productId = await applyRow(db, shopId, row);
     const changed = row.changes.length > 0;
     if (changed) appliedRows++;
     await db
@@ -110,10 +113,10 @@ async function commitLocked(db: DbExecutor, batchId: string) {
       .where(eq(importRows.id, stored[i].id));
   }
   const status = 'completed' as const;
-  await updateImportBatchStatus(db, batchId, { status, appliedRows });
+  await updateImportBatchStatus(db, shopId, batchId, { status, appliedRows });
   return { batchId, appliedRows, skippedRows: rows.length - appliedRows, status };
 }
 
-export async function commitImportBatch(db: DbExecutor, batchId: string) {
-  return db.transaction((tx) => commitLocked(tx, batchId));
+export async function commitImportBatch(db: DbExecutor, shopId: string, batchId: string) {
+  return db.transaction((tx) => commitLocked(tx, shopId, batchId));
 }

@@ -1,16 +1,12 @@
-import { and, count, eq, ilike, or, sql } from 'drizzle-orm';
+import { and, count, eq, sql } from 'drizzle-orm';
 import { PRODUCT_IMAGE_LIMITS } from '@palnadu/contracts';
 import type { DbExecutor } from './client.js';
 import { findBrandById } from './catalogue-brands.js';
-import { getProductEffectivePricing } from './pricing.js';
-import {
-  categories,
-  productCategories,
-  productImages,
-  productRelationships,
-  products,
-  productVariants,
-} from './schema.js';
+import { findCategoryById } from './catalogue-categories.js';
+import { findProductById } from './catalogue-product-queries.js';
+import { productCategories, productImages, products, productVariants } from './schema.js';
+
+export { fetchProductDetail, findProductById, listProducts } from './catalogue-product-queries.js';
 
 export interface ProductVariantItemInput {
   sku?: string | null;
@@ -69,13 +65,39 @@ function validateImageCount(count: number, isPublished: boolean) {
   }
 }
 
-export async function createProduct(db: DbExecutor, input: ProductInputPayload) {
+async function assertProductReferencesInShop(
+  db: DbExecutor,
+  shopId: string,
+  brandId?: string | null,
+  categoryIds?: string[],
+) {
+  if (brandId && !(await findBrandById(db, shopId, brandId))) {
+    const err = new Error('Brand not found') as Error & { code?: string };
+    err.code = 'BRAND_NOT_FOUND';
+    throw err;
+  }
+  for (const catId of categoryIds ?? []) {
+    if (!(await findCategoryById(db, shopId, catId))) {
+      const err = new Error(`Category ${catId} not found`) as Error & { code?: string };
+      err.code = 'CATEGORY_NOT_FOUND';
+      throw err;
+    }
+  }
+}
+
+export async function createProduct(db: DbExecutor, shopId: string, input: ProductInputPayload) {
   const { brandId, categoryIds, variants, images, ...data } = input;
+  await assertProductReferencesInShop(db, shopId, brandId, categoryIds);
   validateImageCount(images?.length ?? 0, data.status === 'published');
 
   const [created] = await db
     .insert(products)
-    .values({ ...data, brandId: brandId ?? null, slug: data.slug.trim().toLowerCase() })
+    .values({
+      ...data,
+      shopId,
+      brandId: brandId ?? null,
+      slug: data.slug.trim().toLowerCase(),
+    })
     .returning();
 
   if (categoryIds?.length) {
@@ -84,7 +106,9 @@ export async function createProduct(db: DbExecutor, input: ProductInputPayload) 
       .values(categoryIds.map((categoryId) => ({ productId: created.id, categoryId })));
   }
   if (variants?.length) {
-    await db.insert(productVariants).values(variants.map((v) => ({ ...v, productId: created.id })));
+    await db
+      .insert(productVariants)
+      .values(variants.map((v) => ({ ...v, shopId, productId: created.id })));
   }
   if (images?.length) {
     await db.insert(productImages).values(images.map((img) => ({ ...img, productId: created.id })));
@@ -92,76 +116,42 @@ export async function createProduct(db: DbExecutor, input: ProductInputPayload) 
   return created;
 }
 
-export async function findProductById(db: DbExecutor, id: string) {
-  const rows = await db.select().from(products).where(eq(products.id, id)).limit(1);
-  return rows[0] ?? null;
-}
-
 export async function findProductByNormalizedSlug(
   db: DbExecutor,
+  shopId: string,
   slug: string,
   excludeId?: string,
 ) {
   const normalized = slug.trim().toLowerCase();
-  const whereClause = excludeId
-    ? and(sql`${products.id} <> ${excludeId}`, eq(sql`lower(btrim(${products.slug}))`, normalized))
-    : eq(sql`lower(btrim(${products.slug}))`, normalized);
+  const baseConditions = [
+    eq(products.shopId, shopId),
+    eq(sql`lower(btrim(${products.slug}))`, normalized),
+  ];
+  if (excludeId) baseConditions.push(sql`${products.id} <> ${excludeId}`);
 
-  const rows = await db.select({ id: products.id }).from(products).where(whereClause).limit(1);
+  const rows = await db
+    .select({ id: products.id })
+    .from(products)
+    .where(and(...baseConditions))
+    .limit(1);
   return rows[0] ?? null;
-}
-
-export async function listProducts(
-  db: DbExecutor,
-  params: {
-    q?: string;
-    brandId?: string;
-    categoryId?: string;
-    status?: 'draft' | 'published' | 'archived';
-    limit?: number;
-    offset?: number;
-  },
-) {
-  const { limit = 50, offset = 0, q, brandId, categoryId, status } = params;
-  const conditions = [];
-
-  if (q) {
-    conditions.push(
-      or(ilike(products.name, `%${q.trim()}%`), ilike(products.slug, `%${q.trim()}%`)),
-    );
-  }
-  if (brandId) conditions.push(eq(products.brandId, brandId));
-  if (status) conditions.push(eq(products.status, status));
-  if (categoryId) {
-    conditions.push(
-      sql`${products.id} IN (SELECT product_id FROM product_categories WHERE category_id = ${categoryId})`,
-    );
-  }
-
-  const filter = conditions.length > 0 ? and(...conditions) : undefined;
-  const [items, totalResult] = await Promise.all([
-    db
-      .select()
-      .from(products)
-      .where(filter)
-      .limit(limit)
-      .offset(offset)
-      .orderBy(products.createdAt),
-    db.select({ count: count() }).from(products).where(filter),
-  ]);
-
-  return { items, total: totalResult[0]?.count ?? 0 };
 }
 
 export async function updateProduct(
   db: DbExecutor,
+  shopId: string,
   id: string,
   input: Partial<ProductInputPayload>,
 ) {
   const { categoryIds, brandId, slug, ...data } = input;
+  const existing = await findProductById(db, shopId, id);
+  if (!existing) return null;
+  await assertProductReferencesInShop(db, shopId, brandId, categoryIds);
 
   if (data.status === 'published') {
-    await db.execute(sql`SELECT id, status FROM products WHERE id = ${id} FOR UPDATE`);
+    await db.execute(
+      sql`SELECT id, status FROM products WHERE id = ${id} AND shop_id = ${shopId} FOR UPDATE`,
+    );
     const [imgResult] = await db
       .select({ count: count() })
       .from(productImages)
@@ -186,59 +176,22 @@ export async function updateProduct(
       ...(brandId !== undefined ? { brandId } : {}),
       updatedAt: new Date(),
     })
-    .where(eq(products.id, id))
+    .where(and(eq(products.id, id), eq(products.shopId, shopId)))
     .returning();
 
   return updated ?? null;
 }
 
-export async function deleteProduct(db: DbExecutor, id: string) {
+export async function deleteProduct(db: DbExecutor, shopId: string, id: string) {
+  const existing = await findProductById(db, shopId, id);
+  if (!existing) return false;
+
   await db.delete(productCategories).where(eq(productCategories.productId, id));
   await db.delete(productImages).where(eq(productImages.productId, id));
   await db.delete(productVariants).where(eq(productVariants.productId, id));
   const deleted = await db
     .delete(products)
-    .where(eq(products.id, id))
+    .where(and(eq(products.id, id), eq(products.shopId, shopId)))
     .returning({ id: products.id });
   return deleted.length > 0;
-}
-
-export async function fetchProductDetail(db: DbExecutor, productId: string) {
-  const [product] = await db.select().from(products).where(eq(products.id, productId)).limit(1);
-  if (!product) return null;
-
-  const [brandRow, catRows, variantRows, imageRows, relRows, effectivePricing] = await Promise.all([
-    product.brandId ? findBrandById(db, product.brandId) : Promise.resolve(null),
-    db
-      .select({ category: categories })
-      .from(productCategories)
-      .innerJoin(categories, eq(productCategories.categoryId, categories.id))
-      .where(eq(productCategories.productId, productId)),
-    db
-      .select()
-      .from(productVariants)
-      .where(eq(productVariants.productId, productId))
-      .orderBy(productVariants.createdAt),
-    db
-      .select()
-      .from(productImages)
-      .where(eq(productImages.productId, productId))
-      .orderBy(productImages.sortOrder),
-    db
-      .select()
-      .from(productRelationships)
-      .where(eq(productRelationships.sourceProductId, productId))
-      .orderBy(productRelationships.createdAt),
-    getProductEffectivePricing(db, { productId }),
-  ]);
-
-  return {
-    ...product,
-    brand: brandRow,
-    categories: catRows.map((r) => r.category),
-    variants: variantRows,
-    images: imageRows,
-    relationships: relRows,
-    effectivePricing: effectivePricing!,
-  };
 }

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseServerConfig } from '@palnadu/server-config';
-import { MemoryStorageAdapter, type DatabaseClient } from '@palnadu/persistence';
+import { DEFAULT_SHOP_ID, MemoryStorageAdapter, type DatabaseClient } from '@palnadu/persistence';
 import { buildServer, SESSION_COOKIE_NAME } from './server.js';
 
 const config = parseServerConfig({
@@ -55,6 +55,33 @@ function mockSessionAndQueries(
     isNewProduct = false,
   } = options;
 
+  const shopRows = [
+    {
+      shop: {
+        id: DEFAULT_SHOP_ID,
+        name: 'Default',
+        slug: 'default',
+        status: 'active',
+        isDefault: true,
+        tradingName: null,
+        registeredAddress: null,
+        contactEmail: null,
+        contactPhone: null,
+        websiteUrl: null,
+        gstin: null,
+        logoUrl: null,
+        quotationTerms: null,
+        bankDetails: null,
+        termsVersion: '1.0',
+        privacyVersion: '1.0',
+        termsAcceptedAt: new Date(),
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+      membership: { role: 'owner', status: 'active' },
+    },
+  ];
+
   let whereCalls = 0;
   vi.spyOn(mockDb.db, 'select').mockImplementation(((_fields?: unknown) => {
     return {
@@ -67,20 +94,45 @@ function mockSessionAndQueries(
             where: vi.fn(() => {
               const emptyJoin: unknown[] = [];
               return Object.assign(Promise.resolve(emptyJoin), {
-                limit: vi.fn().mockResolvedValue([
-                  {
-                    session: { id: sessionId, userId, expiresAt: new Date(Date.now() + 100000) },
-                    user: {
-                      id: userId,
-                      email: 'admin@palnadusmart.in',
-                      name: 'Admin',
-                      status: 'active',
-                      permissions,
-                      createdAt: new Date(),
-                      updatedAt: new Date(),
-                    },
-                  },
-                ]),
+                orderBy: vi
+                  .fn()
+                  .mockResolvedValue(tableName === 'shop_memberships' ? shopRows : []),
+                limit: vi.fn().mockResolvedValue(
+                  tableName === 'product_images'
+                    ? [
+                        {
+                          image: {
+                            id: imageId,
+                            productId,
+                            variantId: null,
+                            url: 'https://example.com/test.jpg',
+                            altText: 'Alt',
+                            sortOrder: 0,
+                            isPrimary: true,
+                            rightsStatus: 'manual_upload',
+                            createdAt: new Date(),
+                          },
+                        },
+                      ]
+                    : [
+                        {
+                          session: {
+                            id: sessionId,
+                            userId,
+                            expiresAt: new Date(Date.now() + 100000),
+                          },
+                          user: {
+                            id: userId,
+                            email: 'admin@palnadusmart.in',
+                            name: 'Admin',
+                            status: 'active',
+                            permissions,
+                            createdAt: new Date(),
+                            updatedAt: new Date(),
+                          },
+                        },
+                      ],
+                ),
               });
             }),
           })),
@@ -332,7 +384,7 @@ describe('Product Image Limits (2–8) Lifecycle API', () => {
 
     (mockDb.db.transaction as ReturnType<typeof vi.fn>).mockImplementation(async (cb) => {
       const tx = {
-        execute: vi.fn().mockResolvedValue([]),
+        execute: vi.fn().mockResolvedValue([{ id: productId, status: 'draft' }]),
         select: vi.fn().mockReturnValue({
           from: vi.fn().mockReturnValue({
             where: vi.fn().mockResolvedValue([{ count: 8 }]),
@@ -370,20 +422,15 @@ describe('Product Image Limits (2–8) Lifecycle API', () => {
 
     (mockDb.db.transaction as ReturnType<typeof vi.fn>).mockImplementation(async (cb) => {
       const tx = {
-        execute: vi.fn().mockResolvedValue([]),
+        execute: vi.fn().mockResolvedValue([{ status: 'published' }]),
         select: vi
           .fn()
           .mockReturnValueOnce({
             from: vi.fn().mockReturnValue({
-              where: vi.fn().mockReturnValue({
-                limit: vi.fn().mockResolvedValue([{ id: imageId, isPrimary: false }]),
-              }),
-            }),
-          })
-          .mockReturnValueOnce({
-            from: vi.fn().mockReturnValue({
-              where: vi.fn().mockReturnValue({
-                limit: vi.fn().mockResolvedValue([{ status: 'published' }]),
+              innerJoin: vi.fn().mockReturnValue({
+                where: vi.fn().mockReturnValue({
+                  limit: vi.fn().mockResolvedValue([{ image: { id: imageId, isPrimary: false } }]),
+                }),
               }),
             }),
           })
@@ -475,6 +522,17 @@ describe('Product Image Limits (2–8) Lifecycle API', () => {
 
     (mockDb.db.transaction as ReturnType<typeof vi.fn>).mockImplementation(async (cb) => {
       const tx = {
+        select: vi.fn().mockReturnValue({
+          from: vi.fn().mockReturnValue({
+            innerJoin: vi.fn().mockReturnValue({
+              where: vi.fn().mockReturnValue({
+                limit: vi
+                  .fn()
+                  .mockResolvedValue([{ image: { id: imageId, productId, isPrimary: false } }]),
+              }),
+            }),
+          }),
+        }),
         update: vi.fn(() => ({
           set: vi.fn(() => ({
             where: vi.fn(() => ({

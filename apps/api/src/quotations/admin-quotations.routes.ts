@@ -20,6 +20,7 @@ import {
 } from '@palnadu/persistence';
 import type { ServerConfig } from '@palnadu/server-config';
 import { errorResponse, requireAdminAuth, requireAdminPermission } from '../auth/auth.guards.js';
+import { requireShopContext } from '../auth/shop-context.guards.js';
 
 export interface AdminQuotationsRouteOptions {
   config: ServerConfig;
@@ -43,10 +44,12 @@ export const adminQuotationsRoutes: FastifyPluginAsync<AdminQuotationsRouteOptio
   const adminRead = [
     requireAdminAuth(database),
     requireAdminPermission(...PERMISSION_GROUPS.QUOTATIONS_READ),
+    requireShopContext(database),
   ];
   const adminManage = [
     requireAdminAuth(database),
     requireAdminPermission(...PERMISSION_GROUPS.QUOTATIONS_MANAGE),
+    requireShopContext(database),
   ];
 
   app.get(
@@ -62,7 +65,7 @@ export const adminQuotationsRoutes: FastifyPluginAsync<AdminQuotationsRouteOptio
         },
       },
     },
-    async (request) => listQuotations(database.db, request.query),
+    async (request) => listQuotations(database.db, request.shop!.id, request.query),
   );
 
   app.get(
@@ -77,7 +80,7 @@ export const adminQuotationsRoutes: FastifyPluginAsync<AdminQuotationsRouteOptio
         },
       },
     },
-    async () => getQuotationMetrics(database.db),
+    async (request) => getQuotationMetrics(database.db, request.shop!.id),
   );
 
   app.get(
@@ -95,7 +98,7 @@ export const adminQuotationsRoutes: FastifyPluginAsync<AdminQuotationsRouteOptio
       },
     },
     async (request, reply) => {
-      const quotation = await findQuotationById(database.db, request.params.id);
+      const quotation = await findQuotationById(database.db, request.shop!.id, request.params.id);
       if (!quotation) {
         return reply
           .status(404)
@@ -126,6 +129,7 @@ export const adminQuotationsRoutes: FastifyPluginAsync<AdminQuotationsRouteOptio
       try {
         const updated = await updateQuotationStatus(
           database.db,
+          request.shop!.id,
           request.params.id,
           request.body.status,
         );
@@ -161,14 +165,15 @@ export const adminQuotationsRoutes: FastifyPluginAsync<AdminQuotationsRouteOptio
       },
     },
     async (request, reply) => {
-      const quotation = await findQuotationById(database.db, request.params.id);
+      const shopId = request.shop!.id;
+      const quotation = await findQuotationById(database.db, shopId, request.params.id);
       if (!quotation) {
         return reply
           .status(404)
           .send(errorResponse('QUOTATION_NOT_FOUND', 'Quotation request not found', request.id));
       }
-      await dispatchQuotationWhatsAppEstimate(database.db, request.params.id);
-      const updated = await findQuotationById(database.db, request.params.id);
+      await dispatchQuotationWhatsAppEstimate(database.db, shopId, request.params.id);
+      const updated = await findQuotationById(database.db, shopId, request.params.id);
       return reply.send(updated!);
     },
   );

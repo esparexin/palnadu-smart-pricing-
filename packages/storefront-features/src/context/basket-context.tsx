@@ -1,9 +1,10 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import {
   addItemToBasket,
   calculateBasketItemCount,
+  getBasketStorageKey,
   removeBasketItem,
   updateBasketItemQuantity,
   type BasketItem,
@@ -27,37 +28,45 @@ export interface BasketContextValue {
 
 const BasketContext = createContext<BasketContextValue | undefined>(undefined);
 
-const STORAGE_KEY = 'palnadu_quote_basket';
+function readStoredBasket(storageKey: string): BasketItem[] {
+  try {
+    const stored = localStorage.getItem(storageKey);
+    if (stored) {
+      const parsed = JSON.parse(stored);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch {
+    // Ignore localStorage read errors
+  }
+  return [];
+}
 
-export function BasketProvider({ children }: { children: React.ReactNode }) {
+export function BasketProvider({
+  children,
+  shopSlug,
+}: {
+  children: React.ReactNode;
+  shopSlug?: string | null;
+}) {
+  const storageKey = getBasketStorageKey(shopSlug);
   const [items, setItems] = useState<BasketItem[]>([]);
   const [isMounted, setIsMounted] = useState(false);
+  const loadedKeyRef = useRef<string | null>(null);
 
-  // Load from localStorage on client mount
   useEffect(() => {
     setIsMounted(true);
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed)) {
-          setItems(parsed);
-        }
-      }
-    } catch {
-      // Ignore localStorage read errors
-    }
-  }, []);
+    setItems(readStoredBasket(storageKey));
+    loadedKeyRef.current = storageKey;
+  }, [storageKey]);
 
-  // Save to localStorage whenever items change
   useEffect(() => {
-    if (!isMounted) return;
+    if (!isMounted || loadedKeyRef.current !== storageKey) return;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      localStorage.setItem(storageKey, JSON.stringify(items));
     } catch {
       // Ignore localStorage write errors
     }
-  }, [items, isMounted]);
+  }, [items, isMounted, storageKey]);
 
   const addItem = (item: Omit<BasketItem, 'quantity'>, quantity = 1) => {
     setItems((prev) => addItemToBasket(prev, item, quantity));

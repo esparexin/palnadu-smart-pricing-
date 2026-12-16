@@ -4,7 +4,9 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { parseServerConfig } from '@palnadu/server-config';
 import {
+  assignShopMembership,
   createDatabase,
+  DEFAULT_SHOP_ID,
   migrate,
   provisionAdminUser,
   type DatabaseClient,
@@ -65,7 +67,17 @@ describe('Admin Catalogue API (PostgreSQL Integration)', () => {
 
     async function loginAs(email: string, permissions: string[]) {
       const password = 'TestPassword123!';
-      await provisionAdminUser(database.db, { email, name: email, password, permissions });
+      const user = await provisionAdminUser(database.db, {
+        email,
+        name: email,
+        password,
+        permissions,
+      });
+      await assignShopMembership(database.db, {
+        shopId: DEFAULT_SHOP_ID,
+        userId: user.id,
+        role: 'owner',
+      });
       const res = await server.inject({
         method: 'POST',
         url: '/api/v1/admin/auth/login',

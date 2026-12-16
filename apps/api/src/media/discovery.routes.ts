@@ -15,6 +15,7 @@ import {
   type DatabaseClient,
 } from '@palnadu/persistence';
 import { errorResponse, requireAdminAuth, requireAdminPermission } from '../auth/auth.guards.js';
+import { requireShopContext } from '../auth/shop-context.guards.js';
 
 export interface DiscoveryRouteOptions {
   database: DatabaseClient;
@@ -82,24 +83,26 @@ export const discoveryRoutes: FastifyPluginAsync<DiscoveryRouteOptions> = async 
   const adminManage = [
     requireAdminAuth(database),
     requireAdminPermission(...PERMISSION_GROUPS.CATALOGUE_MANAGE),
+    requireShopContext(database),
   ];
 
   // POST /products/:id/images/discover
   rawApp.post('/products/:id/images/discover', { preHandler: adminManage }, async (req, reply) => {
+    const shopId = req.shop!.id;
     const params = ProductIdParamSchema.safeParse(req.params);
     if (!params.success) {
       return reply.status(400).send(errorResponse('BAD_REQUEST', 'Invalid product ID', req.id));
     }
     const productId = params.data.id;
 
-    const product = await findProductById(database.db, productId);
+    const product = await findProductById(database.db, shopId, productId);
     if (!product) {
       return reply.status(404).send(errorResponse('NOT_FOUND', 'Product not found', req.id));
     }
 
     let brandName: string | null = null;
     if (product.brandId) {
-      const brand = await findBrandById(database.db, product.brandId);
+      const brand = await findBrandById(database.db, shopId, product.brandId);
       if (brand) brandName = brand.name;
     }
 
@@ -116,11 +119,15 @@ export const discoveryRoutes: FastifyPluginAsync<DiscoveryRouteOptions> = async 
 
   // GET /products/:id/image-candidates
   rawApp.get('/products/:id/image-candidates', { preHandler: adminManage }, async (req, reply) => {
+    const shopId = req.shop!.id;
     const params = ProductIdParamSchema.safeParse(req.params);
     if (!params.success) {
       return reply.status(400).send(errorResponse('BAD_REQUEST', 'Invalid product ID', req.id));
     }
-    const candidates = await listImageCandidates(database.db, params.data.id);
+    if (!(await findProductById(database.db, shopId, params.data.id))) {
+      return reply.status(404).send(errorResponse('NOT_FOUND', 'Product not found', req.id));
+    }
+    const candidates = await listImageCandidates(database.db, shopId, params.data.id);
     return reply.status(200).send(candidates);
   });
 
@@ -129,6 +136,7 @@ export const discoveryRoutes: FastifyPluginAsync<DiscoveryRouteOptions> = async 
     '/products/:id/image-candidates/:candidateId/approve',
     { preHandler: adminManage },
     async (req, reply) => {
+      const shopId = req.shop!.id;
       const params = CandidateParamSchema.safeParse(req.params);
       if (!params.success) {
         return reply.status(400).send(errorResponse('BAD_REQUEST', 'Invalid parameters', req.id));
@@ -138,14 +146,14 @@ export const discoveryRoutes: FastifyPluginAsync<DiscoveryRouteOptions> = async 
         return reply.status(400).send(errorResponse('VALIDATION_ERROR', 'Invalid body', req.id));
       }
 
-      const candidate = await getCandidateById(database.db, params.data.candidateId);
+      const candidate = await getCandidateById(database.db, shopId, params.data.candidateId);
       if (!candidate || candidate.productId !== params.data.id) {
         return reply.status(404).send(errorResponse('NOT_FOUND', 'Candidate not found', req.id));
       }
 
       try {
         const result = await database.db.transaction((tx) =>
-          approveCandidateAndCreateImage(tx, params.data.candidateId, body.data),
+          approveCandidateAndCreateImage(tx, shopId, params.data.candidateId, body.data),
         );
         return reply.status(201).send(result);
       } catch (err: unknown) {
@@ -165,16 +173,17 @@ export const discoveryRoutes: FastifyPluginAsync<DiscoveryRouteOptions> = async 
     '/products/:id/image-candidates/:candidateId/reject',
     { preHandler: adminManage },
     async (req, reply) => {
+      const shopId = req.shop!.id;
       const params = CandidateParamSchema.safeParse(req.params);
       if (!params.success) {
         return reply.status(400).send(errorResponse('BAD_REQUEST', 'Invalid parameters', req.id));
       }
-      const candidate = await getCandidateById(database.db, params.data.candidateId);
+      const candidate = await getCandidateById(database.db, shopId, params.data.candidateId);
       if (!candidate || candidate.productId !== params.data.id) {
         return reply.status(404).send(errorResponse('NOT_FOUND', 'Candidate not found', req.id));
       }
 
-      await updateCandidateStatus(database.db, params.data.candidateId, 'rejected');
+      await updateCandidateStatus(database.db, shopId, params.data.candidateId, 'rejected');
       return reply.status(200).send({ success: true });
     },
   );

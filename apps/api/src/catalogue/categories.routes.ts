@@ -23,6 +23,7 @@ import {
   type DatabaseClient,
 } from '@palnadu/persistence';
 import { errorResponse, requireAdminAuth, requireAdminPermission } from '../auth/auth.guards.js';
+import { requireShopContext } from '../auth/shop-context.guards.js';
 import { bumpCatalogueRevision } from './catalogue-revision.js';
 import { formatCategory, IdParamSchema } from './catalogue.helpers.js';
 
@@ -39,10 +40,12 @@ export const categoriesRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async
   const adminManage = [
     requireAdminAuth(database),
     requireAdminPermission(...PERMISSION_GROUPS.CATALOGUE_MANAGE),
+    requireShopContext(database),
   ];
   const adminRead = [
     requireAdminAuth(database),
     requireAdminPermission(...PERMISSION_GROUPS.CATALOGUE_READ),
+    requireShopContext(database),
   ];
 
   // POST /api/v1/admin/categories
@@ -61,23 +64,24 @@ export const categoriesRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async
       },
     },
     async (request, reply) => {
+      const shopId = request.shop!.id;
       const { name, slug, parentId } = request.body;
       if (parentId) {
-        const parent = await findCategoryById(database.db, parentId);
+        const parent = await findCategoryById(database.db, shopId, parentId);
         if (!parent) {
           return reply
             .status(404)
             .send(errorResponse('PARENT_NOT_FOUND', 'Parent category does not exist', request.id));
         }
       }
-      const existing = await findCategoryByNormalizedNameOrSlug(database.db, name, slug);
+      const existing = await findCategoryByNormalizedNameOrSlug(database.db, shopId, name, slug);
       if (existing) {
         return reply
           .status(409)
           .send(errorResponse('DUPLICATE_CATEGORY', 'Category name or slug exists', request.id));
       }
-      const created = await createCategory(database.db, { name, slug, parentId });
-      bumpCatalogueRevision(request.log);
+      const created = await createCategory(database.db, shopId, { name, slug, parentId });
+      bumpCatalogueRevision(shopId, request.log);
       return reply.status(201).send(formatCategory(created));
     },
   );
@@ -94,7 +98,12 @@ export const categoriesRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async
     },
     async (request) => {
       const { limit, offset, q, parentId } = request.query;
-      const { items, total } = await listCategories(database.db, { limit, offset, q, parentId });
+      const { items, total } = await listCategories(database.db, request.shop!.id, {
+        limit,
+        offset,
+        q,
+        parentId,
+      });
       return { items: items.map(formatCategory), total };
     },
   );
@@ -110,7 +119,7 @@ export const categoriesRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async
       },
     },
     async (request, reply) => {
-      const cat = await findCategoryById(database.db, request.params.id);
+      const cat = await findCategoryById(database.db, request.shop!.id, request.params.id);
       if (!cat) {
         return reply
           .status(404)
@@ -137,11 +146,12 @@ export const categoriesRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async
       },
     },
     async (request, reply) => {
+      const shopId = request.shop!.id;
       const { id } = request.params;
       const { name, slug, parentId } = request.body;
 
       return database.db.transaction(async (tx) => {
-        const existing = await findCategoryById(tx, id);
+        const existing = await findCategoryById(tx, shopId, id);
         if (!existing) {
           return reply
             .status(404)
@@ -150,7 +160,7 @@ export const categoriesRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async
 
         if (parentId !== undefined && parentId !== null) {
           try {
-            await assertNoCategoryCycle(tx, id, parentId);
+            await assertNoCategoryCycle(tx, shopId, id, parentId);
           } catch (err: unknown) {
             const errWithCode = err as { code?: string; message?: string };
             const status = errWithCode.code === 'PARENT_NOT_FOUND' ? 404 : 400;
@@ -167,7 +177,7 @@ export const categoriesRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async
         }
 
         if (name || slug) {
-          const dup = await findCategoryByNormalizedNameOrSlug(tx, name, slug, id);
+          const dup = await findCategoryByNormalizedNameOrSlug(tx, shopId, name, slug, id);
           if (dup) {
             return reply
               .status(409)
@@ -177,8 +187,8 @@ export const categoriesRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async
           }
         }
 
-        const updated = await updateCategory(tx, id, { name, slug, parentId });
-        bumpCatalogueRevision(request.log);
+        const updated = await updateCategory(tx, shopId, id, { name, slug, parentId });
+        bumpCatalogueRevision(shopId, request.log);
         return formatCategory(updated!);
       });
     },
@@ -199,40 +209,22 @@ export const categoriesRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async
       },
     },
     async (request, reply) => {
+      const shopId = request.shop!.id;
       const { id } = request.params;
-      const existing = await findCategoryById(database.db, id);
-      if (!existing) {
-        return reply
-          .status(404)
-          .send(errorResponse('CATEGORY_NOT_FOUND', 'Category not found', request.id));
+      const sendErr = (status: 404 | 409, code: string, msg: string) =>
+        reply.status(status).send(errorResponse(code, msg, request.id));
+      if (!(await findCategoryById(database.db, shopId, id))) {
+        return sendErr(404, 'CATEGORY_NOT_FOUND', 'Category not found');
+      }
+      if ((await countSubcategories(database.db, shopId, id)) > 0) {
+        return sendErr(409, 'CATEGORY_HAS_CHILDREN', 'Cannot delete category with subcategories');
+      }
+      if ((await countCategoryProducts(database.db, shopId, id)) > 0) {
+        return sendErr(409, 'CATEGORY_IN_USE', 'Cannot delete category with associated products');
       }
 
-      if ((await countSubcategories(database.db, id)) > 0) {
-        return reply
-          .status(409)
-          .send(
-            errorResponse(
-              'CATEGORY_HAS_CHILDREN',
-              'Cannot delete category with subcategories',
-              request.id,
-            ),
-          );
-      }
-
-      if ((await countCategoryProducts(database.db, id)) > 0) {
-        return reply
-          .status(409)
-          .send(
-            errorResponse(
-              'CATEGORY_IN_USE',
-              'Cannot delete category with associated products',
-              request.id,
-            ),
-          );
-      }
-
-      await deleteCategory(database.db, id);
-      bumpCatalogueRevision(request.log);
+      await deleteCategory(database.db, shopId, id);
+      bumpCatalogueRevision(shopId, request.log);
       return { success: true as const };
     },
   );

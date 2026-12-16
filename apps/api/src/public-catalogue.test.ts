@@ -16,18 +16,25 @@ const config = parseServerConfig({
 });
 
 function createMockDatabase(overrides: Partial<DatabaseClient> = {}): DatabaseClient {
-  const queryBuilder = {
-    from: vi.fn().mockReturnThis(),
-    where: vi.fn().mockReturnThis(),
-    limit: vi.fn().mockReturnThis(),
-    offset: vi.fn().mockReturnThis(),
-    orderBy: vi.fn().mockResolvedValue([]),
-  };
+  const defaultShop = { id: DEFAULT_SHOP_ID, slug: 'default', name: 'Palnadu Smart Pricing' };
   return {
     close: vi.fn(),
     ping: vi.fn().mockResolvedValue(undefined),
     db: {
-      select: vi.fn().mockReturnValue(queryBuilder),
+      select: vi.fn().mockImplementation(() => ({
+        from: vi.fn().mockImplementation((table: unknown) => {
+          const tableName = (table as Record<symbol, unknown> | null | undefined)?.[
+            Symbol.for('drizzle:Name')
+          ];
+          const isShops = tableName === 'shops';
+          return {
+            where: vi.fn().mockReturnThis(),
+            limit: vi.fn().mockResolvedValue(isShops ? [defaultShop] : []),
+            offset: vi.fn().mockReturnThis(),
+            orderBy: vi.fn().mockResolvedValue([]),
+          };
+        }),
+      })),
       execute: vi.fn(),
     } as unknown as DatabaseClient['db'],
     ...overrides,

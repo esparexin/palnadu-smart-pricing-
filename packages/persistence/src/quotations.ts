@@ -18,18 +18,20 @@ export interface SubmitQuotationOptions {
 
 async function resolveIdempotentReplay(
   tx: DbExecutor,
+  shopId: string,
   key: string | null,
 ): Promise<QuotationEnquirySubmissionResult | null> {
   if (!key) return null;
   const [existing] = await tx
     .select()
     .from(quotationRequests)
-    .where(eq(quotationRequests.idempotencyKey, key))
+    .where(and(eq(quotationRequests.shopId, shopId), eq(quotationRequests.idempotencyKey, key)))
     .limit(1);
   return existing ? { quotation: existing, isReplay: true } : null;
 }
 
 function buildQuotationInsertValues(
+  shopId: string,
   input: CustomerEnquiryCreate,
   cleanKey: string | null,
   subtotalPaise: number,
@@ -37,6 +39,7 @@ function buildQuotationInsertValues(
   options?: SubmitQuotationOptions,
 ) {
   return {
+    shopId,
     referenceNumber: generateReferenceNumber(),
     customerName: input.customerName.trim(),
     customerEmail: input.customerEmail?.trim() || null,
@@ -53,25 +56,35 @@ function buildQuotationInsertValues(
 
 export async function submitQuotationEnquiry(
   db: DbExecutor,
+  shopId: string,
   input: CustomerEnquiryCreate,
   options?: SubmitQuotationOptions,
 ): Promise<QuotationEnquirySubmissionResult> {
   const execute = async (tx: DbExecutor): Promise<QuotationEnquirySubmissionResult> => {
     const cleanKey = input.idempotencyKey?.trim() || null;
-    const replay = await resolveIdempotentReplay(tx, cleanKey);
+    const replay = await resolveIdempotentReplay(tx, shopId, cleanKey);
     if (replay) return replay;
 
     const productIds = [...new Set(input.items.map((i) => i.productId))];
     const productRows = await tx
       .select()
       .from(products)
-      .where(and(inArray(products.id, productIds), eq(products.status, 'published')));
+      .where(
+        and(
+          eq(products.shopId, shopId),
+          inArray(products.id, productIds),
+          eq(products.status, 'published'),
+        ),
+      );
     const productMap = new Map(productRows.map((p) => [p.id, p]));
 
     const variantIds = input.items.map((i) => i.variantId).filter(Boolean) as string[];
     const variantRows =
       variantIds.length > 0
-        ? await tx.select().from(productVariants).where(inArray(productVariants.id, variantIds))
+        ? await tx
+            .select()
+            .from(productVariants)
+            .where(and(eq(productVariants.shopId, shopId), inArray(productVariants.id, variantIds)))
         : [];
     const variantMap = new Map(variantRows.map((v) => [v.id, v]));
 
@@ -85,13 +98,20 @@ export async function submitQuotationEnquiry(
     const [created] = await tx
       .insert(quotationRequests)
       .values(
-        buildQuotationInsertValues(input, cleanKey, subtotalPaise, discountTotalPaise, options),
+        buildQuotationInsertValues(
+          shopId,
+          input,
+          cleanKey,
+          subtotalPaise,
+          discountTotalPaise,
+          options,
+        ),
       )
       .onConflictDoNothing()
       .returning();
 
     if (!created) {
-      const concurrent = await resolveIdempotentReplay(tx, cleanKey);
+      const concurrent = await resolveIdempotentReplay(tx, shopId, cleanKey);
       if (concurrent) return concurrent;
       throw new Error('Concurrent quotation submission failed to resolve existing record');
     }
@@ -110,8 +130,9 @@ export async function submitQuotationEnquiry(
 
 export async function createQuotationEnquiry(
   db: DbExecutor,
+  shopId: string,
   input: CustomerEnquiryCreate,
 ): Promise<typeof quotationRequests.$inferSelect> {
-  const { quotation } = await submitQuotationEnquiry(db, input);
+  const { quotation } = await submitQuotationEnquiry(db, shopId, input);
   return quotation;
 }

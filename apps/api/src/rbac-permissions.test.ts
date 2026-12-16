@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CANONICAL_PERMISSIONS } from '@palnadu/contracts';
 import { parseServerConfig } from '@palnadu/server-config';
-import type { DatabaseClient } from '@palnadu/persistence';
+import { DEFAULT_SHOP_ID, type DatabaseClient } from '@palnadu/persistence';
 import { buildServer, SESSION_COOKIE_NAME } from './server.js';
 
 const config = parseServerConfig({
@@ -38,12 +38,40 @@ function createAuthDb(
     },
   ];
 
-  const selectChain = (onInnerJoin: boolean): Record<string, unknown> => ({
-    from: () => selectChain(onInnerJoin),
-    innerJoin: () => selectChain(true),
-    leftJoin: () => selectChain(onInnerJoin),
-    where: () => selectChain(onInnerJoin),
-    orderBy: () => selectChain(onInnerJoin),
+  const shopRows = [
+    {
+      shop: {
+        id: DEFAULT_SHOP_ID,
+        name: 'Default',
+        slug: 'default',
+        status: 'active',
+        isDefault: true,
+        tradingName: null,
+        registeredAddress: null,
+        contactEmail: null,
+        contactPhone: null,
+        websiteUrl: null,
+        gstin: null,
+        logoUrl: null,
+        quotationTerms: null,
+        bankDetails: null,
+        termsVersion: '1.0',
+        privacyVersion: '1.0',
+        termsAcceptedAt: new Date(),
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+      membership: { role: 'owner', status: 'active' },
+    },
+  ];
+
+  const selectChain = (tableName?: unknown, onInnerJoin = false): Record<string, unknown> => ({
+    from: (t: unknown) =>
+      selectChain((t as Record<symbol, unknown> | null)?.[Symbol.for('drizzle:Name')], false),
+    innerJoin: () => selectChain(tableName, true),
+    leftJoin: () => selectChain(tableName, onInnerJoin),
+    where: () => selectChain(tableName, onInnerJoin),
+    orderBy: async () => (tableName === 'shop_memberships' ? shopRows : []),
     limit: vi.fn().mockResolvedValue(onInnerJoin ? authRow : []),
   });
 
@@ -51,7 +79,7 @@ function createAuthDb(
     close: vi.fn(),
     ping: vi.fn().mockResolvedValue(undefined),
     db: {
-      select: vi.fn(() => selectChain(false)),
+      select: vi.fn(() => selectChain()),
       insert: vi.fn().mockReturnValue({
         values: () => ({
           returning: vi.fn().mockResolvedValue([existingBrandRow]),

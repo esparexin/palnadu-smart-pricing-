@@ -202,6 +202,7 @@ export const PublicProductQuerySchema = z
     categoryId: z.string().uuid().optional(),
     brandSlug: SlugSchema.optional(),
     categorySlug: SlugSchema.optional(),
+    shopSlug: SlugSchema.optional(),
   })
   .strict();
 

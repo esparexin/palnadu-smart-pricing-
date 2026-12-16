@@ -4,6 +4,7 @@ import { productVariants } from './schema.js';
 
 export async function createVariant(
   db: DbExecutor,
+  shopId: string,
   productId: string,
   input: {
     sku?: string | null;
@@ -18,6 +19,7 @@ export async function createVariant(
   const [created] = await db
     .insert(productVariants)
     .values({
+      shopId,
       productId,
       sku: input.sku ? input.sku.trim() : null,
       model: input.model ?? null,
@@ -31,42 +33,58 @@ export async function createVariant(
   return created;
 }
 
-export async function findVariantById(db: DbExecutor, productId: string, id: string) {
+export async function findVariantById(
+  db: DbExecutor,
+  shopId: string,
+  productId: string,
+  id: string,
+) {
   const rows = await db
     .select()
     .from(productVariants)
-    .where(and(eq(productVariants.id, id), eq(productVariants.productId, productId)))
+    .where(
+      and(
+        eq(productVariants.id, id),
+        eq(productVariants.productId, productId),
+        eq(productVariants.shopId, shopId),
+      ),
+    )
     .limit(1);
   return rows[0] ?? null;
 }
 
-export async function findVariantByNormalizedSku(db: DbExecutor, sku: string, excludeId?: string) {
+export async function findVariantByNormalizedSku(
+  db: DbExecutor,
+  shopId: string,
+  sku: string,
+  excludeId?: string,
+) {
   const normalized = sku.trim().toLowerCase();
-  const whereClause = excludeId
-    ? and(
-        sql`${productVariants.id} <> ${excludeId}`,
-        eq(sql`lower(btrim(${productVariants.sku}))`, normalized),
-      )
-    : eq(sql`lower(btrim(${productVariants.sku}))`, normalized);
+  const baseConditions = [
+    eq(productVariants.shopId, shopId),
+    eq(sql`lower(btrim(${productVariants.sku}))`, normalized),
+  ];
+  if (excludeId) baseConditions.push(sql`${productVariants.id} <> ${excludeId}`);
 
   const rows = await db
     .select({ id: productVariants.id })
     .from(productVariants)
-    .where(whereClause)
+    .where(and(...baseConditions))
     .limit(1);
   return rows[0] ?? null;
 }
 
-export async function listVariantsByProductId(db: DbExecutor, productId: string) {
+export async function listVariantsByProductId(db: DbExecutor, shopId: string, productId: string) {
   return db
     .select()
     .from(productVariants)
-    .where(eq(productVariants.productId, productId))
+    .where(and(eq(productVariants.productId, productId), eq(productVariants.shopId, shopId)))
     .orderBy(productVariants.createdAt);
 }
 
 export async function updateVariant(
   db: DbExecutor,
+  shopId: string,
   productId: string,
   id: string,
   input: {
@@ -86,15 +104,27 @@ export async function updateVariant(
       ...(input.sku !== undefined ? { sku: input.sku ? input.sku.trim() : null } : {}),
       updatedAt: new Date(),
     })
-    .where(and(eq(productVariants.id, id), eq(productVariants.productId, productId)))
+    .where(
+      and(
+        eq(productVariants.id, id),
+        eq(productVariants.productId, productId),
+        eq(productVariants.shopId, shopId),
+      ),
+    )
     .returning();
   return updated ?? null;
 }
 
-export async function deleteVariant(db: DbExecutor, productId: string, id: string) {
+export async function deleteVariant(db: DbExecutor, shopId: string, productId: string, id: string) {
   const deleted = await db
     .delete(productVariants)
-    .where(and(eq(productVariants.id, id), eq(productVariants.productId, productId)))
+    .where(
+      and(
+        eq(productVariants.id, id),
+        eq(productVariants.productId, productId),
+        eq(productVariants.shopId, shopId),
+      ),
+    )
     .returning({ id: productVariants.id });
   return deleted.length > 0;
 }

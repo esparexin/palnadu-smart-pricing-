@@ -22,6 +22,7 @@ import {
   type DatabaseClient,
 } from '@palnadu/persistence';
 import { errorResponse, requireAdminAuth, requireAdminPermission } from '../auth/auth.guards.js';
+import { requireShopContext } from '../auth/shop-context.guards.js';
 import { bumpCatalogueRevision } from './catalogue-revision.js';
 
 export interface CatalogueRouteOptions {
@@ -36,10 +37,12 @@ export const brandsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (ra
   const adminManage = [
     requireAdminAuth(database),
     requireAdminPermission(...PERMISSION_GROUPS.CATALOGUE_MANAGE),
+    requireShopContext(database),
   ];
   const adminRead = [
     requireAdminAuth(database),
     requireAdminPermission(...PERMISSION_GROUPS.CATALOGUE_READ),
+    requireShopContext(database),
   ];
 
   // POST /api/v1/admin/brands
@@ -57,8 +60,9 @@ export const brandsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (ra
       },
     },
     async (request, reply) => {
+      const shopId = request.shop!.id;
       const { name, slug } = request.body;
-      const existing = await findBrandByNormalizedNameOrSlug(database.db, name, slug);
+      const existing = await findBrandByNormalizedNameOrSlug(database.db, shopId, name, slug);
 
       if (existing) {
         return reply
@@ -66,8 +70,8 @@ export const brandsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (ra
           .send(errorResponse('DUPLICATE_BRAND', 'Brand name or slug already exists', request.id));
       }
 
-      const created = await createBrand(database.db, { name, slug });
-      bumpCatalogueRevision(request.log);
+      const created = await createBrand(database.db, shopId, { name, slug });
+      bumpCatalogueRevision(shopId, request.log);
       return reply.status(201).send({
         id: created.id,
         name: created.name,
@@ -90,7 +94,11 @@ export const brandsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (ra
     },
     async (request) => {
       const { limit, offset, q } = request.query;
-      const { items, total } = await listBrands(database.db, { limit, offset, q });
+      const { items, total } = await listBrands(database.db, request.shop!.id, {
+        limit,
+        offset,
+        q,
+      });
 
       return {
         items: items.map((b) => ({
@@ -116,7 +124,7 @@ export const brandsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (ra
       },
     },
     async (request, reply) => {
-      const brand = await findBrandById(database.db, request.params.id);
+      const brand = await findBrandById(database.db, request.shop!.id, request.params.id);
       if (!brand) {
         return reply
           .status(404)
@@ -149,10 +157,11 @@ export const brandsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (ra
       },
     },
     async (request, reply) => {
+      const shopId = request.shop!.id;
       const { id } = request.params;
       const { name, slug } = request.body;
 
-      const existing = await findBrandById(database.db, id);
+      const existing = await findBrandById(database.db, shopId, id);
       if (!existing) {
         return reply
           .status(404)
@@ -160,7 +169,7 @@ export const brandsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (ra
       }
 
       if (name || slug) {
-        const dup = await findBrandByNormalizedNameOrSlug(database.db, name, slug, id);
+        const dup = await findBrandByNormalizedNameOrSlug(database.db, shopId, name, slug, id);
         if (dup) {
           return reply
             .status(409)
@@ -170,8 +179,8 @@ export const brandsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (ra
         }
       }
 
-      const updated = await updateBrand(database.db, id, { name, slug });
-      bumpCatalogueRevision(request.log);
+      const updated = await updateBrand(database.db, shopId, id, { name, slug });
+      bumpCatalogueRevision(shopId, request.log);
       return {
         id: updated!.id,
         name: updated!.name,
@@ -197,15 +206,16 @@ export const brandsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (ra
       },
     },
     async (request, reply) => {
+      const shopId = request.shop!.id;
       const { id } = request.params;
-      const existing = await findBrandById(database.db, id);
+      const existing = await findBrandById(database.db, shopId, id);
       if (!existing) {
         return reply
           .status(404)
           .send(errorResponse('BRAND_NOT_FOUND', 'Brand not found', request.id));
       }
 
-      const prodCount = await countProductsByBrandId(database.db, id);
+      const prodCount = await countProductsByBrandId(database.db, shopId, id);
       if (prodCount > 0) {
         return reply
           .status(409)
@@ -218,8 +228,8 @@ export const brandsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (ra
           );
       }
 
-      await deleteBrand(database.db, id);
-      bumpCatalogueRevision(request.log);
+      await deleteBrand(database.db, shopId, id);
+      bumpCatalogueRevision(shopId, request.log);
       return { success: true as const };
     },
   );

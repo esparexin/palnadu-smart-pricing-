@@ -1,12 +1,16 @@
-import { count, countDistinct, desc, eq, inArray, sum } from 'drizzle-orm';
+import { and, count, countDistinct, desc, eq, inArray, sum } from 'drizzle-orm';
 import type { FrequentlyRequestedProduct, QuotationMetricsResponse } from '@palnadu/contracts';
 import type { DbExecutor } from './client.js';
 import { products, quotationItems, quotationRequests } from './schema.js';
 
-export async function getQuotationMetrics(db: DbExecutor): Promise<QuotationMetricsResponse> {
+export async function getQuotationMetrics(
+  db: DbExecutor,
+  shopId: string,
+): Promise<QuotationMetricsResponse> {
   const [requestsCountRes] = await db
     .select({ count: count(quotationRequests.id) })
-    .from(quotationRequests);
+    .from(quotationRequests)
+    .where(eq(quotationRequests.shopId, shopId));
   const totalRequestsReceived = Number(requestsCountRes?.count ?? 0);
 
   const [valueRes] = await db
@@ -15,7 +19,12 @@ export async function getQuotationMetrics(db: DbExecutor): Promise<QuotationMetr
       totalValue: sum(quotationRequests.grandTotalPaise),
     })
     .from(quotationRequests)
-    .where(inArray(quotationRequests.status, ['submitted', 'draft', 'issued', 'delivered']));
+    .where(
+      and(
+        eq(quotationRequests.shopId, shopId),
+        inArray(quotationRequests.status, ['submitted', 'draft', 'issued', 'delivered']),
+      ),
+    );
 
   const totalQuotationsGenerated = Number(valueRes?.totalGenerated ?? 0);
   const totalQuotationValuePaise = Number(valueRes?.totalValue ?? 0);
@@ -30,7 +39,13 @@ export async function getQuotationMetrics(db: DbExecutor): Promise<QuotationMetr
     .from(quotationItems)
     .innerJoin(products, eq(quotationItems.productId, products.id))
     .innerJoin(quotationRequests, eq(quotationItems.quotationId, quotationRequests.id))
-    .where(inArray(quotationRequests.status, ['submitted', 'draft', 'issued', 'delivered']))
+    .where(
+      and(
+        eq(quotationRequests.shopId, shopId),
+        eq(products.shopId, shopId),
+        inArray(quotationRequests.status, ['submitted', 'draft', 'issued', 'delivered']),
+      ),
+    )
     .groupBy(quotationItems.productId, products.name)
     .orderBy(desc(countDistinct(quotationItems.quotationId)), desc(sum(quotationItems.quantity)))
     .limit(10);

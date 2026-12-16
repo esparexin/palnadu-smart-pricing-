@@ -5,12 +5,16 @@ import { z } from 'zod';
 import {
   createProductImage,
   createStorageAdapter,
+  findProductById,
+  findProductImageById,
   processAndOptimizeImage,
   updateProductImage,
   type DatabaseClient,
   type StoragePort,
 } from '@palnadu/persistence';
 import { errorResponse, requireAdminAuth, requireAdminPermission } from '../auth/auth.guards.js';
+import { requireShopContext } from '../auth/shop-context.guards.js';
+import { bumpCatalogueRevision } from '../catalogue/catalogue-revision.js';
 
 export interface MediaRouteOptions {
   database: DatabaseClient;
@@ -32,6 +36,7 @@ export const mediaRoutes: FastifyPluginAsync<MediaRouteOptions> = async (rawApp,
   const adminManage = [
     requireAdminAuth(database),
     requireAdminPermission(...PERMISSION_GROUPS.CATALOGUE_MANAGE),
+    requireShopContext(database),
   ];
 
   // POST /api/v1/admin/media/upload (Standalone binary image upload)
@@ -45,7 +50,11 @@ export const mediaRoutes: FastifyPluginAsync<MediaRouteOptions> = async (rawApp,
       }
 
       const buffer = await part.toBuffer();
-      const optimized = await processAndOptimizeImage(buffer, part.mimetype, 'products');
+      const optimized = await processAndOptimizeImage(
+        buffer,
+        part.mimetype,
+        `shops/${request.shop!.id}/products`,
+      );
       const uploadResult = await storage.upload(
         optimized.key,
         optimized.buffer,
@@ -71,6 +80,7 @@ export const mediaRoutes: FastifyPluginAsync<MediaRouteOptions> = async (rawApp,
     '/products/:id/images/upload',
     { preHandler: adminManage },
     async (request, reply) => {
+      const shopId = request.shop!.id;
       const paramsResult = ProductIdParamSchema.safeParse(request.params);
       if (!paramsResult.success) {
         return reply
@@ -78,6 +88,11 @@ export const mediaRoutes: FastifyPluginAsync<MediaRouteOptions> = async (rawApp,
           .send(errorResponse('BAD_REQUEST', 'Invalid product ID', request.id));
       }
       const productId = paramsResult.data.id;
+      if (!(await findProductById(database.db, shopId, productId))) {
+        return reply
+          .status(404)
+          .send(errorResponse('PRODUCT_NOT_FOUND', 'Product not found', request.id));
+      }
 
       try {
         const part = await request.file();
@@ -91,7 +106,7 @@ export const mediaRoutes: FastifyPluginAsync<MediaRouteOptions> = async (rawApp,
         const optimized = await processAndOptimizeImage(
           buffer,
           part.mimetype,
-          `products/${productId}`,
+          `shops/${shopId}/products/${productId}`,
         );
         const uploadResult = await storage.upload(
           optimized.key,
@@ -115,13 +130,14 @@ export const mediaRoutes: FastifyPluginAsync<MediaRouteOptions> = async (rawApp,
             ? String(part.fields.variantId.value)
             : null;
 
-        const created = await createProductImage(database.db, productId, {
+        const created = await createProductImage(database.db, shopId, productId, {
           url: uploadResult.url,
           altText,
           isPrimary,
           variantId,
           rightsStatus: 'manual_upload',
         });
+        bumpCatalogueRevision(shopId, request.log);
 
         return reply.status(201).send(created);
       } catch (err: unknown) {
@@ -142,6 +158,7 @@ export const mediaRoutes: FastifyPluginAsync<MediaRouteOptions> = async (rawApp,
     '/products/:id/images/:imageId/replace',
     { preHandler: adminManage },
     async (request, reply) => {
+      const shopId = request.shop!.id;
       const paramsSchema = z.object({ id: z.string().uuid(), imageId: z.string().uuid() });
       const paramsResult = paramsSchema.safeParse(request.params);
       if (!paramsResult.success) {
@@ -150,6 +167,11 @@ export const mediaRoutes: FastifyPluginAsync<MediaRouteOptions> = async (rawApp,
           .send(errorResponse('BAD_REQUEST', 'Invalid parameters', request.id));
       }
       const { id: productId, imageId } = paramsResult.data;
+      if (!(await findProductImageById(database.db, shopId, productId, imageId))) {
+        return reply
+          .status(404)
+          .send(errorResponse('IMAGE_NOT_FOUND', 'Image not found', request.id));
+      }
 
       try {
         const part = await request.file();
@@ -163,7 +185,7 @@ export const mediaRoutes: FastifyPluginAsync<MediaRouteOptions> = async (rawApp,
         const optimized = await processAndOptimizeImage(
           buffer,
           part.mimetype,
-          `products/${productId}`,
+          `shops/${shopId}/products/${productId}`,
         );
         const uploadResult = await storage.upload(
           optimized.key,
@@ -176,7 +198,7 @@ export const mediaRoutes: FastifyPluginAsync<MediaRouteOptions> = async (rawApp,
             ? String(part.fields.altText.value)
             : undefined;
 
-        const updated = await updateProductImage(database.db, productId, imageId, {
+        const updated = await updateProductImage(database.db, shopId, productId, imageId, {
           url: uploadResult.url,
           ...(altText !== undefined ? { altText } : {}),
         });
@@ -186,6 +208,7 @@ export const mediaRoutes: FastifyPluginAsync<MediaRouteOptions> = async (rawApp,
             .status(404)
             .send(errorResponse('IMAGE_NOT_FOUND', 'Image not found', request.id));
         }
+        bumpCatalogueRevision(shopId, request.log);
 
         return reply.status(200).send(updated);
       } catch (err: unknown) {

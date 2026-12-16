@@ -1,6 +1,9 @@
 import { z } from 'zod';
 import { SlugSchema } from './catalogue.js';
 
+export const SHOP_ID_HEADER = 'x-shop-id';
+export const SHOP_SLUG_HEADER = 'x-shop-slug';
+
 export const RESERVED_SHOP_SLUGS = [
   'admin',
   'api',

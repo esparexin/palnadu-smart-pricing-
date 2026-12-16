@@ -6,6 +6,7 @@ import { brands, products, productVariants } from './schema.js';
 
 export async function exportProductsToCsv(
   db: DbExecutor,
+  shopId: string,
   options: {
     status?: 'draft' | 'published' | 'archived';
     brandId?: string;
@@ -13,12 +14,16 @@ export async function exportProductsToCsv(
     includePricing?: boolean;
   },
 ): Promise<string> {
-  const conditions = [];
+  const conditions = [eq(products.shopId, shopId)];
   if (options.status) conditions.push(eq(products.status, options.status));
   if (options.brandId) conditions.push(eq(products.brandId, options.brandId));
   if (options.categoryId) {
     conditions.push(
-      sql`${products.id} in (select product_id from product_categories where category_id = ${options.categoryId})`,
+      sql`${products.id} in (
+        select pc.product_id from product_categories pc
+        join categories c on pc.category_id = c.id
+        where pc.category_id = ${options.categoryId} and c.shop_id = ${shopId}
+      )`,
     );
   }
 
@@ -38,9 +43,12 @@ export async function exportProductsToCsv(
       offerPricePaise: productVariants.offerPricePaise,
     })
     .from(products)
-    .leftJoin(brands, eq(products.brandId, brands.id))
-    .leftJoin(productVariants, eq(products.id, productVariants.productId))
-    .where(conditions.length > 0 ? and(...conditions) : undefined)
+    .leftJoin(brands, and(eq(products.brandId, brands.id), eq(brands.shopId, shopId)))
+    .leftJoin(
+      productVariants,
+      and(eq(products.id, productVariants.productId), eq(productVariants.shopId, shopId)),
+    )
+    .where(and(...conditions))
     .orderBy(products.createdAt, products.id, productVariants.id);
 
   const headers = [
@@ -87,8 +95,12 @@ export async function exportProductsToCsv(
   return stringifyCsv(headers, exportRows);
 }
 
-export async function exportBatchErrorsCsv(db: DbExecutor, batchId: string): Promise<string> {
-  const rows = await getImportRowsByBatchId(db, batchId);
+export async function exportBatchErrorsCsv(
+  db: DbExecutor,
+  shopId: string,
+  batchId: string,
+): Promise<string> {
+  const rows = await getImportRowsByBatchId(db, shopId, batchId);
   const invalidRows = rows.filter(
     (r: { status: string; errors: unknown }) =>
       r.status === 'invalid' || (Array.isArray(r.errors) && r.errors.length > 0),

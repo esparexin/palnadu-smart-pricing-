@@ -1,4 +1,4 @@
-import type { FastifyPluginAsync } from 'fastify';
+import type { FastifyPluginAsync, FastifyReply } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import {
@@ -20,6 +20,7 @@ import {
   type DatabaseClient,
 } from '@palnadu/persistence';
 import { errorResponse } from '../auth/auth.guards.js';
+import { resolvePublicShopContext } from '../auth/shop-context.guards.js';
 import { getCatalogueRevision } from './catalogue-revision.js';
 import { formatBrand, formatCategory } from './catalogue.helpers.js';
 
@@ -29,10 +30,20 @@ export interface PublicCatalogueRouteOptions {
 
 const SlugParamSchema = z.object({ slug: SlugSchema }).strict();
 const ProductIdOrSlugParamSchema = z.object({ productId: z.string().trim().min(1) }).strict();
-const OptionalSearchQuerySchema = z.object({ q: z.string().trim().optional() }).strict();
+const PublicShopQuerySchema = z.object({ shopSlug: SlugSchema.optional() }).strict();
+const OptionalSearchQuerySchema = z
+  .object({ q: z.string().trim().optional(), shopSlug: SlugSchema.optional() })
+  .strict();
 
 export const PUBLIC_CATALOGUE_CACHE_HEADER =
   'public, max-age=60, s-maxage=86400, stale-while-revalidate=604800';
+
+function setPublicCacheHeaders(reply: FastifyReply, shopId: string, shopSlug: string): void {
+  reply.header('Cache-Control', PUBLIC_CATALOGUE_CACHE_HEADER);
+  reply.header('Vary', 'x-shop-slug');
+  reply.header('X-Catalogue-Revision', getCatalogueRevision(shopId));
+  reply.header('X-Shop-Slug', shopSlug);
+}
 
 export const publicCatalogueRoutes: FastifyPluginAsync<PublicCatalogueRouteOptions> = async (
   rawApp,
@@ -50,14 +61,15 @@ export const publicCatalogueRoutes: FastifyPluginAsync<PublicCatalogueRouteOptio
         response: {
           200: PublicProductListResponseSchema,
           400: ApiErrorResponseSchema,
+          404: ApiErrorResponseSchema,
         },
       },
     },
     async (request, reply) => {
-      reply.header('Cache-Control', PUBLIC_CATALOGUE_CACHE_HEADER);
-      reply.header('X-Catalogue-Revision', getCatalogueRevision());
-      const result = await listPublicProducts(database.db, request.query);
-      return result;
+      const shop = await resolvePublicShopContext(database, request, reply, request.query.shopSlug);
+      if (!shop) return;
+      setPublicCacheHeaders(reply, shop.id, shop.slug);
+      return listPublicProducts(database.db, shop.id, request.query);
     },
   );
 
@@ -67,6 +79,7 @@ export const publicCatalogueRoutes: FastifyPluginAsync<PublicCatalogueRouteOptio
     {
       schema: {
         params: SlugParamSchema,
+        querystring: PublicShopQuerySchema,
         response: {
           200: PublicProductDtoSchema,
           400: ApiErrorResponseSchema,
@@ -75,14 +88,15 @@ export const publicCatalogueRoutes: FastifyPluginAsync<PublicCatalogueRouteOptio
       },
     },
     async (request, reply) => {
-      const product = await findPublicProductBySlug(database.db, request.params.slug);
+      const shop = await resolvePublicShopContext(database, request, reply, request.query.shopSlug);
+      if (!shop) return;
+      const product = await findPublicProductBySlug(database.db, shop.id, request.params.slug);
       if (!product) {
         return reply
           .status(404)
           .send(errorResponse('PRODUCT_NOT_FOUND', 'Product not found', request.id));
       }
-      reply.header('Cache-Control', PUBLIC_CATALOGUE_CACHE_HEADER);
-      reply.header('X-Catalogue-Revision', getCatalogueRevision());
+      setPublicCacheHeaders(reply, shop.id, shop.slug);
       return product;
     },
   );
@@ -93,6 +107,7 @@ export const publicCatalogueRoutes: FastifyPluginAsync<PublicCatalogueRouteOptio
     {
       schema: {
         params: ProductIdOrSlugParamSchema,
+        querystring: PublicShopQuerySchema,
         response: {
           200: PublicRecommendationListResponseSchema,
           400: ApiErrorResponseSchema,
@@ -101,8 +116,11 @@ export const publicCatalogueRoutes: FastifyPluginAsync<PublicCatalogueRouteOptio
       },
     },
     async (request, reply) => {
+      const shop = await resolvePublicShopContext(database, request, reply, request.query.shopSlug);
+      if (!shop) return;
       const recommendations = await listPublicRecommendations(
         database.db,
+        shop.id,
         request.params.productId,
       );
       if (recommendations === null) {
@@ -110,8 +128,7 @@ export const publicCatalogueRoutes: FastifyPluginAsync<PublicCatalogueRouteOptio
           .status(404)
           .send(errorResponse('PRODUCT_NOT_FOUND', 'Product not found', request.id));
       }
-      reply.header('Cache-Control', PUBLIC_CATALOGUE_CACHE_HEADER);
-      reply.header('X-Catalogue-Revision', getCatalogueRevision());
+      setPublicCacheHeaders(reply, shop.id, shop.slug);
       return recommendations;
     },
   );
@@ -125,15 +142,15 @@ export const publicCatalogueRoutes: FastifyPluginAsync<PublicCatalogueRouteOptio
         response: {
           200: z.array(CategoryResponseSchema),
           400: ApiErrorResponseSchema,
+          404: ApiErrorResponseSchema,
         },
       },
     },
     async (request, reply) => {
-      reply.header('Cache-Control', PUBLIC_CATALOGUE_CACHE_HEADER);
-      reply.header('X-Catalogue-Revision', getCatalogueRevision());
-      const items = await listPublicCategories(database.db, {
-        q: request.query.q,
-      });
+      const shop = await resolvePublicShopContext(database, request, reply, request.query.shopSlug);
+      if (!shop) return;
+      setPublicCacheHeaders(reply, shop.id, shop.slug);
+      const items = await listPublicCategories(database.db, shop.id, { q: request.query.q });
       return items.map(formatCategory);
     },
   );
@@ -147,15 +164,15 @@ export const publicCatalogueRoutes: FastifyPluginAsync<PublicCatalogueRouteOptio
         response: {
           200: z.array(BrandResponseSchema),
           400: ApiErrorResponseSchema,
+          404: ApiErrorResponseSchema,
         },
       },
     },
     async (request, reply) => {
-      reply.header('Cache-Control', PUBLIC_CATALOGUE_CACHE_HEADER);
-      reply.header('X-Catalogue-Revision', getCatalogueRevision());
-      const items = await listPublicBrands(database.db, {
-        q: request.query.q,
-      });
+      const shop = await resolvePublicShopContext(database, request, reply, request.query.shopSlug);
+      if (!shop) return;
+      setPublicCacheHeaders(reply, shop.id, shop.slug);
+      const items = await listPublicBrands(database.db, shop.id, { q: request.query.q });
       return items.map(formatBrand);
     },
   );

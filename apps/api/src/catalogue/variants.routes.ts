@@ -22,6 +22,7 @@ import {
   type DatabaseClient,
 } from '@palnadu/persistence';
 import { errorResponse, requireAdminAuth, requireAdminPermission } from '../auth/auth.guards.js';
+import { requireShopContext } from '../auth/shop-context.guards.js';
 import { bumpCatalogueRevision } from './catalogue-revision.js';
 import { ProductIdParamSchema, toVariantDto, VariantIdParamSchema } from './catalogue.helpers.js';
 
@@ -38,10 +39,12 @@ export const variantsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (
   const adminManage = [
     requireAdminAuth(database),
     requireAdminPermission(...PERMISSION_GROUPS.CATALOGUE_MANAGE),
+    requireShopContext(database),
   ];
   const adminRead = [
     requireAdminAuth(database),
     requireAdminPermission(...PERMISSION_GROUPS.CATALOGUE_READ),
+    requireShopContext(database),
   ];
 
   // POST /api/v1/admin/products/:productId/variants
@@ -61,15 +64,16 @@ export const variantsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (
       },
     },
     async (request, reply) => {
+      const shopId = request.shop!.id;
       const { productId } = request.params;
       const data = request.body;
-      const product = await findProductById(database.db, productId);
+      const product = await findProductById(database.db, shopId, productId);
       if (!product)
         return reply
           .status(404)
           .send(errorResponse('PRODUCT_NOT_FOUND', 'Product not found', request.id));
 
-      if (data.sku && (await findVariantByNormalizedSku(database.db, data.sku))) {
+      if (data.sku && (await findVariantByNormalizedSku(database.db, shopId, data.sku))) {
         return reply
           .status(409)
           .send(errorResponse('DUPLICATE_SKU', 'SKU already exists', request.id));
@@ -90,8 +94,8 @@ export const variantsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (
         return reply.status(400).send(errorResponse('INVALID_PRICING', message, request.id));
       }
 
-      const created = await createVariant(database.db, productId, data);
-      bumpCatalogueRevision(request.log);
+      const created = await createVariant(database.db, shopId, productId, data);
+      bumpCatalogueRevision(shopId, request.log);
       return reply.status(201).send(toVariantDto(created));
     },
   );
@@ -107,13 +111,14 @@ export const variantsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (
       },
     },
     async (request, reply) => {
+      const shopId = request.shop!.id;
       const { productId } = request.params;
-      if (!(await findProductById(database.db, productId))) {
+      if (!(await findProductById(database.db, shopId, productId))) {
         return reply
           .status(404)
           .send(errorResponse('PRODUCT_NOT_FOUND', 'Product not found', request.id));
       }
-      const items = await listVariantsByProductId(database.db, productId);
+      const items = await listVariantsByProductId(database.db, shopId, productId);
       return items.map(toVariantDto);
     },
   );
@@ -130,7 +135,7 @@ export const variantsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (
     },
     async (request, reply) => {
       const { productId, id } = request.params;
-      const v = await findVariantById(database.db, productId, id);
+      const v = await findVariantById(database.db, request.shop!.id, productId, id);
       if (!v)
         return reply
           .status(404)
@@ -156,21 +161,22 @@ export const variantsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (
       },
     },
     async (request, reply) => {
+      const shopId = request.shop!.id;
       const { productId, id } = request.params;
       const data = request.body;
-      const product = await findProductById(database.db, productId);
+      const product = await findProductById(database.db, shopId, productId);
       if (!product)
         return reply
           .status(404)
           .send(errorResponse('PRODUCT_NOT_FOUND', 'Product not found', request.id));
 
-      const existing = await findVariantById(database.db, productId, id);
+      const existing = await findVariantById(database.db, shopId, productId, id);
       if (!existing)
         return reply
           .status(404)
           .send(errorResponse('VARIANT_NOT_FOUND', 'Variant not found', request.id));
 
-      if (data.sku && (await findVariantByNormalizedSku(database.db, data.sku, id))) {
+      if (data.sku && (await findVariantByNormalizedSku(database.db, shopId, data.sku, id))) {
         return reply
           .status(409)
           .send(errorResponse('DUPLICATE_SKU', 'SKU already exists', request.id));
@@ -203,8 +209,8 @@ export const variantsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (
         return reply.status(400).send(errorResponse('INVALID_PRICING', message, request.id));
       }
 
-      const updated = await updateVariant(database.db, productId, id, data);
-      bumpCatalogueRevision(request.log);
+      const updated = await updateVariant(database.db, shopId, productId, id, data);
+      bumpCatalogueRevision(shopId, request.log);
       return toVariantDto(updated!);
     },
   );
@@ -220,15 +226,16 @@ export const variantsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (
       },
     },
     async (request, reply) => {
+      const shopId = request.shop!.id;
       const { productId, id } = request.params;
-      const existing = await findVariantById(database.db, productId, id);
+      const existing = await findVariantById(database.db, shopId, productId, id);
       if (!existing)
         return reply
           .status(404)
           .send(errorResponse('VARIANT_NOT_FOUND', 'Variant not found', request.id));
 
-      await deleteVariant(database.db, productId, id);
-      bumpCatalogueRevision(request.log);
+      await deleteVariant(database.db, shopId, productId, id);
+      bumpCatalogueRevision(shopId, request.log);
       return { success: true as const };
     },
   );

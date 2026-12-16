@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   calculatePricing,
   type AdminProductDetailResponse,
+  type AdminProductListItem,
   type AdminProductUpdate,
   type ImageResponse,
   type PricingDiscountType,
@@ -24,14 +25,15 @@ import { errorResponse } from '../auth/auth.guards.js';
 
 export async function missingProductReference(
   db: DatabaseClient['db'],
+  shopId: string,
   { brandId, categoryIds }: Pick<AdminProductUpdate, 'brandId' | 'categoryIds'>,
   requestId: string,
 ) {
-  if (brandId && !(await findBrandById(db, brandId))) {
+  if (brandId && !(await findBrandById(db, shopId, brandId))) {
     return errorResponse('BRAND_NOT_FOUND', 'Brand not found', requestId);
   }
   for (const id of categoryIds ?? []) {
-    if (!(await findCategoryById(db, id))) {
+    if (!(await findCategoryById(db, shopId, id))) {
       return errorResponse('CATEGORY_NOT_FOUND', `Category ${id} not found`, requestId);
     }
   }
@@ -67,6 +69,7 @@ export function validateProductAndVariantsPricing(
 
 export async function validateProductPatchPricing(
   db: DatabaseClient['db'],
+  shopId: string,
   id: string,
   existing: NonNullable<Awaited<ReturnType<typeof findProductById>>>,
   data: Pick<AdminProductUpdate, 'mrpPaise' | 'offerPricePaise' | 'discountType' | 'discountValue'>,
@@ -77,7 +80,7 @@ export async function validateProductPatchPricing(
     discountType: (data.discountType ?? existing.discountType) as PricingDiscountType,
     discountValue: data.discountValue ?? existing.discountValue,
   };
-  const variants = await listVariantsByProductId(db, id);
+  const variants = await listVariantsByProductId(db, shopId, id);
   return validateProductAndVariantsPricing(
     mergedBase,
     variants.map((v) => ({
@@ -94,6 +97,26 @@ export const ProductIdParamSchema = z.object({ productId: z.string().uuid() }).s
 export const VariantIdParamSchema = z
   .object({ productId: z.string().uuid(), id: z.string().uuid() })
   .strict();
+
+export function toProductListItemDto(
+  p: NonNullable<Awaited<ReturnType<typeof findProductById>>>,
+): AdminProductListItem {
+  return {
+    id: p.id,
+    brandId: p.brandId,
+    name: p.name,
+    slug: p.slug,
+    model: p.model,
+    unit: p.unit,
+    status: p.status as AdminProductListItem['status'],
+    mrpPaise: p.mrpPaise,
+    offerPricePaise: p.offerPricePaise,
+    discountType: p.discountType as AdminProductListItem['discountType'],
+    discountValue: p.discountValue,
+    createdAt: p.createdAt.toISOString(),
+    updatedAt: p.updatedAt.toISOString(),
+  };
+}
 
 export function formatCategory(c: NonNullable<Awaited<ReturnType<typeof findCategoryById>>>) {
   return {

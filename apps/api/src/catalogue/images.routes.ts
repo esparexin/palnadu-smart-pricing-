@@ -20,6 +20,7 @@ import {
   type DatabaseClient,
 } from '@palnadu/persistence';
 import { errorResponse, requireAdminAuth, requireAdminPermission } from '../auth/auth.guards.js';
+import { requireShopContext } from '../auth/shop-context.guards.js';
 import { bumpCatalogueRevision } from './catalogue-revision.js';
 import {
   ProductIdParamSchema,
@@ -37,11 +38,39 @@ export const imagesRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (ra
   const adminManage = [
     requireAdminAuth(database),
     requireAdminPermission(...PERMISSION_GROUPS.CATALOGUE_MANAGE),
+    requireShopContext(database),
   ];
   const adminRead = [
     requireAdminAuth(database),
     requireAdminPermission(...PERMISSION_GROUPS.CATALOGUE_READ),
+    requireShopContext(database),
   ];
+
+  async function rejectInvalidVariant(
+    shopId: string,
+    productId: string,
+    variantId: string,
+    requestId: string,
+  ) {
+    const check = await validateVariantBelongsToProduct(database.db, shopId, productId, variantId);
+    if (check === 'not_found') {
+      return {
+        status: 404 as const,
+        body: errorResponse('VARIANT_NOT_FOUND', 'Variant not found', requestId),
+      };
+    }
+    if (check === 'mismatch') {
+      return {
+        status: 400 as const,
+        body: errorResponse(
+          'VARIANT_MISMATCH',
+          'Variant does not belong to this product',
+          requestId,
+        ),
+      };
+    }
+    return null;
+  }
 
   // POST /api/v1/admin/products/:productId/images
   app.post(
@@ -59,40 +88,26 @@ export const imagesRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (ra
       },
     },
     async (request, reply) => {
+      const shopId = request.shop!.id;
       const { productId } = request.params;
       const data = request.body;
 
-      if (!(await findProductById(database.db, productId))) {
+      if (!(await findProductById(database.db, shopId, productId))) {
         return reply
           .status(404)
           .send(errorResponse('PRODUCT_NOT_FOUND', 'Product not found', request.id));
       }
 
       if (data.variantId) {
-        const check = await validateVariantBelongsToProduct(database.db, productId, data.variantId);
-        if (check === 'not_found') {
-          return reply
-            .status(404)
-            .send(errorResponse('VARIANT_NOT_FOUND', 'Variant not found', request.id));
-        }
-        if (check === 'mismatch') {
-          return reply
-            .status(400)
-            .send(
-              errorResponse(
-                'VARIANT_MISMATCH',
-                'Variant does not belong to this product',
-                request.id,
-              ),
-            );
-        }
+        const err = await rejectInvalidVariant(shopId, productId, data.variantId, request.id);
+        if (err) return reply.status(err.status).send(err.body);
       }
 
       try {
         const created = await database.db.transaction((tx) =>
-          createProductImage(tx, productId, data),
+          createProductImage(tx, shopId, productId, data),
         );
-        bumpCatalogueRevision(request.log);
+        bumpCatalogueRevision(shopId, request.log);
         return reply.status(201).send(toImageDto(created));
       } catch (err: unknown) {
         const errWithCode = err as { code?: string; message?: string };
@@ -123,14 +138,15 @@ export const imagesRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (ra
       },
     },
     async (request, reply) => {
+      const shopId = request.shop!.id;
       const { productId } = request.params;
-      if (!(await findProductById(database.db, productId))) {
+      if (!(await findProductById(database.db, shopId, productId))) {
         return reply
           .status(404)
           .send(errorResponse('PRODUCT_NOT_FOUND', 'Product not found', request.id));
       }
 
-      const items = await listProductImages(database.db, productId);
+      const items = await listProductImages(database.db, shopId, productId);
       return items.map(toImageDto);
     },
   );
@@ -151,39 +167,25 @@ export const imagesRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (ra
       },
     },
     async (request, reply) => {
+      const shopId = request.shop!.id;
       const { productId, id } = request.params;
       const data = request.body;
 
-      const existing = await findProductImageById(database.db, productId, id);
+      const existing = await findProductImageById(database.db, shopId, productId, id);
       if (!existing)
         return reply
           .status(404)
           .send(errorResponse('IMAGE_NOT_FOUND', 'Image not found', request.id));
 
       if (data.variantId) {
-        const check = await validateVariantBelongsToProduct(database.db, productId, data.variantId);
-        if (check === 'not_found') {
-          return reply
-            .status(404)
-            .send(errorResponse('VARIANT_NOT_FOUND', 'Variant not found', request.id));
-        }
-        if (check === 'mismatch') {
-          return reply
-            .status(400)
-            .send(
-              errorResponse(
-                'VARIANT_MISMATCH',
-                'Variant does not belong to this product',
-                request.id,
-              ),
-            );
-        }
+        const err = await rejectInvalidVariant(shopId, productId, data.variantId, request.id);
+        if (err) return reply.status(err.status).send(err.body);
       }
 
       const updated = await database.db.transaction((tx) =>
-        updateProductImage(tx, productId, id, data),
+        updateProductImage(tx, shopId, productId, id, data),
       );
-      bumpCatalogueRevision(request.log);
+      bumpCatalogueRevision(shopId, request.log);
       return toImageDto(updated!);
     },
   );
@@ -203,16 +205,17 @@ export const imagesRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (ra
       },
     },
     async (request, reply) => {
+      const shopId = request.shop!.id;
       const { productId, id } = request.params;
-      const existing = await findProductImageById(database.db, productId, id);
+      const existing = await findProductImageById(database.db, shopId, productId, id);
       if (!existing)
         return reply
           .status(404)
           .send(errorResponse('IMAGE_NOT_FOUND', 'Image not found', request.id));
 
       try {
-        await database.db.transaction((tx) => deleteProductImage(tx, productId, id));
-        bumpCatalogueRevision(request.log);
+        await database.db.transaction((tx) => deleteProductImage(tx, shopId, productId, id));
+        bumpCatalogueRevision(shopId, request.log);
         return { success: true as const };
       } catch (err: unknown) {
         const errWithCode = err as { code?: string; message?: string };

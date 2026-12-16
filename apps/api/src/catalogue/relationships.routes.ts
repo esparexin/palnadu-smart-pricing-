@@ -21,6 +21,7 @@ import {
   type DatabaseClient,
 } from '@palnadu/persistence';
 import { errorResponse, requireAdminAuth, requireAdminPermission } from '../auth/auth.guards.js';
+import { requireShopContext } from '../auth/shop-context.guards.js';
 import { bumpCatalogueRevision } from './catalogue-revision.js';
 
 export interface CatalogueRouteOptions {
@@ -53,10 +54,12 @@ export const relationshipsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = as
   const adminManage = [
     requireAdminAuth(database),
     requireAdminPermission(...PERMISSION_GROUPS.CATALOGUE_MANAGE),
+    requireShopContext(database),
   ];
   const adminRead = [
     requireAdminAuth(database),
     requireAdminPermission(...PERMISSION_GROUPS.CATALOGUE_READ),
+    requireShopContext(database),
   ];
 
   // POST /api/v1/admin/products/:productId/relationships
@@ -76,6 +79,7 @@ export const relationshipsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = as
       },
     },
     async (request, reply) => {
+      const shopId = request.shop!.id;
       const { productId } = request.params;
       const { targetProductId, relationshipType, confirmedByAdmin, notes } = request.body;
 
@@ -91,12 +95,12 @@ export const relationshipsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = as
           );
       }
 
-      if (!(await findProductById(database.db, productId))) {
+      if (!(await findProductById(database.db, shopId, productId))) {
         return reply
           .status(404)
           .send(errorResponse('PRODUCT_NOT_FOUND', 'Source product not found', request.id));
       }
-      if (!(await findProductById(database.db, targetProductId))) {
+      if (!(await findProductById(database.db, shopId, targetProductId))) {
         return reply
           .status(404)
           .send(errorResponse('PRODUCT_NOT_FOUND', 'Target product not found', request.id));
@@ -104,6 +108,7 @@ export const relationshipsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = as
 
       const dup = await findRelationshipBySourceTargetType(
         database.db,
+        shopId,
         productId,
         targetProductId,
         relationshipType,
@@ -116,13 +121,13 @@ export const relationshipsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = as
           );
       }
 
-      const created = await createProductRelationship(database.db, productId, {
+      const created = await createProductRelationship(database.db, shopId, productId, {
         targetProductId,
         relationshipType,
         confirmedByAdmin,
         notes,
       });
-      bumpCatalogueRevision(request.log);
+      bumpCatalogueRevision(shopId, request.log);
       return reply.status(201).send(toRelDto(created));
     },
   );
@@ -138,14 +143,15 @@ export const relationshipsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = as
       },
     },
     async (request, reply) => {
+      const shopId = request.shop!.id;
       const { productId } = request.params;
-      if (!(await findProductById(database.db, productId))) {
+      if (!(await findProductById(database.db, shopId, productId))) {
         return reply
           .status(404)
           .send(errorResponse('PRODUCT_NOT_FOUND', 'Product not found', request.id));
       }
 
-      const items = await listProductRelationships(database.db, productId);
+      const items = await listProductRelationships(database.db, shopId, productId);
       return items.map(toRelDto);
     },
   );
@@ -167,10 +173,11 @@ export const relationshipsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = as
       },
     },
     async (request, reply) => {
+      const shopId = request.shop!.id;
       const { productId, id } = request.params;
       const data = request.body;
 
-      const existing = await findProductRelationshipById(database.db, productId, id);
+      const existing = await findProductRelationshipById(database.db, shopId, productId, id);
       if (!existing)
         return reply
           .status(404)
@@ -179,6 +186,7 @@ export const relationshipsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = as
       if (data.relationshipType && data.relationshipType !== existing.relationshipType) {
         const dup = await findRelationshipBySourceTargetType(
           database.db,
+          shopId,
           productId,
           existing.targetProductId,
           data.relationshipType,
@@ -197,8 +205,8 @@ export const relationshipsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = as
         }
       }
 
-      const updated = await updateProductRelationship(database.db, productId, id, data);
-      bumpCatalogueRevision(request.log);
+      const updated = await updateProductRelationship(database.db, shopId, productId, id, data);
+      bumpCatalogueRevision(shopId, request.log);
       return toRelDto(updated!);
     },
   );
@@ -214,15 +222,16 @@ export const relationshipsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = as
       },
     },
     async (request, reply) => {
+      const shopId = request.shop!.id;
       const { productId, id } = request.params;
-      const existing = await findProductRelationshipById(database.db, productId, id);
+      const existing = await findProductRelationshipById(database.db, shopId, productId, id);
       if (!existing)
         return reply
           .status(404)
           .send(errorResponse('RELATIONSHIP_NOT_FOUND', 'Relationship not found', request.id));
 
-      await deleteProductRelationship(database.db, productId, id);
-      bumpCatalogueRevision(request.log);
+      await deleteProductRelationship(database.db, shopId, productId, id);
+      bumpCatalogueRevision(shopId, request.log);
       return { success: true as const };
     },
   );

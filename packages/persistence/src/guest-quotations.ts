@@ -41,12 +41,16 @@ export function toGuestQuotationDetail(
 
 export async function listGuestQuotations(
   db: DbExecutor,
+  shopId: string,
   session: GuestSessionRecord,
 ): Promise<GuestQuotationDetail[]> {
+  if (session.shopId !== shopId) return [];
   const rows = await db
     .select()
     .from(quotationRequests)
-    .where(eq(quotationRequests.guestSessionId, session.id))
+    .where(
+      and(eq(quotationRequests.shopId, shopId), eq(quotationRequests.guestSessionId, session.id)),
+    )
     .orderBy(desc(quotationRequests.createdAt));
 
   if (rows.length === 0) return [];
@@ -74,14 +78,20 @@ export async function listGuestQuotations(
 
 export async function findGuestQuotationById(
   db: DbExecutor,
+  shopId: string,
   session: GuestSessionRecord,
   quotationId: string,
 ): Promise<GuestQuotationDetail | null> {
+  if (session.shopId !== shopId) return null;
   const [row] = await db
     .select()
     .from(quotationRequests)
     .where(
-      and(eq(quotationRequests.id, quotationId), eq(quotationRequests.guestSessionId, session.id)),
+      and(
+        eq(quotationRequests.id, quotationId),
+        eq(quotationRequests.shopId, shopId),
+        eq(quotationRequests.guestSessionId, session.id),
+      ),
     )
     .limit(1);
 
@@ -98,17 +108,23 @@ export async function findGuestQuotationById(
 
 export async function updateGuestQuotationEmail(
   db: DbExecutor,
+  shopId: string,
   session: GuestSessionRecord,
   quotationId: string,
   email: string | null,
 ): Promise<GuestQuotationDetail | null> {
+  if (session.shopId !== shopId) return null;
   const normalized = normalizeGuestEmail(email);
 
   const [existing] = await db
     .select()
     .from(quotationRequests)
     .where(
-      and(eq(quotationRequests.id, quotationId), eq(quotationRequests.guestSessionId, session.id)),
+      and(
+        eq(quotationRequests.id, quotationId),
+        eq(quotationRequests.shopId, shopId),
+        eq(quotationRequests.guestSessionId, session.id),
+      ),
     )
     .limit(1);
 
@@ -120,7 +136,7 @@ export async function updateGuestQuotationEmail(
       customerEmail: normalized,
       updatedAt: new Date(),
     })
-    .where(eq(quotationRequests.id, existing.id))
+    .where(and(eq(quotationRequests.id, existing.id), eq(quotationRequests.shopId, shopId)))
     .returning();
 
   const itemRows = await db

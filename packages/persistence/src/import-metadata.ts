@@ -3,7 +3,11 @@ import type { DbExecutor } from './client.js';
 import { createBrand, findBrandByNormalizedNameOrSlug } from './catalogue-brands.js';
 import { createCategory, findCategoryByNormalizedNameOrSlug } from './catalogue-categories.js';
 
-export async function resolveBrand(db: DbExecutor, name?: string): Promise<string | null> {
+export async function resolveBrand(
+  db: DbExecutor,
+  shopId: string,
+  name?: string,
+): Promise<string | null> {
   const trimmed = name?.trim();
   if (!trimmed) return null;
 
@@ -16,19 +20,19 @@ export async function resolveBrand(db: DbExecutor, name?: string): Promise<strin
   if (resolution.status === 'canonical' || resolution.status === 'alias') {
     const canonical = resolution.brand;
     const existing =
-      (await findBrandByNormalizedNameOrSlug(db, canonical.name, canonical.slug)) ||
-      (await findBrandByNormalizedNameOrSlug(db, trimmed));
+      (await findBrandByNormalizedNameOrSlug(db, shopId, canonical.name, canonical.slug)) ||
+      (await findBrandByNormalizedNameOrSlug(db, shopId, trimmed));
 
     if (existing) return existing.id;
 
-    const created = await createBrand(db, {
+    const created = await createBrand(db, shopId, {
       name: canonical.name,
       slug: canonical.slug,
     });
     return created.id;
   }
 
-  const existing = await findBrandByNormalizedNameOrSlug(db, trimmed);
+  const existing = await findBrandByNormalizedNameOrSlug(db, shopId, trimmed);
   if (existing) return existing.id;
 
   const cleanSlug = slugify(trimmed);
@@ -36,18 +40,22 @@ export async function resolveBrand(db: DbExecutor, name?: string): Promise<strin
     throw new Error(`Cannot generate valid slug for brand '${trimmed}'`);
   }
 
-  const created = await createBrand(db, {
+  const created = await createBrand(db, shopId, {
     name: trimmed,
     slug: cleanSlug,
   });
   return created.id;
 }
 
-export async function resolveCategory(db: DbExecutor, name?: string): Promise<string | null> {
+export async function resolveCategory(
+  db: DbExecutor,
+  shopId: string,
+  name?: string,
+): Promise<string | null> {
   if (!name) return null;
-  const existing = await findCategoryByNormalizedNameOrSlug(db, name);
+  const existing = await findCategoryByNormalizedNameOrSlug(db, shopId, name);
   if (existing) return existing.id;
-  const created = await createCategory(db, {
+  const created = await createCategory(db, shopId, {
     name,
     slug: slugify(name) || 'category-' + Date.now(),
   });

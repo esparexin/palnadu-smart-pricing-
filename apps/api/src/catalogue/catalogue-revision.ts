@@ -1,14 +1,27 @@
 import type { FastifyBaseLogger } from 'fastify';
+import { DEFAULT_SHOP_ID } from '@palnadu/persistence';
 
-let currentCatalogueRevision = Date.now().toString(36);
+const shopRevisions = new Map<string, string>();
+let revisionSequence = 0;
 
-export function getCatalogueRevision(): string {
-  return currentCatalogueRevision;
+function nextRevision(): string {
+  revisionSequence += 1;
+  return `${Date.now().toString(36)}-${revisionSequence.toString(36)}`;
 }
 
-export function bumpCatalogueRevision(logger?: FastifyBaseLogger): string {
-  currentCatalogueRevision = Date.now().toString(36);
-  logger?.info({ catalogueRevision: currentCatalogueRevision }, 'Catalogue revision bumped');
+export function getCatalogueRevision(shopId: string = DEFAULT_SHOP_ID): string {
+  let revision = shopRevisions.get(shopId);
+  if (!revision) {
+    revision = nextRevision();
+    shopRevisions.set(shopId, revision);
+  }
+  return revision;
+}
+
+export function bumpCatalogueRevision(shopId: string, logger?: FastifyBaseLogger): string {
+  const revision = nextRevision();
+  shopRevisions.set(shopId, revision);
+  logger?.info({ shopId, catalogueRevision: revision }, 'Catalogue revision bumped');
 
   const revalidateUrl = process.env.STOREFRONT_REVALIDATE_URL;
   const revalidateSecret = process.env.REVALIDATE_SECRET;
@@ -19,18 +32,26 @@ export function bumpCatalogueRevision(logger?: FastifyBaseLogger): string {
         'Content-Type': 'application/json',
         'x-revalidate-secret': revalidateSecret,
       },
-      body: JSON.stringify({ revision: currentCatalogueRevision, tag: 'catalogue' }),
+      body: JSON.stringify({ shopId, revision, tag: `catalogue:${shopId}` }),
     }).catch((err) => {
       logger?.warn(
-        { err: err instanceof Error ? err.message : String(err) },
+        { shopId, err: err instanceof Error ? err.message : String(err) },
         'Storefront revalidation trigger failed',
       );
     });
   }
 
-  return currentCatalogueRevision;
+  return revision;
 }
 
-export function resetCatalogueRevisionForTesting(revision?: string): void {
-  currentCatalogueRevision = revision ?? Date.now().toString(36);
+export function resetCatalogueRevisionForTesting(revision?: string, shopId?: string): void {
+  if (shopId) {
+    if (revision) shopRevisions.set(shopId, revision);
+    else shopRevisions.delete(shopId);
+    return;
+  }
+  shopRevisions.clear();
+  if (revision) {
+    shopRevisions.set(DEFAULT_SHOP_ID, revision);
+  }
 }
