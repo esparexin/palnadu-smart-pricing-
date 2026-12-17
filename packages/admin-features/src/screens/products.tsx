@@ -385,9 +385,13 @@ export default function ProductsPage() {
 
   const brandMap = new Map(brands.map((b) => [b.id, b.name]));
   const totalPages = Math.ceil(total / limit);
+  const showMobileBar =
+    canManage && !workflow && !pendingDelete && !isLoading && !error && products.length > 0;
 
   return (
-    <div className="space-y-6">
+    <div
+      className={`space-y-6 ${showMobileBar ? 'pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:pb-0' : ''}`}
+    >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="font-bold text-2xl text-slate-900 tracking-tight">
@@ -512,12 +516,7 @@ export default function ProductsPage() {
           </div>
         </div>
       )}
-      <MobileActionBar
-        ariaLabel="Product actions"
-        visible={
-          canManage && !workflow && !pendingDelete && !isLoading && !error && products.length > 0
-        }
-      >
+      <MobileActionBar ariaLabel="Product actions" visible={showMobileBar}>
         <CreateProductLink
           onOpen={() => setWorkflow({ mode: 'new' })}
           className="touch-target flex w-full items-center justify-center rounded-lg bg-emerald-600 px-4 py-2.5 font-semibold text-sm text-white shadow-sm hover:bg-emerald-700"

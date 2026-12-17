@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
 import { slugify, type CategoryResponse } from '@palnadu/contracts';
 import { WorkflowDialog } from './workflow-dialog';
 
@@ -39,6 +39,7 @@ export function CategoryModal({
   const [error, setError] = useState<string | null>(null);
 
   const submitting = useRef(false);
+  const formId = useId();
   if (!isOpen) return null;
 
   const validParentOptions = categories.filter((c) => !category || c.id !== category.id);
@@ -82,6 +83,18 @@ export function CategoryModal({
       onClose={onClose}
       dirty={name !== initial.name || slug !== initial.slug || parentId !== initial.parentId}
       busy={isSubmitting}
+      footer={
+        <div className="flex justify-end">
+          <button
+            type="submit"
+            form={formId}
+            disabled={isSubmitting}
+            className="touch-target rounded-md bg-emerald-600 px-4 py-2 font-medium text-sm text-white hover:bg-emerald-700 disabled:opacity-50"
+          >
+            {isSubmitting ? 'Saving...' : isEditing ? 'Save Changes' : 'Create Category'}
+          </button>
+        </div>
+      }
     >
       {error && (
         <div className="mt-4 rounded-md bg-red-50 p-3 text-red-800 text-xs" role="alert">
@@ -89,7 +102,7 @@ export function CategoryModal({
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+      <form id={formId} onSubmit={handleSubmit} className="mt-4 space-y-4">
         <div>
           <label htmlFor="cat-name" className="block font-medium text-slate-700 text-xs">
             Category Name *
@@ -143,16 +156,6 @@ export function CategoryModal({
               </option>
             ))}
           </select>
-        </div>
-
-        <div className="sticky bottom-0 mt-6 flex justify-end border-t border-slate-200 bg-white py-3">
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="touch-target rounded-md bg-emerald-600 px-4 py-2 font-medium text-sm text-white hover:bg-emerald-700 disabled:opacity-50"
-          >
-            {isSubmitting ? 'Saving...' : isEditing ? 'Save Changes' : 'Create Category'}
-          </button>
         </div>
       </form>
     </WorkflowDialog>

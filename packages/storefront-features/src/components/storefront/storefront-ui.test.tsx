@@ -11,6 +11,7 @@ import { ProductCard } from './product-card';
 import { StorefrontFooter } from './storefront-footer';
 import { StorefrontHeader } from './storefront-header';
 import { STOREFRONT_NAV_ITEMS } from './storefront-nav';
+import StorefrontHomePage from '../../screens/home';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
@@ -131,5 +132,22 @@ describe('Simplified storefront UI components', () => {
     expect(successHtml).toContain('Quote Request Sent');
     expect(successHtml).toContain('SQ-2026-001');
     expect(successHtml).toContain('View Quotations');
+  });
+
+  it('avoids dead bottom padding on StorefrontHomePage when basket is empty', () => {
+    const html = renderToStaticMarkup(
+      wrap(
+        <StorefrontHomePage
+          initial={{
+            products: [sampleProduct],
+            total: 1,
+            categories: [],
+            brands: [],
+          }}
+        />,
+      ),
+    );
+    expect(html).not.toContain('pb-20');
+    expect(html).not.toContain('Review basket');
   });
 });

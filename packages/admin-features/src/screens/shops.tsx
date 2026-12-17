@@ -54,8 +54,12 @@ export default function AdminShopsScreen() {
   if (loading) return <LoadingState label="Loading shops..." />;
   if (error) return <ErrorState title="Shops Error" message={error} retry={loadShops} />;
 
+  const showMobileBar = canManage && modalShop === undefined && shops.length > 0;
+
   return (
-    <div className="space-y-6 pb-20 md:pb-0">
+    <div
+      className={`space-y-6 ${showMobileBar ? 'pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:pb-0' : ''}`}
+    >
       <div className="flex items-center justify-between gap-4">
         <h1 className="font-bold text-2xl text-slate-900 tracking-tight">Shops</h1>
         {canManage && (
@@ -202,10 +206,7 @@ export default function AdminShopsScreen() {
         </>
       )}
 
-      <MobileActionBar
-        ariaLabel="Shop actions"
-        visible={canManage && modalShop === undefined && shops.length > 0}
-      >
+      <MobileActionBar ariaLabel="Shop actions" visible={showMobileBar}>
         <button
           type="button"
           onClick={() => setModalShop(null)}

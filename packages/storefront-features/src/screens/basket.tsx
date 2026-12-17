@@ -94,11 +94,15 @@ export default function BasketPage() {
     }
   };
 
+  const hasBottomBar = canShowSubmitBar && !keyboardOpen;
+
   return (
-    <div className="storefront flex min-h-screen flex-col bg-slate-50">
+    <div
+      className={`storefront flex min-h-screen flex-col bg-slate-50 ${hasBottomBar ? 'pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:pb-0' : ''}`}
+    >
       <StorefrontHeader />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 space-y-4 px-3 py-4 pb-24 sm:px-6 md:pb-8 lg:px-8">
+      <main className="mx-auto w-full max-w-7xl flex-1 space-y-4 px-3 py-4 sm:px-6 sm:py-6 lg:px-8">
         <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-slate-500">
           <Link href={href('/')} className="hover:text-blue-600 focus:outline-none focus:underline">
             Products

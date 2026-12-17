@@ -135,9 +135,12 @@ export default function AdminMasterDataScreen() {
 
   const activeKind: MasterDataKind = tab === 'review' ? 'models' : tab;
   const rows = buildMasterRows(tab, models, units, attributes);
+  const showMobileBar = canManage && tab !== 'review' && !modalOpen;
 
   return (
-    <div className="space-y-5 pb-20 md:pb-6">
+    <div
+      className={`space-y-5 ${showMobileBar ? 'pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:pb-6' : 'md:pb-6'}`}
+    >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-bold text-2xl text-slate-900 tracking-tight">Master Data</h1>
@@ -188,10 +191,7 @@ export default function AdminMasterDataScreen() {
         />
       )}
 
-      <MobileActionBar
-        ariaLabel="Master data actions"
-        visible={canManage && tab !== 'review' && !modalOpen}
-      >
+      <MobileActionBar ariaLabel="Master data actions" visible={showMobileBar}>
         <button
           type="button"
           onClick={() => setModalOpen(true)}

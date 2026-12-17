@@ -249,7 +249,9 @@ export default function ProductCreateWorkflow({
   };
 
   return (
-    <div className="max-w-4xl space-y-6 pb-20 md:pb-4">
+    <div
+      className={`max-w-4xl space-y-6 ${!onClose && !keyboardOpen ? 'pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:pb-4' : 'pb-4'}`}
+    >
       <div className="flex items-center justify-between">
         <div>
           <h1 className="font-bold text-2xl text-slate-900 tracking-tight">

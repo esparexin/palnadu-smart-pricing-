@@ -34,11 +34,15 @@ export default function StorefrontHomePage({
     setPage,
   } = catalogue;
 
+  const hasBottomBar = isMounted && itemCount > 0;
+
   return (
-    <div className="storefront flex min-h-screen flex-col bg-slate-50">
+    <div
+      className={`storefront flex min-h-screen flex-col bg-slate-50 ${hasBottomBar ? 'pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:pb-0' : ''}`}
+    >
       <StorefrontHeader catalogue />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 space-y-3 px-3 py-3 pb-20 sm:px-6 sm:py-4 md:pb-6 lg:px-8">
+      <main className="mx-auto w-full max-w-7xl flex-1 space-y-3 px-3 py-3 sm:px-6 sm:py-4 lg:px-8">
         <h1 className="sr-only">Product catalogue</h1>
         <CatalogueSearch
           search={search}

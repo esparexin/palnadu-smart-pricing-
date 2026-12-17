@@ -116,9 +116,13 @@ export default function BrandsPage({ showLogo = false }: { showLogo?: boolean })
     setSelectedBrand(null);
     setModalOpen(true);
   };
+  const showMobileBar =
+    canManage && !modalOpen && !pendingDelete && !isLoading && !error && brands.length > 0;
 
   return (
-    <div className="space-y-6">
+    <div
+      className={`space-y-6 ${showMobileBar ? 'pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:pb-0' : ''}`}
+    >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="font-bold text-2xl text-slate-900 tracking-tight">Brands</h1>
@@ -316,12 +320,7 @@ export default function BrandsPage({ showLogo = false }: { showLogo?: boolean })
         </>
       )}
 
-      <MobileActionBar
-        ariaLabel="Brand actions"
-        visible={
-          canManage && !modalOpen && !pendingDelete && !isLoading && !error && brands.length > 0
-        }
-      >
+      <MobileActionBar ariaLabel="Brand actions" visible={showMobileBar}>
         <button
           type="button"
           onClick={openCreateBrand}

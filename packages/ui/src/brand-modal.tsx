@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useId, useMemo, useRef, useState } from 'react';
 import { slugify, type BrandResponse } from '@palnadu/contracts';
 import { fieldInputClass, FormField } from './form-field';
 import { InlineAlert } from './inline-alert';
@@ -42,6 +42,7 @@ export function BrandModal({ brand, isOpen, onClose, onSuccess, save }: BrandMod
   });
 
   const submitting = useRef(false);
+  const formId = useId();
   if (!isOpen) return null;
 
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -80,6 +81,18 @@ export function BrandModal({ brand, isOpen, onClose, onSuccess, save }: BrandMod
       onClose={onClose}
       dirty={name !== (brand?.name ?? '') || slug !== (brand?.slug ?? '')}
       busy={isSubmitting}
+      footer={
+        <div className="flex justify-end">
+          <button
+            type="submit"
+            form={formId}
+            disabled={isSubmitting}
+            className="touch-target rounded-md bg-emerald-600 px-4 py-2 font-medium text-sm text-white hover:bg-emerald-700 disabled:opacity-50"
+          >
+            {isSubmitting ? 'Saving...' : isEditing ? 'Save Changes' : 'Create Brand'}
+          </button>
+        </div>
+      }
     >
       {validation.formError && (
         <InlineAlert
@@ -90,7 +103,7 @@ export function BrandModal({ brand, isOpen, onClose, onSuccess, save }: BrandMod
         />
       )}
 
-      <form onSubmit={handleSubmit} noValidate className="mt-4 space-y-4">
+      <form id={formId} onSubmit={handleSubmit} noValidate className="mt-4 space-y-4">
         <FormField id="brand-name" label="Brand Name" required error={validation.getError('name')}>
           {(controlProps) => (
             <input
@@ -136,16 +149,6 @@ export function BrandModal({ brand, isOpen, onClose, onSuccess, save }: BrandMod
             />
           )}
         </FormField>
-
-        <div className="sticky bottom-0 mt-6 flex justify-end border-t border-slate-200 bg-white py-3">
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="touch-target rounded-md bg-emerald-600 px-4 py-2 font-medium text-sm text-white hover:bg-emerald-700 disabled:opacity-50"
-          >
-            {isSubmitting ? 'Saving...' : isEditing ? 'Save Changes' : 'Create Brand'}
-          </button>
-        </div>
       </form>
     </WorkflowDialog>
   );

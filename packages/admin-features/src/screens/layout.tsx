@@ -105,7 +105,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
         <main
           id="main-content"
           tabIndex={-1}
-          className="min-w-0 flex-1 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 lg:pb-8 focus:outline-none"
+          className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8 focus:outline-none"
         >
           <div key={activeShopId ?? 'default'}>
             {hasRouteAccess ? (

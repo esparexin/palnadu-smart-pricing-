@@ -1,13 +1,13 @@
 /* Shared scrolling, focus-safe padding, and reduced-motion-aware transitions */
 html {
   scroll-padding-top: 4.5rem;
-  scroll-padding-bottom: 5rem;
+  scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
 }
 
 .storefront {
   --feedback-duration: 120ms;
   --feedback-easing: ease-out;
-  scroll-padding-block: 4.5rem 5.5rem;
+  scroll-padding-block: 4.5rem calc(5.5rem + env(safe-area-inset-bottom, 0px));
 }
 
 .storefront :is(button, a, select, input, textarea) {
@@ -142,16 +142,12 @@ dialog::backdrop {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .storefront *,
-  .storefront *::before,
-  .storefront *::after,
-  .sq-platform *,
-  .sq-platform *::before,
-  .sq-platform *::after,
-  .sq-drawer,
-  .sq-drawer * {
-    animation: none !important;
-    transition: none !important;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
 }

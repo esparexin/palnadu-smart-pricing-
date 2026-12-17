@@ -41,6 +41,9 @@ export interface NotificationBannerProps {
   variant?: 'inline' | 'floating';
 }
 
+export const FLOATING_NOTIFICATION_CONTAINER_CLASS =
+  'pointer-events-none fixed inset-x-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] z-50 mx-auto flex max-w-sm flex-col gap-2 sm:inset-x-auto sm:top-20 sm:right-4 sm:bottom-auto sm:w-full';
+
 export function NotificationBanner({ variant = 'inline' }: NotificationBannerProps) {
   const { notifications, dismiss, pauseDismiss, resumeDismiss } = useNotification();
 
@@ -49,9 +52,7 @@ export function NotificationBanner({ variant = 'inline' }: NotificationBannerPro
   }
 
   const containerClass =
-    variant === 'floating'
-      ? 'pointer-events-none fixed inset-x-3 bottom-20 z-50 mx-auto flex max-w-sm flex-col gap-2 sm:inset-x-auto sm:top-20 sm:right-4 sm:bottom-auto sm:w-full'
-      : 'mb-6 w-full space-y-2';
+    variant === 'floating' ? FLOATING_NOTIFICATION_CONTAINER_CLASS : 'mb-6 w-full space-y-2';
 
   return (
     <div role="region" aria-label="Notifications" className={containerClass}>

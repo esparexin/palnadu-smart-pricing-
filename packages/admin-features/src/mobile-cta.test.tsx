@@ -2,6 +2,12 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { CANONICAL_PERMISSIONS } from '@palnadu/contracts';
+import { BrandModal } from '@palnadu/ui/brand-modal';
+import { CategoryModal } from '@palnadu/ui/category-modal';
+import {
+  FLOATING_NOTIFICATION_CONTAINER_CLASS,
+  NotificationBanner,
+} from '@palnadu/ui/notification-banner';
 import { NotificationProvider } from '@palnadu/ui/notification-context';
 import { MobileActionBar, MOBILE_ACTION_BAR_SURFACE_CLASS } from '@palnadu/ui/mobile-action-bar';
 import { ImportPreviewSection } from './components/imports/import-preview-section.js';
@@ -86,5 +92,31 @@ describe('Admin mobile CTA centralization and visibility', () => {
     );
     expect(hiddenHtml).toBe('');
     expect(MOBILE_ACTION_BAR_SURFACE_CLASS).toContain('backdrop-blur');
+  });
+
+  it('renders BrandModal and CategoryModal submit buttons in WorkflowDialog footer slot', () => {
+    const brandHtml = renderToStaticMarkup(
+      <BrandModal isOpen onClose={vi.fn()} onSuccess={vi.fn()} save={vi.fn()} />,
+    );
+    expect(brandHtml).toContain('<footer');
+    expect(brandHtml).toContain('Create Brand');
+
+    const categoryHtml = renderToStaticMarkup(
+      <CategoryModal isOpen categories={[]} onClose={vi.fn()} onSuccess={vi.fn()} save={vi.fn()} />,
+    );
+    expect(categoryHtml).toContain('<footer');
+    expect(categoryHtml).toContain('Create Category');
+  });
+
+  it('positions floating NotificationBanner clear of safe-area bottom CTA bars', () => {
+    expect(FLOATING_NOTIFICATION_CONTAINER_CLASS).toContain(
+      'bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))]',
+    );
+    const emptyHtml = renderToStaticMarkup(
+      <NotificationProvider>
+        <NotificationBanner variant="floating" />
+      </NotificationProvider>,
+    );
+    expect(emptyHtml).toBe('');
   });
 });
