@@ -486,6 +486,7 @@ describe('Product Image Limits (2–8) Lifecycle API', () => {
             {
               id: imageId,
               productId,
+              variantId: null,
               url: 'https://storage.example.com/products/replace.webp',
               altText: 'Replaced Camera',
               sortOrder: 0,

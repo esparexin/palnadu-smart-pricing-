@@ -1,6 +1,13 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import { ApproveCandidateRequestSchema, PERMISSION_GROUPS } from '@palnadu/contracts';
+import {
+  ApproveCandidateRequestSchema,
+  ImageCandidateListResponseSchema,
+  ImageCandidateResponseSchema,
+  PERMISSION_GROUPS,
+  SuccessResponseSchema,
+  type ImageCandidateResponse,
+} from '@palnadu/contracts';
 import {
   approveCandidateAndCreateImage,
   findBrandById,
@@ -16,6 +23,7 @@ import {
 } from '@palnadu/persistence';
 import { errorResponse, requireAdminAuth, requireAdminPermission } from '../auth/auth.guards.js';
 import { requireShopContext } from '../auth/shop-context.guards.js';
+import { toImageDto } from '../catalogue/catalogue-formatters.js';
 
 export interface DiscoveryRouteOptions {
   database: DatabaseClient;
@@ -29,6 +37,27 @@ const CandidateParamSchema = z
     candidateId: z.string().uuid(),
   })
   .strict();
+
+function toCandidateDto(
+  row: Awaited<ReturnType<typeof listImageCandidates>>[number],
+): ImageCandidateResponse {
+  return ImageCandidateResponseSchema.parse({
+    id: row.id,
+    productId: row.productId,
+    sourceUrl: row.sourceUrl,
+    thumbnailUrl: row.thumbnailUrl,
+    sourceDomain: row.sourceDomain,
+    providerName: row.providerName,
+    sourceType: row.sourceType,
+    matchConfidence: row.matchConfidence,
+    modelMatched: row.modelMatched,
+    licenceType: row.licenceType,
+    attributionText: row.attributionText,
+    status: row.status,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  });
+}
 
 function createDefaultDiscoveryService(): HybridImageDiscoveryService {
   return new HybridImageDiscoveryService([
@@ -114,7 +143,9 @@ export const discoveryRoutes: FastifyPluginAsync<DiscoveryRouteOptions> = async 
     });
 
     const saved = await saveImageCandidates(database.db, discovered);
-    return reply.status(200).send(saved);
+    return reply
+      .status(200)
+      .send(ImageCandidateListResponseSchema.parse(saved.map(toCandidateDto)));
   });
 
   // GET /products/:id/image-candidates
@@ -128,7 +159,9 @@ export const discoveryRoutes: FastifyPluginAsync<DiscoveryRouteOptions> = async 
       return reply.status(404).send(errorResponse('NOT_FOUND', 'Product not found', req.id));
     }
     const candidates = await listImageCandidates(database.db, shopId, params.data.id);
-    return reply.status(200).send(candidates);
+    return reply
+      .status(200)
+      .send(ImageCandidateListResponseSchema.parse(candidates.map(toCandidateDto)));
   });
 
   // POST /products/:id/image-candidates/:candidateId/approve
@@ -155,7 +188,10 @@ export const discoveryRoutes: FastifyPluginAsync<DiscoveryRouteOptions> = async 
         const result = await database.db.transaction((tx) =>
           approveCandidateAndCreateImage(tx, shopId, params.data.candidateId, body.data),
         );
-        return reply.status(201).send(result);
+        return reply.status(201).send({
+          candidate: toCandidateDto(result.candidate),
+          image: toImageDto(result.image),
+        });
       } catch (err: unknown) {
         const ec = (err as { code?: string })?.code;
         if (ec === 'IMAGE_LIMIT_EXCEEDED') {
@@ -184,7 +220,7 @@ export const discoveryRoutes: FastifyPluginAsync<DiscoveryRouteOptions> = async 
       }
 
       await updateCandidateStatus(database.db, shopId, params.data.candidateId, 'rejected');
-      return reply.status(200).send({ success: true });
+      return reply.status(200).send(SuccessResponseSchema.parse({ success: true }));
     },
   );
 };

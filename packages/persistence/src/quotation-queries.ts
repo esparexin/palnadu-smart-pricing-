@@ -1,14 +1,16 @@
 import { and, count, desc, eq, ilike, inArray, or } from 'drizzle-orm';
-import type {
-  AdminQuotationDetail,
-  AdminQuotationItemsResolve,
-  AdminQuotationListQuery,
-  CompanyProfile,
-  QuotationDeliveryStatus,
-  QuotationRevisionDto,
-  QuotationStatus,
+import {
+  canTransitionQuotation,
+  nullToUndefined,
+  omitUndefined,
+  type AdminQuotationDetail,
+  type AdminQuotationItemsResolve,
+  type AdminQuotationListQuery,
+  type CompanyProfile,
+  type QuotationDeliveryStatus,
+  type QuotationRevisionDto,
+  type QuotationStatus,
 } from '@palnadu/contracts';
-import { canTransitionQuotation } from '@palnadu/contracts';
 import { getCompanyProfile } from './company-settings.js';
 import type { DbExecutor } from './client.js';
 import {
@@ -24,7 +26,7 @@ export function toQuotationDetail(
   itemRows: (typeof quotationItems.$inferSelect)[],
   revisions?: QuotationRevisionDto[],
 ): AdminQuotationDetail {
-  return {
+  return omitUndefined({
     id: quotation.id,
     referenceNumber: quotation.referenceNumber,
     customerName: quotation.customerName,
@@ -43,11 +45,11 @@ export function toQuotationDetail(
     discountTotalPaise: quotation.discountTotalPaise,
     grandTotalPaise: quotation.grandTotalPaise,
     items: itemRows.map(serializeQuotationItem),
-    ...(revisions ? { revisions } : {}),
+    revisions: nullToUndefined(revisions),
     companySnapshot: (quotation.companySnapshot as CompanyProfile | null) ?? null,
     createdAt: quotation.createdAt.toISOString(),
     updatedAt: quotation.updatedAt.toISOString(),
-  };
+  }) as AdminQuotationDetail;
 }
 
 export async function findQuotationById(

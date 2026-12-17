@@ -47,7 +47,7 @@ export const companySettingsRoutes: FastifyPluginAsync<CompanySettingsRouteOptio
     },
     async (request) => {
       const profile = await getCompanyProfile(database.db, request.shop!.id);
-      return profile;
+      return CompanyProfileSchema.parse(profile);
     },
   );
 
@@ -68,7 +68,7 @@ export const companySettingsRoutes: FastifyPluginAsync<CompanySettingsRouteOptio
     },
     async (request) => {
       const updated = await updateCompanyProfile(database.db, request.shop!.id, request.body);
-      return updated;
+      return CompanyProfileSchema.parse(updated);
     },
   );
 };

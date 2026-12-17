@@ -144,15 +144,16 @@ export const quotationsRoutes: FastifyPluginAsync<QuotationsRouteOptions> = asyn
           (err, msg) => request.log.error(err, msg),
         );
 
-        return reply.status(201).send({
-          id: created.id,
-          referenceNumber: created.referenceNumber,
-          status: created.status as 'submitted' | 'issued',
-          deliveryStatus: deliveryStatus as
-            'not_applicable' | 'pending' | 'sent' | 'delivered' | 'failed',
-          expectedResponseText: created.expectedResponseText ?? null,
-          createdAt: created.createdAt.toISOString(),
-        });
+        return reply.status(201).send(
+          CustomerEnquiryResponseSchema.parse({
+            id: created.id,
+            referenceNumber: created.referenceNumber,
+            status: created.status,
+            deliveryStatus,
+            expectedResponseText: created.expectedResponseText ?? null,
+            createdAt: created.createdAt.toISOString(),
+          }),
+        );
       } catch (err: unknown) {
         const code = readErrorCode(err);
         if (code === 'PRODUCT_NOT_FOUND' || code === 'VARIANT_NOT_FOUND') {

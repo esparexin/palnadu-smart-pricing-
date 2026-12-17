@@ -15,6 +15,7 @@ import {
 import { CategoryAttributeAssignSchema } from './master-data.js';
 import {
   formatAttributeOptionsCsv,
+  nullToUndefined,
   omitUndefined,
   parseAttributeOptionsCsv,
 } from './master-data-helpers.js';
@@ -275,6 +276,10 @@ describe('Catalogue Contracts (packages/contracts)', () => {
     expect(formatAttributeOptionsCsv(parsedOptions)).toBe('2MP, 4MP, 8MP');
 
     expect(omitUndefined({ a: 1, b: undefined, c: null })).toEqual({ a: 1, c: null });
+    expect(nullToUndefined(null)).toBeUndefined();
+    expect(nullToUndefined(undefined)).toBeUndefined();
+    expect(nullToUndefined(false)).toBe(false);
+    expect(omitUndefined({ a: nullToUndefined(null), b: 'ok' })).toEqual({ b: 'ok' });
 
     const attrId = randomUUID();
     expect(() =>

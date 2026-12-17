@@ -14,6 +14,7 @@ import {
 } from '@palnadu/persistence';
 import { errorResponse, requireAdminAuth, requireAdminPermission } from '../auth/auth.guards.js';
 import { requireShopContext } from '../auth/shop-context.guards.js';
+import { toImageDto } from '../catalogue/catalogue-formatters.js';
 import { bumpCatalogueRevision } from '../catalogue/catalogue-revision.js';
 
 export interface MediaRouteOptions {
@@ -139,7 +140,7 @@ export const mediaRoutes: FastifyPluginAsync<MediaRouteOptions> = async (rawApp,
         });
         bumpCatalogueRevision(shopId, request.log);
 
-        return reply.status(201).send(created);
+        return reply.status(201).send(toImageDto(created));
       } catch (err: unknown) {
         const ec = (err as { code?: string })?.code;
         if (ec === 'IMAGE_LIMIT_EXCEEDED') {
@@ -210,7 +211,7 @@ export const mediaRoutes: FastifyPluginAsync<MediaRouteOptions> = async (rawApp,
         }
         bumpCatalogueRevision(shopId, request.log);
 
-        return reply.status(200).send(updated);
+        return reply.status(200).send(toImageDto(updated));
       } catch (err: unknown) {
         const message = err instanceof Error ? err.message : 'Image replacement failed';
         return reply.status(400).send(errorResponse('IMAGE_REPLACE_ERROR', message, request.id));

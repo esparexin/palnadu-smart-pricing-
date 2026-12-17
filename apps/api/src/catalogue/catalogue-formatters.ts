@@ -2,6 +2,7 @@ import {
   BrandResponseSchema,
   CategoryResponseSchema,
   ImageResponseSchema,
+  nullToUndefined,
   omitUndefined,
   VariantResponseSchema,
   type BrandResponse,
@@ -30,8 +31,8 @@ export function formatAdminCategory(
   return CategoryResponseSchema.parse(
     omitUndefined({
       ...formatCategory(c),
-      scope: c.scope,
-      visibility: c.visibility,
+      scope: nullToUndefined(c.scope),
+      visibility: nullToUndefined(c.visibility),
       canonicalId: c.canonicalId,
     }),
   );
@@ -66,8 +67,8 @@ export function formatAdminBrand(b: {
   return BrandResponseSchema.parse(
     omitUndefined({
       ...formatBrand(b),
-      scope: b.scope,
-      visibility: b.visibility,
+      scope: nullToUndefined(b.scope),
+      visibility: nullToUndefined(b.visibility),
       canonicalId: b.canonicalId,
     }),
   );
@@ -97,7 +98,7 @@ export function toImageDto(
   return ImageResponseSchema.parse({
     id: img.id,
     productId: img.productId,
-    variantId: img.variantId,
+    variantId: img.variantId ?? null,
     url: img.url,
     altText: img.altText,
     sortOrder: img.sortOrder,

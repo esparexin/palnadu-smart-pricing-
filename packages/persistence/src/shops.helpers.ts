@@ -1,10 +1,12 @@
-import type {
-  AdminShopUpdate,
-  ShopMembershipRole,
-  ShopMembershipStatus,
-  ShopMembershipSummary,
-  ShopStatus,
-  ShopWithMembership,
+import {
+  nullToUndefined,
+  omitUndefined,
+  type AdminShopUpdate,
+  type ShopMembershipRole,
+  type ShopMembershipStatus,
+  type ShopMembershipSummary,
+  type ShopStatus,
+  type ShopWithMembership,
 } from '@palnadu/contracts';
 import { shops } from './shops.schema.js';
 
@@ -39,7 +41,7 @@ export function toShopDto(
       }
     : null;
 
-  return {
+  return omitUndefined({
     id: row.id,
     name: row.name,
     slug: row.slug,
@@ -54,7 +56,7 @@ export function toShopDto(
     logoUrl: row.logoUrl,
     quotationTerms: row.quotationTerms,
     bankDetails: row.bankDetails,
-    autoIssueQuotations: row.autoIssueQuotations,
+    autoIssueQuotations: nullToUndefined(row.autoIssueQuotations),
     responseTimeframe: row.responseTimeframe,
     termsVersion: row.termsVersion,
     privacyVersion: row.privacyVersion,
@@ -62,7 +64,7 @@ export function toShopDto(
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     membership: mappedMembership,
-  };
+  }) as ShopWithMembership;
 }
 
 function normalizeOptional(value: string | null | undefined): string | null | undefined {

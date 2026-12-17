@@ -30,6 +30,11 @@ export function formatAttributeOptionsCsv(options: readonly MasterAttributeOptio
   return options.map((opt) => opt.label).join(', ');
 }
 
+/** Converts legacy null DB values on non-nullable optional schema fields to undefined. */
+export function nullToUndefined<T>(value: T | null | undefined): T | undefined {
+  return value === null ? undefined : value;
+}
+
 /** Strips undefined keys from an object to uphold optional-field undefined discipline. */
 export function omitUndefined<T extends Record<string, unknown>>(obj: T): Partial<T> {
   const result: Partial<T> = {};

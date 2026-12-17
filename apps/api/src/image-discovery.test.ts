@@ -98,7 +98,14 @@ function reqHeaders(server: { signCookie: (v: string) => string }) {
 const SAMPLE_CANDIDATE = {
   id: randomUUID(),
   sourceUrl: 'https://images.example.com/cam.jpg',
+  thumbnailUrl: null,
+  sourceDomain: 'images.example.com',
+  providerName: 'MockManufacturer',
+  sourceType: 'manufacturer' as const,
   matchConfidence: 'exact_model' as const,
+  modelMatched: 'CP-UNC-TA41ZL4-MDS',
+  licenceType: 'commercial_allowed' as const,
+  attributionText: 'Official product catalog',
   status: 'pending' as const,
   createdAt: new Date(),
   updatedAt: new Date(),
@@ -244,18 +251,30 @@ describe('Product Image Discovery API', () => {
     vi.spyOn(mockDb.db, 'update').mockReturnValue({
       set: vi.fn().mockReturnValue({
         where: vi.fn().mockReturnValue({
-          returning: vi.fn().mockResolvedValue([{ id: candidateId, status: 'approved' }]),
+          returning: vi
+            .fn()
+            .mockResolvedValue([
+              { ...SAMPLE_CANDIDATE, id: candidateId, productId, status: 'approved' },
+            ]),
         }),
       }),
     } as never);
 
     vi.spyOn(mockDb.db, 'insert').mockReturnValue({
       values: vi.fn().mockReturnValue({
-        returning: vi
-          .fn()
-          .mockResolvedValue([
-            { id: randomUUID(), productId, url: SAMPLE_CANDIDATE.sourceUrl, isPrimary: false },
-          ]),
+        returning: vi.fn().mockResolvedValue([
+          {
+            id: randomUUID(),
+            productId,
+            variantId: null,
+            url: SAMPLE_CANDIDATE.sourceUrl,
+            altText: 'Front dome view',
+            sortOrder: 0,
+            isPrimary: false,
+            rightsStatus: 'verified_commercial',
+            createdAt: new Date(),
+          },
+        ]),
       }),
     } as never);
 
