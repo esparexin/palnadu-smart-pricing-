@@ -5,15 +5,76 @@ import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { ErrorBoundary } from './error-boundary';
 import { WorkflowActivityContext, type WorkflowActivity } from './workflow-activity';
 
+export type WorkflowDialogSize = 'sm' | 'md' | 'lg' | 'full';
+
 export interface WorkflowDialogProps {
   title: string;
   children: React.ReactNode;
   footer?: React.ReactNode;
   onClose: () => void;
   fullScreen?: boolean;
-  size?: 'md' | 'lg' | 'full';
+  size?: WorkflowDialogSize;
   dirty?: boolean;
   busy?: boolean;
+}
+
+const DIALOG_SIZE_CLASS: Readonly<Record<WorkflowDialogSize, string>> = {
+  sm: 'w-[calc(100%-1.5rem)] max-w-md h-auto max-h-[88dvh] rounded-xl border border-slate-200 shadow-xl sm:max-h-[90dvh]',
+  md: 'w-[calc(100%-1.5rem)] max-w-xl h-auto max-h-[88dvh] rounded-xl border border-slate-200 shadow-xl sm:max-h-[90dvh]',
+  lg: 'w-[calc(100%-1.5rem)] max-w-3xl h-auto max-h-[90dvh] rounded-xl border border-slate-200 shadow-xl sm:max-h-[92dvh]',
+  full: 'h-[100dvh] max-h-[100dvh] w-full max-w-none',
+};
+
+const WRAPPER_SIZE_CLASS: Readonly<Record<WorkflowDialogSize, string>> = {
+  sm: 'flex max-h-[88dvh] flex-col sm:max-h-[90dvh]',
+  md: 'flex max-h-[88dvh] flex-col sm:max-h-[90dvh]',
+  lg: 'flex max-h-[90dvh] flex-col sm:max-h-[92dvh]',
+  full: 'flex h-full max-h-[100dvh] flex-col',
+};
+
+export interface DialogFooterActionsProps {
+  cancelLabel?: string;
+  submitLabel: string;
+  busyLabel?: string;
+  busy?: boolean;
+  disabled?: boolean;
+  formId?: string;
+  onCancel: () => void;
+  onSubmit?: () => void;
+}
+
+/** Shared compact, mobile-safe footer action bar for modal workflows. */
+export function DialogFooterActions({
+  cancelLabel = 'Cancel',
+  submitLabel,
+  busyLabel = 'Saving...',
+  busy = false,
+  disabled = false,
+  formId,
+  onCancel,
+  onSubmit,
+}: DialogFooterActionsProps) {
+  return (
+    <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      <button
+        type="button"
+        onClick={onCancel}
+        disabled={busy}
+        className="min-h-11 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+      >
+        {cancelLabel}
+      </button>
+      <button
+        type={onSubmit ? 'button' : 'submit'}
+        form={onSubmit ? undefined : formId}
+        onClick={onSubmit}
+        disabled={busy || disabled}
+        className="min-h-11 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+      >
+        {busy ? busyLabel : submitLabel}
+      </button>
+    </div>
+  );
 }
 
 function containTabFocus(event: React.KeyboardEvent<HTMLDialogElement>): void {
@@ -121,13 +182,7 @@ export function WorkflowDialog({
         event.preventDefault();
         requestClose();
       }}
-      className={`m-auto h-[100dvh] max-h-[100dvh] w-full max-w-none overflow-hidden overscroll-contain bg-white p-0 text-slate-900 backdrop:bg-slate-900/50 ${
-        resolvedSize === 'full'
-          ? ''
-          : resolvedSize === 'lg'
-            ? 'sm:h-auto sm:max-h-[92dvh] sm:max-w-3xl sm:rounded-xl sm:shadow-xl'
-            : 'sm:h-auto sm:max-h-[90dvh] sm:max-w-xl sm:rounded-xl sm:shadow-xl'
-      }`}
+      className={`m-auto overflow-hidden overscroll-contain bg-white p-0 text-slate-900 backdrop:bg-slate-900/50 ${DIALOG_SIZE_CLASS[resolvedSize]}`}
     >
       <style media="print">{`
         body:has(dialog[open] .quotation-print-page) * { visibility: hidden; }
@@ -144,11 +199,9 @@ export function WorkflowDialog({
         dialog[open] .quotation-print-page { position: absolute; top: 0; left: 0; width: 100%; }
         dialog[open]::backdrop { background: transparent; }
       `}</style>
-      <div
-        className={`flex h-full flex-col ${resolvedSize === 'full' ? 'max-h-[100dvh]' : 'max-h-[90dvh] max-sm:max-h-[100dvh]'}`}
-      >
-        <header className="flex shrink-0 items-center justify-between gap-4 border-b border-slate-200 p-4">
-          <h2 id={titleId} className="text-lg font-bold">
+      <div className={WRAPPER_SIZE_CLASS[resolvedSize]}>
+        <header className="flex shrink-0 items-center justify-between gap-4 border-b border-slate-200 px-4 py-3 sm:px-5">
+          <h2 id={titleId} className="truncate text-base font-bold text-slate-900 sm:text-lg">
             {title}
           </h2>
           <button
@@ -156,7 +209,7 @@ export function WorkflowDialog({
             type="button"
             onClick={requestClose}
             disabled={busy}
-            className="min-h-11 min-w-11 rounded-md px-3 text-sm font-medium hover:bg-slate-100 disabled:opacity-50"
+            className="min-h-11 min-w-11 shrink-0 rounded-md px-3 text-sm font-medium text-slate-600 hover:bg-slate-100 disabled:opacity-50"
           >
             Close
           </button>
@@ -190,16 +243,16 @@ export function WorkflowDialog({
           </div>
         )}
         <div
-          className={`min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 ${
-            footer ? '' : 'pb-[max(1rem,env(safe-area-inset-bottom))]'
-          }`}
+          className={`min-h-0 overflow-y-auto overscroll-contain p-4 sm:px-5 ${
+            resolvedSize === 'full' ? 'flex-1' : ''
+          } ${footer ? '' : 'pb-[max(1rem,env(safe-area-inset-bottom))]'}`}
         >
           <WorkflowActivityContext.Provider value={report}>
             <ErrorBoundary title="Workflow rendering error">{children}</ErrorBoundary>
           </WorkflowActivityContext.Provider>
         </div>
         {footer && (
-          <footer className="shrink-0 border-t border-slate-200 bg-white px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <footer className="shrink-0 border-t border-slate-200 bg-slate-50/70 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5">
             {footer}
           </footer>
         )}

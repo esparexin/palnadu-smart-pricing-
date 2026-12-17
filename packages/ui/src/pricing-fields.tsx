@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { calculatePricing, PricingInputSchema, type PricingDiscountType } from '@palnadu/contracts';
-import { FieldError } from './form-field';
+import { fieldInputClass, FormField } from './form-field';
 
 export interface PricingState {
   mrpRupees: string;
@@ -50,61 +50,53 @@ export function PricingFields({ value, onChange, disabled }: PricingFieldsProps)
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div>
-          <label htmlFor="price-mrp" className="block font-medium text-slate-700 text-xs">
-            MRP (₹)
-          </label>
-          <div className="relative mt-1">
-            <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400 text-sm">
-              ₹
-            </span>
-            <input
-              id="price-mrp"
-              type="number"
-              inputMode="decimal"
-              min="0"
-              step="0.01"
-              disabled={disabled}
-              value={value.mrpRupees}
-              onChange={(e) => onChange({ ...value, mrpRupees: e.target.value })}
-              placeholder="Optional"
-              className="touch-target w-full rounded-md border border-slate-300 bg-white pl-7 pr-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
-            />
-          </div>
-        </div>
+        <FormField id="price-mrp" label="MRP (₹)">
+          {(controlProps) => (
+            <div className="relative">
+              <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-sm text-slate-400">
+                ₹
+              </span>
+              <input
+                {...controlProps}
+                type="number"
+                inputMode="decimal"
+                min="0"
+                step="0.01"
+                disabled={disabled}
+                value={value.mrpRupees}
+                onChange={(e) => onChange({ ...value, mrpRupees: e.target.value })}
+                placeholder="Optional"
+                className={fieldInputClass(false, 'emerald', 'pl-7')}
+              />
+            </div>
+          )}
+        </FormField>
 
-        <div>
-          <label htmlFor="price-offer" className="block font-medium text-slate-700 text-xs">
-            Offer Price (₹)
-          </label>
-          <div className="relative mt-1">
-            <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400 text-sm">
-              ₹
-            </span>
-            <input
-              id="price-offer"
-              type="number"
-              inputMode="decimal"
-              min="0"
-              step="0.01"
-              disabled={disabled}
-              value={value.offerPriceRupees}
-              onChange={(e) => onChange({ ...value, offerPriceRupees: e.target.value })}
-              placeholder="Optional (quote-based)"
-              aria-invalid={isOfferExceedingMrp}
-              aria-describedby={isOfferExceedingMrp ? 'price-offer-error' : undefined}
-              className={`touch-target w-full rounded-md border bg-white pl-7 pr-3 py-2 text-sm focus:outline-none ${
-                isOfferExceedingMrp
-                  ? 'border-red-500 bg-red-50/40 focus:border-red-600'
-                  : 'border-slate-300 focus:border-emerald-500'
-              }`}
-            />
-          </div>
-          <FieldError
-            id="price-offer-error"
-            error={isOfferExceedingMrp ? 'Offer price cannot exceed MRP.' : null}
-          />
-        </div>
+        <FormField
+          id="price-offer"
+          label="Offer Price (₹)"
+          error={isOfferExceedingMrp ? 'Offer price cannot exceed MRP.' : null}
+        >
+          {(controlProps) => (
+            <div className="relative">
+              <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-sm text-slate-400">
+                ₹
+              </span>
+              <input
+                {...controlProps}
+                type="number"
+                inputMode="decimal"
+                min="0"
+                step="0.01"
+                disabled={disabled}
+                value={value.offerPriceRupees}
+                onChange={(e) => onChange({ ...value, offerPriceRupees: e.target.value })}
+                placeholder="Optional (quote-based)"
+                className={fieldInputClass(isOfferExceedingMrp, 'emerald', 'pl-7')}
+              />
+            </div>
+          )}
+        </FormField>
       </div>
 
       {!showDiscount && value.discountType === 'none' ? (
@@ -118,50 +110,51 @@ export function PricingFields({ value, onChange, disabled }: PricingFieldsProps)
         </button>
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div>
-            <label htmlFor="discount-type" className="block font-medium text-slate-700 text-xs">
-              Discount
-            </label>
-            <select
-              id="discount-type"
-              disabled={disabled}
-              value={value.discountType}
-              onChange={(e) => {
-                const nextType = e.target.value as PricingDiscountType;
-                if (nextType === 'none') setShowDiscount(false);
-                onChange({
-                  ...value,
-                  discountType: nextType,
-                  discountValueInput: nextType === 'none' ? '0' : value.discountValueInput,
-                });
-              }}
-              className="touch-target mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
-            >
-              <option value="none">No Discount</option>
-              <option value="fixed">Fixed Amount (₹ per unit)</option>
-              <option value="percentage">Percentage (% off)</option>
-            </select>
-          </div>
+          <FormField id="discount-type" label="Discount">
+            {(controlProps) => (
+              <select
+                {...controlProps}
+                disabled={disabled}
+                value={value.discountType}
+                onChange={(e) => {
+                  const nextType = e.target.value as PricingDiscountType;
+                  if (nextType === 'none') setShowDiscount(false);
+                  onChange({
+                    ...value,
+                    discountType: nextType,
+                    discountValueInput: nextType === 'none' ? '0' : value.discountValueInput,
+                  });
+                }}
+                className={fieldInputClass(false)}
+              >
+                <option value="none">No Discount</option>
+                <option value="fixed">Fixed Amount (₹ per unit)</option>
+                <option value="percentage">Percentage (% off)</option>
+              </select>
+            )}
+          </FormField>
 
           {value.discountType !== 'none' && (
-            <div>
-              <label htmlFor="discount-val" className="block font-medium text-slate-700 text-xs">
-                {value.discountType === 'percentage' ? 'Discount (%)' : 'Discount Amount (₹)'}
-              </label>
-              <input
-                id="discount-val"
-                type="number"
-                inputMode="decimal"
-                min="0"
-                max={value.discountType === 'percentage' ? '100' : undefined}
-                step={value.discountType === 'percentage' ? '0.1' : '0.01'}
-                disabled={disabled}
-                value={value.discountValueInput}
-                onChange={(e) => onChange({ ...value, discountValueInput: e.target.value })}
-                placeholder={value.discountType === 'percentage' ? 'e.g. 10' : 'e.g. 200'}
-                className="touch-target mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
-              />
-            </div>
+            <FormField
+              id="discount-val"
+              label={value.discountType === 'percentage' ? 'Discount (%)' : 'Discount Amount (₹)'}
+            >
+              {(controlProps) => (
+                <input
+                  {...controlProps}
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  max={value.discountType === 'percentage' ? '100' : undefined}
+                  step={value.discountType === 'percentage' ? '0.1' : '0.01'}
+                  disabled={disabled}
+                  value={value.discountValueInput}
+                  onChange={(e) => onChange({ ...value, discountValueInput: e.target.value })}
+                  placeholder={value.discountType === 'percentage' ? 'e.g. 10' : 'e.g. 200'}
+                  className={fieldInputClass(false)}
+                />
+              )}
+            </FormField>
           )}
         </div>
       )}
