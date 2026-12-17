@@ -10,7 +10,9 @@ import {
 } from '@palnadu/ui/notification-banner';
 import { NotificationProvider } from '@palnadu/ui/notification-context';
 import { MobileActionBar, MOBILE_ACTION_BAR_SURFACE_CLASS } from '@palnadu/ui/mobile-action-bar';
+import { PricingFields } from '@palnadu/ui/pricing-fields';
 import { ImportPreviewSection } from './components/imports/import-preview-section.js';
+import { ProductCoreFields } from './components/catalogue/product-core-fields.js';
 import ProductsPage from './screens/products.js';
 
 let mockPermissions: string[] = [CANONICAL_PERMISSIONS.CATALOGUE_READ];
@@ -118,5 +120,70 @@ describe('Admin mobile CTA centralization and visibility', () => {
       </NotificationProvider>,
     );
     expect(emptyHtml).toBe('');
+  });
+
+  it('renders ProductCoreFields with progressive disclosure and zero nested dialogs', () => {
+    const html = renderToStaticMarkup(
+      <ProductCoreFields
+        name="4MP Dome Camera"
+        onNameChange={vi.fn()}
+        slug="4mp-dome-camera"
+        onSlugChange={vi.fn()}
+        brandId=""
+        onBrandChange={vi.fn()}
+        brands={[]}
+        onBrandCreated={vi.fn()}
+        categories={[]}
+        selectedCategoryIds={[]}
+        onCategoryToggle={vi.fn()}
+        onCategoryCreated={vi.fn()}
+        unit="piece"
+        unitId=""
+        onUnitChange={vi.fn()}
+        model=""
+        modelId=""
+        onModelChange={vi.fn()}
+        compatibleModelIds={[]}
+        onCompatibleToggle={vi.fn()}
+        units={[]}
+        models={[]}
+        onMasterReload={vi.fn().mockResolvedValue(undefined)}
+        specifications={{}}
+        onSpecificationsChange={vi.fn()}
+        onAttributesLoaded={vi.fn()}
+        description=""
+        onDescriptionChange={vi.fn()}
+        pricing={{
+          mrpRupees: '',
+          offerPriceRupees: '',
+          discountType: 'none',
+          discountValueInput: '0',
+        }}
+        onPricingChange={vi.fn()}
+        status="draft"
+        onStatusChange={vi.fn()}
+      />,
+    );
+    expect(html).toContain('URL: /4mp-dome-camera');
+    expect(html).toContain('Pricing &amp; Discounts (optional)');
+    expect(html).toContain('Unit, Model &amp; Description (optional)');
+    expect(html).not.toContain('<dialog');
+  });
+
+  it('keeps offer price optional and omits developer jargon in PricingFields markup', () => {
+    const html = renderToStaticMarkup(
+      <PricingFields
+        value={{
+          mrpRupees: '',
+          offerPriceRupees: '',
+          discountType: 'none',
+          discountValueInput: '0',
+        }}
+        onChange={vi.fn()}
+      />,
+    );
+    expect(html).not.toContain('Integer-Paise');
+    expect(html).not.toContain('required=""');
+    expect(html).toContain('Optional (quote-based)');
   });
 });

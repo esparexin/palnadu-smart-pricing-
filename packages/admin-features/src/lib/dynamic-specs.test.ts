@@ -10,6 +10,7 @@ import {
   isConditionalRuleSatisfied,
   mergeCategoryAttributes,
   validateDynamicRequiredSpecs,
+  validateProductCore,
 } from './dynamic-specs.js';
 import {
   buildCategoryTreeRows,
@@ -277,5 +278,45 @@ describe('dynamic-specs helpers', () => {
       ['c1', 0],
       ['c2', 1],
     ]);
+  });
+
+  it('validates product core fields while keeping pricing optional for quote-based products', () => {
+    expect(
+      validateProductCore({
+        name: 'Dome Camera',
+        slug: 'dome-camera',
+        requireSlug: true,
+        status: 'draft',
+        imageCount: 0,
+        mrpPaise: 0,
+        offerPricePaise: 0,
+        dynamicAttrs: [],
+        specifications: {},
+      }),
+    ).toBeNull();
+
+    expect(
+      validateProductCore({
+        name: 'Dome Camera',
+        status: 'published',
+        imageCount: 1,
+        mrpPaise: 0,
+        offerPricePaise: 0,
+        dynamicAttrs: [],
+        specifications: {},
+      }),
+    ).toContain('at least 2 images');
+
+    expect(
+      validateProductCore({
+        name: 'Dome Camera',
+        status: 'draft',
+        imageCount: 0,
+        mrpPaise: 1000,
+        offerPricePaise: 1200,
+        dynamicAttrs: [],
+        specifications: {},
+      }),
+    ).toBe('Offer price cannot exceed MRP.');
   });
 });
