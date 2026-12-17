@@ -31,84 +31,67 @@ export function QuotationCommercialSummary() {
   }, []);
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-3">
-        <div>
-          <h2 className="font-semibold text-base text-slate-900">
-            Quotation Request &amp; Delivery Summary
-          </h2>
-          <p className="text-xs text-slate-500">
-            Automated estimates delivered to prospective commercial clients.
-          </p>
-        </div>
-        <span className="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-0.5 font-medium text-xs text-blue-700 border border-blue-200">
-          Commercial Estimates Only
-        </span>
-      </div>
-
-      <div className="rounded-md border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
-        Figures reflect submitted quote requests and commercial estimates (not confirmed invoices or
-        sales).
+    <section aria-labelledby="quote-summary-heading" className="space-y-3">
+      <div>
+        <h2 id="quote-summary-heading" className="font-semibold text-base text-slate-900">
+          Quotation Summary
+        </h2>
+        <p className="text-xs text-slate-500">
+          Submitted quote requests and estimated values (non-sales).
+        </p>
       </div>
 
       {loading ? (
-        <div className="py-6 text-center text-xs text-slate-400">Loading quotation metrics...</div>
+        <div className="rounded-xl border border-slate-200 bg-white py-5 text-center text-xs text-slate-400">
+          Loading quotation metrics...
+        </div>
       ) : metrics ? (
-        <div className="space-y-4">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-              <span className="block text-xs font-medium text-slate-500 uppercase tracking-wider">
-                Total Requests Received
-              </span>
-              <div className="mt-2 font-bold text-2xl text-slate-900">
+        <div className="space-y-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+              <span className="block text-xs font-medium text-slate-500">Requests</span>
+              <div className="mt-1 font-bold text-2xl text-slate-900">
                 {metrics.totalRequestsReceived}
               </div>
-              <p className="mt-1 text-[11px] text-slate-400">Distinct submitted requests.</p>
             </div>
 
-            <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-              <span className="block text-xs font-medium text-slate-500 uppercase tracking-wider">
-                Quotations Generated
-              </span>
-              <div className="mt-2 font-bold text-2xl text-slate-900">
+            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+              <span className="block text-xs font-medium text-slate-500">Quotations</span>
+              <div className="mt-1 font-bold text-2xl text-slate-900">
                 {metrics.totalQuotationsGenerated}
               </div>
-              <p className="mt-1 text-[11px] text-slate-400">Automated price calculations.</p>
             </div>
 
-            <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-              <span className="block text-xs font-medium text-slate-500 uppercase tracking-wider">
-                Total Quotation Value
-              </span>
-              <div className="mt-2 font-bold text-2xl text-blue-700">
+            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+              <span className="block text-xs font-medium text-slate-500">Estimated Value</span>
+              <div className="mt-1 font-bold text-2xl text-emerald-700">
                 {formatCurrency(metrics.totalQuotationValuePaise)}
               </div>
-              <p className="mt-1 text-[11px] text-slate-400">Estimated value (non-sales).</p>
             </div>
           </div>
 
           {metrics.frequentlyRequestedProducts.length > 0 && (
-            <div className="mt-4 pt-4 border-t border-slate-100">
-              <h3 className="font-semibold text-xs text-slate-700 uppercase tracking-wider mb-2">
+            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+              <div className="border-b border-slate-100 px-4 py-2.5 text-xs font-semibold text-slate-700">
                 Frequently Requested Products
-              </h3>
+              </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-50 text-slate-600">
                     <tr>
-                      <th className="px-3 py-2">Product</th>
-                      <th className="px-3 py-2 text-right">Distinct Requests</th>
-                      <th className="px-3 py-2 text-right">Requested Quantity</th>
+                      <th className="px-4 py-2">Product</th>
+                      <th className="px-4 py-2 text-right">Requests</th>
+                      <th className="px-4 py-2 text-right">Quantity</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {metrics.frequentlyRequestedProducts.map((p) => (
                       <tr key={p.productId}>
-                        <td className="px-3 py-2 font-medium text-slate-900">{p.productName}</td>
-                        <td className="px-3 py-2 text-right text-slate-600 font-mono">
+                        <td className="px-4 py-2 font-medium text-slate-900">{p.productName}</td>
+                        <td className="px-4 py-2 text-right font-mono text-slate-600">
                           {p.distinctRequestCount}
                         </td>
-                        <td className="px-3 py-2 text-right text-slate-600 font-mono">
+                        <td className="px-4 py-2 text-right font-mono text-slate-600">
                           {p.totalRequestedQuantity}
                         </td>
                       </tr>
@@ -120,8 +103,10 @@ export function QuotationCommercialSummary() {
           )}
         </div>
       ) : (
-        <div className="py-6 text-center text-xs text-slate-400">No metrics available.</div>
+        <div className="rounded-xl border border-slate-200 bg-white py-5 text-center text-xs text-slate-400">
+          No metrics available.
+        </div>
       )}
-    </div>
+    </section>
   );
 }
