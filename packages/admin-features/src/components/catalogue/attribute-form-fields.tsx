@@ -127,9 +127,7 @@ export function AttributeFormFields({
               {...controlProps}
               disabled={disabled}
               value={draft.valueType}
-              onChange={(e) =>
-                onChange({ valueType: e.target.value as MasterAttributeValueType })
-              }
+              onChange={(e) => onChange({ valueType: e.target.value as MasterAttributeValueType })}
               className={fieldInputClass(false)}
             >
               {VALUE_TYPES.map((type) => (

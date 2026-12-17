@@ -7,6 +7,7 @@ import type {
   ProductStatus,
 } from '@palnadu/contracts';
 import { apiClient } from '@palnadu/api-client';
+import { InlineAlert } from '@palnadu/ui/inline-alert';
 import { productPricing, type PricingState } from '@palnadu/ui/pricing-fields';
 import { useWorkflowActivity } from '@palnadu/ui/workflow-activity';
 import { useCatalogueMasters } from '../../hooks/use-catalogue-masters';
@@ -107,15 +108,13 @@ export function ProductOverviewCard({
 
   return (
     <form onChangeCapture={activity.markDirty} onSubmit={handleSave} className="space-y-4">
-      {error && (
-        <div className="rounded-md bg-red-50 p-3 text-red-800 text-xs" role="alert">
-          {error}
-        </div>
-      )}
+      {error && <InlineAlert tone="error" message={error} onDismiss={() => setError(null)} />}
       {successMessage && (
-        <div className="rounded-md bg-emerald-50 p-3 text-emerald-800 text-xs" role="status">
-          {successMessage}
-        </div>
+        <InlineAlert
+          tone="success"
+          message={successMessage}
+          onDismiss={() => setSuccessMessage(null)}
+        />
       )}
 
       <ProductCoreFields

@@ -253,9 +253,7 @@ export default function AdminMasterDataScreen() {
       <ConfirmDialog
         isOpen={Boolean(pendingDelete)}
         title={`Delete ${KIND_LABEL[activeKind]}`}
-        message={
-          pendingDelete ? `Are you sure you want to delete "${pendingDelete.title}"?` : ''
-        }
+        message={pendingDelete ? `Are you sure you want to delete "${pendingDelete.title}"?` : ''}
         confirmLabel={`Delete ${KIND_LABEL[activeKind]}`}
         busy={isDeleting}
         onConfirm={handleDelete}

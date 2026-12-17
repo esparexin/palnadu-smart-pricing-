@@ -28,6 +28,80 @@ function initialFields(category: CategoryModalProps['category'], defaultParentId
   };
 }
 
+function CategorySlugControl({
+  showSlugEditor,
+  slugError,
+  slug,
+  isEditing,
+  isSubmitting,
+  onShowEditor,
+  onHideEditor,
+  onChange,
+  onBlur,
+}: {
+  showSlugEditor: boolean;
+  slugError: string | null;
+  slug: string;
+  isEditing: boolean;
+  isSubmitting: boolean;
+  onShowEditor: () => void;
+  onHideEditor: () => void;
+  onChange: (next: string) => void;
+  onBlur: () => void;
+}) {
+  if (showSlugEditor || slugError) {
+    return (
+      <FormField
+        id="cat-slug"
+        label="URL Slug"
+        required
+        error={slugError}
+        rightAction={
+          !slugError && (
+            <button
+              type="button"
+              onClick={onHideEditor}
+              className="text-xs font-medium text-slate-500 hover:text-slate-700"
+            >
+              Hide
+            </button>
+          )
+        }
+      >
+        {(controlProps) => (
+          <input
+            {...controlProps}
+            disabled={isSubmitting}
+            type="text"
+            required
+            autoCorrect="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            value={slug}
+            onChange={(e) => onChange(e.target.value.toLowerCase())}
+            onBlur={onBlur}
+            placeholder="e.g. surveillance-cameras"
+            className={fieldInputClass(Boolean(slugError), 'emerald', 'font-mono')}
+          />
+        )}
+      </FormField>
+    );
+  }
+  if (!isEditing) return null;
+  return (
+    <div className="flex items-center justify-between gap-2 rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-600">
+      <span className="truncate font-mono">URL: /{slug || 'auto-generated'}</span>
+      <button
+        type="button"
+        onClick={onShowEditor}
+        className="shrink-0 font-medium text-emerald-700 hover:text-emerald-800"
+      >
+        Edit URL
+      </button>
+    </div>
+  );
+}
+
 export function CategoryModal({
   category,
   defaultParentId,
@@ -108,7 +182,6 @@ export function CategoryModal({
     }
   };
 
-  const slugError = validation.getError('slug');
   const title = isEditing ? 'Edit Category' : isSubcategory ? 'Add Subcategory' : 'Add Category';
 
   return (
@@ -179,64 +252,25 @@ export function CategoryModal({
           )}
         </FormField>
 
-        {(showSlugEditor || slugError) && (
-          <FormField
-            id="cat-slug"
-            label="URL Slug"
-            required
-            error={slugError}
-            rightAction={
-              !slugError && (
-                <button
-                  type="button"
-                  onClick={() => setShowSlugEditor(false)}
-                  className="text-xs font-medium text-slate-500 hover:text-slate-700"
-                >
-                  Hide
-                </button>
-              )
-            }
-          >
-            {(controlProps) => (
-              <input
-                {...controlProps}
-                disabled={isSubmitting}
-                type="text"
-                required
-                autoCorrect="off"
-                autoCapitalize="none"
-                spellCheck={false}
-                value={slug}
-                onChange={(e) => {
-                  const next = e.target.value.toLowerCase();
-                  setIsManualSlug(true);
-                  setSlug(next);
-                  validation.onFieldChange('slug', { name, slug: next });
-                }}
-                onBlur={() => {
-                  const normalized = slugify(slug);
-                  setSlug(normalized);
-                  validation.onFieldBlur('slug', { name, slug: normalized });
-                }}
-                placeholder="e.g. surveillance-cameras"
-                className={fieldInputClass(Boolean(slugError), 'emerald', 'font-mono')}
-              />
-            )}
-          </FormField>
-        )}
-
-        {isEditing && !showSlugEditor && !slugError && (
-          <div className="flex items-center justify-between gap-2 rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-600">
-            <span className="truncate font-mono">URL: /{slug || 'auto-generated'}</span>
-            <button
-              type="button"
-              onClick={() => setShowSlugEditor(true)}
-              className="shrink-0 font-medium text-emerald-700 hover:text-emerald-800"
-            >
-              Edit URL
-            </button>
-          </div>
-        )}
+        <CategorySlugControl
+          showSlugEditor={showSlugEditor}
+          slugError={validation.getError('slug')}
+          slug={slug}
+          isEditing={isEditing}
+          isSubmitting={isSubmitting}
+          onShowEditor={() => setShowSlugEditor(true)}
+          onHideEditor={() => setShowSlugEditor(false)}
+          onChange={(next) => {
+            setIsManualSlug(true);
+            setSlug(next);
+            validation.onFieldChange('slug', { name, slug: next });
+          }}
+          onBlur={() => {
+            const normalized = slugify(slug);
+            setSlug(normalized);
+            validation.onFieldBlur('slug', { name, slug: normalized });
+          }}
+        />
       </form>
     </WorkflowDialog>
   );

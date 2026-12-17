@@ -2,6 +2,7 @@
 
 import React from 'react';
 import type { CategoryAttributeDto } from '@palnadu/contracts';
+import { fieldInputClass, FormField } from '@palnadu/ui/form-field';
 
 export function DynamicSpecField({
   entry,
@@ -18,13 +19,6 @@ export function DynamicSpecField({
 }) {
   const { attribute, isRequired } = entry;
   const fieldId = `spec-${attribute.slug}`;
-  const label = (
-    <label htmlFor={fieldId} className="block font-medium text-slate-700 text-xs">
-      {attribute.name}
-      {isRequired ? ' *' : ''}
-      {unitSymbol ? <span className="ml-1 text-slate-400">({unitSymbol})</span> : null}
-    </label>
-  );
 
   if (attribute.valueType === 'boolean') {
     return (
@@ -44,24 +38,29 @@ export function DynamicSpecField({
 
   if (attribute.valueType === 'select') {
     return (
-      <div>
-        {label}
-        <select
-          id={fieldId}
-          disabled={disabled}
-          required={isRequired}
-          value={typeof value === 'string' ? value : ''}
-          onChange={(e) => onChange(e.target.value)}
-          className="touch-target mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none disabled:opacity-50"
-        >
-          <option value="">Select {attribute.name}...</option>
-          {attribute.options.map((opt) => (
-            <option key={opt.value} value={opt.value}>
-              {opt.label}
-            </option>
-          ))}
-        </select>
-      </div>
+      <FormField
+        id={fieldId}
+        label={unitSymbol ? `${attribute.name} (${unitSymbol})` : attribute.name}
+        required={isRequired}
+      >
+        {(controlProps) => (
+          <select
+            {...controlProps}
+            disabled={disabled}
+            required={isRequired}
+            value={typeof value === 'string' ? value : ''}
+            onChange={(e) => onChange(e.target.value)}
+            className={fieldInputClass(false)}
+          >
+            <option value="">Select {attribute.name}...</option>
+            {attribute.options.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+        )}
+      </FormField>
     );
   }
 
@@ -99,22 +98,27 @@ export function DynamicSpecField({
 
   const isNumeric = attribute.valueType === 'number';
   return (
-    <div>
-      {label}
-      <input
-        id={fieldId}
-        type={isNumeric ? 'number' : 'text'}
-        inputMode={isNumeric ? 'decimal' : 'text'}
-        step={isNumeric ? 'any' : undefined}
-        required={isRequired}
-        disabled={disabled}
-        value={value === undefined || value === null ? '' : String(value)}
-        onChange={(e) => {
-          const v = e.target.value;
-          onChange(isNumeric ? (v === '' ? '' : Number(v)) : v);
-        }}
-        className="touch-target mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none disabled:opacity-50"
-      />
-    </div>
+    <FormField
+      id={fieldId}
+      label={unitSymbol ? `${attribute.name} (${unitSymbol})` : attribute.name}
+      required={isRequired}
+    >
+      {(controlProps) => (
+        <input
+          {...controlProps}
+          type={isNumeric ? 'number' : 'text'}
+          inputMode={isNumeric ? 'decimal' : 'text'}
+          step={isNumeric ? 'any' : undefined}
+          required={isRequired}
+          disabled={disabled}
+          value={value === undefined || value === null ? '' : String(value)}
+          onChange={(e) => {
+            const v = e.target.value;
+            onChange(isNumeric ? (v === '' ? '' : Number(v)) : v);
+          }}
+          className={fieldInputClass(false)}
+        />
+      )}
+    </FormField>
   );
 }

@@ -1,8 +1,10 @@
 'use client';
 
 import React, { useState } from 'react';
-import { slugify, type MasterModelDto, type MasterUnitDto } from '@palnadu/contracts';
+import { slugify, validateSlug, type MasterModelDto, type MasterUnitDto } from '@palnadu/contracts';
 import { apiClient } from '@palnadu/api-client';
+import { fieldInputClass, FormField } from '@palnadu/ui/form-field';
+import { InlineAlert } from '@palnadu/ui/inline-alert';
 
 export interface MasterUnitModelFieldsProps {
   unit: string;
@@ -38,14 +40,19 @@ function InlineQuickAddUnit({
   const submit = async () => {
     const trimmed = name.trim();
     const sym = symbol.trim();
+    const slug = slugify(trimmed);
     if (!trimmed || !sym || busy) return;
+    if (validateSlug(slug)) {
+      setError('Unit name must include letters or numbers.');
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
       const created = await apiClient.masterData.createUnit({
         name: trimmed,
         symbol: sym,
-        slug: slugify(trimmed),
+        slug,
       });
       onCreated(created);
     } catch (err: unknown) {
@@ -56,8 +63,8 @@ function InlineQuickAddUnit({
   };
 
   return (
-    <div className="mt-1.5 space-y-1.5 rounded-md border border-emerald-200 bg-emerald-50/40 p-2">
-      <div className="grid grid-cols-2 gap-1.5">
+    <div className="mt-2 space-y-2 rounded-lg border border-emerald-200 bg-emerald-50/40 p-2.5">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <input
           type="text"
           disabled={disabled || busy}
@@ -65,7 +72,7 @@ function InlineQuickAddUnit({
           onChange={(e) => setName(e.target.value)}
           placeholder="Name (e.g. Box)"
           aria-label="New unit name"
-          className="rounded border border-slate-300 bg-white px-2 py-1 text-xs focus:border-emerald-500 focus:outline-none"
+          className={fieldInputClass(false, 'emerald', 'bg-white')}
         />
         <input
           type="text"
@@ -74,15 +81,15 @@ function InlineQuickAddUnit({
           onChange={(e) => setSymbol(e.target.value)}
           placeholder="Symbol (box)"
           aria-label="New unit symbol"
-          className="rounded border border-slate-300 bg-white px-2 py-1 text-xs focus:border-emerald-500 focus:outline-none"
+          className={fieldInputClass(false, 'emerald', 'bg-white')}
         />
       </div>
-      {error && <p className="text-xs text-red-700">{error}</p>}
-      <div className="flex justify-end gap-1.5">
+      {error && <InlineAlert tone="error" message={error} onDismiss={() => setError(null)} />}
+      <div className="flex justify-end gap-2">
         <button
           type="button"
           onClick={onCancel}
-          className="rounded border border-slate-300 bg-white px-2 py-1 text-xs text-slate-600"
+          className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
         >
           Cancel
         </button>
@@ -90,7 +97,7 @@ function InlineQuickAddUnit({
           type="button"
           disabled={disabled || busy || !name.trim() || !symbol.trim()}
           onClick={() => void submit()}
-          className="rounded bg-emerald-700 px-2.5 py-1 text-xs font-semibold text-white disabled:opacity-50"
+          className="min-h-11 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
         >
           {busy ? '...' : 'Add'}
         </button>
@@ -119,13 +126,18 @@ function InlineQuickAddModel({
 
   const submit = async () => {
     const trimmed = name.trim();
+    const slug = slugify(trimmed);
     if (!trimmed || busy) return;
+    if (validateSlug(slug)) {
+      setError('Model name must include letters or numbers.');
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
       const created = await apiClient.masterData.createModel({
         name: trimmed,
-        slug: slugify(trimmed),
+        slug,
         brandId: brandId || null,
         categoryId: primaryCategoryId || null,
         modelNumber: code.trim() || null,
@@ -139,8 +151,8 @@ function InlineQuickAddModel({
   };
 
   return (
-    <div className="mt-1.5 space-y-1.5 rounded-md border border-emerald-200 bg-emerald-50/40 p-2">
-      <div className="grid grid-cols-2 gap-1.5">
+    <div className="mt-2 space-y-2 rounded-lg border border-emerald-200 bg-emerald-50/40 p-2.5">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <input
           type="text"
           disabled={disabled || busy}
@@ -148,7 +160,7 @@ function InlineQuickAddModel({
           onChange={(e) => setName(e.target.value)}
           placeholder="Model name"
           aria-label="New model name"
-          className="rounded border border-slate-300 bg-white px-2 py-1 text-xs focus:border-emerald-500 focus:outline-none"
+          className={fieldInputClass(false, 'emerald', 'bg-white')}
         />
         <input
           type="text"
@@ -157,15 +169,15 @@ function InlineQuickAddModel({
           onChange={(e) => setCode(e.target.value)}
           placeholder="Code (optional)"
           aria-label="New model code"
-          className="rounded border border-slate-300 bg-white px-2 py-1 text-xs focus:border-emerald-500 focus:outline-none"
+          className={fieldInputClass(false, 'emerald', 'bg-white')}
         />
       </div>
-      {error && <p className="text-xs text-red-700">{error}</p>}
-      <div className="flex justify-end gap-1.5">
+      {error && <InlineAlert tone="error" message={error} onDismiss={() => setError(null)} />}
+      <div className="flex justify-end gap-2">
         <button
           type="button"
           onClick={onCancel}
-          className="rounded border border-slate-300 bg-white px-2 py-1 text-xs text-slate-600"
+          className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
         >
           Cancel
         </button>
@@ -173,7 +185,7 @@ function InlineQuickAddModel({
           type="button"
           disabled={disabled || busy || !name.trim()}
           onClick={() => void submit()}
-          className="rounded bg-emerald-700 px-2.5 py-1 text-xs font-semibold text-white disabled:opacity-50"
+          className="min-h-11 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
         >
           {busy ? '...' : 'Add'}
         </button>
@@ -208,38 +220,42 @@ export function MasterUnitModelFields({
     <div className="space-y-3">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
-          <div className="flex items-center justify-between">
-            <label htmlFor="p-unit-select" className="font-medium text-slate-700 text-xs">
-              Unit
-            </label>
-            {!addingUnit && (
-              <button
-                type="button"
-                disabled={disabled}
-                onClick={() => setAddingUnit(true)}
-                className="text-xs font-semibold text-emerald-700 hover:text-emerald-800"
-              >
-                + Add Unit
-              </button>
-            )}
-          </div>
-          <select
+          <FormField
             id="p-unit-select"
-            disabled={disabled}
-            value={unitId}
-            onChange={(e) => {
-              const found = units.find((u) => u.id === e.target.value);
-              onUnitChange(found?.symbol ?? (unit || 'piece'), e.target.value);
-            }}
-            className="touch-target mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none disabled:opacity-50"
+            label="Unit"
+            rightAction={
+              !addingUnit && (
+                <button
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => setAddingUnit(true)}
+                  className="text-xs font-semibold text-emerald-700 hover:text-emerald-800"
+                >
+                  + Add Unit
+                </button>
+              )
+            }
           >
-            <option value="">{unit ? `Default (${unit})` : 'Default (piece)'}</option>
-            {units.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.name} ({u.symbol})
-              </option>
-            ))}
-          </select>
+            {(controlProps) => (
+              <select
+                {...controlProps}
+                disabled={disabled}
+                value={unitId}
+                onChange={(e) => {
+                  const found = units.find((u) => u.id === e.target.value);
+                  onUnitChange(found?.symbol ?? (unit || 'piece'), e.target.value);
+                }}
+                className={fieldInputClass(false)}
+              >
+                <option value="">{unit ? `Default (${unit})` : 'Default (piece)'}</option>
+                {units.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.name} ({u.symbol})
+                  </option>
+                ))}
+              </select>
+            )}
+          </FormField>
           {addingUnit && (
             <InlineQuickAddUnit
               disabled={disabled}
@@ -254,52 +270,56 @@ export function MasterUnitModelFields({
         </div>
 
         <div>
-          <div className="flex items-center justify-between">
-            <label htmlFor="p-model-select" className="font-medium text-slate-700 text-xs">
-              Model (optional)
-            </label>
-            <div className="flex items-center gap-2">
-              {!modelId && !showCustomModel && (
-                <button
-                  type="button"
-                  disabled={disabled}
-                  onClick={() => setShowCustomModel(true)}
-                  className="text-xs font-medium text-slate-600 hover:text-slate-800"
-                >
-                  Custom
-                </button>
-              )}
-              {!addingModel && (
-                <button
-                  type="button"
-                  disabled={disabled}
-                  onClick={() => setAddingModel(true)}
-                  className="text-xs font-semibold text-emerald-700 hover:text-emerald-800"
-                >
-                  + Add Model
-                </button>
-              )}
-            </div>
-          </div>
-          <select
+          <FormField
             id="p-model-select"
-            disabled={disabled}
-            value={modelId}
-            onChange={(e) => {
-              const found = models.find((m) => m.id === e.target.value);
-              onModelChange(found ? (found.modelNumber ?? found.name) : '', e.target.value);
-              if (e.target.value) setShowCustomModel(false);
-            }}
-            className="touch-target mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none disabled:opacity-50"
+            label="Model (optional)"
+            rightAction={
+              <div className="flex items-center gap-2">
+                {!modelId && !showCustomModel && (
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => setShowCustomModel(true)}
+                    className="text-xs font-medium text-slate-600 hover:text-slate-800"
+                  >
+                    Custom
+                  </button>
+                )}
+                {!addingModel && (
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => setAddingModel(true)}
+                    className="text-xs font-semibold text-emerald-700 hover:text-emerald-800"
+                  >
+                    + Add Model
+                  </button>
+                )}
+              </div>
+            }
           >
-            <option value="">None</option>
-            {matchingModels.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.name}
-                {m.modelNumber ? ` (${m.modelNumber})` : ''}
-              </option>
-            ))}
-          </select>
+            {(controlProps) => (
+              <select
+                {...controlProps}
+                disabled={disabled}
+                value={modelId}
+                onChange={(e) => {
+                  const found = models.find((m) => m.id === e.target.value);
+                  onModelChange(found ? (found.modelNumber ?? found.name) : '', e.target.value);
+                  if (e.target.value) setShowCustomModel(false);
+                }}
+                className={fieldInputClass(false)}
+              >
+                <option value="">None</option>
+                {matchingModels.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name}
+                    {m.modelNumber ? ` (${m.modelNumber})` : ''}
+                  </option>
+                ))}
+              </select>
+            )}
+          </FormField>
           {!modelId && showCustomModel && (
             <input
               id="p-model"
@@ -308,7 +328,7 @@ export function MasterUnitModelFields({
               value={model}
               onChange={(e) => onModelChange(e.target.value, '')}
               placeholder="Custom model code (e.g. DS-2CD2143)"
-              className="touch-target mt-2 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none disabled:opacity-50"
+              className={fieldInputClass(false, 'emerald', 'mt-2')}
             />
           )}
           {addingModel && (

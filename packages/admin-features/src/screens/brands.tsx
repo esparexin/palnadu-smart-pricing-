@@ -127,9 +127,7 @@ export default function BrandsPage({ showLogo = false }: { showLogo?: boolean })
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">Brands</h1>
-          <p className="mt-0.5 text-xs text-slate-600">
-            Manufacturer brands ({total}).
-          </p>
+          <p className="mt-0.5 text-xs text-slate-600">Manufacturer brands ({total}).</p>
         </div>
         {canManage && (
           <button

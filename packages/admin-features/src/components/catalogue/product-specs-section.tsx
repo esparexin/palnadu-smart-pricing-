@@ -25,6 +25,42 @@ import {
 } from './attribute-form-fields';
 import { DynamicSpecField } from './dynamic-spec-field';
 
+function AvailableAttributesList({
+  loading,
+  available,
+  disabled,
+  busy,
+  onSelect,
+}: {
+  loading: boolean;
+  available: readonly MasterAttributeDto[];
+  disabled: boolean;
+  busy: boolean;
+  onSelect: (attr: MasterAttributeDto) => void;
+}) {
+  if (loading) return <p className="text-xs text-slate-500">Loading...</p>;
+  if (available.length === 0) {
+    return (
+      <p className="text-xs text-slate-500">No matching attributes. Click + Create New above.</p>
+    );
+  }
+  return (
+    <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto">
+      {available.map((attr) => (
+        <button
+          key={attr.id}
+          type="button"
+          disabled={disabled || busy}
+          onClick={() => onSelect(attr)}
+          className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:border-emerald-500 hover:bg-emerald-50"
+        >
+          + {attr.name}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function InlineAttributePicker({
   existingSlugs,
   units,
@@ -82,10 +118,7 @@ function InlineAttributePicker({
   const handleCreate = async () => {
     if (busy) return;
     const check = validateAttributeDraft(draft, allAttrs);
-    if (check.error) {
-      setError(check.error);
-      return;
-    }
+    if (check.error) return setError(check.error);
     setBusy(true);
     setError(null);
     try {
@@ -182,27 +215,13 @@ function InlineAttributePicker({
             aria-label="Search existing attributes"
             className={fieldInputClass(false)}
           />
-          {loading ? (
-            <p className="text-xs text-slate-500">Loading...</p>
-          ) : available.length === 0 ? (
-            <p className="text-xs text-slate-500">
-              No matching attributes. Click + Create New above.
-            </p>
-          ) : (
-            <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto">
-              {available.map((attr) => (
-                <button
-                  key={attr.id}
-                  type="button"
-                  disabled={disabled || busy}
-                  onClick={() => void handleSelectExisting(attr)}
-                  className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:border-emerald-500 hover:bg-emerald-50"
-                >
-                  + {attr.name}
-                </button>
-              ))}
-            </div>
-          )}
+          <AvailableAttributesList
+            loading={loading}
+            available={available}
+            disabled={disabled}
+            busy={busy}
+            onSelect={(attr) => void handleSelectExisting(attr)}
+          />
         </div>
       )}
     </div>
