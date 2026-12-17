@@ -4,6 +4,7 @@ import { ProductCard } from '../components/storefront/product-card';
 import { CatalogueSkeleton } from './catalogue-skeleton';
 import { ErrorState } from '@palnadu/ui/error-state';
 import { EmptyState } from '@palnadu/ui/empty-state';
+
 interface ProductGridContentProps {
   loading: boolean;
   error: string | null;
@@ -33,7 +34,7 @@ export function ProductGridContent({
   if (error) {
     return (
       <ErrorState
-        title="Unable to load catalogue"
+        title="Unable to load products"
         message={error}
         retry={onRetry}
         retryLabel="Try Again"
@@ -49,14 +50,15 @@ export function ProductGridContent({
       />
     );
   }
+
   return (
     <>
       <div
         role="status"
-        className="mb-4 flex items-center justify-between text-xs text-slate-500 font-medium"
+        className="mb-2.5 flex items-center justify-between text-xs font-medium text-slate-500"
       >
         <span>
-          Showing {products.length} of {total} products
+          {products.length} of {total} {total === 1 ? 'product' : 'products'}
         </span>
         {totalPages > 1 && (
           <span>
@@ -65,19 +67,19 @@ export function ProductGridContent({
         )}
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
         {products.map((p, index) => (
           <ProductCard key={p.id} product={p} priority={index === 0} />
         ))}
       </div>
 
       {totalPages > 1 && (
-        <div className="mt-8 flex items-center justify-center gap-3">
+        <div className="mt-6 flex items-center justify-center gap-3">
           <button
             type="button"
             disabled={page <= 1}
             onClick={() => onPageChange(Math.max(1, page - 1))}
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
           >
             Previous
           </button>
@@ -88,7 +90,7 @@ export function ProductGridContent({
             type="button"
             disabled={page >= totalPages}
             onClick={() => onPageChange(Math.min(totalPages, page + 1))}
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
           >
             Next
           </button>

@@ -1,0 +1,128 @@
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it, vi } from 'vitest';
+import { StorefrontClient, type RequestExecutor } from '@palnadu/api-client/storefront-client';
+import type { PublicProductDto, PublicShopProfile } from '@palnadu/contracts';
+import { StorefrontProvider } from '../../provider';
+import { BasketSuccessView } from './basket-success-view';
+import { GuestProfileCard } from './guest-profile-card';
+import { PricingDisclosure } from './pricing-disclosure';
+import { ProductCard } from './product-card';
+import { StorefrontHeader } from './storefront-header';
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
+  usePathname: () => '/s/laptop-world',
+}));
+
+const shopFixture: PublicShopProfile = {
+  id: '00000000-0000-4000-8000-000000000030',
+  slug: 'laptop-world',
+  name: 'Laptop World Pvt Ltd',
+  isDefault: false,
+  tradingName: 'Laptop World',
+  registeredAddress: '100 IT Park, Hyderabad',
+  contactEmail: 'quotes@laptopworld.test',
+  contactPhone: '+91 90000 22222',
+  websiteUrl: 'https://laptopworld.test',
+  logoUrl: null,
+};
+
+const sampleProduct: PublicProductDto = {
+  id: '00000000-0000-4000-8000-000000000099',
+  slug: 'thinkpad-e14',
+  name: 'ThinkPad E14 Gen 6',
+  unit: 'piece',
+  images: [],
+  categories: [
+    {
+      id: '00000000-0000-4000-8000-000000000050',
+      name: 'Laptops',
+      slug: 'laptops',
+      parentId: null,
+      createdAt: '',
+      updatedAt: '',
+    },
+  ],
+  variants: [],
+  specifications: {},
+  description: 'Verbose catalogue description that should not clutter list cards',
+  brand: {
+    id: '00000000-0000-4000-8000-000000000060',
+    name: 'Lenovo',
+    slug: 'lenovo',
+  },
+  model: '21M7',
+};
+
+const client = new StorefrontClient(vi.fn() as unknown as RequestExecutor);
+
+function wrap(children: React.ReactNode) {
+  return (
+    <StorefrontProvider client={client} shopSlug="laptop-world" shop={shopFixture}>
+      {children}
+    </StorefrontProvider>
+  );
+}
+
+describe('Simplified storefront UI components', () => {
+  it('renders direct navigation with active page indicator and no hamburger dialog trigger', () => {
+    const html = renderToStaticMarkup(wrap(<StorefrontHeader />));
+    expect(html).toContain('aria-current="page"');
+    expect(html).toContain('Products');
+    expect(html).toContain('Categories');
+    expect(html).toContain('Quotations');
+    expect(html).toContain('Basket');
+    expect(html).not.toContain('Toggle navigation menu');
+  });
+
+  it('keeps ProductCard compact without description paragraphs or repeated disclosure copy', () => {
+    const html = renderToStaticMarkup(wrap(<ProductCard product={sampleProduct} />));
+    expect(html).toContain('ThinkPad E14 Gen 6');
+    expect(html).toContain('Lenovo · Laptops');
+    expect(html).toContain('Add to Quote');
+    expect(html).not.toContain('Verbose catalogue description');
+    expect(html).not.toContain('Indicative quotation price');
+    expect(html).not.toContain('View Specs');
+  });
+
+  it('renders compact PricingDisclosure and collapsible details', () => {
+    const compact = renderToStaticMarkup(<PricingDisclosure variant="compact" />);
+    expect(compact).toContain('Price shared by official quote.');
+
+    const primary = renderToStaticMarkup(<PricingDisclosure variant="primary" />);
+    expect(primary).toContain('<details');
+    expect(primary).toContain('Details');
+  });
+
+  it('renders compact collapsed GuestProfileCard and concise BasketSuccessView', () => {
+    const profileHtml = renderToStaticMarkup(
+      wrap(
+        <GuestProfileCard
+          profile={{
+            customerName: 'Asha Traders',
+            customerEmail: 'asha@example.test',
+            customerPhone: null,
+          }}
+          onProfileChange={vi.fn()}
+        />,
+      ),
+    );
+    expect(profileHtml).toContain('Asha Traders · asha@example.test');
+    expect(profileHtml).toContain('aria-expanded="false"');
+
+    const successHtml = renderToStaticMarkup(
+      wrap(
+        <BasketSuccessView
+          referenceNumber="SQ-2026-001"
+          createdAt="2026-12-16T10:00:00.000Z"
+          status="submitted"
+          onNewEnquiry={vi.fn()}
+        />,
+      ),
+    );
+    expect(successHtml).toContain('Quote Request Sent');
+    expect(successHtml).toContain('SQ-2026-001');
+    expect(successHtml).toContain('View Quotations');
+  });
+});

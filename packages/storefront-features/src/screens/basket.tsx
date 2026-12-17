@@ -1,11 +1,11 @@
 'use client';
 
-import { useNavigationDrafts } from '../context/navigation';
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import type { CustomerEnquiryResponse, GuestProfileDto } from '@palnadu/contracts';
 import { EmptyState } from '@palnadu/ui/empty-state';
 import { DetailSkeleton } from '@palnadu/ui/skeleton';
+import { useNavigationDrafts } from '../context/navigation';
 import { useBasket } from '../context/basket-context';
 import { useStorefront } from '../provider';
 import { useShop } from '../context/shop-context';
@@ -84,7 +84,7 @@ export default function BasketPage() {
       idempotencyRef.current = null;
       clearBasket();
     } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : 'Failed to submit quotation enquiry');
+      setSubmitError(err instanceof Error ? err.message : 'Failed to send quote request');
     } finally {
       submitLock.current = false;
       setIsSubmitting(false);
@@ -95,14 +95,13 @@ export default function BasketPage() {
     <div className="storefront flex min-h-screen flex-col bg-slate-50">
       <StorefrontHeader />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8 pb-24 md:pb-8">
-        {/* Breadcrumb Navigation */}
-        <nav className="mb-6 flex items-center gap-2 text-xs text-slate-500">
+      <main className="mx-auto w-full max-w-7xl flex-1 space-y-4 px-3 py-4 pb-24 sm:px-6 md:pb-8 lg:px-8">
+        <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-slate-500">
           <Link href={href('/')} className="hover:text-blue-600 focus:outline-none focus:underline">
-            Catalogue
+            Products
           </Link>
-          <span>/</span>
-          <span className="font-semibold text-slate-900">Quote Request Basket</span>
+          <span aria-hidden="true">/</span>
+          <span className="font-medium text-slate-800">Basket</span>
         </nav>
 
         {submittedResult ? (
@@ -118,25 +117,24 @@ export default function BasketPage() {
             }}
           />
         ) : !isMounted ? (
-          <DetailSkeleton label="Loading quote basket..." />
+          <DetailSkeleton label="Loading basket..." />
         ) : items.length === 0 ? (
           <div className="mx-auto max-w-lg">
             <EmptyState
               variant="blue"
-              title="Your Quote Basket is Empty"
-              description="Browse our commercial catalogue and select products to request an authoritative price quotation."
-              action={{ label: 'Browse Catalogue', href: href('/') }}
+              title="Your basket is empty"
+              description="Add products from the catalogue or request an unlisted item."
+              action={{ label: 'Browse Products', href: href('/') }}
             >
               <UnlistedItemForm />
             </EmptyState>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-            {/* Items Column */}
-            <div className="lg:col-span-7 space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-                <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
-                  Quotation Request ({itemCount} {itemCount === 1 ? 'item' : 'items'})
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+            <div className="space-y-3 lg:col-span-7">
+              <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+                <h1 className="text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
+                  Quote Basket ({itemCount} {itemCount === 1 ? 'item' : 'items'})
                 </h1>
                 <button
                   type="button"
@@ -144,13 +142,13 @@ export default function BasketPage() {
                     delete drafts.basket;
                     clearBasket();
                   }}
-                  className="text-xs font-semibold text-red-600 hover:text-red-700 min-h-[44px] px-2 flex items-center focus:outline-none focus:underline"
+                  className="inline-flex min-h-[44px] items-center px-2 text-xs font-semibold text-red-600 hover:text-red-700"
                 >
-                  Clear All
+                  Clear all
                 </button>
               </div>
 
-              <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm divide-y divide-slate-100">
+              <div className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
                 {items.map((item) => (
                   <BasketItemRow
                     key={`${item.productId}-${item.variantId ?? 'base'}`}
@@ -162,12 +160,9 @@ export default function BasketPage() {
               </div>
 
               <UnlistedItemForm />
-
-              {/* Indicative Quotation Notice */}
               <PricingDisclosure variant="basket" />
             </div>
 
-            {/* Submission Form Column */}
             <div className="lg:col-span-5">
               <div className="sticky top-20">
                 <BasketSubmissionForm
@@ -183,18 +178,17 @@ export default function BasketPage() {
         )}
       </main>
 
-      {/* Mobile-only sticky bottom action bar - exactly ONE action instance active on mobile */}
       {isMounted && items.length > 0 && !submittedResult && (
-        <div className="md:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white/95 p-3.5 shadow-lg backdrop-blur pb-safe">
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur pb-safe md:hidden">
           <div className="mx-auto max-w-lg">
             <button
               type="submit"
               form="quote-submission-form"
               aria-live="polite"
               disabled={isSubmitting || items.length === 0}
-              className="w-full inline-flex min-h-[44px] items-center justify-center rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm disabled:bg-slate-400"
+              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:bg-slate-400"
             >
-              {isSubmitting ? 'Submitting...' : `Submit Quote Request (${itemCount})`}
+              {isSubmitting ? 'Sending...' : `Request Quote (${itemCount})`}
             </button>
           </div>
         </div>

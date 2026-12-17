@@ -19,11 +19,10 @@ export function UnlistedItemForm() {
 
   const validators = useMemo(
     () => ({
-      name: (v: UnlistedValues) =>
-        v.name.trim() ? null : 'Product name or requirement is required.',
+      name: (v: UnlistedValues) => (v.name.trim() ? null : 'Enter a product name.'),
       quantity: (v: UnlistedValues) => {
         const parsed = Number(v.quantity);
-        return Number.isInteger(parsed) && parsed >= 1 ? null : 'Quantity must be at least 1.';
+        return Number.isInteger(parsed) && parsed >= 1 ? null : 'Enter at least 1.';
       },
     }),
     [],
@@ -41,7 +40,7 @@ export function UnlistedItemForm() {
         onClick={() => setOpen(true)}
         className="touch-target inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50"
       >
-        + Add Unlisted Product Request
+        + Add unlisted item
       </button>
     );
   }
@@ -80,26 +79,27 @@ export function UnlistedItemForm() {
     <form
       onSubmit={handleAdd}
       noValidate
-      className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-3 text-left"
+      className="space-y-3 rounded-xl border border-slate-200 bg-white p-3.5 text-left shadow-sm"
     >
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-bold text-slate-900">Request Unlisted Product</h3>
+        <h3 className="text-sm font-bold text-slate-900">Add unlisted item</h3>
         <button
           type="button"
           onClick={() => {
             validation.resetValidation();
             setOpen(false);
           }}
-          className="text-xs font-medium text-slate-500 hover:text-slate-800"
+          className="inline-flex min-h-[36px] items-center px-2 text-xs font-medium text-slate-500 hover:text-slate-800"
         >
           Cancel
         </button>
       </div>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
         <div className="sm:col-span-2">
           <FormField
             id="unlisted-name"
-            label="Product Name / Requirement"
+            label="Item name"
             required
             error={validation.getError('name')}
           >
@@ -116,13 +116,14 @@ export function UnlistedItemForm() {
                   validation.onFieldChange('name', { ...values, name: next });
                 }}
                 onBlur={() => validation.onFieldBlur('name', values)}
-                placeholder="e.g. Hikvision 16CH NVR with 4TB Drive"
+                placeholder="e.g. Hikvision 16CH NVR"
                 className={fieldInputClass(Boolean(validation.getError('name')), 'blue')}
               />
             )}
           </FormField>
         </div>
-        <FormField id="unlisted-model" label="Model / Part No. (Optional)">
+
+        <FormField id="unlisted-model" label="Model (optional)">
           {(controlProps) => (
             <input
               {...controlProps}
@@ -135,6 +136,7 @@ export function UnlistedItemForm() {
             />
           )}
         </FormField>
+
         <div className="grid grid-cols-2 gap-2">
           <FormField id="unlisted-qty" label="Qty" required error={validation.getError('quantity')}>
             {(controlProps) => (
@@ -167,8 +169,9 @@ export function UnlistedItemForm() {
             )}
           </FormField>
         </div>
+
         <div className="sm:col-span-2">
-          <FormField id="unlisted-specs" label="Specs / Notes (Optional)">
+          <FormField id="unlisted-specs" label="Notes (optional)">
             {(controlProps) => (
               <input
                 {...controlProps}
@@ -176,19 +179,20 @@ export function UnlistedItemForm() {
                 maxLength={500}
                 value={specs}
                 onChange={(e) => setSpecs(e.target.value)}
-                placeholder="Brand preference, capacity, or installation notes"
+                placeholder="Brand, size, or specs"
                 className={fieldInputClass(false, 'blue')}
               />
             )}
           </FormField>
         </div>
       </div>
+
       <div className="flex justify-end">
         <button
           type="submit"
           className="touch-target rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
         >
-          Add to Quote Request
+          Add item
         </button>
       </div>
     </form>
