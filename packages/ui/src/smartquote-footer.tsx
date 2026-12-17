@@ -18,6 +18,20 @@ export function SmartQuoteFooter({ registerHref = '/register' }: { registerHref?
             </p>
           </div>
 
+          <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+            {PRIMARY_NAV_LINKS.map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                className="inline-flex min-h-[44px] items-center hover:text-white"
+              >
+                {item.label}
+              </a>
+            ))}
+            <a
+              href={registerHref}
+              className="inline-flex min-h-[44px] items-center hover:text-white"
+            >
               Register
             </a>
           </nav>
@@ -28,7 +42,10 @@ export function SmartQuoteFooter({ registerHref = '/register' }: { registerHref?
             &copy; {new Date().getFullYear()} {SMARTQUOTE_BRAND.fullTitle}. All rights reserved.
           </span>
           <div className="flex items-center gap-4">
-
+            <a href="/privacy" className="inline-flex min-h-[44px] items-center hover:text-white">
+              Privacy Policy
+            </a>
+            <a href="/terms" className="inline-flex min-h-[44px] items-center hover:text-white">
               Terms &amp; Conditions
             </a>
           </div>

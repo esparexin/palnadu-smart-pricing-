@@ -8,6 +8,7 @@ import { PRIMARY_NAV_LINKS, type SmartQuoteNavLink } from './smartquote-content'
 import { SmartQuoteFooter } from './smartquote-footer';
 
 export type { SmartQuoteNavLink };
+
 export interface SmartQuoteShellProps {
   children: React.ReactNode;
   loginHref?: string;
@@ -42,6 +43,7 @@ export function SmartQuoteHeader({
           </a>
 
           <nav aria-label="Primary" className="hidden items-center gap-5 lg:flex">
+            {PRIMARY_NAV_LINKS.map((item) => {
               const active = isLinkActive(item.href, currentPath);
               return (
                 <a
@@ -105,6 +107,7 @@ export function SmartQuoteHeader({
         onClose={() => setMenuOpen(false)}
       >
         <nav aria-label="Mobile" className="flex flex-col gap-1">
+          {PRIMARY_NAV_LINKS.map((item) => {
             const active = isLinkActive(item.href, currentPath);
             return (
               <a

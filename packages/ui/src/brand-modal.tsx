@@ -1,4 +1,6 @@
 'use client';
+
+import React, { useId, useMemo, useRef, useState } from 'react';
 import { slugify, type BrandResponse } from '@palnadu/contracts';
 import { fieldInputClass, FormField } from './form-field';
 import { InlineAlert } from './inline-alert';
@@ -79,6 +81,8 @@ export function BrandModal({ brand, isOpen, onClose, onSuccess, save }: BrandMod
       onClose={onClose}
       dirty={name !== (brand?.name ?? '') || slug !== (brand?.slug ?? '')}
       busy={isSubmitting}
+      footer={
+        <div className="flex justify-end">
           <button
             type="submit"
             form={formId}

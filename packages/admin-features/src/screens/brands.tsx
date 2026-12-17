@@ -26,6 +26,7 @@ function BrandsFeedbackState({
   hasBrands: boolean;
   search: string;
   onRetry: () => void;
+  onCreate?: () => void;
 }) {
   if (isLoading && !hasBrands) {
     return <LoadingState variant="table" label="Loading catalogue brands..." />;
@@ -42,6 +43,7 @@ function BrandsFeedbackState({
             ? 'No brands matched your search criteria.'
             : 'Create your first brand to organize products.'
         }
+        action={onCreate ? { label: '+ Create First Brand', onClick: onCreate } : undefined}
       />
     );
   }
@@ -159,6 +161,7 @@ export default function BrandsPage({ showLogo = false }: { showLogo?: boolean })
         hasBrands={brands.length > 0}
         search={search}
         onRetry={loadBrands}
+        onCreate={canManage ? openCreateBrand : undefined}
       />
 
       {!error && brands.length > 0 && (

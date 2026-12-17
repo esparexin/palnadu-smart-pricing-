@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import type { PublicProductDto } from '@palnadu/contracts';
+import { MOBILE_ACTION_BAR_SURFACE_CLASS } from '@palnadu/ui/mobile-action-bar';
 import { useNavigationDrafts } from '../../context/navigation';
 import { useQuoteItem } from '../../context/use-quote-item';
 import { useShop } from '../../context/shop-context';
@@ -91,6 +92,10 @@ export function ProductActionBar({ product }: ProductActionBarProps) {
           </button>
         </div>
       </div>
+
+      <div
+        className={`fixed inset-x-0 bottom-0 z-30 flex items-center gap-2 ${MOBILE_ACTION_BAR_SURFACE_CLASS} md:static md:border-t-0 md:bg-transparent md:p-0 md:shadow-none md:backdrop-blur-none`}
+      >
         <button
           type="button"
           onClick={handleGetQuote}

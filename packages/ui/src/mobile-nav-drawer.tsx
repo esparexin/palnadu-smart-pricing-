@@ -5,6 +5,8 @@ import React, { useEffect, useId, useRef } from 'react';
 export interface MobileNavDrawerProps {
   open: boolean;
   title?: string;
+  side?: 'left' | 'right';
+  id?: string;
   onClose: () => void;
   children: React.ReactNode;
 }
@@ -14,6 +16,14 @@ export interface MobileNavDrawerProps {
  * Kept mounted so CSS `@starting-style` and `transition-behavior: allow-discrete`
  * animate both opening and closing smoothly without trapping body scroll.
  */
+export function MobileNavDrawer({
+  open,
+  title = 'Menu',
+  side = 'right',
+  id,
+  onClose,
+  children,
+}: MobileNavDrawerProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -31,6 +41,8 @@ export interface MobileNavDrawerProps {
   return (
     <dialog
       ref={dialogRef}
+      id={id}
+      data-side={side}
       aria-labelledby={titleId}
       onCancel={(e) => {
         e.preventDefault();
@@ -43,6 +55,7 @@ export interface MobileNavDrawerProps {
       }}
       className="sq-drawer fixed inset-0 m-0 h-[100dvh] max-h-none w-full max-w-none border-0 bg-transparent p-0 text-slate-900"
     >
+      <div className={`flex h-full w-full ${side === 'left' ? 'justify-start' : 'justify-end'}`}>
         <div className="sq-drawer-panel flex h-full w-[min(20rem,85dvw)] flex-col overflow-y-auto overscroll-contain bg-white shadow-2xl">
           <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-4 py-3">
             <h2 id={titleId} className="text-base font-bold text-slate-900">
