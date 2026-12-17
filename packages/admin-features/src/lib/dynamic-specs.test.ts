@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { AdminProductDetailResponse, CategoryAttributeDto } from '@palnadu/contracts';
+import type {
+  AdminProductDetailResponse,
+  CategoryAttributeDto,
+  CategoryResponse,
+} from '@palnadu/contracts';
 import {
   buildDuplicateDraft,
   cleanSpecificationsForSave,
@@ -7,6 +11,13 @@ import {
   mergeCategoryAttributes,
   validateDynamicRequiredSpecs,
 } from './dynamic-specs.js';
+import {
+  buildCategoryTreeRows,
+  collectCategoryBranchIds,
+  getCategoryAncestorChain,
+  getInheritedParentAttributes,
+  resolveInheritedCategoryAttributes,
+} from './category-hierarchy.js';
 
 function makeAttr(
   overrides: Partial<CategoryAttributeDto['attribute']> & {
@@ -153,5 +164,118 @@ describe('dynamic-specs helpers', () => {
     expect(draft.specifications).toEqual({ resolution: '2MP' });
     expect(draft.pricing.mrpRupees).toBe('3000.00');
     expect(draft.pricing.discountValueInput).toBe('10');
+  });
+
+  it('resolves category ancestor chains safely and inherits parent attributes with child override', () => {
+    const cats: CategoryResponse[] = [
+      {
+        id: 'c-root',
+        name: 'CCTV',
+        slug: 'cctv',
+        parentId: null,
+        scope: 'global',
+        createdAt: '',
+        updatedAt: '',
+      },
+      {
+        id: 'c-child',
+        name: 'Dome Cameras',
+        slug: 'dome',
+        parentId: 'c-root',
+        scope: 'shop',
+        createdAt: '',
+        updatedAt: '',
+      },
+      {
+        id: 'c-cyc1',
+        name: 'Cycle 1',
+        slug: 'cyc1',
+        parentId: 'c-cyc2',
+        scope: 'shop',
+        createdAt: '',
+        updatedAt: '',
+      },
+      {
+        id: 'c-cyc2',
+        name: 'Cycle 2',
+        slug: 'cyc2',
+        parentId: 'c-cyc1',
+        scope: 'shop',
+        createdAt: '',
+        updatedAt: '',
+      },
+    ];
+    expect(getCategoryAncestorChain('c-child', cats).map((c) => c.id)).toEqual([
+      'c-root',
+      'c-child',
+    ]);
+    expect(getCategoryAncestorChain('c-cyc1', cats).map((c) => c.id)).toEqual(['c-cyc2', 'c-cyc1']);
+    expect(collectCategoryBranchIds(['c-child'], cats)).toEqual(['c-root', 'c-child']);
+
+    const attrMap = new Map<string, CategoryAttributeDto[]>([
+      [
+        'c-root',
+        [
+          makeAttr({ id: 'a-res', name: 'Resolution', slug: 'resolution' }, true, 1),
+          makeAttr({ id: 'a-night', name: 'Night Vision', slug: 'night-vision' }, false, 2),
+        ],
+      ],
+      [
+        'c-child',
+        [
+          makeAttr({ id: 'a-res', name: 'Resolution', slug: 'resolution' }, false, 0),
+          makeAttr({ id: 'a-lens', name: 'Lens Size', slug: 'lens-size' }, true, 3),
+        ],
+      ],
+    ]);
+
+    const resolved = resolveInheritedCategoryAttributes(['c-child'], cats, attrMap);
+    expect(resolved.map((r) => [r.attribute.slug, r.isRequired])).toEqual([
+      ['resolution', false],
+      ['night-vision', false],
+      ['lens-size', true],
+    ]);
+
+    const inherited = getInheritedParentAttributes(cats[1]!, cats, attrMap);
+    expect(inherited.map((i) => [i.entry.attribute.slug, i.sourceCategoryName])).toEqual([
+      ['resolution', 'CCTV'],
+      ['night-vision', 'CCTV'],
+    ]);
+  });
+
+  it('orders categories hierarchically and keeps filtered orphans visible', () => {
+    const cats: CategoryResponse[] = [
+      { id: 'c2', name: 'Dome', slug: 'dome', parentId: 'c1', createdAt: '', updatedAt: '' },
+      {
+        id: 'c1',
+        name: 'Surveillance',
+        slug: 'surveillance',
+        parentId: null,
+        createdAt: '',
+        updatedAt: '',
+      },
+      {
+        id: 'c3',
+        name: 'Accessories',
+        slug: 'accessories',
+        parentId: null,
+        createdAt: '',
+        updatedAt: '',
+      },
+      {
+        id: 'c4',
+        name: 'Orphan Child',
+        slug: 'orphan',
+        parentId: 'missing',
+        createdAt: '',
+        updatedAt: '',
+      },
+    ];
+    expect(buildCategoryTreeRows(cats).map((r) => [r.category.id, r.depth])).toEqual([
+      ['c3', 0],
+      ['c4', 0],
+      ['c1', 0],
+      ['c2', 1],
+    ]);
   });
 });
