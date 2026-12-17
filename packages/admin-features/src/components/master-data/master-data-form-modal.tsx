@@ -2,10 +2,11 @@
 
 import React, { useId, useMemo, useState } from 'react';
 import {
+  formatAttributeOptionsCsv,
   slugify,
+  validateSlug,
   type BrandResponse,
   type MasterAttributeDto,
-  type MasterAttributeValueType,
   type MasterModelDto,
   type MasterUnitDto,
 } from '@palnadu/contracts';
@@ -14,46 +15,77 @@ import { fieldInputClass, FormField } from '@palnadu/ui/form-field';
 import { InlineAlert } from '@palnadu/ui/inline-alert';
 import { useNotification } from '@palnadu/ui/notification-context';
 import { useFormValidation } from '@palnadu/ui/use-form-validation';
-import { WorkflowDialog } from '@palnadu/ui/workflow-dialog';
+import { DialogFooterActions, WorkflowDialog } from '@palnadu/ui/workflow-dialog';
+import {
+  AttributeFormFields,
+  toMasterAttributePayload,
+  validateAttributeDraft,
+  type AttributeDraft,
+} from '../catalogue/attribute-form-fields';
 
 export type MasterDataKind = 'models' | 'units' | 'attributes';
 export type MasterDataCreatedEntity = MasterModelDto | MasterUnitDto | MasterAttributeDto;
 
-type MasterValues = { name: string; symbolOrCode: string };
-const FIELD_IDS = { name: 'master-name', symbolOrCode: 'master-symbol-code' } as const;
-
-export function MasterDataFormModal({
-  kind,
-  brands,
-  units,
-  isOpen,
-  defaultBrandId,
-  defaultCategoryId,
-  onClose,
-  onSaved,
-}: {
+export interface MasterDataFormModalProps {
   kind: MasterDataKind;
   brands: BrandResponse[];
   units: MasterUnitDto[];
+  existingAttributes?: readonly MasterAttributeDto[];
+  item?: MasterDataCreatedEntity | null;
   isOpen: boolean;
   defaultBrandId?: string;
   defaultCategoryId?: string;
   onClose: () => void;
-  onSaved: (created?: MasterDataCreatedEntity) => void;
-}) {
+  onSaved: (saved?: MasterDataCreatedEntity) => void;
+}
+
+type MasterValues = { name: string; symbolOrCode: string };
+const FIELD_IDS = { name: 'master-name', symbolOrCode: 'master-symbol-code' } as const;
+
+function initialAttributeDraft(item?: MasterDataCreatedEntity | null): AttributeDraft {
+  const attr = item && 'valueType' in item ? item : null;
+  return {
+    name: attr?.name ?? '',
+    valueType: attr?.valueType ?? 'text',
+    unitId: attr?.unitId ?? '',
+    optionsCsv: attr ? formatAttributeOptionsCsv(attr.options) : '',
+  };
+}
+
+function MasterDataFormModalContent({
+  kind,
+  brands,
+  units,
+  existingAttributes = [],
+  item,
+  defaultBrandId,
+  defaultCategoryId,
+  onClose,
+  onSaved,
+}: Omit<MasterDataFormModalProps, 'isOpen'>) {
   const { notify } = useNotification();
-  const [name, setName] = useState('');
-  const [symbolOrCode, setSymbolOrCode] = useState('');
-  const [brandId, setBrandId] = useState(defaultBrandId ?? '');
-  const [valueType, setValueType] = useState<MasterAttributeValueType>('text');
-  const [unitId, setUnitId] = useState('');
-  const [optionsCsv, setOptionsCsv] = useState('');
+  const isEditing = Boolean(item);
+  const initialUnit = item && 'symbol' in item ? item : null;
+  const initialModel = item && 'modelNumber' in item ? item : null;
+
+  const [name, setName] = useState(item?.name ?? '');
+  const [symbolOrCode, setSymbolOrCode] = useState(
+    initialUnit?.symbol ?? initialModel?.modelNumber ?? '',
+  );
+  const [brandId, setBrandId] = useState(initialModel?.brandId ?? defaultBrandId ?? '');
+  const [attrDraft, setAttrDraft] = useState<AttributeDraft>(() => initialAttributeDraft(item));
+  const [attrError, setAttrError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const formId = useId();
 
   const validators = useMemo(
     () => ({
-      name: (v: MasterValues) => (v.name.trim() ? null : 'Name is required.'),
+      name: (v: MasterValues) => {
+        if (!v.name.trim()) return 'Name is required.';
+        return validateSlug(slugify(v.name))
+          ? 'Name must include letters or numbers.'
+          : null;
+      },
       symbolOrCode: (v: MasterValues) =>
         kind === 'units' && !v.symbolOrCode.trim() ? 'Unit symbol is required.' : null,
     }),
@@ -65,55 +97,67 @@ export function MasterDataFormModal({
     fieldIds: FIELD_IDS,
   });
 
-  if (!isOpen) return null;
-
-  const title = kind === 'models' ? 'Add Model' : kind === 'units' ? 'Add Unit' : 'Add Attribute';
+  const actionVerb = isEditing ? 'Edit' : 'Add';
+  const title =
+    kind === 'models'
+      ? `${actionVerb} Model`
+      : kind === 'units'
+        ? `${actionVerb} Unit`
+        : `${actionVerb} Attribute`;
   const values: MasterValues = { name, symbolOrCode };
+
+  const isDirty =
+    kind === 'attributes'
+      ? JSON.stringify(attrDraft) !== JSON.stringify(initialAttributeDraft(item))
+      : name !== (item?.name ?? '') ||
+        symbolOrCode !== (initialUnit?.symbol ?? initialModel?.modelNumber ?? '') ||
+        brandId !== (initialModel?.brandId ?? defaultBrandId ?? '');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validation.validateForm(values)) return;
+    if (kind === 'attributes') {
+      const check = validateAttributeDraft(attrDraft, existingAttributes, item?.id);
+      if (check.error) {
+        setAttrError(check.error);
+        return;
+      }
+      setAttrError(null);
+    } else if (!validation.validateForm(values)) {
+      return;
+    }
 
     const trimmed = name.trim();
     const slug = slugify(trimmed);
     setSaving(true);
     try {
-      let created: MasterDataCreatedEntity;
+      let saved: MasterDataCreatedEntity;
       if (kind === 'units') {
-        created = await apiClient.masterData.createUnit({
-          name: trimmed,
-          symbol: symbolOrCode.trim() || trimmed,
-          slug,
-        });
+        const payload = { name: trimmed, symbol: symbolOrCode.trim() || trimmed, slug };
+        saved = item
+          ? await apiClient.masterData.updateUnit(item.id, payload)
+          : await apiClient.masterData.createUnit(payload);
       } else if (kind === 'models') {
-        created = await apiClient.masterData.createModel({
+        const payload = {
           name: trimmed,
           slug,
           brandId: brandId || defaultBrandId || null,
-          categoryId: defaultCategoryId || null,
+          categoryId: initialModel?.categoryId ?? defaultCategoryId ?? null,
           modelNumber: symbolOrCode.trim() || null,
-        });
+        };
+        saved = item
+          ? await apiClient.masterData.updateModel(item.id, payload)
+          : await apiClient.masterData.createModel(payload);
       } else {
-        const parsedOpts = optionsCsv
-          .split(',')
-          .map((s) => s.trim())
-          .filter(Boolean)
-          .map((label) => ({ value: slugify(label) || label.toLowerCase(), label }));
-        created = await apiClient.masterData.createAttribute({
-          name: trimmed,
-          slug,
-          valueType,
-          unitId: valueType === 'number' && unitId ? unitId : null,
-          allowMultiple: valueType === 'multi_select',
-          options: valueType === 'select' || valueType === 'multi_select' ? parsedOpts : [],
-        });
+        const payload = toMasterAttributePayload(attrDraft);
+        saved = item
+          ? await apiClient.masterData.updateAttribute(item.id, payload)
+          : await apiClient.masterData.createAttribute(payload);
       }
-      notify({ type: 'success', message: `${trimmed} added.` });
-      setName('');
-      setSymbolOrCode('');
-      setOptionsCsv('');
-      validation.resetValidation();
-      onSaved(created);
+      notify({
+        type: 'success',
+        message: `${saved.name} ${isEditing ? 'updated' : 'added'}.`,
+      });
+      onSaved(saved);
       onClose();
     } catch (err) {
       validation.applyServerError(err, 'Unable to save record.');
@@ -124,29 +168,18 @@ export function MasterDataFormModal({
 
   return (
     <WorkflowDialog
+      size="sm"
       title={title}
       onClose={onClose}
       busy={saving}
-      dirty={Boolean(name || symbolOrCode || optionsCsv)}
+      dirty={isDirty}
       footer={
-        <div className="flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={saving}
-            className="touch-target rounded-md border border-slate-300 px-3.5 py-2 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            form={formId}
-            disabled={saving}
-            className="touch-target rounded-md bg-emerald-700 px-4 py-2 font-semibold text-sm text-white hover:bg-emerald-800 disabled:opacity-60"
-          >
-            {saving ? 'Saving...' : 'Save'}
-          </button>
-        </div>
+        <DialogFooterActions
+          formId={formId}
+          busy={saving}
+          submitLabel={isEditing ? 'Save Changes' : 'Save'}
+          onCancel={onClose}
+        />
       }
     >
       <form id={formId} onSubmit={handleSubmit} noValidate aria-busy={saving} className="space-y-4">
@@ -157,156 +190,124 @@ export function MasterDataFormModal({
             onDismiss={() => validation.setFormError(null)}
           />
         )}
-        <FormField id="master-name" label="Name" required error={validation.getError('name')}>
-          {(controlProps) => (
-            <input
-              {...controlProps}
-              autoFocus
-              type="text"
-              required
-              disabled={saving}
-              value={name}
-              onChange={(e) => {
-                const next = e.target.value;
-                setName(next);
-                validation.onFieldChange('name', { ...values, name: next });
-              }}
-              onBlur={() => validation.onFieldBlur('name', values)}
-              placeholder={
-                kind === 'units'
-                  ? 'e.g. Piece'
-                  : kind === 'models'
-                    ? 'e.g. Hikvision 4MP Dome'
-                    : 'e.g. Resolution'
-              }
-              className={fieldInputClass(Boolean(validation.getError('name')))}
-            />
-          )}
-        </FormField>
-        {kind === 'units' && (
-          <FormField
-            id="master-symbol-code"
-            label="Symbol"
-            required
-            error={validation.getError('symbolOrCode')}
-          >
-            {(controlProps) => (
-              <input
-                {...controlProps}
-                type="text"
-                required
-                autoCorrect="off"
-                autoCapitalize="none"
-                spellCheck={false}
-                disabled={saving}
-                value={symbolOrCode}
-                onChange={(e) => {
-                  const next = e.target.value;
-                  setSymbolOrCode(next);
-                  validation.onFieldChange('symbolOrCode', { ...values, symbolOrCode: next });
-                }}
-                onBlur={() => validation.onFieldBlur('symbolOrCode', values)}
-                placeholder="pc, box, m"
-                className={fieldInputClass(Boolean(validation.getError('symbolOrCode')))}
-              />
-            )}
-          </FormField>
-        )}
-        {kind === 'models' && (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <FormField id="master-model-brand" label="Brand (optional)">
-              {(controlProps) => (
-                <select
-                  {...controlProps}
-                  disabled={saving}
-                  value={brandId}
-                  onChange={(e) => setBrandId(e.target.value)}
-                  className={fieldInputClass(false)}
-                >
-                  <option value="">Any brand</option>
-                  {brands.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.name}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </FormField>
-            <FormField id="master-symbol-code" label="Model Code (optional)">
+
+        {kind === 'attributes' ? (
+          <AttributeFormFields
+            idPrefix="master-attr"
+            draft={attrDraft}
+            onChange={(patch) => {
+              setAttrError(null);
+              setAttrDraft((prev) => ({ ...prev, ...patch }));
+            }}
+            units={units}
+            disabled={saving}
+            autoFocus
+            nameError={attrError}
+          />
+        ) : (
+          <>
+            <FormField id="master-name" label="Name" required error={validation.getError('name')}>
               {(controlProps) => (
                 <input
                   {...controlProps}
+                  autoFocus
                   type="text"
-                  autoCorrect="off"
-                  autoCapitalize="none"
-                  spellCheck={false}
+                  required
                   disabled={saving}
-                  value={symbolOrCode}
-                  onChange={(e) => setSymbolOrCode(e.target.value)}
-                  placeholder="e.g. DS-2CD2143"
-                  className={fieldInputClass(false)}
+                  value={name}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setName(next);
+                    validation.onFieldChange('name', { ...values, name: next });
+                  }}
+                  onBlur={() => validation.onFieldBlur('name', values)}
+                  placeholder={kind === 'units' ? 'e.g. Piece' : 'e.g. Hikvision 4MP Dome'}
+                  className={fieldInputClass(Boolean(validation.getError('name')))}
                 />
               )}
             </FormField>
-          </div>
-        )}
-        {kind === 'attributes' && (
-          <>
-            <FormField id="master-attr-type" label="Field Type">
-              {(controlProps) => (
-                <select
-                  {...controlProps}
-                  disabled={saving}
-                  value={valueType}
-                  onChange={(e) => setValueType(e.target.value as MasterAttributeValueType)}
-                  className={fieldInputClass(false)}
-                >
-                  <option value="text">Text</option>
-                  <option value="number">Number</option>
-                  <option value="boolean">Yes / No</option>
-                  <option value="select">Single Select</option>
-                  <option value="multi_select">Multi Select</option>
-                </select>
-              )}
-            </FormField>
-            {valueType === 'number' && (
-              <FormField id="master-attr-unit" label="Unit (optional)">
-                {(controlProps) => (
-                  <select
-                    {...controlProps}
-                    disabled={saving}
-                    value={unitId}
-                    onChange={(e) => setUnitId(e.target.value)}
-                    className={fieldInputClass(false)}
-                  >
-                    <option value="">None</option>
-                    {units.map((u) => (
-                      <option key={u.id} value={u.id}>
-                        {u.name} ({u.symbol})
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </FormField>
-            )}
-            {(valueType === 'select' || valueType === 'multi_select') && (
-              <FormField id="master-attr-options" label="Options (comma separated)">
+
+            {kind === 'units' && (
+              <FormField
+                id="master-symbol-code"
+                label="Symbol"
+                required
+                error={validation.getError('symbolOrCode')}
+              >
                 {(controlProps) => (
                   <input
                     {...controlProps}
                     type="text"
+                    required
+                    autoCorrect="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
                     disabled={saving}
-                    value={optionsCsv}
-                    onChange={(e) => setOptionsCsv(e.target.value)}
-                    placeholder="4MP, 8MP, 12MP"
-                    className={fieldInputClass(false)}
+                    value={symbolOrCode}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setSymbolOrCode(next);
+                      validation.onFieldChange('symbolOrCode', { ...values, symbolOrCode: next });
+                    }}
+                    onBlur={() => validation.onFieldBlur('symbolOrCode', values)}
+                    placeholder="pc, box, m"
+                    className={fieldInputClass(Boolean(validation.getError('symbolOrCode')))}
                   />
                 )}
               </FormField>
+            )}
+
+            {kind === 'models' && (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <FormField id="master-model-brand" label="Brand (optional)">
+                  {(controlProps) => (
+                    <select
+                      {...controlProps}
+                      disabled={saving}
+                      value={brandId}
+                      onChange={(e) => setBrandId(e.target.value)}
+                      className={fieldInputClass(false)}
+                    >
+                      <option value="">Any brand</option>
+                      {brands.map((b) => (
+                        <option key={b.id} value={b.id}>
+                          {b.name}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </FormField>
+                <FormField id="master-symbol-code" label="Model Code (optional)">
+                  {(controlProps) => (
+                    <input
+                      {...controlProps}
+                      type="text"
+                      autoCorrect="off"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      disabled={saving}
+                      value={symbolOrCode}
+                      onChange={(e) => setSymbolOrCode(e.target.value)}
+                      placeholder="e.g. DS-2CD2143"
+                      className={fieldInputClass(false)}
+                    />
+                  )}
+                </FormField>
+              </div>
             )}
           </>
         )}
       </form>
     </WorkflowDialog>
+  );
+}
+
+export function MasterDataFormModal(props: MasterDataFormModalProps) {
+  if (!props.isOpen) return null;
+  return (
+    <MasterDataFormModalContent
+      key={`${props.kind}-${props.item?.id ?? 'new'}`}
+      {...props}
+    />
   );
 }

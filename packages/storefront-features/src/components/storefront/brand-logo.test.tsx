@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
-import { BrandLogo } from './brand-logo.js';
+import { BrandLogo } from '@palnadu/ui/brand-logo';
 import { CANONICAL_BRANDS } from '@palnadu/contracts';
 
 describe('BrandLogo component', () => {
