@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import type { CustomerEnquiryResponse, GuestProfileDto } from '@palnadu/contracts';
 import { EmptyState } from '@palnadu/ui/empty-state';
+import { MobileActionBar, useMobileKeyboardOpen } from '@palnadu/ui/mobile-action-bar';
 import { DetailSkeleton } from '@palnadu/ui/skeleton';
 import { useNavigationDrafts } from '../context/navigation';
 import { useBasket } from '../context/basket-context';
@@ -24,6 +25,8 @@ export default function BasketPage() {
   const { href } = useShop();
   const { items, itemCount, isMounted, updateQuantity, removeItem, clearBasket } = useBasket();
   const [submittedResult, setSubmittedResult] = useState<CustomerEnquiryResponse | null>(null);
+  const canShowSubmitBar = isMounted && items.length > 0 && !submittedResult;
+  const keyboardOpen = useMobileKeyboardOpen(canShowSubmitBar);
   const [guestProfile, setGuestProfile] = useState<GuestProfileDto | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -91,11 +94,15 @@ export default function BasketPage() {
     }
   };
 
+  const hasBottomBar = canShowSubmitBar && !keyboardOpen;
+
   return (
-    <div className="storefront flex min-h-screen flex-col bg-slate-50">
+    <div
+      className={`storefront flex min-h-screen flex-col bg-slate-50 ${hasBottomBar ? 'pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:pb-0' : ''}`}
+    >
       <StorefrontHeader />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 space-y-4 px-3 py-4 pb-24 sm:px-6 md:pb-8 lg:px-8">
+      <main className="mx-auto w-full max-w-7xl flex-1 space-y-4 px-3 py-4 sm:px-6 sm:py-6 lg:px-8">
         <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-slate-500">
           <Link href={href('/')} className="hover:text-blue-600 focus:outline-none focus:underline">
             Products
@@ -171,6 +178,7 @@ export default function BasketPage() {
                   onSubmit={handleSubmitEnquiry}
                   isSubmitting={isSubmitting}
                   error={submitError}
+                  showMobileSubmit={keyboardOpen}
                 />
               </div>
             </div>
@@ -178,21 +186,19 @@ export default function BasketPage() {
         )}
       </main>
 
-      {isMounted && items.length > 0 && !submittedResult && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 p-3 shadow-lg backdrop-blur pb-safe md:hidden">
-          <div className="mx-auto max-w-lg">
-            <button
-              type="submit"
-              form="quote-submission-form"
-              aria-live="polite"
-              disabled={isSubmitting || items.length === 0}
-              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:bg-slate-400"
-            >
-              {isSubmitting ? 'Sending...' : `Request Quote (${itemCount})`}
-            </button>
-          </div>
+      <MobileActionBar ariaLabel="Submit quote request" visible={canShowSubmitBar} hideOnKeyboard>
+        <div className="mx-auto max-w-lg">
+          <button
+            type="submit"
+            form="quote-submission-form"
+            aria-live="polite"
+            disabled={isSubmitting || items.length === 0}
+            className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:bg-slate-400"
+          >
+            {isSubmitting ? 'Sending...' : `Request Quote (${itemCount})`}
+          </button>
         </div>
-      )}
+      </MobileActionBar>
 
       <StorefrontFooter />
     </div>

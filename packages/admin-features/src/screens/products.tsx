@@ -7,13 +7,20 @@ import ProductDetailWorkflow from '../components/workflows/product-detail';
 import ProductCreateWorkflow from '../components/workflows/product-create';
 import { buildDuplicateDraft, type ProductFormDraft } from '../lib/dynamic-specs';
 
-import type { AdminProductListItem, BrandResponse, ProductStatus } from '@palnadu/contracts';
+import {
+  PERMISSION_GROUPS,
+  type AdminProductListItem,
+  type BrandResponse,
+  type ProductStatus,
+} from '@palnadu/contracts';
 import { apiClient } from '@palnadu/api-client';
 import { EmptyState } from '@palnadu/ui/empty-state';
 import { ErrorState } from '@palnadu/ui/error-state';
 import { LoadingState } from '@palnadu/ui/loading-state';
 import { ConfirmDialog } from '@palnadu/ui/confirm-dialog';
+import { MobileActionBar } from '@palnadu/ui/mobile-action-bar';
 import { useNotification } from '@palnadu/ui/notification-context';
+import { useAuth } from '../context/auth-context';
 import { ProductFiltersBar } from '../components/catalogue/product-filters-bar';
 
 function statusBadgeClass(status: AdminProductListItem['status']): string {
@@ -257,7 +264,47 @@ function ProductWorkflowModal({
   );
 }
 
+function ProductsFeedbackState({
+  isLoading,
+  error,
+  hasProducts,
+  onRetry,
+  onCreate,
+}: {
+  isLoading: boolean;
+  error: string | null;
+  hasProducts: boolean;
+  onRetry: () => void;
+  onCreate?: () => void;
+}) {
+  if (isLoading && !hasProducts) {
+    return <LoadingState variant="table" label="Loading catalogue products..." />;
+  }
+  if (isLoading && hasProducts) {
+    return (
+      <p role="status" aria-live="polite" className="text-xs font-medium text-slate-500">
+        Refreshing product list...
+      </p>
+    );
+  }
+  if (error) {
+    return <ErrorState title="Could not load products" message={error} retry={onRetry} />;
+  }
+  if (!hasProducts) {
+    return (
+      <EmptyState
+        title="No products found"
+        description="Try adjusting your search criteria or create a new product."
+        action={onCreate ? { label: '+ Create First Product', onClick: onCreate } : undefined}
+      />
+    );
+  }
+  return null;
+}
+
 export default function ProductsPage() {
+  const { hasAnyPermission } = useAuth();
+  const canManage = hasAnyPermission(PERMISSION_GROUPS.CATALOGUE_MANAGE);
   const [workflow, setWorkflow] = useState<ProductWorkflowState>(null);
   const [products, setProducts] = useState<AdminProductListItem[]>([]);
   const [brands, setBrands] = useState<BrandResponse[]>([]);
@@ -338,9 +385,13 @@ export default function ProductsPage() {
 
   const brandMap = new Map(brands.map((b) => [b.id, b.name]));
   const totalPages = Math.ceil(total / limit);
+  const showMobileBar =
+    canManage && !workflow && !pendingDelete && !isLoading && !error && products.length > 0;
 
   return (
-    <div className="space-y-6">
+    <div
+      className={`space-y-6 ${showMobileBar ? 'pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:pb-0' : ''}`}
+    >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="font-bold text-2xl text-slate-900 tracking-tight">
@@ -350,18 +401,12 @@ export default function ProductsPage() {
             Authoritative product master, specifications and base pricing ({total} total).
           </p>
         </div>
-        <Link
-          href="/admin/products/new"
-          onClick={(event) => {
-            if (!event.metaKey && !event.ctrlKey && !event.shiftKey) {
-              event.preventDefault();
-              setWorkflow({ mode: 'new' });
-            }
-          }}
-          className="hidden md:inline-flex touch-target items-center justify-center rounded-lg bg-emerald-600 px-4 py-2 font-medium text-sm text-white hover:bg-emerald-700"
-        >
-          + Create Product
-        </Link>
+        {canManage && (
+          <CreateProductLink
+            onOpen={() => setWorkflow({ mode: 'new' })}
+            className="hidden md:inline-flex touch-target items-center justify-center rounded-lg bg-emerald-600 px-4 py-2 font-medium text-sm text-white hover:bg-emerald-700"
+          />
+        )}
       </div>
 
       <ProductFiltersBar
@@ -383,30 +428,13 @@ export default function ProductsPage() {
         }}
       />
 
-      {isLoading && products.length === 0 && (
-        <LoadingState variant="table" label="Loading catalogue products..." />
-      )}
-
-      {isLoading && products.length > 0 && (
-        <p role="status" aria-live="polite" className="text-xs font-medium text-slate-500">
-          Refreshing product list...
-        </p>
-      )}
-
-      {error && !isLoading && (
-        <ErrorState title="Could not load products" message={error} retry={loadData} />
-      )}
-
-      {!isLoading && !error && products.length === 0 && (
-        <EmptyState
-          title="No products found"
-          description="Try adjusting your search criteria or create a new product."
-          action={{
-            label: '+ Create First Product',
-            onClick: () => setWorkflow({ mode: 'new' }),
-          }}
-        />
-      )}
+      <ProductsFeedbackState
+        isLoading={isLoading}
+        error={error}
+        hasProducts={products.length > 0}
+        onRetry={() => void loadData()}
+        onCreate={canManage ? () => setWorkflow({ mode: 'new' }) : undefined}
+      />
 
       {!error && products.length > 0 && (
         <div className="space-y-4">
@@ -488,14 +516,12 @@ export default function ProductsPage() {
           </div>
         </div>
       )}
-      {!workflow && (
-        <div className="md:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white/95 p-3.5 shadow-lg backdrop-blur pb-[max(0.875rem,env(safe-area-inset-bottom))]">
-          <CreateProductLink
-            onOpen={() => setWorkflow({ mode: 'new' })}
-            className="touch-target flex w-full items-center justify-center rounded-lg bg-emerald-600 px-4 py-2.5 font-semibold text-sm text-white shadow-sm hover:bg-emerald-700"
-          />
-        </div>
-      )}
+      <MobileActionBar ariaLabel="Product actions" visible={showMobileBar}>
+        <CreateProductLink
+          onOpen={() => setWorkflow({ mode: 'new' })}
+          className="touch-target flex w-full items-center justify-center rounded-lg bg-emerald-600 px-4 py-2.5 font-semibold text-sm text-white shadow-sm hover:bg-emerald-700"
+        />
+      </MobileActionBar>
       <ConfirmDialog
         isOpen={Boolean(pendingDelete)}
         title="Delete Product"

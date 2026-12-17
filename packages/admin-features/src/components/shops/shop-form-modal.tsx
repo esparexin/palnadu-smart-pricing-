@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
 import {
   isReservedShopSlug,
   LEGAL_DOCUMENT_VERSIONS,
@@ -42,6 +42,7 @@ export function ShopFormModal({ shop, onClose, onSuccess }: ShopFormModalProps) 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const submitting = useRef(false);
+  const formId = useId();
   const idempotencyKey = useRef(
     typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
       ? crypto.randomUUID()
@@ -108,6 +109,18 @@ export function ShopFormModal({ shop, onClose, onSuccess }: ShopFormModalProps) 
       onClose={onClose}
       dirty={isDirty}
       busy={isSubmitting}
+      footer={
+        <div className="flex justify-end">
+          <button
+            type="submit"
+            form={formId}
+            disabled={isSubmitting}
+            className="touch-target rounded-md bg-emerald-600 px-4 py-2 font-medium text-sm text-white hover:bg-emerald-700 disabled:opacity-50"
+          >
+            {isSubmitting ? 'Saving...' : isEditing ? 'Save Changes' : 'Create Shop'}
+          </button>
+        </div>
+      }
     >
       {error && (
         <InlineAlert
@@ -118,7 +131,13 @@ export function ShopFormModal({ shop, onClose, onSuccess }: ShopFormModalProps) 
         />
       )}
 
-      <form onSubmit={handleSubmit} noValidate aria-busy={isSubmitting} className="mt-4">
+      <form
+        id={formId}
+        onSubmit={handleSubmit}
+        noValidate
+        aria-busy={isSubmitting}
+        className="mt-4"
+      >
         <ShopFormFields
           form={form}
           isEditing={isEditing}
@@ -129,15 +148,6 @@ export function ShopFormModal({ shop, onClose, onSuccess }: ShopFormModalProps) 
             setForm((prev) => ({ ...prev, ...patch }));
           }}
         />
-        <div className="sticky bottom-0 mt-6 flex justify-end border-t border-slate-200 bg-white py-3">
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="touch-target rounded-md bg-emerald-600 px-4 py-2 font-medium text-sm text-white hover:bg-emerald-700 disabled:opacity-50"
-          >
-            {isSubmitting ? 'Saving...' : isEditing ? 'Save Changes' : 'Create Shop'}
-          </button>
-        </div>
       </form>
     </WorkflowDialog>
   );

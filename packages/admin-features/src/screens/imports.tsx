@@ -109,7 +109,9 @@ export default function AdminImportsPage() {
   };
 
   return (
-    <div className="space-y-8 p-6 lg:p-8">
+    <div
+      className={`space-y-8 ${preview ? 'pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:pb-0' : ''}`}
+    >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-neutral-200 pb-4">
         <div>
           <h1 className="text-2xl font-bold text-neutral-900">Bulk Product Import & Export</h1>

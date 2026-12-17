@@ -1,7 +1,7 @@
 'use client';
 
 import { WorkflowDialog } from './workflow-dialog';
-import React, { useRef, useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
 import type { SendWhatsAppMessageRequest, WhatsAppOptOutListItem } from '@palnadu/contracts';
 
 export interface WhatsAppSendModalProps {
@@ -20,6 +20,7 @@ function WhatsAppSendModalContent({ isOpen, onClose, onSubmit, optOuts }: WhatsA
   const submitLock = useRef(false);
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const formId = useId();
 
   if (!isOpen) return null;
 
@@ -70,8 +71,21 @@ function WhatsAppSendModalContent({ isOpen, onClose, onSubmit, optOuts }: WhatsA
       onClose={onClose}
       dirty={dirty}
       busy={isSubmitting}
+      footer={
+        <div className="flex justify-end gap-3">
+          <button
+            type="submit"
+            form={formId}
+            disabled={isSubmitting || isOptedOut}
+            className="touch-target rounded-md bg-emerald-600 px-4 py-2 font-medium text-xs text-white hover:bg-emerald-700 focus:outline-none disabled:opacity-50"
+          >
+            {isSubmitting ? 'Sending...' : 'Send Message'}
+          </button>
+        </div>
+      }
     >
       <form
+        id={formId}
         onSubmit={handleSubmit}
         onChangeCapture={() => setDirty(true)}
         className="mt-4 space-y-4"
@@ -151,16 +165,6 @@ function WhatsAppSendModalContent({ isOpen, onClose, onSubmit, optOuts }: WhatsA
               {error}
             </p>
           )}
-
-          <div className="sticky bottom-0 flex justify-end gap-3 border-t border-slate-200 bg-white py-3">
-            <button
-              type="submit"
-              disabled={isSubmitting || isOptedOut}
-              className="touch-target rounded-md bg-emerald-600 px-4 py-2 font-medium text-xs text-white hover:bg-emerald-700 focus:outline-none disabled:opacity-50"
-            >
-              {isSubmitting ? 'Sending...' : 'Send Message'}
-            </button>
-          </div>
         </fieldset>
       </form>
     </WorkflowDialog>

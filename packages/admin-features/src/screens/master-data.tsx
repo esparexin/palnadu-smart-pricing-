@@ -13,6 +13,7 @@ import {
 import { apiClient } from '@palnadu/api-client';
 import { ErrorState } from '@palnadu/ui/error-state';
 import { LoadingState } from '@palnadu/ui/loading-state';
+import { MobileActionBar } from '@palnadu/ui/mobile-action-bar';
 import { useNotification } from '@palnadu/ui/notification-context';
 import { useAuth } from '../context/auth-context';
 import {
@@ -134,9 +135,12 @@ export default function AdminMasterDataScreen() {
 
   const activeKind: MasterDataKind = tab === 'review' ? 'models' : tab;
   const rows = buildMasterRows(tab, models, units, attributes);
+  const showMobileBar = canManage && tab !== 'review' && !modalOpen;
 
   return (
-    <div className="space-y-5 pb-20 md:pb-6">
+    <div
+      className={`space-y-5 ${showMobileBar ? 'pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:pb-6' : 'md:pb-6'}`}
+    >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-bold text-2xl text-slate-900 tracking-tight">Master Data</h1>
@@ -187,17 +191,15 @@ export default function AdminMasterDataScreen() {
         />
       )}
 
-      {canManage && tab !== 'review' && (
-        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white p-3 md:hidden">
-          <button
-            type="button"
-            onClick={() => setModalOpen(true)}
-            className="touch-target w-full rounded-md bg-emerald-700 px-4 py-2.5 font-semibold text-sm text-white"
-          >
-            + Add {KIND_LABEL[tab]}
-          </button>
-        </div>
-      )}
+      <MobileActionBar ariaLabel="Master data actions" visible={showMobileBar}>
+        <button
+          type="button"
+          onClick={() => setModalOpen(true)}
+          className="touch-target w-full rounded-md bg-emerald-700 px-4 py-2.5 font-semibold text-sm text-white"
+        >
+          + Add {KIND_LABEL[activeKind]}
+        </button>
+      </MobileActionBar>
 
       <MasterDataFormModal
         kind={activeKind}

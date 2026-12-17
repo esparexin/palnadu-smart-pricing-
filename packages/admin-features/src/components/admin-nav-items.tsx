@@ -1,6 +1,40 @@
 import React from 'react';
 import { CANONICAL_PERMISSIONS, PERMISSION_GROUPS } from '@palnadu/contracts';
 
+export interface CatalogueTabItem {
+  label: string;
+  href: string;
+  allowedPermissions: readonly string[];
+}
+
+export const CATALOGUE_TAB_ITEMS: readonly CatalogueTabItem[] = [
+  {
+    label: 'Products',
+    href: '/admin/products',
+    allowedPermissions: PERMISSION_GROUPS.CATALOGUE_READ,
+  },
+  {
+    label: 'Categories',
+    href: '/admin/categories',
+    allowedPermissions: PERMISSION_GROUPS.CATALOGUE_READ,
+  },
+  { label: 'Brands', href: '/admin/brands', allowedPermissions: PERMISSION_GROUPS.CATALOGUE_READ },
+  {
+    label: 'Specs & Units',
+    href: '/admin/master-data',
+    allowedPermissions: PERMISSION_GROUPS.CATALOGUE_READ,
+  },
+  {
+    label: 'Import / Export',
+    href: '/admin/imports',
+    allowedPermissions: PERMISSION_GROUPS.CATALOGUE_MANAGE,
+  },
+];
+
+export function isCataloguePath(pathname: string): boolean {
+  return CATALOGUE_TAB_ITEMS.some((tab) => pathname.startsWith(tab.href));
+}
+
 export interface NavItem {
   name: string;
   href: string;

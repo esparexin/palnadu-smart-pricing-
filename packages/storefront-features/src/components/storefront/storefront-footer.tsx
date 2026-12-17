@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { SMARTQUOTE_BRAND } from '@palnadu/contracts/brand';
 import { useShop } from '../../context/shop-context';
+import { STOREFRONT_NAV_ITEMS } from './storefront-nav';
 
 export function StorefrontFooter({ address }: { address?: string }) {
   const { shop, displayName, href } = useShop();
@@ -22,31 +23,16 @@ export function StorefrontFooter({ address }: { address?: string }) {
             {contact && <p className="text-slate-500">{contact}</p>}
           </div>
 
-          <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-            <Link
-              href={href('/')}
-              className="hover:text-blue-600 focus:outline-none focus:underline"
-            >
-              Products
-            </Link>
-            <Link
-              href={href('/categories')}
-              className="hover:text-blue-600 focus:outline-none focus:underline"
-            >
-              Categories
-            </Link>
-            <Link
-              href={href('/quotations')}
-              className="hover:text-blue-600 focus:outline-none focus:underline"
-            >
-              Quotations
-            </Link>
-            <Link
-              href={href('/basket')}
-              className="hover:text-blue-600 focus:outline-none focus:underline"
-            >
-              Basket
-            </Link>
+          <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+            {STOREFRONT_NAV_ITEMS.map((item) => (
+              <Link
+                key={item.subPath}
+                href={href(item.subPath)}
+                className="inline-flex min-h-[44px] items-center hover:text-blue-600 focus:outline-none focus:underline"
+              >
+                {item.label}
+              </Link>
+            ))}
           </nav>
         </div>
 

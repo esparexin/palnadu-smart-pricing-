@@ -2,6 +2,7 @@
 
 import React from 'react';
 import type { ImportPreviewResponse } from '@palnadu/contracts';
+import { MobileActionBar } from '@palnadu/ui/mobile-action-bar';
 
 interface ImportPreviewSectionProps {
   preview: ImportPreviewResponse;
@@ -9,6 +10,58 @@ interface ImportPreviewSectionProps {
   onConfirm: () => void;
   onCancel: () => void;
   onDownloadErrors: () => void;
+}
+
+function ImportPreviewActions({
+  hasErrors,
+  committing,
+  validRows,
+  onDownloadErrors,
+  onCancel,
+  onConfirm,
+  compact = false,
+}: {
+  hasErrors: boolean;
+  committing: boolean;
+  validRows: number;
+  onDownloadErrors: () => void;
+  onCancel: () => void;
+  onConfirm: () => void;
+  compact?: boolean;
+}) {
+  return (
+    <>
+      {hasErrors && (
+        <button
+          type="button"
+          onClick={onDownloadErrors}
+          className={`touch-target inline-flex items-center justify-center rounded-md border border-amber-300 bg-amber-50 font-medium text-amber-900 hover:bg-amber-100 focus:outline-none focus:ring-2 focus:ring-amber-500 ${compact ? 'px-3 text-xs' : 'px-4 py-2 text-sm'}`}
+        >
+          {compact ? 'Errors CSV' : 'Download Correction CSV'}
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={onCancel}
+        disabled={committing}
+        className={`touch-target inline-flex items-center justify-center rounded-md border border-slate-300 bg-white font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-500 disabled:opacity-50 ${compact ? 'px-3 text-xs' : 'px-4 py-2 text-sm'}`}
+      >
+        Cancel
+      </button>
+      <button
+        type="button"
+        onClick={onConfirm}
+        disabled={committing || hasErrors || validRows === 0}
+        className={`touch-target inline-flex items-center justify-center rounded-md bg-emerald-600 font-semibold text-white shadow-sm hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:opacity-50 ${compact ? 'flex-1 px-4 text-sm' : 'px-6 py-2 text-sm'}`}
+      >
+        {committing
+          ? compact
+            ? 'Applying...'
+            : 'Applying Changes...'
+          : `Confirm ${validRows} Rows`}
+      </button>
+    </>
+  );
 }
 
 export function ImportPreviewSection({
@@ -33,31 +86,14 @@ export function ImportPreviewSection({
           </p>
         </div>
         <div className="hidden md:flex flex-wrap items-center gap-3">
-          {hasErrors && (
-            <button
-              type="button"
-              onClick={onDownloadErrors}
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-medium text-amber-900 hover:bg-amber-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
-            >
-              Download Correction CSV
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={committing}
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50 focus:outline-none focus:ring-2 focus:ring-neutral-500"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={onConfirm}
-            disabled={committing || hasErrors || preview.validRows === 0}
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md bg-blue-600 px-6 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
-          >
-            {committing ? 'Applying Changes...' : `Confirm ${preview.validRows} Rows`}
-          </button>
+          <ImportPreviewActions
+            hasErrors={hasErrors}
+            committing={committing}
+            validRows={preview.validRows}
+            onDownloadErrors={onDownloadErrors}
+            onCancel={onCancel}
+            onConfirm={onConfirm}
+          />
         </div>
       </div>
 
@@ -210,35 +246,19 @@ export function ImportPreviewSection({
         )}
       </div>
 
-      <div className="md:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-neutral-200 bg-white/95 p-3.5 shadow-lg backdrop-blur pb-[max(0.875rem,env(safe-area-inset-bottom))]">
+      <MobileActionBar ariaLabel="Import confirmation actions">
         <div className="flex gap-2">
-          {hasErrors && (
-            <button
-              type="button"
-              onClick={onDownloadErrors}
-              className="min-h-[44px] rounded-md border border-amber-300 bg-amber-50 px-3 text-xs font-medium text-amber-900"
-            >
-              Errors CSV
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={committing}
-            className="min-h-[44px] rounded-md border border-neutral-300 bg-white px-3 text-xs font-medium text-neutral-700"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={onConfirm}
-            disabled={committing || hasErrors || preview.validRows === 0}
-            className="min-h-[44px] flex-1 rounded-md bg-blue-600 px-4 text-sm font-semibold text-white shadow-sm disabled:opacity-50"
-          >
-            {committing ? 'Applying...' : `Confirm ${preview.validRows} Rows`}
-          </button>
+          <ImportPreviewActions
+            hasErrors={hasErrors}
+            committing={committing}
+            validRows={preview.validRows}
+            onDownloadErrors={onDownloadErrors}
+            onCancel={onCancel}
+            onConfirm={onConfirm}
+            compact
+          />
         </div>
-      </div>
+      </MobileActionBar>
     </div>
   );
 }
