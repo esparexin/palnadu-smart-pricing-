@@ -18,6 +18,7 @@ import {
   getInheritedParentAttributes,
   type InheritedAttributeEntry,
 } from '../../lib/category-hierarchy';
+import { fetchAllPaginated } from '../../lib/catalogue-pagination';
 import {
   AttributeFormFields,
   EMPTY_ATTRIBUTE_DRAFT,
@@ -40,17 +41,10 @@ function signatureOf(m: Map<string, MappedState>): string {
     .join('|');
 }
 
-async function listAllMasterAttributes(): Promise<MasterAttributeDto[]> {
-  const pageSize = 100;
-  const first = await apiClient.masterData.listAttributes({ limit: pageSize, offset: 0 });
-  if (first.total <= first.items.length) return first.items;
-  const items = [...first.items];
-  for (let offset = items.length; offset < first.total; offset += pageSize) {
-    const page = await apiClient.masterData.listAttributes({ limit: pageSize, offset });
-    items.push(...page.items);
-    if (page.items.length === 0) break;
-  }
-  return items;
+function listAllMasterAttributes(): Promise<MasterAttributeDto[]> {
+  return fetchAllPaginated<MasterAttributeDto>((offset, limit) =>
+    apiClient.masterData.listAttributes({ limit, offset }),
+  );
 }
 
 function InheritedAttributesNote({ inherited }: { inherited: InheritedAttributeEntry[] }) {

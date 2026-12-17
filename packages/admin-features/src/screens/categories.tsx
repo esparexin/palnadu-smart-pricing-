@@ -13,6 +13,7 @@ import { useAuth } from '../context/auth-context';
 import { CategoryModal } from '../components/catalogue/category-modal';
 import { CategoryAttributesModal } from '../components/catalogue/category-attributes-modal';
 import { buildCategoryTreeRows, type CategoryTreeRow } from '../lib/category-hierarchy';
+import { fetchAllPaginated } from '../lib/catalogue-pagination';
 
 interface CategoryRowActions {
   canManage: boolean;
@@ -207,13 +208,15 @@ export default function CategoriesPage() {
     setIsLoading(true);
     setError(null);
     try {
-      const res = await apiClient.catalogue.listCategories({
-        q: search.trim() || undefined,
-        limit: 100,
-        offset: 0,
-      });
-      setCategories(res.items);
-      setTotal(res.total);
+      const items = await fetchAllPaginated<CategoryResponse>((offset, limit) =>
+        apiClient.catalogue.listCategories({
+          q: search.trim() || undefined,
+          limit,
+          offset,
+        }),
+      );
+      setCategories(items);
+      setTotal(items.length);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to load categories');
     } finally {

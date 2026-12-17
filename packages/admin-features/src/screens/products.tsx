@@ -22,6 +22,7 @@ import { MobileActionBar } from '@palnadu/ui/mobile-action-bar';
 import { useNotification } from '@palnadu/ui/notification-context';
 import { useAuth } from '../context/auth-context';
 import { ProductFiltersBar } from '../components/catalogue/product-filters-bar';
+import { fetchAllPaginated } from '../lib/catalogue-pagination';
 
 function statusBadgeClass(status: AdminProductListItem['status']): string {
   if (status === 'published') return 'bg-emerald-50 text-emerald-700';
@@ -327,7 +328,7 @@ export default function ProductsPage() {
       if (!quiet) setIsLoading(true);
       setError(null);
       try {
-        const [prodRes, brandRes] = await Promise.all([
+        const [prodRes, allBrands] = await Promise.all([
           apiClient.catalogue.listProducts({
             q: search.trim() || undefined,
             brandId: selectedBrand || undefined,
@@ -335,11 +336,13 @@ export default function ProductsPage() {
             limit,
             offset: page * limit,
           }),
-          apiClient.catalogue.listBrands({ limit: 100 }),
+          fetchAllPaginated<BrandResponse>((offset, brandLimit) =>
+            apiClient.catalogue.listBrands({ limit: brandLimit, offset }),
+          ),
         ]);
         setProducts(prodRes.items);
         setTotal(prodRes.total);
-        setBrands(brandRes.items);
+        setBrands(allBrands);
       } catch (err: unknown) {
         setError(err instanceof Error ? err.message : 'Failed to load products');
       } finally {

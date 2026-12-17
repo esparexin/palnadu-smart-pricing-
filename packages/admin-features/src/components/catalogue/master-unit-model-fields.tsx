@@ -229,7 +229,7 @@ export function MasterUnitModelFields({
                   type="button"
                   disabled={disabled}
                   onClick={() => setAddingUnit(true)}
-                  className="text-xs font-semibold text-emerald-700 hover:text-emerald-800"
+                  className="inline-flex min-h-[32px] items-center rounded px-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
                 >
                   + Add Unit
                 </button>
@@ -280,7 +280,7 @@ export function MasterUnitModelFields({
                     type="button"
                     disabled={disabled}
                     onClick={() => setShowCustomModel(true)}
-                    className="text-xs font-medium text-slate-600 hover:text-slate-800"
+                    className="inline-flex min-h-[32px] items-center rounded px-2 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-800"
                   >
                     Custom
                   </button>
@@ -290,7 +290,7 @@ export function MasterUnitModelFields({
                     type="button"
                     disabled={disabled}
                     onClick={() => setAddingModel(true)}
-                    className="text-xs font-semibold text-emerald-700 hover:text-emerald-800"
+                    className="inline-flex min-h-[32px] items-center rounded px-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
                   >
                     + Add Model
                   </button>
@@ -351,11 +351,19 @@ export function MasterUnitModelFields({
       {models.length > 0 && (
         <details
           open={compatibleModelIds.length > 0}
-          className="rounded-md border border-slate-200 px-3 py-2"
+          className="group rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2.5"
         >
-          <summary className="cursor-pointer select-none text-xs font-medium text-slate-700">
-            Compatible Models
-            {compatibleModelIds.length > 0 ? ` (${compatibleModelIds.length})` : ''}
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 select-none text-xs font-medium text-slate-700 [&::-webkit-details-marker]:hidden">
+            <span>
+              Compatible Models
+              {compatibleModelIds.length > 0 ? ` (${compatibleModelIds.length})` : ''}
+            </span>
+            <span
+              aria-hidden="true"
+              className="text-slate-400 transition-transform group-open:rotate-180"
+            >
+              ▾
+            </span>
           </summary>
           <div className="mt-2 flex max-h-28 flex-wrap gap-1.5 overflow-y-auto">
             {models.map((m) => {

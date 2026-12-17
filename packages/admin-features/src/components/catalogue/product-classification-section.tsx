@@ -225,7 +225,7 @@ export function ProductClassificationSection({
               type="button"
               disabled={disabled}
               onClick={() => setAddingBrand(true)}
-              className="text-xs font-semibold text-emerald-700 hover:text-emerald-800"
+              className="inline-flex min-h-[36px] items-center rounded-md px-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
             >
               + Add Brand
             </button>
@@ -263,10 +263,10 @@ export function ProductClassificationSection({
 
       <div>
         <div className="flex items-center justify-between gap-2">
-          <span className="font-medium text-slate-700 text-xs">
+          <span className="text-sm font-medium text-slate-700">
             Category / Subcategory
             {selectedCategoryIds.length > 0 && (
-              <span className="ml-1 font-normal text-slate-500">
+              <span className="ml-1.5 text-xs font-normal text-slate-500">
                 ({selectedCategoryIds.length} selected)
               </span>
             )}
@@ -276,7 +276,7 @@ export function ProductClassificationSection({
               type="button"
               disabled={disabled}
               onClick={() => setAddingCategory(true)}
-              className="text-xs font-semibold text-emerald-700 hover:text-emerald-800"
+              className="inline-flex min-h-[36px] items-center rounded-md px-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
             >
               + Add Category
             </button>
@@ -340,19 +340,31 @@ export function ProductClassificationSection({
                     onClick={() => onCategoryToggle(c.id)}
                     aria-pressed={isSelected}
                     style={depth > 0 ? { paddingLeft: `${depth * 14 + 10}px` } : undefined}
-                    className={`flex w-full items-center justify-between rounded px-2.5 py-1.5 text-left text-xs font-medium transition ${
+                    className={`flex min-h-[38px] w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium transition ${
                       isSelected
-                        ? 'bg-emerald-50 text-emerald-900 ring-1 ring-emerald-400'
-                        : 'bg-white text-slate-700 hover:bg-slate-100'
+                        ? 'bg-emerald-50 text-emerald-950 ring-1 ring-emerald-400'
+                        : 'bg-white text-slate-700 ring-1 ring-slate-200/80 hover:bg-slate-100'
                     }`}
                   >
-                    <span className="truncate">
-                      {depth > 0 ? '↳ ' : ''}
-                      {c.name}
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span
+                        aria-hidden="true"
+                        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[10px] font-bold ${
+                          isSelected
+                            ? 'border-emerald-600 bg-emerald-600 text-white'
+                            : 'border-slate-300 bg-white text-transparent'
+                        }`}
+                      >
+                        ✓
+                      </span>
+                      <span className="truncate">
+                        {depth > 0 ? '↳ ' : ''}
+                        {c.name}
+                      </span>
                     </span>
-                    {isSelected && (
-                      <span className="ml-2 shrink-0 text-emerald-700 font-semibold">✓</span>
-                    )}
+                    <span className="shrink-0 text-[11px] font-normal text-slate-400">
+                      {isSelected ? 'Selected' : 'Select'}
+                    </span>
                   </button>
                 );
               })

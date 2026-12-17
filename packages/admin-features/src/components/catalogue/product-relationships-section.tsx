@@ -1,7 +1,11 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
-import type { ProductRelationshipType, RelationshipResponse } from '@palnadu/contracts';
+import React, { useEffect, useRef, useState } from 'react';
+import type {
+  AdminProductListItem,
+  ProductRelationshipType,
+  RelationshipResponse,
+} from '@palnadu/contracts';
 import { apiClient } from '@palnadu/api-client';
 import { ConfirmDialog } from '@palnadu/ui/confirm-dialog';
 import { fieldInputClass, FormField } from '@palnadu/ui/form-field';
@@ -22,6 +26,11 @@ export function ProductRelationshipsSection({
 }: ProductRelationshipsSectionProps) {
   const [isAdding, setIsAdding] = useState(false);
   const [targetProductId, setTargetProductId] = useState('');
+  const [selectedProduct, setSelectedProduct] = useState<AdminProductListItem | null>(null);
+  const [productQuery, setProductQuery] = useState('');
+  const [candidateProducts, setCandidateProducts] = useState<AdminProductListItem[]>([]);
+  const [searchingProducts, setSearchingProducts] = useState(false);
+  const [productLookup, setProductLookup] = useState<Record<string, string>>({});
   const [relationshipType, setRelationshipType] = useState<ProductRelationshipType>('related');
   const [notes, setNotes] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -31,12 +40,72 @@ export function ProductRelationshipsSection({
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const { notify } = useNotification();
 
+  useEffect(() => {
+    if (relationships.length === 0) return;
+    let active = true;
+    const missingIds = relationships
+      .map((r) => r.targetProductId)
+      .filter((id) => !productLookup[id]);
+    if (missingIds.length === 0) return;
+
+    void Promise.all(
+      missingIds.map(async (id) => {
+        try {
+          const detail = await apiClient.catalogue.getProduct(id);
+          return [id, detail.model ? `${detail.name} (${detail.model})` : detail.name] as const;
+        } catch {
+          return null;
+        }
+      }),
+    ).then((entries) => {
+      if (!active) return;
+      const updates: Record<string, string> = {};
+      for (const entry of entries) {
+        if (entry) updates[entry[0]] = entry[1];
+      }
+      if (Object.keys(updates).length > 0) {
+        setProductLookup((prev) => ({ ...prev, ...updates }));
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [relationships, productLookup]);
+
+  useEffect(() => {
+    if (!isAdding) return;
+    let active = true;
+    setSearchingProducts(true);
+    const timer = setTimeout(() => {
+      void apiClient.catalogue
+        .listProducts({ q: productQuery.trim() || undefined, limit: 15, offset: 0 })
+        .then((res) => {
+          if (active) setCandidateProducts(res.items);
+        })
+        .catch(() => {
+          if (active) setCandidateProducts([]);
+        })
+        .finally(() => {
+          if (active) setSearchingProducts(false);
+        });
+    }, 150);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [isAdding, productQuery]);
+
+  const linkedIds = new Set(relationships.map((r) => r.targetProductId));
+  const selectableProducts = candidateProducts.filter(
+    (p) => p.id !== productId && !linkedIds.has(p.id),
+  );
+
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitLock.current) return;
     setError(null);
     if (!targetProductId.trim()) {
-      setError('Target product ID is required.');
+      setError('Select a product to link.');
       return;
     }
 
@@ -49,7 +118,15 @@ export function ProductRelationshipsSection({
         confirmedByAdmin: true,
         notes: notes.trim() || undefined,
       });
+      if (selectedProduct) {
+        const label = selectedProduct.model
+          ? `${selectedProduct.name} (${selectedProduct.model})`
+          : selectedProduct.name;
+        setProductLookup((prev) => ({ ...prev, [selectedProduct.id]: label }));
+      }
       setTargetProductId('');
+      setSelectedProduct(null);
+      setProductQuery('');
       setNotes('');
       setIsAdding(false);
       activity.markSaved();
@@ -94,7 +171,7 @@ export function ProductRelationshipsSection({
           <button
             type="button"
             onClick={() => setIsAdding(true)}
-            className="touch-target rounded-md bg-slate-900 px-3 py-1.5 font-medium text-xs text-white hover:bg-slate-800"
+            className="touch-target rounded-lg border border-emerald-600 bg-white px-3 py-1.5 font-semibold text-xs text-emerald-700 hover:bg-emerald-50"
           >
             + Add Link
           </button>
@@ -110,18 +187,73 @@ export function ProductRelationshipsSection({
           className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4"
         >
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <FormField id="rel-target" label="Target Product UUID" required>
+            <FormField id="rel-target-search" label="Target Product" required>
               {(controlProps) => (
-                <input
-                  {...controlProps}
-                  disabled={isSubmitting}
-                  type="text"
-                  required
-                  value={targetProductId}
-                  onChange={(e) => setTargetProductId(e.target.value)}
-                  placeholder="Target product UUID"
-                  className={fieldInputClass(false, 'emerald', 'bg-white font-mono text-xs')}
-                />
+                <div className="space-y-2">
+                  {selectedProduct ? (
+                    <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs">
+                      <span className="truncate font-semibold text-emerald-950">
+                        {selectedProduct.name}
+                        {selectedProduct.model ? ` (${selectedProduct.model})` : ''}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={isSubmitting}
+                        onClick={() => {
+                          setSelectedProduct(null);
+                          setTargetProductId('');
+                        }}
+                        className="shrink-0 font-semibold text-emerald-700 hover:text-emerald-900"
+                      >
+                        Change
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <input
+                        {...controlProps}
+                        disabled={isSubmitting}
+                        type="search"
+                        value={productQuery}
+                        onChange={(e) => setProductQuery(e.target.value)}
+                        placeholder="Search products by name or model..."
+                        className={fieldInputClass(false, 'emerald', 'bg-white')}
+                      />
+                      <div className="max-h-36 overflow-y-auto rounded-md border border-slate-200 bg-white divide-y divide-slate-100">
+                        {searchingProducts ? (
+                          <p className="px-3 py-2 text-xs text-slate-500">Searching products...</p>
+                        ) : selectableProducts.length === 0 ? (
+                          <p className="px-3 py-2 text-xs text-slate-500">
+                            No matching unlinked products found.
+                          </p>
+                        ) : (
+                          selectableProducts.map((item) => (
+                            <button
+                              key={item.id}
+                              type="button"
+                              disabled={isSubmitting}
+                              onClick={() => {
+                                setSelectedProduct(item);
+                                setTargetProductId(item.id);
+                                setError(null);
+                              }}
+                              className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs hover:bg-emerald-50"
+                            >
+                              <span className="truncate font-medium text-slate-900">
+                                {item.name}
+                              </span>
+                              {item.model && (
+                                <span className="shrink-0 font-mono text-[11px] text-slate-500">
+                                  {item.model}
+                                </span>
+                              )}
+                            </button>
+                          ))
+                        )}
+                      </div>
+                    </>
+                  )}
+                </div>
               )}
             </FormField>
             <FormField id="rel-type" label="Relationship Type">
@@ -158,14 +290,19 @@ export function ProductRelationshipsSection({
           <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"
-              onClick={() => setIsAdding(false)}
+              onClick={() => {
+                setIsAdding(false);
+                setSelectedProduct(null);
+                setTargetProductId('');
+                setProductQuery('');
+              }}
               className="min-h-11 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100"
             >
               Cancel
             </button>
             <button
               type="submit"
-              disabled={isSubmitting}
+              disabled={isSubmitting || !targetProductId}
               className="min-h-11 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
             >
               {isSubmitting ? 'Saving...' : 'Save Relationship'}
@@ -181,8 +318,8 @@ export function ProductRelationshipsSection({
           {relationships.map((rel) => (
             <div key={rel.id} className="flex items-center justify-between py-2.5 text-xs gap-3">
               <div className="min-w-0 flex-1 break-words">
-                <span className="font-mono text-slate-700">
-                  {rel.targetProductId.slice(0, 8)}...
+                <span className="font-semibold text-slate-800">
+                  {productLookup[rel.targetProductId] ?? `${rel.targetProductId.slice(0, 8)}...`}
                 </span>
                 <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5 font-medium text-[10px] text-slate-700 capitalize">
                   {rel.relationshipType}

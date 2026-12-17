@@ -21,7 +21,7 @@ export function ProductOverviewCard({
   product: AdminProductDetailResponse;
   onRefresh: () => void;
 }) {
-  const { brands, categories, units, models, reloadMasters, addBrand, addCategory } =
+  const { brands, categories, units, models, mastersError, reloadMasters, addBrand, addCategory } =
     useCatalogueMasters();
   const [name, setName] = useState(product.name);
   const [model, setModel] = useState(product.model ?? '');
@@ -108,6 +108,13 @@ export function ProductOverviewCard({
 
   return (
     <form onChangeCapture={activity.markDirty} onSubmit={handleSave} className="space-y-4">
+      {mastersError && (
+        <InlineAlert
+          tone="error"
+          message={`Unable to load brands/categories: ${mastersError}`}
+          action={{ label: 'Retry', onClick: () => void reloadMasters() }}
+        />
+      )}
       {error && <InlineAlert tone="error" message={error} onDismiss={() => setError(null)} />}
       {successMessage && (
         <InlineAlert
@@ -162,6 +169,7 @@ export function ProductOverviewCard({
         onPricingChange={setPricing}
         status={status}
         onStatusChange={setStatus}
+        imagesCount={product.images.length}
         disabled={isSubmitting}
       />
 
@@ -169,7 +177,7 @@ export function ProductOverviewCard({
         <button
           type="submit"
           disabled={isSubmitting}
-          className="touch-target w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center rounded-md bg-emerald-600 px-5 py-2 font-semibold text-sm text-white hover:bg-emerald-700 disabled:opacity-50"
+          className="touch-target w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center rounded-lg bg-emerald-600 px-5 py-2 font-semibold text-sm text-white hover:bg-emerald-700 disabled:opacity-50"
         >
           {isSubmitting ? 'Saving...' : 'Save Changes'}
         </button>

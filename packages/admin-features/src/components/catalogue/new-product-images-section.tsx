@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { PRODUCT_IMAGE_LIMITS } from '@palnadu/contracts';
+import { InlineAlert } from '@palnadu/ui/inline-alert';
 
 export interface StagedImage {
   id: string;
@@ -23,7 +24,7 @@ export interface NewProductImagesSectionProps {
 }
 
 const MAX_IMAGE_SIZE_BYTES = 10 * 1024 * 1024; // 10MB
-const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif']);
 
 export function NewProductImagesSection({
   stagedImages,
@@ -34,17 +35,38 @@ export function NewProductImagesSection({
   disabled = false,
 }: NewProductImagesSectionProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [selectionNotice, setSelectionNotice] = useState<string | null>(null);
   const atMax = stagedImages.length >= PRODUCT_IMAGE_LIMITS.MAX_PER_PRODUCT;
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files || e.target.files.length === 0) return;
     const validFiles: File[] = [];
+    const rejected: string[] = [];
     for (const f of Array.from(e.target.files)) {
-      if (!ALLOWED_MIME_TYPES.has(f.type)) continue;
-      if (f.size > MAX_IMAGE_SIZE_BYTES) continue;
+      if (!ALLOWED_MIME_TYPES.has(f.type)) {
+        rejected.push(`${f.name} (unsupported format)`);
+        continue;
+      }
+      if (f.size > MAX_IMAGE_SIZE_BYTES) {
+        rejected.push(`${f.name} (exceeds 10 MB)`);
+        continue;
+      }
       validFiles.push(f);
     }
-    if (validFiles.length > 0) onAddImages(validFiles);
+    const remainingSlots = Math.max(0, PRODUCT_IMAGE_LIMITS.MAX_PER_PRODUCT - stagedImages.length);
+    if (validFiles.length > remainingSlots) {
+      rejected.push(
+        `${validFiles.length - remainingSlots} file(s) over max ${PRODUCT_IMAGE_LIMITS.MAX_PER_PRODUCT}`,
+      );
+    }
+    setSelectionNotice(
+      rejected.length > 0
+        ? `Skipped: ${rejected.join(', ')}. Allowed: JPEG, PNG, WebP, AVIF up to 10 MB.`
+        : null,
+    );
+    if (validFiles.length > 0 && remainingSlots > 0) {
+      onAddImages(validFiles.slice(0, remainingSlots));
+    }
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
@@ -53,13 +75,13 @@ export function NewProductImagesSection({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-slate-500">
           {stagedImages.length}/{PRODUCT_IMAGE_LIMITS.MAX_PER_PRODUCT} selected (2–8 required to
-          publish; JPEG, PNG, WebP).
+          publish; JPEG, PNG, WebP, AVIF up to 10 MB).
         </p>
         <input
           ref={fileInputRef}
           type="file"
           multiple
-          accept="image/jpeg,image/png,image/webp"
+          accept="image/jpeg,image/png,image/webp,image/avif"
           onChange={handleFileChange}
           disabled={disabled || atMax}
           className="hidden"
@@ -69,11 +91,19 @@ export function NewProductImagesSection({
           type="button"
           disabled={disabled || atMax}
           onClick={() => fileInputRef.current?.click()}
-          className="touch-target rounded-md border border-slate-300 bg-white px-3 py-1.5 font-medium text-xs text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+          className="touch-target rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-medium text-xs text-slate-700 hover:bg-slate-50 disabled:opacity-50"
         >
           + Choose Images
         </button>
       </div>
+
+      {selectionNotice && (
+        <InlineAlert
+          tone="warning"
+          message={selectionNotice}
+          onDismiss={() => setSelectionNotice(null)}
+        />
+      )}
 
       {stagedImages.length > 0 && (
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
@@ -120,7 +150,7 @@ export function NewProductImagesSection({
                       type="button"
                       disabled={disabled}
                       onClick={() => onSetPrimary(img.id)}
-                      className="font-medium text-blue-600 hover:text-blue-800 disabled:opacity-50"
+                      className="font-medium text-emerald-700 hover:text-emerald-900 disabled:opacity-50"
                     >
                       Make Primary
                     </button>
