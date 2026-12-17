@@ -5,7 +5,6 @@ import { usePathname, useRouter } from 'next/navigation';
 import { ErrorBoundary } from '@palnadu/ui/error-boundary';
 import { HttpErrorPage } from '@palnadu/ui/http-error-page';
 import { LoadingState } from '@palnadu/ui/loading-state';
-import { MobileNavDrawer } from '@palnadu/ui/mobile-nav-drawer';
 import { AdminHeader } from '../components/admin-header';
 import { AdminNav } from '../components/admin-nav';
 import { CatalogueTabs } from '../components/admin/catalogue-tabs';
@@ -33,7 +32,6 @@ function AdminShell({ children }: { children: React.ReactNode }) {
       router.replace(sessionExpired ? '/login?reason=session_expired' : '/login');
     }
   }, [isLoading, isAuthenticated, authError, sessionExpired, isLoginPage, router]);
-
   if (isLoginPage) {
     return <main className="min-h-screen bg-slate-100">{children}</main>;
   }

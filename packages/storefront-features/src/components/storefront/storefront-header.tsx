@@ -26,7 +26,6 @@ function ShopMark({ logoUrl, displayName }: { logoUrl?: string | null; displayNa
     </span>
   );
 }
-
 export function StorefrontHeader({ catalogue = false }: { catalogue?: boolean }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const { itemCount, isMounted } = useBasket();
@@ -36,9 +35,6 @@ export function StorefrontHeader({ catalogue = false }: { catalogue?: boolean })
 
   const homePath = href('/');
   const basketPath = href('/basket');
-  const isBasket = isStorefrontNavActive(pathname, basketPath);
-  const primaryItems = STOREFRONT_NAV_ITEMS.filter((item) => item.subPath !== '/basket');
-
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-slate-200 bg-white">
@@ -52,13 +48,6 @@ export function StorefrontHeader({ catalogue = false }: { catalogue?: boolean })
           </Link>
 
           <nav aria-label="Primary" className="hidden items-center gap-5 md:flex">
-            {primaryItems.map((item) => {
-              const targetPath = href(item.subPath);
-              const active = isStorefrontNavActive(pathname, targetPath, item.exact);
-              return (
-                <Link
-                  key={item.subPath}
-                  href={targetPath}
                   aria-current={active ? 'page' : undefined}
                   className={`inline-flex min-h-[44px] items-center border-b-2 px-1 text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
                     active
@@ -142,14 +131,6 @@ export function StorefrontHeader({ catalogue = false }: { catalogue?: boolean })
 
       <MobileNavDrawer open={menuOpen} title={displayName} onClose={() => setMenuOpen(false)}>
         <nav aria-label="Mobile" className="flex flex-col gap-1">
-          {STOREFRONT_NAV_ITEMS.map((item) => {
-            const targetPath = href(item.subPath);
-            const active = isStorefrontNavActive(pathname, targetPath, item.exact);
-            const isBasketItem = item.subPath === '/basket';
-            return (
-              <Link
-                key={item.subPath}
-                href={targetPath}
                 aria-current={active ? 'page' : undefined}
                 onClick={() => setMenuOpen(false)}
                 className={`flex min-h-[44px] items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition ${
@@ -158,15 +139,6 @@ export function StorefrontHeader({ catalogue = false }: { catalogue?: boolean })
                     : 'text-slate-800 hover:bg-slate-100'
                 }`}
               >
-                <span>{item.mobileLabel ?? item.label}</span>
-                {isBasketItem && isMounted && itemCount > 0 && (
-                  <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-blue-600 px-1.5 text-xs font-bold text-white">
-                    {itemCount}
-                  </span>
-                )}
-              </Link>
-            );
-          })}
         </nav>
       </MobileNavDrawer>
     </>

@@ -33,16 +33,12 @@ export default function StorefrontHomePage({
     setSelectedBrand,
     setPage,
   } = catalogue;
-
-  const hasBottomBar = isMounted && itemCount > 0;
-
   return (
     <div
       className={`storefront flex min-h-screen flex-col bg-slate-50 ${hasBottomBar ? 'pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:pb-0' : ''}`}
     >
       <StorefrontHeader catalogue />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 space-y-3 px-3 py-3 sm:px-6 sm:py-4 lg:px-8">
         <h1 className="sr-only">Product catalogue</h1>
         <CatalogueSearch
           search={search}
@@ -91,14 +87,6 @@ export default function StorefrontHomePage({
 
       <StorefrontFooter address={address} />
 
-      <MobileActionBar ariaLabel="Basket shortcut" visible={isMounted && itemCount > 0}>
-        <Link
-          href={href('/basket')}
-          className="flex min-h-[44px] items-center justify-center rounded-lg bg-blue-600 px-3 text-sm font-semibold text-white hover:bg-blue-700"
-        >
-          Review basket ({itemCount})
-        </Link>
-      </MobileActionBar>
     </div>
   );
 }

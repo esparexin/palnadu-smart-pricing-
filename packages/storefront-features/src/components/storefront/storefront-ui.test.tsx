@@ -8,10 +8,6 @@ import { BasketSuccessView } from './basket-success-view';
 import { GuestProfileCard } from './guest-profile-card';
 import { PricingDisclosure } from './pricing-disclosure';
 import { ProductCard } from './product-card';
-import { StorefrontFooter } from './storefront-footer';
-import { StorefrontHeader } from './storefront-header';
-import { STOREFRONT_NAV_ITEMS } from './storefront-nav';
-import StorefrontHomePage from '../../screens/home';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
@@ -69,19 +65,6 @@ function wrap(children: React.ReactNode) {
 }
 
 describe('Simplified storefront UI components', () => {
-  it('renders single-row header and footer from shared STOREFRONT_NAV_ITEMS with 44px footer links', () => {
-    const html = renderToStaticMarkup(wrap(<StorefrontHeader />));
-    expect(html).toContain('aria-current="page"');
-    for (const item of STOREFRONT_NAV_ITEMS) {
-      expect(html).toContain(item.label);
-    }
-    expect(html).toContain('aria-label="Open navigation menu"');
-
-    const footerHtml = renderToStaticMarkup(wrap(<StorefrontFooter />));
-    for (const item of STOREFRONT_NAV_ITEMS) {
-      expect(footerHtml).toContain(item.label);
-    }
-    expect(footerHtml).toContain('min-h-[44px]');
   });
 
   it('keeps ProductCard compact without description paragraphs or repeated disclosure copy', () => {
@@ -132,22 +115,5 @@ describe('Simplified storefront UI components', () => {
     expect(successHtml).toContain('Quote Request Sent');
     expect(successHtml).toContain('SQ-2026-001');
     expect(successHtml).toContain('View Quotations');
-  });
-
-  it('avoids dead bottom padding on StorefrontHomePage when basket is empty', () => {
-    const html = renderToStaticMarkup(
-      wrap(
-        <StorefrontHomePage
-          initial={{
-            products: [sampleProduct],
-            total: 1,
-            categories: [],
-            brands: [],
-          }}
-        />,
-      ),
-    );
-    expect(html).not.toContain('pb-20');
-    expect(html).not.toContain('Review basket');
   });
 });

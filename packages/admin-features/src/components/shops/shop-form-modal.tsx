@@ -130,14 +130,6 @@ export function ShopFormModal({ shop, onClose, onSuccess }: ShopFormModalProps) 
           className="mt-4"
         />
       )}
-
-      <form
-        id={formId}
-        onSubmit={handleSubmit}
-        noValidate
-        aria-busy={isSubmitting}
-        className="mt-4"
-      >
         <ShopFormFields
           form={form}
           isEditing={isEditing}

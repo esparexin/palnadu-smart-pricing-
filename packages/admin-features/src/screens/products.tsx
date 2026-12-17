@@ -428,14 +428,6 @@ export default function ProductsPage() {
         }}
       />
 
-      <ProductsFeedbackState
-        isLoading={isLoading}
-        error={error}
-        hasProducts={products.length > 0}
-        onRetry={() => void loadData()}
-        onCreate={canManage ? () => setWorkflow({ mode: 'new' }) : undefined}
-      />
-
       {!error && products.length > 0 && (
         <div className="space-y-4">
           <div className="md:hidden space-y-3">

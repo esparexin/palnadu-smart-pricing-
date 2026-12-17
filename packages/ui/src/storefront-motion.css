@@ -1,13 +1,12 @@
 /* Shared scrolling, focus-safe padding, and reduced-motion-aware transitions */
 html {
   scroll-padding-top: 4.5rem;
-  scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
 }
 
 .storefront {
   --feedback-duration: 120ms;
   --feedback-easing: ease-out;
-  scroll-padding-block: 4.5rem calc(5.5rem + env(safe-area-inset-bottom, 0px));
+
 }
 
 .storefront :is(button, a, select, input, textarea) {
@@ -37,16 +36,6 @@ html {
   .storefront :is(input, select, textarea) {
     font-size: 1rem;
   }
-}
-
-/* Prevent background page scroll chaining under native modal dialogs */
-dialog:modal {
-  overscroll-behavior: contain;
-}
-
-dialog::backdrop {
-  overflow: hidden;
-  overscroll-behavior: contain;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -86,10 +75,6 @@ dialog::backdrop {
     transition: translate 260ms cubic-bezier(0.4, 0, 0.2, 1);
   }
 
-  .sq-drawer[data-side='left'] .sq-drawer-panel {
-    translate: -100% 0;
-  }
-
   .sq-drawer[open] .sq-drawer-panel {
     translate: 0 0;
     transition: translate 320ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -102,10 +87,6 @@ dialog::backdrop {
 
     .sq-drawer[open] .sq-drawer-panel {
       translate: 100% 0;
-    }
-
-    .sq-drawer[open][data-side='left'] .sq-drawer-panel {
-      translate: -100% 0;
     }
   }
 
@@ -142,12 +123,6 @@ dialog::backdrop {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
 }

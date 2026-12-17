@@ -4,7 +4,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import type { CustomerEnquiryResponse, GuestProfileDto } from '@palnadu/contracts';
 import { EmptyState } from '@palnadu/ui/empty-state';
-import { MobileActionBar, useMobileKeyboardOpen } from '@palnadu/ui/mobile-action-bar';
 import { DetailSkeleton } from '@palnadu/ui/skeleton';
 import { useNavigationDrafts } from '../context/navigation';
 import { useBasket } from '../context/basket-context';
@@ -102,7 +101,6 @@ export default function BasketPage() {
     >
       <StorefrontHeader />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 space-y-4 px-3 py-4 sm:px-6 sm:py-6 lg:px-8">
         <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-slate-500">
           <Link href={href('/')} className="hover:text-blue-600 focus:outline-none focus:underline">
             Products
@@ -185,18 +183,7 @@ export default function BasketPage() {
           </div>
         )}
       </main>
-
-      <MobileActionBar ariaLabel="Submit quote request" visible={canShowSubmitBar} hideOnKeyboard>
-        <div className="mx-auto max-w-lg">
-          <button
-            type="submit"
-            form="quote-submission-form"
-            aria-live="polite"
-            disabled={isSubmitting || items.length === 0}
-            className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:bg-slate-400"
-          >
-            {isSubmitting ? 'Sending...' : `Request Quote (${itemCount})`}
-          </button>
+    
         </div>
       </MobileActionBar>
 

@@ -22,17 +22,6 @@ export function StorefrontFooter({ address }: { address?: string }) {
             )}
             {contact && <p className="text-slate-500">{contact}</p>}
           </div>
-
-          <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-            {STOREFRONT_NAV_ITEMS.map((item) => (
-              <Link
-                key={item.subPath}
-                href={href(item.subPath)}
-                className="inline-flex min-h-[44px] items-center hover:text-blue-600 focus:outline-none focus:underline"
-              >
-                {item.label}
-              </Link>
-            ))}
           </nav>
         </div>
 
