@@ -4,6 +4,7 @@ import React, { useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useWorkflowActivity } from '@palnadu/ui/workflow-activity';
+import { MobileActionBar, useMobileKeyboardOpen } from '@palnadu/ui/mobile-action-bar';
 import {
   PRODUCT_IMAGE_LIMITS,
   type CategoryAttributeDto,
@@ -87,21 +88,27 @@ function CreateActionsBar({
   createdProductId,
   isSubmitting,
   uploadProgress,
+  keyboardOpen = false,
+  mobileBar = false,
 }: {
   onClose?: () => void;
   onCreated?: (id: string) => void;
   createdProductId: string | null;
   isSubmitting: boolean;
   uploadProgress: string | null;
+  keyboardOpen?: boolean;
+  mobileBar?: boolean;
 }) {
+  const containerClass = mobileBar
+    ? 'flex gap-2'
+    : onClose
+      ? 'sticky bottom-0 z-10 -mx-4 flex flex-col-reverse gap-3 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur sm:flex-row sm:justify-end'
+      : keyboardOpen
+        ? 'flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end'
+        : 'hidden md:flex flex-row justify-end gap-3 pt-2';
+
   return (
-    <div
-      className={
-        onClose
-          ? 'sticky bottom-0 z-10 -mx-4 flex flex-col-reverse gap-3 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur sm:flex-row sm:justify-end'
-          : 'hidden md:flex flex-row justify-end gap-3 pt-2'
-      }
-    >
+    <div className={containerClass}>
       {createdProductId ? (
         <Link
           href={`/admin/products/${createdProductId}`}
@@ -111,11 +118,11 @@ function CreateActionsBar({
               onCreated(createdProductId);
             }
           }}
-          className="touch-target rounded-md border border-slate-300 bg-white px-5 py-2.5 font-medium text-sm text-slate-700 hover:bg-slate-50 text-center"
+          className={`touch-target rounded-md border border-slate-300 bg-white px-4 py-2.5 font-medium text-sm text-slate-700 hover:bg-slate-50 text-center ${mobileBar ? 'flex-1' : 'px-5'}`}
         >
           Proceed to Product Details &rarr;
         </Link>
-      ) : !onClose ? (
+      ) : !onClose && !mobileBar ? (
         <Link
           href="/admin/products"
           className="touch-target rounded-md border border-slate-300 bg-white px-5 py-2.5 font-medium text-sm text-slate-700 hover:bg-slate-50 text-center"
@@ -125,8 +132,9 @@ function CreateActionsBar({
       ) : null}
       <button
         type="submit"
+        form={mobileBar ? 'product-create-form' : undefined}
         disabled={isSubmitting}
-        className="touch-target rounded-md bg-emerald-600 px-6 py-2.5 font-semibold text-sm text-white hover:bg-emerald-700 disabled:opacity-50"
+        className={`touch-target rounded-md bg-emerald-600 px-6 py-2.5 font-semibold text-sm text-white hover:bg-emerald-700 disabled:opacity-50 ${mobileBar ? 'flex-1 shadow-sm' : ''}`}
       >
         {submitLabel(isSubmitting, uploadProgress, createdProductId)}
       </button>
@@ -166,6 +174,7 @@ export default function ProductCreateWorkflow({
   const submitLock = useRef(false);
   const [uploadProgress, setUploadProgress] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const keyboardOpen = useMobileKeyboardOpen(!onClose);
   const fieldsLocked = isSubmitting || Boolean(createdProductId);
 
   const handleAddImages = (files: File[]) => {
@@ -353,21 +362,19 @@ export default function ProductCreateWorkflow({
           createdProductId={createdProductId}
           isSubmitting={isSubmitting}
           uploadProgress={uploadProgress}
+          keyboardOpen={keyboardOpen}
         />
       </form>
 
-      {!onClose && (
-        <div className="md:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white/95 p-3.5 shadow-lg backdrop-blur pb-[max(0.875rem,env(safe-area-inset-bottom))]">
-          <button
-            type="submit"
-            form="product-create-form"
-            disabled={isSubmitting}
-            className="touch-target w-full rounded-lg bg-emerald-600 px-4 py-2.5 font-semibold text-sm text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
-          >
-            {submitLabel(isSubmitting, uploadProgress, createdProductId)}
-          </button>
-        </div>
-      )}
+      <MobileActionBar ariaLabel="Create product actions" visible={!onClose} hideOnKeyboard>
+        <CreateActionsBar
+          onCreated={onCreated}
+          createdProductId={createdProductId}
+          isSubmitting={isSubmitting}
+          uploadProgress={uploadProgress}
+          mobileBar
+        />
+      </MobileActionBar>
     </div>
   );
 }

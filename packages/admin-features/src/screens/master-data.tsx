@@ -13,6 +13,7 @@ import {
 import { apiClient } from '@palnadu/api-client';
 import { ErrorState } from '@palnadu/ui/error-state';
 import { LoadingState } from '@palnadu/ui/loading-state';
+import { MobileActionBar } from '@palnadu/ui/mobile-action-bar';
 import { useNotification } from '@palnadu/ui/notification-context';
 import { useAuth } from '../context/auth-context';
 import {
@@ -187,17 +188,18 @@ export default function AdminMasterDataScreen() {
         />
       )}
 
-      {canManage && tab !== 'review' && (
-        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white p-3 md:hidden">
-          <button
-            type="button"
-            onClick={() => setModalOpen(true)}
-            className="touch-target w-full rounded-md bg-emerald-700 px-4 py-2.5 font-semibold text-sm text-white"
-          >
-            + Add {KIND_LABEL[tab]}
-          </button>
-        </div>
-      )}
+      <MobileActionBar
+        ariaLabel="Master data actions"
+        visible={canManage && tab !== 'review' && !modalOpen}
+      >
+        <button
+          type="button"
+          onClick={() => setModalOpen(true)}
+          className="touch-target w-full rounded-md bg-emerald-700 px-4 py-2.5 font-semibold text-sm text-white"
+        >
+          + Add {KIND_LABEL[activeKind]}
+        </button>
+      </MobileActionBar>
 
       <MasterDataFormModal
         kind={activeKind}

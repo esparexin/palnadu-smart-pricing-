@@ -10,6 +10,7 @@ import { apiClient } from '@palnadu/api-client';
 import { EmptyState } from '@palnadu/ui/empty-state';
 import { ErrorState } from '@palnadu/ui/error-state';
 import { LoadingState } from '@palnadu/ui/loading-state';
+import { MobileActionBar } from '@palnadu/ui/mobile-action-bar';
 import { useNotification } from '@palnadu/ui/notification-context';
 import { useAuth } from '../context/auth-context';
 import { ShopFormModal } from '../components/shops/shop-form-modal';
@@ -69,7 +70,11 @@ export default function AdminShopsScreen() {
       </div>
 
       {shops.length === 0 ? (
-        <EmptyState title="No shops assigned" description="Create a shop to manage its profile." />
+        <EmptyState
+          title="No shops assigned"
+          description="Create a shop to manage its profile."
+          action={canManage ? { label: 'New Shop', onClick: () => setModalShop(null) } : undefined}
+        />
       ) : (
         <>
           <div className="space-y-3 md:hidden">
@@ -197,17 +202,18 @@ export default function AdminShopsScreen() {
         </>
       )}
 
-      {canManage && (
-        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white px-4 py-3 md:hidden">
-          <button
-            type="button"
-            onClick={() => setModalShop(null)}
-            className="touch-target w-full rounded-md bg-emerald-600 px-4 py-2.5 font-medium text-sm text-white hover:bg-emerald-700"
-          >
-            New Shop
-          </button>
-        </div>
-      )}
+      <MobileActionBar
+        ariaLabel="Shop actions"
+        visible={canManage && modalShop === undefined && shops.length > 0}
+      >
+        <button
+          type="button"
+          onClick={() => setModalShop(null)}
+          className="touch-target w-full rounded-md bg-emerald-600 px-4 py-2.5 font-medium text-sm text-white hover:bg-emerald-700"
+        >
+          New Shop
+        </button>
+      </MobileActionBar>
 
       {modalShop !== undefined && (
         <ShopFormModal

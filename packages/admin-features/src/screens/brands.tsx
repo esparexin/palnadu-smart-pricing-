@@ -1,13 +1,15 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import type { BrandResponse } from '@palnadu/contracts';
+import { PERMISSION_GROUPS, type BrandResponse } from '@palnadu/contracts';
 import { apiClient } from '@palnadu/api-client';
 import { EmptyState } from '@palnadu/ui/empty-state';
 import { ErrorState } from '@palnadu/ui/error-state';
 import { LoadingState } from '@palnadu/ui/loading-state';
 import { ConfirmDialog } from '@palnadu/ui/confirm-dialog';
+import { MobileActionBar } from '@palnadu/ui/mobile-action-bar';
 import { useNotification } from '@palnadu/ui/notification-context';
+import { useAuth } from '../context/auth-context';
 import { BrandModal } from '../components/catalogue/brand-modal';
 import { BrandLogo } from '../components/catalogue/brand-logo';
 
@@ -24,7 +26,7 @@ function BrandsFeedbackState({
   hasBrands: boolean;
   search: string;
   onRetry: () => void;
-  onCreate: () => void;
+  onCreate?: () => void;
 }) {
   if (isLoading && !hasBrands) {
     return <LoadingState variant="table" label="Loading catalogue brands..." />;
@@ -41,7 +43,7 @@ function BrandsFeedbackState({
             ? 'No brands matched your search criteria.'
             : 'Create your first brand to organize products.'
         }
-        action={{ label: '+ Create First Brand', onClick: onCreate }}
+        action={onCreate ? { label: '+ Create First Brand', onClick: onCreate } : undefined}
       />
     );
   }
@@ -56,6 +58,8 @@ function BrandsFeedbackState({
 }
 
 export default function BrandsPage({ showLogo = false }: { showLogo?: boolean }) {
+  const { hasAnyPermission } = useAuth();
+  const canManage = hasAnyPermission(PERMISSION_GROUPS.CATALOGUE_MANAGE);
   const [brands, setBrands] = useState<BrandResponse[]>([]);
   const [total, setTotal] = useState(0);
   const [search, setSearch] = useState('');
@@ -108,6 +112,11 @@ export default function BrandsPage({ showLogo = false }: { showLogo?: boolean })
     }
   };
 
+  const openCreateBrand = () => {
+    setSelectedBrand(null);
+    setModalOpen(true);
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -117,16 +126,15 @@ export default function BrandsPage({ showLogo = false }: { showLogo?: boolean })
             Manage manufacturer brands and associated product identifiers ({total} total).
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            setSelectedBrand(null);
-            setModalOpen(true);
-          }}
-          className="hidden md:inline-flex touch-target items-center justify-center rounded-lg bg-emerald-600 px-4 py-2 font-medium text-sm text-white hover:bg-emerald-700"
-        >
-          + Add Brand
-        </button>
+        {canManage && (
+          <button
+            type="button"
+            onClick={openCreateBrand}
+            className="hidden md:inline-flex touch-target items-center justify-center rounded-lg bg-emerald-600 px-4 py-2 font-medium text-sm text-white hover:bg-emerald-700"
+          >
+            + Add Brand
+          </button>
+        )}
       </div>
 
       <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -149,10 +157,7 @@ export default function BrandsPage({ showLogo = false }: { showLogo?: boolean })
         hasBrands={brands.length > 0}
         search={search}
         onRetry={loadBrands}
-        onCreate={() => {
-          setSelectedBrand(null);
-          setModalOpen(true);
-        }}
+        onCreate={canManage ? openCreateBrand : undefined}
       />
 
       {!error && brands.length > 0 && (
@@ -311,20 +316,20 @@ export default function BrandsPage({ showLogo = false }: { showLogo?: boolean })
         </>
       )}
 
-      {!modalOpen && (
-        <div className="md:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white/95 p-3.5 shadow-lg backdrop-blur pb-[max(0.875rem,env(safe-area-inset-bottom))]">
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedBrand(null);
-              setModalOpen(true);
-            }}
-            className="touch-target flex w-full items-center justify-center rounded-lg bg-emerald-600 px-4 py-2.5 font-semibold text-sm text-white shadow-sm hover:bg-emerald-700"
-          >
-            + Add Brand
-          </button>
-        </div>
-      )}
+      <MobileActionBar
+        ariaLabel="Brand actions"
+        visible={
+          canManage && !modalOpen && !pendingDelete && !isLoading && !error && brands.length > 0
+        }
+      >
+        <button
+          type="button"
+          onClick={openCreateBrand}
+          className="touch-target flex w-full items-center justify-center rounded-lg bg-emerald-600 px-4 py-2.5 font-semibold text-sm text-white shadow-sm hover:bg-emerald-700"
+        >
+          + Add Brand
+        </button>
+      </MobileActionBar>
 
       <ConfirmDialog
         isOpen={Boolean(pendingDelete)}

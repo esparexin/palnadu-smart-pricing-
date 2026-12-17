@@ -1,17 +1,55 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import type { CategoryResponse } from '@palnadu/contracts';
+import { PERMISSION_GROUPS, type CategoryResponse } from '@palnadu/contracts';
 import { apiClient } from '@palnadu/api-client';
 import { EmptyState } from '@palnadu/ui/empty-state';
 import { ErrorState } from '@palnadu/ui/error-state';
 import { LoadingState } from '@palnadu/ui/loading-state';
 import { ConfirmDialog } from '@palnadu/ui/confirm-dialog';
+import { MobileActionBar } from '@palnadu/ui/mobile-action-bar';
 import { useNotification } from '@palnadu/ui/notification-context';
+import { useAuth } from '../context/auth-context';
 import { CategoryModal } from '../components/catalogue/category-modal';
 import { CategoryAttributesModal } from '../components/catalogue/category-attributes-modal';
 
+function CategoriesFeedbackState({
+  isLoading,
+  error,
+  hasCategories,
+  search,
+  onRetry,
+  onCreate,
+}: {
+  isLoading: boolean;
+  error: string | null;
+  hasCategories: boolean;
+  search: string;
+  onRetry: () => void;
+  onCreate?: () => void;
+}) {
+  if (isLoading) return <LoadingState label="Loading taxonomies..." />;
+  if (error)
+    return <ErrorState title="Could not load categories" message={error} retry={onRetry} />;
+  if (!hasCategories) {
+    return (
+      <EmptyState
+        title="No categories found"
+        description={
+          search
+            ? 'No categories matched your search criteria.'
+            : 'Create categories to organize your product catalogue.'
+        }
+        action={onCreate ? { label: '+ Create First Category', onClick: onCreate } : undefined}
+      />
+    );
+  }
+  return null;
+}
+
 export default function CategoriesPage() {
+  const { hasAnyPermission } = useAuth();
+  const canManage = hasAnyPermission(PERMISSION_GROUPS.CATALOGUE_MANAGE);
   const [categories, setCategories] = useState<CategoryResponse[]>([]);
   const [total, setTotal] = useState(0);
   const [search, setSearch] = useState('');
@@ -66,6 +104,10 @@ export default function CategoriesPage() {
   };
 
   const categoryMap = new Map(categories.map((c) => [c.id, c.name]));
+  const openCreateCategory = () => {
+    setSelectedCategory(null);
+    setModalOpen(true);
+  };
 
   return (
     <div className="space-y-6">
@@ -76,16 +118,15 @@ export default function CategoriesPage() {
             Hierarchical product taxonomies and display order ({total} total).
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            setSelectedCategory(null);
-            setModalOpen(true);
-          }}
-          className="hidden md:inline-flex touch-target items-center justify-center rounded-lg bg-emerald-600 px-4 py-2 font-medium text-sm text-white hover:bg-emerald-700"
-        >
-          + Add Category
-        </button>
+        {canManage && (
+          <button
+            type="button"
+            onClick={openCreateCategory}
+            className="hidden md:inline-flex touch-target items-center justify-center rounded-lg bg-emerald-600 px-4 py-2 font-medium text-sm text-white hover:bg-emerald-700"
+          >
+            + Add Category
+          </button>
+        )}
       </div>
 
       <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -102,29 +143,14 @@ export default function CategoriesPage() {
         />
       </div>
 
-      {isLoading && <LoadingState label="Loading taxonomies..." />}
-
-      {error && !isLoading && (
-        <ErrorState title="Could not load categories" message={error} retry={loadCategories} />
-      )}
-
-      {!isLoading && !error && categories.length === 0 && (
-        <EmptyState
-          title="No categories found"
-          description={
-            search
-              ? 'No categories matched your search criteria.'
-              : 'Create categories to organize your product catalogue.'
-          }
-          action={{
-            label: '+ Create First Category',
-            onClick: () => {
-              setSelectedCategory(null);
-              setModalOpen(true);
-            },
-          }}
-        />
-      )}
+      <CategoriesFeedbackState
+        isLoading={isLoading}
+        error={error}
+        hasCategories={categories.length > 0}
+        search={search}
+        onRetry={loadCategories}
+        onCreate={canManage ? openCreateCategory : undefined}
+      />
 
       {!isLoading && !error && categories.length > 0 && (
         <>
@@ -291,20 +317,26 @@ export default function CategoriesPage() {
         </>
       )}
 
-      {!modalOpen && (
-        <div className="md:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white/95 p-3.5 shadow-lg backdrop-blur pb-[max(0.875rem,env(safe-area-inset-bottom))]">
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedCategory(null);
-              setModalOpen(true);
-            }}
-            className="touch-target flex w-full items-center justify-center rounded-lg bg-emerald-600 px-4 py-2.5 font-semibold text-sm text-white shadow-sm hover:bg-emerald-700"
-          >
-            + Add Category
-          </button>
-        </div>
-      )}
+      <MobileActionBar
+        ariaLabel="Category actions"
+        visible={
+          canManage &&
+          !modalOpen &&
+          !fieldsCategory &&
+          !pendingDelete &&
+          !isLoading &&
+          !error &&
+          categories.length > 0
+        }
+      >
+        <button
+          type="button"
+          onClick={openCreateCategory}
+          className="touch-target flex w-full items-center justify-center rounded-lg bg-emerald-600 px-4 py-2.5 font-semibold text-sm text-white shadow-sm hover:bg-emerald-700"
+        >
+          + Add Category
+        </button>
+      </MobileActionBar>
 
       <ConfirmDialog
         isOpen={Boolean(pendingDelete)}

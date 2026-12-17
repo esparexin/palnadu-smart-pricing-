@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { MobileActionBar } from '@palnadu/ui/mobile-action-bar';
 import type { InitialCatalogue } from './catalogue-query';
 import { useCatalogue } from './use-catalogue';
 import { useBasket } from '../context/basket-context';
@@ -19,7 +20,7 @@ export default function StorefrontHomePage({
   initial?: InitialCatalogue;
   address?: string;
 }) {
-  const { itemCount } = useBasket();
+  const { itemCount, isMounted } = useBasket();
   const { href } = useShop();
   const catalogue = useCatalogue(initial);
   const {
@@ -86,16 +87,14 @@ export default function StorefrontHomePage({
 
       <StorefrontFooter address={address} />
 
-      {itemCount > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 p-3 backdrop-blur pb-safe md:hidden">
-          <Link
-            href={href('/basket')}
-            className="flex min-h-[44px] items-center justify-center rounded-lg bg-blue-600 px-3 text-sm font-semibold text-white hover:bg-blue-700"
-          >
-            Review basket ({itemCount})
-          </Link>
-        </div>
-      )}
+      <MobileActionBar ariaLabel="Basket shortcut" visible={isMounted && itemCount > 0}>
+        <Link
+          href={href('/basket')}
+          className="flex min-h-[44px] items-center justify-center rounded-lg bg-blue-600 px-3 text-sm font-semibold text-white hover:bg-blue-700"
+        >
+          Review basket ({itemCount})
+        </Link>
+      </MobileActionBar>
     </div>
   );
 }
