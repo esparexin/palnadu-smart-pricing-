@@ -8,7 +8,6 @@ import {
   buildDuplicateDraft,
   cleanSpecificationsForSave,
   isConditionalRuleSatisfied,
-  mergeCategoryAttributes,
   validateDynamicRequiredSpecs,
   validateProductCore,
 } from './dynamic-specs.js';
@@ -17,6 +16,7 @@ import {
   collectCategoryBranchIds,
   getCategoryAncestorChain,
   getInheritedParentAttributes,
+  mergeCategoryAttributes,
   resolveInheritedCategoryAttributes,
 } from './category-hierarchy.js';
 

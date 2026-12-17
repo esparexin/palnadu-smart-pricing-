@@ -1,5 +1,4 @@
 import type { CategoryAttributeDto, CategoryResponse } from '@palnadu/contracts';
-import { mergeCategoryAttributes } from './dynamic-specs.js';
 
 export interface CategoryTreeRow {
   category: CategoryResponse;
@@ -40,6 +39,24 @@ export function collectCategoryBranchIds(
     else for (const cat of chain) ids.add(cat.id);
   }
   return Array.from(ids);
+}
+
+export function mergeCategoryAttributes(lists: CategoryAttributeDto[][]): CategoryAttributeDto[] {
+  const map = new Map<string, CategoryAttributeDto>();
+  for (const list of lists) {
+    for (const item of list) {
+      const existing = map.get(item.attributeId);
+      if (!existing) {
+        map.set(item.attributeId, { ...item });
+      } else {
+        existing.isRequired = existing.isRequired || item.isRequired;
+        existing.sortOrder = Math.min(existing.sortOrder, item.sortOrder);
+      }
+    }
+  }
+  return Array.from(map.values()).sort(
+    (a, b) => a.sortOrder - b.sortOrder || a.attribute.name.localeCompare(b.attribute.name),
+  );
 }
 
 /**

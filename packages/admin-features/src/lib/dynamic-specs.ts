@@ -58,24 +58,6 @@ export function buildDuplicateDraft(product: AdminProductDetailResponse): Produc
   };
 }
 
-export function mergeCategoryAttributes(lists: CategoryAttributeDto[][]): CategoryAttributeDto[] {
-  const map = new Map<string, CategoryAttributeDto>();
-  for (const list of lists) {
-    for (const item of list) {
-      const existing = map.get(item.attributeId);
-      if (!existing) {
-        map.set(item.attributeId, { ...item });
-      } else {
-        existing.isRequired = existing.isRequired || item.isRequired;
-        existing.sortOrder = Math.min(existing.sortOrder, item.sortOrder);
-      }
-    }
-  }
-  return Array.from(map.values()).sort(
-    (a, b) => a.sortOrder - b.sortOrder || a.attribute.name.localeCompare(b.attribute.name),
-  );
-}
-
 export function isConditionalRuleSatisfied(
   rule: MasterConditionalRule | null | undefined,
   specs: Record<string, unknown>,
