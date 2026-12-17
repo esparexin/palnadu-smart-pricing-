@@ -72,7 +72,9 @@ export const publicCatalogueRoutes: FastifyPluginAsync<PublicCatalogueRouteOptio
       const shop = await resolvePublicShopContext(database, request, reply, request.query.shopSlug);
       if (!shop) return;
       setPublicCacheHeaders(reply, shop.id, shop.slug);
-      return listPublicProducts(database.db, shop.id, request.query);
+      return PublicProductListResponseSchema.parse(
+        await listPublicProducts(database.db, shop.id, request.query),
+      );
     },
   );
 
@@ -100,7 +102,7 @@ export const publicCatalogueRoutes: FastifyPluginAsync<PublicCatalogueRouteOptio
           .send(errorResponse('PRODUCT_NOT_FOUND', 'Product not found', request.id));
       }
       setPublicCacheHeaders(reply, shop.id, shop.slug);
-      return product;
+      return PublicProductDtoSchema.parse(product);
     },
   );
 
@@ -132,7 +134,7 @@ export const publicCatalogueRoutes: FastifyPluginAsync<PublicCatalogueRouteOptio
           .send(errorResponse('PRODUCT_NOT_FOUND', 'Product not found', request.id));
       }
       setPublicCacheHeaders(reply, shop.id, shop.slug);
-      return recommendations;
+      return PublicRecommendationListResponseSchema.parse(recommendations);
     },
   );
 
@@ -154,7 +156,7 @@ export const publicCatalogueRoutes: FastifyPluginAsync<PublicCatalogueRouteOptio
       if (!shop) return;
       setPublicCacheHeaders(reply, shop.id, shop.slug);
       const items = await listPublicCategories(database.db, shop.id, { q: request.query.q });
-      return items.map(formatCategory);
+      return z.array(CategoryResponseSchema).parse(items.map(formatCategory));
     },
   );
 
@@ -176,7 +178,7 @@ export const publicCatalogueRoutes: FastifyPluginAsync<PublicCatalogueRouteOptio
       if (!shop) return;
       setPublicCacheHeaders(reply, shop.id, shop.slug);
       const items = await listPublicBrands(database.db, shop.id, { q: request.query.q });
-      return items.map(formatBrand);
+      return z.array(BrandResponseSchema).parse(items.map(formatBrand));
     },
   );
 
@@ -197,7 +199,7 @@ export const publicCatalogueRoutes: FastifyPluginAsync<PublicCatalogueRouteOptio
       const shop = await resolvePublicShopContext(database, request, reply, request.query.shopSlug);
       if (!shop) return;
       setPublicCacheHeaders(reply, shop.id, shop.slug);
-      return shop;
+      return PublicShopProfileSchema.parse(shop);
     },
   );
 
@@ -214,7 +216,7 @@ export const publicCatalogueRoutes: FastifyPluginAsync<PublicCatalogueRouteOptio
     async (_request, reply) => {
       reply.header('Cache-Control', PUBLIC_CATALOGUE_CACHE_HEADER);
       const items = await listActivePublicShopsForSitemap(database.db);
-      return { items };
+      return PublicShopListResponseSchema.parse({ items });
     },
   );
 };

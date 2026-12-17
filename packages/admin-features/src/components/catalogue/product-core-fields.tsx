@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import {
+  PRODUCT_IMAGE_LIMITS,
   slugify,
   type BrandResponse,
   type CategoryAttributeDto,
@@ -72,7 +73,7 @@ function SlugFieldToggle({
           type="button"
           disabled={disabled}
           onClick={() => setShowSlug(true)}
-          className="shrink-0 font-medium text-emerald-700 hover:text-emerald-800"
+          className="inline-flex min-h-[32px] shrink-0 items-center rounded px-2 font-medium text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
         >
           Edit URL
         </button>
@@ -88,7 +89,7 @@ function SlugFieldToggle({
         <button
           type="button"
           onClick={() => setShowSlug(false)}
-          className="text-xs font-medium text-slate-500 hover:text-slate-700"
+          className="inline-flex min-h-[32px] items-center rounded px-2 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-700"
         >
           Hide
         </button>
@@ -207,10 +208,16 @@ export function ProductCoreFields({
 
       <details
         open={hasPricing}
-        className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm"
+        className="group rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm"
       >
-        <summary className="cursor-pointer select-none text-sm font-semibold text-slate-900">
-          Pricing &amp; Discounts (optional)
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 select-none text-sm font-semibold text-slate-900 [&::-webkit-details-marker]:hidden">
+          <span>Pricing &amp; Discounts (optional)</span>
+          <span
+            aria-hidden="true"
+            className="text-slate-400 transition-transform group-open:rotate-180"
+          >
+            ▾
+          </span>
         </summary>
         <div className="mt-3">
           <PricingFields disabled={disabled} value={pricing} onChange={onPricingChange} />
@@ -219,10 +226,16 @@ export function ProductCoreFields({
 
       <details
         open={hasMoreDetails}
-        className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm"
+        className="group rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm"
       >
-        <summary className="cursor-pointer select-none text-sm font-semibold text-slate-900">
-          Unit, Model &amp; Description (optional)
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 select-none text-sm font-semibold text-slate-900 [&::-webkit-details-marker]:hidden">
+          <span>Unit, Model &amp; Description (optional)</span>
+          <span
+            aria-hidden="true"
+            className="text-slate-400 transition-transform group-open:rotate-180"
+          >
+            ▾
+          </span>
         </summary>
         <div className="mt-3 space-y-3">
           <MasterUnitModelFields
@@ -260,30 +273,47 @@ export function ProductCoreFields({
       {imagesSlot && (
         <details
           open={imagesCount > 0 || status === 'published'}
-          className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm"
+          className="group rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm"
         >
-          <summary className="cursor-pointer select-none text-sm font-semibold text-slate-900">
-            Images{imagesCount > 0 ? ` (${imagesCount})` : ' (optional for draft)'}
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 select-none text-sm font-semibold text-slate-900 [&::-webkit-details-marker]:hidden">
+            <span>Images{imagesCount > 0 ? ` (${imagesCount})` : ' (optional for draft)'}</span>
+            <span
+              aria-hidden="true"
+              className="text-slate-400 transition-transform group-open:rotate-180"
+            >
+              ▾
+            </span>
           </summary>
           <div className="mt-3">{imagesSlot}</div>
         </details>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
-        <label htmlFor="p-status" className="text-sm font-medium text-slate-700">
-          Status
-        </label>
-        <select
-          id="p-status"
-          disabled={disabled}
-          value={status}
-          onChange={(e) => onStatusChange(e.target.value as ProductStatus)}
-          className={fieldInputClass(false, 'emerald', 'w-full sm:w-auto')}
-        >
-          <option value="draft">Draft</option>
-          <option value="published">Published (requires 2+ images)</option>
-          <option value="archived">Archived</option>
-        </select>
+      <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <label htmlFor="p-status" className="text-sm font-medium text-slate-700">
+            Status
+          </label>
+          <select
+            id="p-status"
+            disabled={disabled}
+            value={status}
+            onChange={(e) => onStatusChange(e.target.value as ProductStatus)}
+            className={fieldInputClass(false, 'emerald', 'w-full sm:w-auto')}
+          >
+            <option value="draft">Draft</option>
+            <option value="published">
+              Published (requires {PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED}+ images)
+            </option>
+            <option value="archived">Archived</option>
+          </select>
+        </div>
+        {status === 'published' && imagesCount < PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED && (
+          <p className="text-xs text-amber-800">
+            Add at least {PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED - imagesCount} more image
+            {PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED - imagesCount === 1 ? '' : 's'} before
+            publishing (currently {imagesCount}).
+          </p>
+        )}
       </div>
     </div>
   );

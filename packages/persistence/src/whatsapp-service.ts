@@ -115,7 +115,7 @@ function formatConfig(
 ): WhatsAppConfig {
   const cleanBase = baseUrl.replace(/\/+$/, '');
   return {
-    id: '00000000-0000-0000-0000-000000000001',
+    id: '00000000-0000-4000-8000-000000000001',
     enabled: row.enabled,
     phoneNumberId: row.phoneNumberId,
     wabaId: row.wabaId,

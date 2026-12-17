@@ -1,10 +1,14 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
+import { z } from 'zod';
 import type { DatabaseClient } from '@palnadu/persistence';
 import {
   PERMISSION_GROUPS,
   SendWhatsAppMessageRequestSchema,
   UpdateWhatsAppConfigRequestSchema,
+  WhatsAppConfigSchema,
+  WhatsAppMessageListItemSchema,
+  WhatsAppOptOutListItemSchema,
 } from '@palnadu/contracts';
 import {
   getWhatsAppConfig,
@@ -45,7 +49,7 @@ export const whatsappAdminRoutes: FastifyPluginAsync<WhatsAppAdminRoutesOptions>
   app.get('/whatsapp/config', { preHandler: adminRead }, async (request, reply) => {
     const baseUrl = getBaseUrl(request);
     const data = await getWhatsAppConfig(database.db, baseUrl);
-    return reply.send(data);
+    return reply.send(WhatsAppConfigSchema.parse(data));
   });
 
   // Update Config
@@ -58,7 +62,7 @@ export const whatsappAdminRoutes: FastifyPluginAsync<WhatsAppAdminRoutesOptions>
     async (request, reply) => {
       const baseUrl = getBaseUrl(request);
       const updated = await updateWhatsAppConfig(database.db, request.body, baseUrl);
-      return reply.send(updated);
+      return reply.send(WhatsAppConfigSchema.parse(updated));
     },
   );
 
@@ -69,13 +73,13 @@ export const whatsappAdminRoutes: FastifyPluginAsync<WhatsAppAdminRoutesOptions>
     const offset = query.offset ? Math.max(0, parseInt(query.offset, 10)) : 0;
 
     const items = await listWhatsAppMessages(database.db, limit, offset);
-    return reply.send(items);
+    return reply.send(z.array(WhatsAppMessageListItemSchema).parse(items));
   });
 
   // List Opt-Outs
   app.get('/whatsapp/opt-outs', { preHandler: adminRead }, async (_request, reply) => {
     const items = await listWhatsAppOptOuts(database.db);
-    return reply.send(items);
+    return reply.send(z.array(WhatsAppOptOutListItemSchema).parse(items));
   });
 
   // Send Outbound Message

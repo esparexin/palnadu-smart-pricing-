@@ -182,7 +182,7 @@ export function WorkflowDialog({
         event.preventDefault();
         requestClose();
       }}
-      className={`m-auto overflow-hidden overscroll-contain bg-white p-0 text-slate-900 backdrop:bg-slate-900/50 ${DIALOG_SIZE_CLASS[resolvedSize]}`}
+      className={`m-auto overflow-hidden overscroll-contain backdrop:overscroll-contain bg-white p-0 text-slate-900 backdrop:bg-slate-900/50 ${DIALOG_SIZE_CLASS[resolvedSize]}`}
     >
       <style media="print">{`
         body:has(dialog[open] .quotation-print-page) * { visibility: hidden; }

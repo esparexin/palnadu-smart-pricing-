@@ -6,6 +6,7 @@ import { buildShopProductPath, type AdminProductDetailResponse } from '@palnadu/
 import { apiClient } from '@palnadu/api-client';
 import { LoadingState } from '@palnadu/ui/loading-state';
 import { ErrorState } from '@palnadu/ui/error-state';
+import { InlineAlert } from '@palnadu/ui/inline-alert';
 import { useNotification } from '@palnadu/ui/notification-context';
 import { useAuth } from '../../context/auth-context';
 import { copyPublicQuoteLink } from '../../lib/quote-links';
@@ -72,16 +73,18 @@ export default function ProductDetailWorkflow({
 
   return (
     <div className="space-y-6">
-      {error && <div role="alert">{error}</div>}
+      {error && <InlineAlert tone="error" message={error} onDismiss={() => setError(null)} />}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 text-xs text-slate-500 overflow-x-auto whitespace-nowrap">
             {!onClose && (
-              <Link href="/admin/products" className="hover:text-slate-800 shrink-0">
-                Products
-              </Link>
+              <>
+                <Link href="/admin/products" className="hover:text-slate-800 shrink-0">
+                  Products
+                </Link>
+                <span aria-hidden="true">/</span>
+              </>
             )}
-            <span>/</span>
             <span className="font-mono text-slate-700 break-all">{product.slug}</span>
           </div>
           <h1 className="mt-1 font-bold text-2xl text-slate-900 tracking-tight break-words">

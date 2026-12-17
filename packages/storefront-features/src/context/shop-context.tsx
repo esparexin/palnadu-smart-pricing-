@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useMemo } from 'react';
-import type { PublicShopProfile } from '@palnadu/contracts';
+import { SMARTQUOTE_BRAND, type PublicShopProfile } from '@palnadu/contracts';
 
 export function resolveShopPath(shopSlug: string | undefined | null, subPath: string): string {
   const normalizedSlug = shopSlug?.trim().toLowerCase();
@@ -23,7 +23,7 @@ export interface ShopContextValue {
 const DEFAULT_SHOP_CONTEXT: ShopContextValue = {
   shopSlug: undefined,
   shop: null,
-  displayName: 'Palnadu Smart Pricing',
+  displayName: SMARTQUOTE_BRAND.fullTitle,
   basePath: '',
   href: (subPath: string) => subPath,
 };
@@ -44,7 +44,7 @@ export function ShopProvider({
     () => ({
       shopSlug: normalizedSlug,
       shop,
-      displayName: shop?.tradingName || shop?.name || 'Palnadu Smart Pricing',
+      displayName: shop?.tradingName || shop?.name || SMARTQUOTE_BRAND.fullTitle,
       basePath: normalizedSlug ? `/s/${normalizedSlug}` : '',
       href: (subPath: string) => resolveShopPath(normalizedSlug, subPath),
     }),

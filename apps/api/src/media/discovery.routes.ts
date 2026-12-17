@@ -1,6 +1,13 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-import { ApproveCandidateRequestSchema, PERMISSION_GROUPS } from '@palnadu/contracts';
+import {
+  ApproveCandidateRequestSchema,
+  ImageCandidateListResponseSchema,
+  ImageCandidateResponseSchema,
+  PERMISSION_GROUPS,
+  SuccessResponseSchema,
+  type ImageCandidateResponse,
+} from '@palnadu/contracts';
 import {
   approveCandidateAndCreateImage,
   findBrandById,
@@ -8,14 +15,13 @@ import {
   findProductById,
   HybridImageDiscoveryService,
   listImageCandidates,
-  MockDistributorProvider,
-  MockManufacturerProvider,
   saveImageCandidates,
   updateCandidateStatus,
   type DatabaseClient,
 } from '@palnadu/persistence';
 import { errorResponse, requireAdminAuth, requireAdminPermission } from '../auth/auth.guards.js';
 import { requireShopContext } from '../auth/shop-context.guards.js';
+import { toImageDto } from '../catalogue/catalogue-formatters.js';
 
 export interface DiscoveryRouteOptions {
   database: DatabaseClient;
@@ -30,55 +36,32 @@ const CandidateParamSchema = z
   })
   .strict();
 
-function createDefaultDiscoveryService(): HybridImageDiscoveryService {
-  return new HybridImageDiscoveryService([
-    new MockManufacturerProvider([
-      {
-        brand: 'CP Plus',
-        model: 'CP-UNC-TA41ZL4-MDS',
-        imageUrl:
-          'https://images.unsplash.com/photo-1557597774-9d273605dfa9?w=800&auto=format&fit=crop&q=80',
-        attribution: 'Official CP Plus Product Catalog 2026',
-      },
-      {
-        brand: 'Hikvision',
-        model: 'DS-2CD2143G2-I',
-        imageUrl:
-          'https://images.unsplash.com/photo-1582139329536-e7284fece509?w=800&auto=format&fit=crop&q=80',
-        attribution: 'Hikvision Official Media Asset',
-      },
-      {
-        brand: 'Dahua',
-        model: 'DH-IPC-HDBW2431R-ZS',
-        imageUrl:
-          'https://images.unsplash.com/photo-1557597774-9d273605dfa9?w=800&auto=format&fit=crop&q=80',
-        attribution: 'Dahua Technology Catalog',
-      },
-    ]),
-    new MockDistributorProvider([
-      {
-        brand: 'CP Plus',
-        model: 'CP-UNC-TA41ZL4',
-        imageUrl:
-          'https://images.unsplash.com/photo-1557597774-9d273605dfa9?w=800&auto=format&fit=crop&q=80',
-        distributor: 'Palnadu Distribution Network',
-      },
-      {
-        brand: 'Hikvision',
-        model: 'DS-2CD2143G2',
-        imageUrl:
-          'https://images.unsplash.com/photo-1582139329536-e7284fece509?w=800&auto=format&fit=crop&q=80',
-        distributor: 'Andhra Security Systems',
-      },
-    ]),
-  ]);
+function toCandidateDto(
+  row: Awaited<ReturnType<typeof listImageCandidates>>[number],
+): ImageCandidateResponse {
+  return ImageCandidateResponseSchema.parse({
+    id: row.id,
+    productId: row.productId,
+    sourceUrl: row.sourceUrl,
+    thumbnailUrl: row.thumbnailUrl,
+    sourceDomain: row.sourceDomain,
+    providerName: row.providerName,
+    sourceType: row.sourceType,
+    matchConfidence: row.matchConfidence,
+    modelMatched: row.modelMatched,
+    licenceType: row.licenceType,
+    attributionText: row.attributionText,
+    status: row.status,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  });
 }
 
 export const discoveryRoutes: FastifyPluginAsync<DiscoveryRouteOptions> = async (
   rawApp,
   options,
 ) => {
-  const { database, discoveryService = createDefaultDiscoveryService() } = options;
+  const { database, discoveryService = new HybridImageDiscoveryService([]) } = options;
 
   const adminManage = [
     requireAdminAuth(database),
@@ -114,7 +97,9 @@ export const discoveryRoutes: FastifyPluginAsync<DiscoveryRouteOptions> = async 
     });
 
     const saved = await saveImageCandidates(database.db, discovered);
-    return reply.status(200).send(saved);
+    return reply
+      .status(200)
+      .send(ImageCandidateListResponseSchema.parse(saved.map(toCandidateDto)));
   });
 
   // GET /products/:id/image-candidates
@@ -128,7 +113,9 @@ export const discoveryRoutes: FastifyPluginAsync<DiscoveryRouteOptions> = async 
       return reply.status(404).send(errorResponse('NOT_FOUND', 'Product not found', req.id));
     }
     const candidates = await listImageCandidates(database.db, shopId, params.data.id);
-    return reply.status(200).send(candidates);
+    return reply
+      .status(200)
+      .send(ImageCandidateListResponseSchema.parse(candidates.map(toCandidateDto)));
   });
 
   // POST /products/:id/image-candidates/:candidateId/approve
@@ -155,7 +142,10 @@ export const discoveryRoutes: FastifyPluginAsync<DiscoveryRouteOptions> = async 
         const result = await database.db.transaction((tx) =>
           approveCandidateAndCreateImage(tx, shopId, params.data.candidateId, body.data),
         );
-        return reply.status(201).send(result);
+        return reply.status(201).send({
+          candidate: toCandidateDto(result.candidate),
+          image: toImageDto(result.image),
+        });
       } catch (err: unknown) {
         const ec = (err as { code?: string })?.code;
         if (ec === 'IMAGE_LIMIT_EXCEEDED') {
@@ -184,7 +174,7 @@ export const discoveryRoutes: FastifyPluginAsync<DiscoveryRouteOptions> = async 
       }
 
       await updateCandidateStatus(database.db, shopId, params.data.candidateId, 'rejected');
-      return reply.status(200).send({ success: true });
+      return reply.status(200).send(SuccessResponseSchema.parse({ success: true }));
     },
   );
 };

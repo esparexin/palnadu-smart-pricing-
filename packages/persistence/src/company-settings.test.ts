@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { SMARTQUOTE_BRAND } from '@palnadu/contracts';
+import { CompanyProfileSchema, SMARTQUOTE_BRAND } from '@palnadu/contracts';
 import { getCompanyProfile } from './company-settings.js';
 import type { DbExecutor } from './client.js';
 
@@ -59,5 +59,33 @@ describe('getCompanyProfile SSOT', () => {
     expect(profile.companyName).toBe(SMARTQUOTE_BRAND.fullTitle);
     expect(profile.gstin).toBeNull();
     expect(profile.bankDetails).toBeNull();
+  });
+
+  it('normalizes legacy null non-nullable optional fields to undefined for schema symmetry', async () => {
+    const db = createDbStub(
+      {
+        id: '00000000-0000-4000-8000-000000000001',
+        name: 'Legacy Shop',
+        slug: 'legacy-shop',
+        status: 'active',
+        isDefault: true,
+        tradingName: null,
+        registeredAddress: null,
+        contactEmail: null,
+        contactPhone: null,
+        websiteUrl: null,
+        gstin: null,
+        logoUrl: null,
+        quotationTerms: null,
+        bankDetails: null,
+        autoIssueQuotations: null,
+        responseTimeframe: null,
+        updatedAt: new Date('2026-12-16T08:00:00.000Z'),
+      },
+      null,
+    );
+    const profile = await getCompanyProfile(db, '00000000-0000-4000-8000-000000000001');
+    expect('autoIssueQuotations' in profile).toBe(false);
+    expect(() => CompanyProfileSchema.parse(profile)).not.toThrow();
   });
 });

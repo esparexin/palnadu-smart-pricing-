@@ -64,6 +64,8 @@ export default function BrandsPage({ showLogo = false }: { showLogo?: boolean })
   const [brands, setBrands] = useState<BrandResponse[]>([]);
   const [total, setTotal] = useState(0);
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(0);
+  const limit = 50;
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -79,8 +81,8 @@ export default function BrandsPage({ showLogo = false }: { showLogo?: boolean })
     try {
       const res = await apiClient.catalogue.listBrands({
         q: search.trim() || undefined,
-        limit: 50,
-        offset: 0,
+        limit,
+        offset: page * limit,
       });
       setBrands(res.items);
       setTotal(res.total);
@@ -89,7 +91,7 @@ export default function BrandsPage({ showLogo = false }: { showLogo?: boolean })
     } finally {
       setIsLoading(false);
     }
-  }, [search]);
+  }, [search, page]);
 
   useEffect(() => {
     loadBrands();
@@ -149,7 +151,10 @@ export default function BrandsPage({ showLogo = false }: { showLogo?: boolean })
           type="search"
           placeholder="Search brands by name or slug..."
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(0);
+          }}
           className={fieldInputClass(false, 'emerald', 'bg-white sm:max-w-sm')}
         />
       </div>
@@ -338,6 +343,32 @@ export default function BrandsPage({ showLogo = false }: { showLogo?: boolean })
               </table>
             </div>
           </div>
+
+          {Math.ceil(total / limit) > 1 && (
+            <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-5 py-3 text-xs text-slate-600 shadow-sm">
+              <span>
+                Page {page + 1} of {Math.ceil(total / limit)} ({total} items)
+              </span>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  disabled={page === 0}
+                  onClick={() => setPage((p) => Math.max(0, p - 1))}
+                  className="touch-target rounded border border-slate-200 px-3 py-1 font-medium disabled:opacity-40"
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  disabled={page + 1 >= Math.ceil(total / limit)}
+                  onClick={() => setPage((p) => p + 1)}
+                  className="touch-target rounded border border-slate-200 px-3 py-1 font-medium disabled:opacity-40"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          )}
         </>
       )}
 

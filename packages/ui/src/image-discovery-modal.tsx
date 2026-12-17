@@ -140,8 +140,9 @@ function ImageDiscoveryContent({
         {isLoading ? (
           <p className="text-xs text-slate-500 py-6 text-center">Loading candidate images...</p>
         ) : candidates.length === 0 ? (
-          <div className="text-center py-8 text-slate-400 text-xs">
-            No discovered image candidates yet. Click &ldquo;Run Image Discovery&rdquo; to search.
+          <div className="text-center py-8 text-slate-500 text-xs">
+            No discovered image candidates available. Upload product images manually or connect a
+            discovery provider feed.
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">

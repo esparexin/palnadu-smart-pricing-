@@ -87,7 +87,7 @@ export function ProductVariantsSection({
           <button
             type="button"
             onClick={() => setIsAdding(true)}
-            className="touch-target rounded-md bg-slate-900 px-3 py-1.5 font-medium text-xs text-white hover:bg-slate-800"
+            className="touch-target rounded-lg border border-emerald-600 bg-white px-3 py-1.5 font-semibold text-xs text-emerald-700 hover:bg-emerald-50"
           >
             + Add Variant
           </button>

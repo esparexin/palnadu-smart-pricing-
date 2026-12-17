@@ -31,7 +31,10 @@ export const superMasterDataRoutes: FastifyPluginAsync<{ database: DatabaseClien
       preHandler: superOnly,
       schema: { response: { 200: PendingShareListResponseSchema } },
     },
-    async () => ({ items: await listPendingSharedMasterRecords(database.db) }),
+    async () =>
+      PendingShareListResponseSchema.parse({
+        items: await listPendingSharedMasterRecords(database.db),
+      }),
   );
 
   app.post(
@@ -61,7 +64,7 @@ export const superMasterDataRoutes: FastifyPluginAsync<{ database: DatabaseClien
             .status(404)
             .send(errorResponse('MASTER_DATA_NOT_FOUND', 'Shop record not found', request.id));
         }
-        return result;
+        return SuperAdminReviewResultSchema.parse(result);
       } catch (err: unknown) {
         const ec = (err as { code?: string }).code;
         if (ec === 'CANONICAL_REQUIRED') {

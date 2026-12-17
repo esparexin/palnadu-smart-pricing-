@@ -76,7 +76,7 @@ function CreateActionsBar({
   const containerClass = mobileBar
     ? 'flex gap-2'
     : onClose
-      ? 'sticky bottom-0 z-10 -mx-4 flex flex-col-reverse gap-2 border-t border-slate-200 bg-slate-50/95 px-4 py-3 backdrop-blur sm:flex-row sm:justify-end sm:-mx-5 sm:px-5'
+      ? 'sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-col-reverse gap-2 border-t border-slate-200 bg-slate-50/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:flex-row sm:justify-end sm:-mx-5 sm:px-5'
       : keyboardOpen
         ? 'flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end'
         : 'hidden md:flex flex-row justify-end gap-2 pt-2';
@@ -138,7 +138,7 @@ export default function ProductCreateWorkflow({
   onCreated?: (id: string) => void;
 }) {
   const router = useRouter();
-  const { brands, categories, units, models, reloadMasters, addBrand, addCategory } =
+  const { brands, categories, units, models, mastersError, reloadMasters, addBrand, addCategory } =
     useCatalogueMasters();
   const {
     draft,
@@ -240,7 +240,7 @@ export default function ProductCreateWorkflow({
 
   return (
     <div
-      className={`max-w-3xl space-y-4 ${!onClose && !keyboardOpen ? 'pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:pb-4' : 'pb-2'}`}
+      className={`max-w-3xl space-y-4 ${!onClose && !keyboardOpen ? 'pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:pb-4' : ''}`}
     >
       {!onClose && (
         <div className="flex items-center justify-between gap-3">
@@ -261,6 +261,13 @@ export default function ProductCreateWorkflow({
         </div>
       )}
 
+      {mastersError && (
+        <InlineAlert
+          tone="error"
+          message={`Unable to load brands/categories: ${mastersError}`}
+          action={{ label: 'Retry', onClick: () => void reloadMasters() }}
+        />
+      )}
       {error && <InlineAlert tone="error" message={error} onDismiss={() => setError(null)} />}
       {uploadProgress && <InlineAlert tone="info" message={uploadProgress} />}
 

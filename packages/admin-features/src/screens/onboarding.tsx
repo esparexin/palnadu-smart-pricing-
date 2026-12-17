@@ -6,7 +6,7 @@ import { buildShopStorefrontPath, type ShopWithMembership } from '@palnadu/contr
 import { ApiClientError, apiClient } from '@palnadu/api-client';
 import { useNotification } from '@palnadu/ui/notification-context';
 import { useAuth } from '../context/auth-context';
-import { copyPublicQuoteLink } from '../lib/quote-links';
+import { buildStorefrontHref, copyPublicQuoteLink } from '../lib/quote-links';
 
 function OnboardingStepCard({
   title,
@@ -79,9 +79,7 @@ function hasShopProfileDetails(shop: ShopWithMembership | null): boolean {
 export default function OwnerOnboardingPage() {
   const { user, activeShop } = useAuth();
   const { notify } = useNotification();
-  const storefrontPath = activeShop
-    ? buildShopStorefrontPath(activeShop.slug, activeShop.isDefault)
-    : '/';
+  const storefrontPath = activeShop ? buildShopStorefrontPath(activeShop.slug) : '/storefronts';
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -149,8 +147,8 @@ export default function OwnerOnboardingPage() {
                 Copy Link
               </button>
               <a
-                href={storefrontPath}
-                className="touch-target rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+                href={buildStorefrontHref(storefrontPath)}
+                className="touch-target rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
               >
                 Open Storefront
               </a>

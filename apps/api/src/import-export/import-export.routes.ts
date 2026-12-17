@@ -40,11 +40,11 @@ const BatchListQuerySchema = z
   .strict();
 
 function toImportBatchDto(b: Awaited<ReturnType<typeof getImportBatchById>> & object) {
-  return {
+  return ImportBatchResponseSchema.parse({
     id: b.id,
     templateVersion: b.templateVersion,
-    mode: b.mode as 'create_only' | 'update_existing',
-    status: b.status as 'pending' | 'previewing' | 'completed' | 'failed',
+    mode: b.mode,
+    status: b.status,
     fileName: b.fileName,
     totalRows: b.totalRows,
     validRows: b.validRows,
@@ -52,7 +52,7 @@ function toImportBatchDto(b: Awaited<ReturnType<typeof getImportBatchById>> & ob
     appliedRows: b.appliedRows,
     createdAt: b.createdAt.toISOString(),
     updatedAt: b.updatedAt.toISOString(),
-  };
+  });
 }
 
 export const importExportRoutes: FastifyPluginAsync<ImportExportRouteOptions> = async (
@@ -174,7 +174,9 @@ export const importExportRoutes: FastifyPluginAsync<ImportExportRouteOptions> = 
       }
       const rows = await getImportRowsByBatchId(database.db, shopId, batch.id);
       const errors = rows.flatMap((r) => (Array.isArray(r.errors) ? r.errors : []));
-      return reply.status(200).send({ ...toImportBatchDto(batch), errors });
+      return reply
+        .status(200)
+        .send(ImportBatchDetailResponseSchema.parse({ ...toImportBatchDto(batch), errors }));
     },
   );
 

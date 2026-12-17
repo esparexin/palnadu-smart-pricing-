@@ -2,6 +2,7 @@
 
 import { useWorkflowActivity } from '@palnadu/ui/workflow-activity';
 import { ConfirmDialog } from '@palnadu/ui/confirm-dialog';
+import { InlineAlert } from '@palnadu/ui/inline-alert';
 import React, { useState } from 'react';
 import { PRODUCT_IMAGE_LIMITS, type ImageResponse, type ProductStatus } from '@palnadu/contracts';
 import { apiClient } from '@palnadu/api-client';
@@ -18,20 +19,14 @@ export interface ProductImagesSectionProps {
 
 function ImageCountNotice({ status, count }: { status: ProductStatus; count: number }) {
   if (count >= PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED) return null;
-  if (status === 'published')
+  if (status === 'published') {
     return (
-      <div className="rounded-md bg-amber-50 p-3 text-xs text-amber-800 border border-amber-200">
-        <strong>Validation Warning:</strong> Published products require at least{' '}
-        {PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED} images (currently has {count}).
-      </div>
+      <InlineAlert
+        tone="warning"
+        message={`Published products require at least ${PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED} images (currently ${count}).`}
+      />
     );
-  if (status === 'draft')
-    return (
-      <div className="rounded-md bg-blue-50 p-3 text-xs text-blue-800 border border-blue-200">
-        <strong>Draft Mode:</strong> Add at least {PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED} images
-        before publishing this product (currently has {count}).
-      </div>
-    );
+  }
   return null;
 }
 
@@ -129,7 +124,9 @@ export function ProductImagesSection({
             </span>
           </div>
           <p className="text-xs text-slate-500 mt-0.5">
-            Published products require 2–8 images. Drafts accept up to 8 images.
+            {productStatus === 'draft'
+              ? `Add at least ${PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED} images before publishing (max ${PRODUCT_IMAGE_LIMITS.MAX_PER_PRODUCT}).`
+              : `Accepted: ${PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED}–${PRODUCT_IMAGE_LIMITS.MAX_PER_PRODUCT} images.`}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -138,7 +135,7 @@ export function ProductImagesSection({
             disabled={addDisabled}
             onClick={() => setIsDiscoveryOpen(true)}
             title={limitTitle}
-            className="touch-target rounded-md border border-slate-300 bg-white px-3 py-1.5 font-medium text-xs text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            className="touch-target rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-medium text-xs text-slate-700 hover:bg-slate-50 disabled:opacity-50"
           >
             Auto-Discover
           </button>
@@ -148,7 +145,7 @@ export function ProductImagesSection({
               disabled={addDisabled}
               onClick={() => setIsAdding(true)}
               title={limitTitle}
-              className="touch-target rounded-md bg-slate-900 px-3 py-1.5 font-medium text-xs text-white hover:bg-slate-800 disabled:opacity-50"
+              className="touch-target rounded-lg border border-emerald-600 bg-white px-3 py-1.5 font-semibold text-xs text-emerald-700 hover:bg-emerald-50 disabled:opacity-50"
             >
               + Add Image
             </button>
@@ -157,19 +154,7 @@ export function ProductImagesSection({
       </div>
 
       {actionError && (
-        <div
-          className="rounded-md bg-red-50 p-3 text-xs text-red-800 flex items-center justify-between"
-          role="alert"
-        >
-          <span>{actionError}</span>
-          <button
-            type="button"
-            onClick={() => setActionError(null)}
-            className="text-red-600 font-bold hover:text-red-900 text-xs px-2 py-0.5"
-          >
-            Dismiss
-          </button>
-        </div>
+        <InlineAlert tone="error" message={actionError} onDismiss={() => setActionError(null)} />
       )}
 
       <ImageCountNotice status={productStatus} count={images.length} />

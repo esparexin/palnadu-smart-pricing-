@@ -1,10 +1,10 @@
 'use client';
 
 import React, { useState } from 'react';
-import { slugify, validateSlug, type MasterModelDto, type MasterUnitDto } from '@palnadu/contracts';
+import type { MasterModelDto, MasterUnitDto } from '@palnadu/contracts';
 import { apiClient } from '@palnadu/api-client';
 import { fieldInputClass, FormField } from '@palnadu/ui/form-field';
-import { InlineAlert } from '@palnadu/ui/inline-alert';
+import { InlineQuickAddCard } from './inline-quick-add-card';
 
 export interface MasterUnitModelFieldsProps {
   unit: string;
@@ -34,75 +34,47 @@ function InlineQuickAddUnit({
 }) {
   const [name, setName] = useState('');
   const [symbol, setSymbol] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const submit = async () => {
-    const trimmed = name.trim();
-    const sym = symbol.trim();
-    const slug = slugify(trimmed);
-    if (!trimmed || !sym || busy) return;
-    if (validateSlug(slug)) {
-      setError('Unit name must include letters or numbers.');
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    try {
-      const created = await apiClient.masterData.createUnit({
-        name: trimmed,
-        symbol: sym,
-        slug,
-      });
-      onCreated(created);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Unable to add unit');
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
-    <div className="mt-2 space-y-2 rounded-lg border border-emerald-200 bg-emerald-50/40 p-2.5">
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <input
-          type="text"
-          disabled={disabled || busy}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Name (e.g. Box)"
-          aria-label="New unit name"
-          className={fieldInputClass(false, 'emerald', 'bg-white')}
-        />
-        <input
-          type="text"
-          disabled={disabled || busy}
-          value={symbol}
-          onChange={(e) => setSymbol(e.target.value)}
-          placeholder="Symbol (box)"
-          aria-label="New unit symbol"
-          className={fieldInputClass(false, 'emerald', 'bg-white')}
-        />
-      </div>
-      {error && <InlineAlert tone="error" message={error} onDismiss={() => setError(null)} />}
-      <div className="flex justify-end gap-2">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-        >
-          Cancel
-        </button>
-        <button
-          type="button"
-          disabled={disabled || busy || !name.trim() || !symbol.trim()}
-          onClick={() => void submit()}
-          className="min-h-11 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
-        >
-          {busy ? '...' : 'Add'}
-        </button>
-      </div>
-    </div>
+    <InlineQuickAddCard
+      disabled={disabled}
+      canSubmit={Boolean(name.trim() && symbol.trim())}
+      slugValue={name}
+      invalidSlugMessage="Unit name must include letters or numbers."
+      fallbackError="Unable to add unit"
+      onCancel={onCancel}
+      onSubmit={async (slug) =>
+        onCreated(
+          await apiClient.masterData.createUnit({
+            name: name.trim(),
+            symbol: symbol.trim(),
+            slug,
+          }),
+        )
+      }
+    >
+      {(busy) => (
+        <>
+          <input
+            type="text"
+            disabled={disabled || busy}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Name (e.g. Box)"
+            aria-label="New unit name"
+            className={fieldInputClass(false, 'emerald', 'bg-white')}
+          />
+          <input
+            type="text"
+            disabled={disabled || busy}
+            value={symbol}
+            onChange={(e) => setSymbol(e.target.value)}
+            placeholder="Symbol (box)"
+            aria-label="New unit symbol"
+            className={fieldInputClass(false, 'emerald', 'bg-white')}
+          />
+        </>
+      )}
+    </InlineQuickAddCard>
   );
 }
 
@@ -121,76 +93,49 @@ function InlineQuickAddModel({
 }) {
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const submit = async () => {
-    const trimmed = name.trim();
-    const slug = slugify(trimmed);
-    if (!trimmed || busy) return;
-    if (validateSlug(slug)) {
-      setError('Model name must include letters or numbers.');
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    try {
-      const created = await apiClient.masterData.createModel({
-        name: trimmed,
-        slug,
-        brandId: brandId || null,
-        categoryId: primaryCategoryId || null,
-        modelNumber: code.trim() || null,
-      });
-      onCreated(created);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Unable to add model');
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
-    <div className="mt-2 space-y-2 rounded-lg border border-emerald-200 bg-emerald-50/40 p-2.5">
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <input
-          type="text"
-          disabled={disabled || busy}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Model name"
-          aria-label="New model name"
-          className={fieldInputClass(false, 'emerald', 'bg-white')}
-        />
-        <input
-          type="text"
-          disabled={disabled || busy}
-          value={code}
-          onChange={(e) => setCode(e.target.value)}
-          placeholder="Code (optional)"
-          aria-label="New model code"
-          className={fieldInputClass(false, 'emerald', 'bg-white')}
-        />
-      </div>
-      {error && <InlineAlert tone="error" message={error} onDismiss={() => setError(null)} />}
-      <div className="flex justify-end gap-2">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-        >
-          Cancel
-        </button>
-        <button
-          type="button"
-          disabled={disabled || busy || !name.trim()}
-          onClick={() => void submit()}
-          className="min-h-11 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
-        >
-          {busy ? '...' : 'Add'}
-        </button>
-      </div>
-    </div>
+    <InlineQuickAddCard
+      disabled={disabled}
+      canSubmit={Boolean(name.trim())}
+      slugValue={name}
+      invalidSlugMessage="Model name must include letters or numbers."
+      fallbackError="Unable to add model"
+      onCancel={onCancel}
+      onSubmit={async (slug) =>
+        onCreated(
+          await apiClient.masterData.createModel({
+            name: name.trim(),
+            slug,
+            brandId: brandId || null,
+            categoryId: primaryCategoryId || null,
+            modelNumber: code.trim() || null,
+          }),
+        )
+      }
+    >
+      {(busy) => (
+        <>
+          <input
+            type="text"
+            disabled={disabled || busy}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Model name"
+            aria-label="New model name"
+            className={fieldInputClass(false, 'emerald', 'bg-white')}
+          />
+          <input
+            type="text"
+            disabled={disabled || busy}
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            placeholder="Code (optional)"
+            aria-label="New model code"
+            className={fieldInputClass(false, 'emerald', 'bg-white')}
+          />
+        </>
+      )}
+    </InlineQuickAddCard>
   );
 }
 
@@ -229,7 +174,7 @@ export function MasterUnitModelFields({
                   type="button"
                   disabled={disabled}
                   onClick={() => setAddingUnit(true)}
-                  className="text-xs font-semibold text-emerald-700 hover:text-emerald-800"
+                  className="inline-flex min-h-[32px] items-center rounded px-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
                 >
                   + Add Unit
                 </button>
@@ -280,7 +225,7 @@ export function MasterUnitModelFields({
                     type="button"
                     disabled={disabled}
                     onClick={() => setShowCustomModel(true)}
-                    className="text-xs font-medium text-slate-600 hover:text-slate-800"
+                    className="inline-flex min-h-[32px] items-center rounded px-2 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-800"
                   >
                     Custom
                   </button>
@@ -290,7 +235,7 @@ export function MasterUnitModelFields({
                     type="button"
                     disabled={disabled}
                     onClick={() => setAddingModel(true)}
-                    className="text-xs font-semibold text-emerald-700 hover:text-emerald-800"
+                    className="inline-flex min-h-[32px] items-center rounded px-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
                   >
                     + Add Model
                   </button>
@@ -351,11 +296,19 @@ export function MasterUnitModelFields({
       {models.length > 0 && (
         <details
           open={compatibleModelIds.length > 0}
-          className="rounded-md border border-slate-200 px-3 py-2"
+          className="group rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2.5"
         >
-          <summary className="cursor-pointer select-none text-xs font-medium text-slate-700">
-            Compatible Models
-            {compatibleModelIds.length > 0 ? ` (${compatibleModelIds.length})` : ''}
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 select-none text-xs font-medium text-slate-700 [&::-webkit-details-marker]:hidden">
+            <span>
+              Compatible Models
+              {compatibleModelIds.length > 0 ? ` (${compatibleModelIds.length})` : ''}
+            </span>
+            <span
+              aria-hidden="true"
+              className="text-slate-400 transition-transform group-open:rotate-180"
+            >
+              ▾
+            </span>
           </summary>
           <div className="mt-2 flex max-h-28 flex-wrap gap-1.5 overflow-y-auto">
             {models.map((m) => {

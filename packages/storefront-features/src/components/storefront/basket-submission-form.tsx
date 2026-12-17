@@ -148,7 +148,7 @@ export function BasketSubmissionForm({
               validation.onFieldChange('customerName', { ...values, customerName: next });
             }}
             onBlur={() => validation.onFieldBlur('customerName', values)}
-            placeholder="e.g. Acme Ltd or S. Sharma"
+            placeholder="e.g. Ravi Kumar or Sri Balaji Enterprises"
             required
             className={fieldInputClass(Boolean(validation.getError('customerName')), 'blue')}
           />

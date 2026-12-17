@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildShopProductPath, buildShopStorefrontPath } from '@palnadu/contracts';
-import { buildAbsolutePublicUrl, copyPublicQuoteLink } from './quote-links.js';
+import { buildAbsolutePublicUrl, buildStorefrontHref, copyPublicQuoteLink } from './quote-links.js';
 
 describe('Get Quote links helper', () => {
   afterEach(() => {
@@ -20,7 +20,11 @@ describe('Get Quote links helper', () => {
   });
 
   it('resolves configured public origin without trailing slashes', () => {
+    expect(buildStorefrontHref('/s/laptop-world')).toBe('/s/laptop-world');
     vi.stubEnv('NEXT_PUBLIC_STOREFRONT_URL', 'https://quotes.example.com///');
+    expect(buildStorefrontHref('/s/laptop-world')).toBe(
+      'https://quotes.example.com/s/laptop-world',
+    );
     expect(buildAbsolutePublicUrl('/s/laptop-world/products/thinkpad-t14')).toBe(
       'https://quotes.example.com/s/laptop-world/products/thinkpad-t14',
     );

@@ -11,6 +11,7 @@ import type {
 import { apiClient } from '@palnadu/api-client';
 import { LoadingState } from '@palnadu/ui/loading-state';
 import { ErrorState } from '@palnadu/ui/error-state';
+import { InlineAlert } from '@palnadu/ui/inline-alert';
 import { WhatsAppConfigCard } from '../components/whatsapp/whatsapp-config-card';
 import { WhatsAppMessageLog } from '../components/whatsapp/whatsapp-message-log';
 import { WhatsAppOptOutsCard } from '../components/whatsapp/whatsapp-opt-outs-card';
@@ -80,7 +81,7 @@ export default function WhatsAppPage() {
 
   return (
     <div className="space-y-6">
-      {error && <div role="alert">{error}</div>}
+      {error && <InlineAlert tone="error" message={error} onDismiss={() => setError(null)} />}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="font-bold text-2xl text-slate-900 tracking-tight">

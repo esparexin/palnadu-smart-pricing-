@@ -1,5 +1,7 @@
 import { eq } from 'drizzle-orm';
 import {
+  nullToUndefined,
+  omitUndefined,
   SMARTQUOTE_BRAND,
   type CompanyProfile,
   type UpdateCompanyProfile,
@@ -24,7 +26,7 @@ const EMPTY_FALLBACK_PROFILE: CompanyProfile = {
 };
 
 function shopToCompanyProfile(shop: typeof shops.$inferSelect): CompanyProfile {
-  return {
+  return omitUndefined({
     companyName: shop.name,
     tradingName: shop.tradingName,
     registeredAddress: shop.registeredAddress,
@@ -35,10 +37,10 @@ function shopToCompanyProfile(shop: typeof shops.$inferSelect): CompanyProfile {
     logoUrl: shop.logoUrl,
     quotationTerms: shop.quotationTerms,
     bankDetails: shop.bankDetails,
-    autoIssueQuotations: shop.autoIssueQuotations,
+    autoIssueQuotations: nullToUndefined(shop.autoIssueQuotations),
     responseTimeframe: shop.responseTimeframe,
-    updatedAt: shop.updatedAt.toISOString(),
-  };
+    updatedAt: shop.updatedAt?.toISOString(),
+  }) as CompanyProfile;
 }
 
 export async function getCompanyProfile(
@@ -59,7 +61,7 @@ export async function getCompanyProfile(
 
   if (rows[0]) {
     const row = rows[0];
-    return {
+    return omitUndefined({
       companyName: row.companyName,
       tradingName: row.tradingName,
       registeredAddress: row.registeredAddress,
@@ -70,8 +72,8 @@ export async function getCompanyProfile(
       logoUrl: row.logoUrl,
       quotationTerms: row.quotationTerms,
       bankDetails: row.bankDetails,
-      updatedAt: row.updatedAt.toISOString(),
-    };
+      updatedAt: row.updatedAt?.toISOString(),
+    }) as CompanyProfile;
   }
 
   return EMPTY_FALLBACK_PROFILE;
@@ -83,27 +85,12 @@ export async function updateCompanyProfile(
   data: UpdateCompanyProfile,
 ): Promise<CompanyProfile> {
   const now = new Date();
+  const { companyName, ...rest } = data;
   await db
     .update(shops)
     .set({
-      ...(data.companyName !== undefined ? { name: data.companyName } : {}),
-      ...(data.tradingName !== undefined ? { tradingName: data.tradingName } : {}),
-      ...(data.registeredAddress !== undefined
-        ? { registeredAddress: data.registeredAddress }
-        : {}),
-      ...(data.contactEmail !== undefined ? { contactEmail: data.contactEmail } : {}),
-      ...(data.contactPhone !== undefined ? { contactPhone: data.contactPhone } : {}),
-      ...(data.websiteUrl !== undefined ? { websiteUrl: data.websiteUrl } : {}),
-      ...(data.gstin !== undefined ? { gstin: data.gstin } : {}),
-      ...(data.logoUrl !== undefined ? { logoUrl: data.logoUrl } : {}),
-      ...(data.quotationTerms !== undefined ? { quotationTerms: data.quotationTerms } : {}),
-      ...(data.bankDetails !== undefined ? { bankDetails: data.bankDetails } : {}),
-      ...(data.autoIssueQuotations !== undefined
-        ? { autoIssueQuotations: data.autoIssueQuotations }
-        : {}),
-      ...(data.responseTimeframe !== undefined
-        ? { responseTimeframe: data.responseTimeframe }
-        : {}),
+      ...omitUndefined(rest),
+      ...(companyName !== undefined ? { name: companyName } : {}),
       updatedAt: now,
     })
     .where(eq(shops.id, shopId));
@@ -117,7 +104,7 @@ export async function updateCompanyProfile(
     if (existing.length > 0) {
       await db
         .update(companySettings)
-        .set({ ...data, updatedAt: now })
+        .set({ ...omitUndefined(data), updatedAt: now })
         .where(eq(companySettings.id, 'default'));
     }
   }

@@ -13,6 +13,8 @@ import {
   validateAttributeDraft,
 } from './components/catalogue/attribute-form-fields';
 import { CategoryAttributesModal } from './components/catalogue/category-attributes-modal';
+import { ProductClassificationSection } from './components/catalogue/product-classification-section';
+import { ProductRelationshipsSection } from './components/catalogue/product-relationships-section';
 import { MasterDataFormModal } from './components/master-data/master-data-form-modal';
 
 const SAMPLE_ATTR: MasterAttributeDto = {
@@ -155,5 +157,41 @@ describe('WorkflowDialog and compact catalogue modals', () => {
     );
     expect(unknownHtml).not.toContain('<img');
     expect(unknownHtml).toContain('Custom Local');
+  });
+
+  it('renders clear selection affordances on category options and searchable product linking', () => {
+    const clsHtml = renderToStaticMarkup(
+      <ProductClassificationSection
+        brandId=""
+        onBrandChange={vi.fn()}
+        brands={[]}
+        categories={[
+          {
+            id: '00000000-0000-4000-8000-000000000020',
+            name: 'CCTV & Surveillance Systems',
+            slug: 'cctv-surveillance',
+            parentId: null,
+            createdAt: '2026-01-01T00:00:00.000Z',
+            updatedAt: '2026-01-01T00:00:00.000Z',
+          },
+        ]}
+        selectedCategoryIds={[]}
+        onCategoryToggle={vi.fn()}
+      />,
+    );
+    expect(clsHtml).toContain('Select');
+    expect(clsHtml).toContain('text-sm font-medium text-slate-700');
+
+    const relHtml = renderToStaticMarkup(
+      <NotificationProvider>
+        <ProductRelationshipsSection
+          productId="00000000-0000-4000-8000-000000000099"
+          relationships={[]}
+          onRefresh={vi.fn()}
+        />
+      </NotificationProvider>,
+    );
+    expect(relHtml).not.toContain('Target Product UUID');
+    expect(relHtml).toContain('+ Add Link');
   });
 });

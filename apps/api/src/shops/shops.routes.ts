@@ -61,7 +61,7 @@ export const shopsRoutes: FastifyPluginAsync<ShopsRouteOptions> = async (rawApp,
         request.admin!.id,
         isSuperAdmin(request.admin?.permissions),
       );
-      return { items };
+      return ShopListResponseSchema.parse({ items });
     },
   );
 
@@ -89,7 +89,7 @@ export const shopsRoutes: FastifyPluginAsync<ShopsRouteOptions> = async (rawApp,
       if (!shop) {
         return reply.status(404).send(errorResponse('NOT_FOUND', 'Shop not found', request.id));
       }
-      return shop;
+      return ShopWithMembershipSchema.parse(shop);
     },
   );
 
@@ -117,7 +117,9 @@ export const shopsRoutes: FastifyPluginAsync<ShopsRouteOptions> = async (rawApp,
           request.admin!.id,
           request.body,
         );
-        return reply.status(result.isReplay ? 200 : 201).send(result.shop);
+        return reply
+          .status(result.isReplay ? 200 : 201)
+          .send(ShopWithMembershipSchema.parse(result.shop));
       } catch (err) {
         if (err instanceof ShopServiceError) {
           return reply
@@ -148,12 +150,14 @@ export const shopsRoutes: FastifyPluginAsync<ShopsRouteOptions> = async (rawApp,
     },
     async (request, reply) => {
       try {
-        return await updateShopProfileForUser(
-          database.db,
-          request.params.id,
-          request.admin!.id,
-          request.body,
-          isSuperAdmin(request.admin?.permissions),
+        return ShopWithMembershipSchema.parse(
+          await updateShopProfileForUser(
+            database.db,
+            request.params.id,
+            request.admin!.id,
+            request.body,
+            isSuperAdmin(request.admin?.permissions),
+          ),
         );
       } catch (err) {
         if (err instanceof ShopServiceError) {

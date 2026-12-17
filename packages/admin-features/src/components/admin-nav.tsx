@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { buildShopStorefrontPath, CANONICAL_PERMISSIONS } from '@palnadu/contracts';
 import { useAuth } from '../context/auth-context';
+import { buildStorefrontHref } from '../lib/quote-links';
 import { isCataloguePath, NAV_ITEMS, type NavItem } from './admin-nav-items';
 
 export type { NavItem };
@@ -33,7 +34,7 @@ export function AdminNav({ onItemClick, showMobileStorefront = false }: AdminNav
     <nav aria-label="Admin Navigation" className="space-y-1">
       {showMobileStorefront && activeShop && (
         <a
-          href={buildShopStorefrontPath(activeShop.slug)}
+          href={buildStorefrontHref(buildShopStorefrontPath(activeShop.slug))}
           onClick={onItemClick}
           className="touch-target mb-3 flex w-full items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm font-semibold text-emerald-800 hover:bg-emerald-100"
         >

@@ -67,7 +67,10 @@ export const adminQuotationsRoutes: FastifyPluginAsync<AdminQuotationsRouteOptio
         },
       },
     },
-    async (request) => listQuotations(database.db, request.shop!.id, request.query),
+    async (request) =>
+      AdminQuotationListResponseSchema.parse(
+        await listQuotations(database.db, request.shop!.id, request.query),
+      ),
   );
 
   app.get(
@@ -82,7 +85,10 @@ export const adminQuotationsRoutes: FastifyPluginAsync<AdminQuotationsRouteOptio
         },
       },
     },
-    async (request) => getQuotationMetrics(database.db, request.shop!.id),
+    async (request) =>
+      QuotationMetricsResponseSchema.parse(
+        await getQuotationMetrics(database.db, request.shop!.id),
+      ),
   );
 
   app.get(
@@ -106,7 +112,7 @@ export const adminQuotationsRoutes: FastifyPluginAsync<AdminQuotationsRouteOptio
           .status(404)
           .send(errorResponse('QUOTATION_NOT_FOUND', 'Quotation request not found', request.id));
       }
-      return quotation;
+      return AdminQuotationDetailSchema.parse(quotation);
     },
   );
 
@@ -140,7 +146,7 @@ export const adminQuotationsRoutes: FastifyPluginAsync<AdminQuotationsRouteOptio
             .status(404)
             .send(errorResponse('QUOTATION_NOT_FOUND', 'Quotation request not found', request.id));
         }
-        return updated;
+        return AdminQuotationDetailSchema.parse(updated);
       } catch (err: unknown) {
         const code = readErrorCode(err);
         if (code === 'INVALID_QUOTATION_TRANSITION' || code === 'QUOTATION_CONFLICT') {
@@ -176,7 +182,12 @@ export const adminQuotationsRoutes: FastifyPluginAsync<AdminQuotationsRouteOptio
       }
       await dispatchQuotationWhatsAppEstimate(database.db, shopId, request.params.id);
       const updated = await findQuotationById(database.db, shopId, request.params.id);
-      return reply.send(updated!);
+      if (!updated) {
+        return reply
+          .status(404)
+          .send(errorResponse('QUOTATION_NOT_FOUND', 'Quotation request not found', request.id));
+      }
+      return reply.send(AdminQuotationDetailSchema.parse(updated));
     },
   );
 
@@ -208,7 +219,7 @@ export const adminQuotationsRoutes: FastifyPluginAsync<AdminQuotationsRouteOptio
             .status(404)
             .send(errorResponse('QUOTATION_NOT_FOUND', 'Quotation request not found', request.id));
         }
-        return updated;
+        return AdminQuotationDetailSchema.parse(updated);
       } catch (err: unknown) {
         const code = readErrorCode(err);
         const msg = err instanceof Error ? err.message : 'Unable to update quotation items';

@@ -68,7 +68,7 @@ export const guestQuotationsRoutes: FastifyPluginAsync<GuestQuotationsRouteOptio
       if (!shop) return;
       const resolved = await resolveGuestSession(request, database, shop);
       if (!resolved) {
-        return { profile: null, quotations: [] };
+        return GuestQuotationListResponseSchema.parse({ profile: null, quotations: [] });
       }
       const nextExpiry = computeGuestExpiry(config);
       const refreshed =
@@ -76,7 +76,10 @@ export const guestQuotationsRoutes: FastifyPluginAsync<GuestQuotationsRouteOptio
         resolved.session;
       setGuestSessionCookie(reply, shop, resolved.token, config, nextExpiry);
       const quotations = await listGuestQuotations(database.db, shop.id, refreshed);
-      return { profile: toGuestProfileDto(refreshed), quotations };
+      return GuestQuotationListResponseSchema.parse({
+        profile: toGuestProfileDto(refreshed),
+        quotations,
+      });
     },
   );
 
@@ -110,7 +113,7 @@ export const guestQuotationsRoutes: FastifyPluginAsync<GuestQuotationsRouteOptio
         request.body,
       );
       const updated = await updateGuestProfile(database.db, session, request.body);
-      return toGuestProfileDto(updated);
+      return GuestProfileDtoSchema.parse(toGuestProfileDto(updated));
     },
   );
 
@@ -143,7 +146,7 @@ export const guestQuotationsRoutes: FastifyPluginAsync<GuestQuotationsRouteOptio
           .status(404)
           .send(errorResponse('QUOTATION_NOT_FOUND', 'Quotation not found', request.id));
       }
-      return detail;
+      return GuestQuotationDetailSchema.parse(detail);
     },
   );
 
@@ -182,7 +185,7 @@ export const guestQuotationsRoutes: FastifyPluginAsync<GuestQuotationsRouteOptio
           .status(404)
           .send(errorResponse('QUOTATION_NOT_FOUND', 'Quotation not found', request.id));
       }
-      return updated;
+      return GuestQuotationDetailSchema.parse(updated);
     },
   );
 
@@ -200,23 +203,17 @@ export const guestQuotationsRoutes: FastifyPluginAsync<GuestQuotationsRouteOptio
         .status(400)
         .send(errorResponse('INVALID_SHOP_SLUG', 'Invalid shop slug parameter', request.id));
     }
-    const shop = await resolvePublicShopContext(
-      database,
+    const ctx = await requirePublicGuestContext(
       request,
       reply,
+      database,
       parsedQuery.data.shopSlug,
     );
-    if (!shop) return;
-    const resolved = await resolveGuestSession(request, database, shop);
-    if (!resolved) {
-      return reply
-        .status(401)
-        .send(errorResponse('GUEST_SESSION_REQUIRED', 'Guest session required', request.id));
-    }
+    if (!ctx) return;
     const detail = await findGuestQuotationById(
       database.db,
-      shop.id,
-      resolved.session,
+      ctx.shop.id,
+      ctx.session,
       parsedParams.data.id,
     );
     if (!detail) {
@@ -238,9 +235,10 @@ export const guestQuotationsRoutes: FastifyPluginAsync<GuestQuotationsRouteOptio
 
     const pdfBuffer = renderQuotationPdf(detail.issuedDocument);
     const safeRef = detail.referenceNumber.replace(/[^A-Za-z0-9_-]/g, '');
-    reply.header('Content-Type', 'application/pdf');
-    reply.header('Content-Disposition', `attachment; filename="Quotation-${safeRef}.pdf"`);
-    reply.header('Cache-Control', 'private, no-store');
-    return reply.send(pdfBuffer);
+    return reply
+      .header('Content-Type', 'application/pdf')
+      .header('Content-Disposition', `attachment; filename="Quotation-${safeRef}.pdf"`)
+      .header('Cache-Control', 'private, no-store')
+      .send(pdfBuffer);
   });
 };

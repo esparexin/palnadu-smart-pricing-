@@ -14,6 +14,7 @@ import {
   collectCategoryBranchIds,
   resolveInheritedCategoryAttributes,
 } from '../../lib/category-hierarchy';
+import { fetchAllPaginated } from '../../lib/catalogue-pagination';
 import { isConditionalRuleSatisfied } from '../../lib/dynamic-specs';
 import {
   AttributeFormFields,
@@ -84,10 +85,11 @@ function InlineAttributePicker({
 
   useEffect(() => {
     let active = true;
-    void apiClient.masterData
-      .listAttributes({ limit: 100 })
-      .then((res) => {
-        if (active) setAllAttrs(res.items);
+    void fetchAllPaginated<MasterAttributeDto>((offset, limit) =>
+      apiClient.masterData.listAttributes({ limit, offset }),
+    )
+      .then((items) => {
+        if (active) setAllAttrs(items);
       })
       .catch((err: unknown) => {
         if (active) setError(err instanceof Error ? err.message : 'Failed to load attributes');
@@ -322,14 +324,19 @@ export function ProductSpecsSection({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-medium text-slate-700">
-          Category Specifications{visibleAttrs.length > 0 ? ` (${visibleAttrs.length})` : ''}
+        <span className="text-sm font-medium text-slate-700">
+          Category Specifications
+          {visibleAttrs.length > 0 && (
+            <span className="ml-1.5 text-xs font-normal text-slate-500">
+              ({visibleAttrs.length})
+            </span>
+          )}
         </span>
         <button
           type="button"
           disabled={disabled}
           onClick={() => setPickerOpen((v) => !v)}
-          className="text-xs font-semibold text-emerald-700 hover:text-emerald-800 disabled:opacity-50"
+          className="inline-flex min-h-[36px] items-center rounded-md px-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800 disabled:opacity-50"
         >
           {pickerOpen ? 'Cancel' : '+ Add Field'}
         </button>
@@ -368,10 +375,18 @@ export function ProductSpecsSection({
 
       <details
         open={customEntries.length > 0}
-        className="rounded-md border border-slate-200 px-3 py-2"
+        className="group rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2.5"
       >
-        <summary className="cursor-pointer select-none text-xs font-medium text-slate-700">
-          Custom Specs{customEntries.length > 0 ? ` (${customEntries.length})` : ' (optional)'}
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 select-none text-xs font-medium text-slate-700 [&::-webkit-details-marker]:hidden">
+          <span>
+            Custom Specs{customEntries.length > 0 ? ` (${customEntries.length})` : ' (optional)'}
+          </span>
+          <span
+            aria-hidden="true"
+            className="text-slate-400 transition-transform group-open:rotate-180"
+          >
+            ▾
+          </span>
         </summary>
         <div className="mt-2.5 space-y-2">
           {customEntries.map(([k, v]) => (

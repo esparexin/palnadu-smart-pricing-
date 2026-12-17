@@ -13,6 +13,7 @@ import { ErrorState } from '@palnadu/ui/error-state';
 import { useNotification } from '@palnadu/ui/notification-context';
 import { CompanyIdentityFields } from '../components/admin/company-identity-fields';
 import { useAuth } from '../context/auth-context';
+import { buildStorefrontHref } from '../lib/quote-links';
 
 export default function AdminSettingsPage() {
   const { activeShop, refreshUser } = useAuth();
@@ -121,7 +122,7 @@ export default function AdminSettingsPage() {
         </div>
         {activeShop && (
           <a
-            href={buildShopStorefrontPath(activeShop.slug)}
+            href={buildStorefrontHref(buildShopStorefrontPath(activeShop.slug))}
             className="touch-target shrink-0 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
           >
             Preview Storefront &rarr;

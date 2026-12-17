@@ -114,11 +114,13 @@ export default function QuotationDetailWorkflow({
         <div>
           <nav className="flex items-center gap-2 text-xs text-slate-500 mb-1">
             {!onClose && (
-              <Link href="/admin/quotations" className="hover:text-blue-600 focus:underline">
-                Quotations
-              </Link>
+              <>
+                <Link href="/admin/quotations" className="hover:text-blue-600 focus:underline">
+                  Quotations
+                </Link>
+                <span aria-hidden="true">/</span>
+              </>
             )}
-            <span>/</span>
             <span className="font-semibold text-slate-900 font-mono">
               {quotation.referenceNumber}
             </span>

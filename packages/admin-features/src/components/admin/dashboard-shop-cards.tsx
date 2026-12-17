@@ -4,7 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { buildShopStorefrontPath, type ShopWithMembership } from '@palnadu/contracts';
 import { useNotification } from '@palnadu/ui/notification-context';
-import { copyPublicQuoteLink } from '../../lib/quote-links';
+import { buildStorefrontHref, copyPublicQuoteLink } from '../../lib/quote-links';
 
 export function isStorefrontSetupComplete(activeShop: ShopWithMembership): boolean {
   return Boolean(
@@ -35,7 +35,7 @@ export function ActiveShopCard({ activeShop }: { activeShop: ShopWithMembership 
           Copy Link
         </button>
         <a
-          href={storefrontPath}
+          href={buildStorefrontHref(storefrontPath)}
           className="touch-target whitespace-nowrap rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
         >
           Open Storefront

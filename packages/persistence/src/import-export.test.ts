@@ -10,11 +10,16 @@ describe('import-export service', () => {
   it('generates valid import template CSV with expected headers', () => {
     const csv = getImportTemplateCsv();
     const parsed = parseCsv(csv);
+    expect(parsed.headers).toContain('row_type');
     expect(parsed.headers).toContain('sku');
     expect(parsed.headers).toContain('name');
     expect(parsed.headers).toContain('mrp_paise');
     expect(parsed.headers).toContain('selling_price_paise');
     expect(parsed.rows.length).toBeGreaterThan(0);
+    for (const row of parsed.rows) {
+      expect(row.row_type).toBe('product');
+      expect(row.sku).toBeTruthy();
+    }
   });
 
   it('normalizes row data and parses paise correctly', () => {
