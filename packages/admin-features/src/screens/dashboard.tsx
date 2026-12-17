@@ -5,58 +5,101 @@ import Link from 'next/link';
 import { PERMISSION_GROUPS } from '@palnadu/contracts';
 import { useAuth } from '../context/auth-context';
 import { apiClient } from '@palnadu/api-client';
+import { CATALOGUE_TAB_ITEMS, NAV_ITEMS } from '../components/admin-nav-items';
 import { QuotationCommercialSummary } from '../components/admin/quotation-commercial-summary';
-import { ActiveShopCard, StorefrontReadinessCard } from '../components/admin/dashboard-shop-cards';
+import {
+  ActiveShopCard,
+  isStorefrontSetupComplete,
+  StorefrontReadinessCard,
+} from '../components/admin/dashboard-shop-cards';
 
-interface ModuleConfig {
-  title: string;
-  description: string;
+interface QuickLinkItem {
+  label: string;
   href: string;
-  badgeBg: string;
-  textColor: string;
-  iconPath: string;
+  hint: string;
+  allowedPermissions: readonly string[];
 }
 
-const MODULES: ModuleConfig[] = [
-  {
-    title: 'Customer Quotations',
-    description:
-      'Review quote baskets, resolve unlisted item pricing, issue revisions, and share estimate PDFs.',
-    href: '/admin/quotations',
-    badgeBg: 'bg-indigo-100 text-indigo-800',
-    textColor: 'text-indigo-700 hover:text-indigo-800',
-    iconPath:
-      'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',
-  },
-  {
-    title: 'Products & Variants',
-    description:
-      'Browse products, inspect variants, configure SKU specifications and view relationships.',
-    href: '/admin/products',
-    badgeBg: 'bg-emerald-100 text-emerald-800',
-    textColor: 'text-emerald-700 hover:text-emerald-800',
-    iconPath: 'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4',
-  },
-  {
-    title: 'Brands',
-    description:
-      'Manage manufacturer brands, brand codes, websites, and associated active product counts.',
-    href: '/admin/brands',
-    badgeBg: 'bg-sky-100 text-sky-800',
-    textColor: 'text-sky-700 hover:text-sky-800',
-    iconPath:
-      'M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z',
-  },
-  {
-    title: 'Categories Hierarchy',
-    description:
-      'Organize hierarchical taxonomies with database-level cycle protection and display order.',
-    href: '/admin/categories',
-    badgeBg: 'bg-amber-100 text-amber-800',
-    textColor: 'text-amber-700 hover:text-amber-800',
-    iconPath: 'M4 6h16M4 10h16M4 14h16M4 18h16',
-  },
-];
+const QUICK_LINK_HINTS: Record<string, string> = {
+  '/admin/quotations': 'Review requests and send estimates',
+  '/admin/products': 'Manage products, specs, and pricing',
+  '/admin/categories': 'Organize categories and custom fields',
+  '/admin/brands': 'Manage manufacturer brands',
+};
+
+function buildQuickLinks(): QuickLinkItem[] {
+  const navQuotation = NAV_ITEMS.find((item) => item.href === '/admin/quotations');
+  const catalogueItems = CATALOGUE_TAB_ITEMS.filter((tab) =>
+    ['/admin/products', '/admin/categories', '/admin/brands'].includes(tab.href),
+  );
+  const sources = [
+    ...(navQuotation
+      ? [
+          {
+            label: navQuotation.name,
+            href: navQuotation.href,
+            allowedPermissions:
+              navQuotation.allowedPermissions ?? PERMISSION_GROUPS.QUOTATIONS_READ,
+          },
+        ]
+      : []),
+    ...catalogueItems,
+  ];
+  return sources.map((item) => ({
+    label: item.label,
+    href: item.href,
+    hint: QUICK_LINK_HINTS[item.href] ?? '',
+    allowedPermissions: item.allowedPermissions,
+  }));
+}
+
+const QUICK_LINKS = buildQuickLinks();
+
+function ApiReadinessPill({ status }: { status: 'checking' | 'healthy' | 'unhealthy' }) {
+  const dotClass =
+    status === 'healthy'
+      ? 'bg-emerald-500'
+      : status === 'unhealthy'
+        ? 'bg-red-500'
+        : 'bg-amber-500 animate-pulse';
+  return (
+    <div className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5">
+      <span className={`h-2 w-2 rounded-full ${dotClass}`} aria-hidden="true" />
+      <span className="font-medium text-xs text-slate-600 capitalize">API {status}</span>
+    </div>
+  );
+}
+
+function DashboardQuickLinks({ links, fullWidth }: { links: QuickLinkItem[]; fullWidth: boolean }) {
+  return (
+    <section
+      aria-labelledby="quick-links-heading"
+      className={`space-y-3 ${fullWidth ? 'lg:col-span-12' : 'lg:col-span-5'}`}
+    >
+      <div>
+        <h2 id="quick-links-heading" className="font-semibold text-base text-slate-900">
+          Quick Links
+        </h2>
+        <p className="text-xs text-slate-500">Jump straight to daily tasks.</p>
+      </div>
+      <div className={`grid grid-cols-1 gap-3 sm:grid-cols-2 ${fullWidth ? 'lg:grid-cols-4' : ''}`}>
+        {links.map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            className="flex min-h-[44px] flex-col items-start justify-between rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-emerald-300 hover:bg-emerald-50/20"
+          >
+            <div>
+              <div className="font-semibold text-sm text-slate-900">{item.label}</div>
+              <p className="mt-1 text-xs text-slate-500">{item.hint}</p>
+            </div>
+            <span className="mt-3 text-xs font-semibold text-emerald-700">Open &rarr;</span>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
 
 export default function AdminDashboardPage() {
   const { user, activeShop, hasAnyPermission } = useAuth();
@@ -82,127 +125,58 @@ export default function AdminDashboardPage() {
     };
   }, [isPlatformAdmin]);
 
-  const canReadCatalogue = hasAnyPermission(PERMISSION_GROUPS.CATALOGUE_READ);
+  const canManageCatalogue = hasAnyPermission(PERMISSION_GROUPS.CATALOGUE_MANAGE);
   const canReadQuotations = hasAnyPermission(PERMISSION_GROUPS.QUOTATIONS_READ);
+  const visibleQuickLinks = QUICK_LINKS.filter((item) => hasAnyPermission(item.allowedPermissions));
+  const showReadiness = Boolean(activeShop && !isStorefrontSetupComplete(activeShop));
 
   return (
-    <div className="space-y-6">
-      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="font-bold text-2xl text-slate-900 tracking-tight">
-              {isPlatformAdmin ? 'Platform Governance Dashboard' : 'Shop Owner Dashboard'}
-            </h1>
-            <p className="mt-1 text-sm text-slate-600">
-              SmartQuote — Powered by Palnadu.dev · Storefront, Catalogue &amp; Quotations
-            </p>
-          </div>
-          {isPlatformAdmin && (
-            <div className="flex items-center gap-2">
-              <span
-                className={`h-2.5 w-2.5 rounded-full ${
-                  systemStatus === 'healthy'
-                    ? 'bg-emerald-500'
-                    : systemStatus === 'unhealthy'
-                      ? 'bg-red-500'
-                      : 'bg-amber-500 animate-pulse'
-                }`}
-                aria-hidden="true"
-              />
-              <span className="font-medium text-xs text-slate-600 capitalize">
-                API {systemStatus}
-              </span>
-            </div>
-          )}
+    <div className="space-y-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="font-bold text-2xl text-slate-900 tracking-tight">
+            {isPlatformAdmin ? 'Platform Overview' : 'Overview'}
+          </h1>
+          <p className="mt-0.5 text-xs text-slate-600">
+            Manage your storefront, catalogue, and customer quotations.
+          </p>
         </div>
 
-        {user && (
-          <div className="mt-5 border-t border-slate-100 pt-4 flex flex-wrap items-center gap-4 text-sm text-slate-600">
-            <div>
-              <span className="text-slate-400">Signed in as:</span>{' '}
-              <strong className="font-semibold text-slate-800">{user.name}</strong> ({user.email})
-            </div>
-            <div>
-              <span className="text-slate-400">Account status:</span>{' '}
-              <span className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 font-medium text-xs text-emerald-700 capitalize">
-                {user.status}
-              </span>
-            </div>
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {isPlatformAdmin && <ApiReadinessPill status={systemStatus} />}
+          {canManageCatalogue && (
+            <Link
+              href="/admin/products/new"
+              className="touch-target inline-flex items-center justify-center rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
+            >
+              + New Product
+            </Link>
+          )}
+        </div>
       </div>
 
       {activeShop && (
-        <>
+        <div
+          className={`grid grid-cols-1 gap-3 ${showReadiness ? 'lg:grid-cols-2 lg:items-stretch' : ''}`}
+        >
           <ActiveShopCard activeShop={activeShop} />
           <StorefrontReadinessCard activeShop={activeShop} />
-        </>
+        </div>
       )}
 
-      {canReadQuotations && <QuotationCommercialSummary />}
+      {(canReadQuotations || visibleQuickLinks.length > 0) && (
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-start">
+          {canReadQuotations && (
+            <div className={visibleQuickLinks.length > 0 ? 'lg:col-span-7' : 'lg:col-span-12'}>
+              <QuotationCommercialSummary />
+            </div>
+          )}
 
-      <div>
-        <h2 className="font-semibold text-lg text-slate-900">Quick Workspace Modules</h2>
-        <p className="mt-1 text-xs text-slate-500">
-          Jump directly into quotations, products, categories, or brand management.
-        </p>
-        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {MODULES.map((module) => {
-            const allowed =
-              module.href === '/admin/quotations' ? canReadQuotations : canReadCatalogue;
-            return (
-              <div
-                key={module.title}
-                className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-slate-300"
-              >
-                <div>
-                  <div
-                    className={`flex h-10 w-10 items-center justify-center rounded-lg ${module.badgeBg}`}
-                  >
-                    <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d={module.iconPath}
-                      />
-                    </svg>
-                  </div>
-                  <h3 className="mt-4 font-semibold text-base text-slate-900">{module.title}</h3>
-                  <p className="mt-1 text-xs text-slate-600 leading-relaxed">
-                    {module.description}
-                  </p>
-                </div>
-                <div className="mt-5 pt-3 border-t border-slate-100">
-                  {allowed ? (
-                    <Link
-                      href={module.href}
-                      className={`font-medium text-sm inline-flex items-center gap-1 ${module.textColor}`}
-                    >
-                      <span>Open {module.title.split(' ')[0]}</span>
-                      <svg
-                        className="h-4 w-4"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M9 5l7 7-7 7"
-                        />
-                      </svg>
-                    </Link>
-                  ) : (
-                    <span className="text-xs text-slate-400">Restricted by role</span>
-                  )}
-                </div>
-              </div>
-            );
-          })}
+          {visibleQuickLinks.length > 0 && (
+            <DashboardQuickLinks links={visibleQuickLinks} fullWidth={!canReadQuotations} />
+          )}
         </div>
-      </div>
+      )}
     </div>
   );
 }
