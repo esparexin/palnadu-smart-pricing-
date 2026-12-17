@@ -3,16 +3,21 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import {
   ApiErrorResponseSchema,
   CANONICAL_PERMISSIONS,
+  FormTemplateCreateSchema,
+  FormTemplateDtoSchema,
   PendingShareListResponseSchema,
   SuperAdminReviewActionSchema,
   SuperAdminReviewResultSchema,
 } from '@palnadu/contracts';
 import {
+  createFormTemplate,
+  findFormTemplateConflict,
   listPendingSharedMasterRecords,
   reviewSharedMasterRecord,
   type DatabaseClient,
 } from '@palnadu/persistence';
 import { errorResponse, requireAdminAuth, requireAdminPermission } from '../auth/auth.guards.js';
+import { mapTemplatePersistenceError } from './form-templates.routes.js';
 import { EntityShareParamSchema } from './master-data.helpers.js';
 
 export const superMasterDataRoutes: FastifyPluginAsync<{ database: DatabaseClient }> = async (
@@ -73,6 +78,36 @@ export const superMasterDataRoutes: FastifyPluginAsync<{ database: DatabaseClien
         if (ec === 'CANONICAL_NOT_FOUND') {
           return reply.status(404).send(errorResponse(ec, (err as Error).message, request.id));
         }
+        throw err;
+      }
+    },
+  );
+
+  app.post(
+    '/templates',
+    {
+      preHandler: superOnly,
+      schema: {
+        body: FormTemplateCreateSchema,
+        response: {
+          201: FormTemplateDtoSchema,
+          404: ApiErrorResponseSchema,
+          409: ApiErrorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      if (await findFormTemplateConflict(database.db, null, request.body.slug)) {
+        return reply
+          .status(409)
+          .send(errorResponse('DUPLICATE_TEMPLATE', 'Global template already exists', request.id));
+      }
+      try {
+        const created = await createFormTemplate(database.db, null, request.body);
+        return reply.status(201).send(FormTemplateDtoSchema.parse(created));
+      } catch (err) {
+        const mapped = mapTemplatePersistenceError(err, request.id);
+        if (mapped) return reply.status(mapped.status).send(mapped.body);
         throw err;
       }
     },
