@@ -2,6 +2,7 @@
 
 import React from 'react';
 import type { BrandResponse } from '@palnadu/contracts';
+import { fieldInputClass } from '@palnadu/ui/form-field';
 
 export interface ProductFiltersBarProps {
   search: string;
@@ -23,18 +24,20 @@ export function ProductFiltersBar({
   onStatusChange,
 }: ProductFiltersBarProps) {
   return (
-    <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-3">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
       <input
         type="search"
         placeholder="Search by name, model or slug..."
+        aria-label="Search products"
         value={search}
         onChange={(e) => onSearchChange(e.target.value)}
-        className="touch-target w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+        className={fieldInputClass(false, 'emerald', 'bg-white')}
       />
       <select
+        aria-label="Filter by brand"
         value={selectedBrand}
         onChange={(e) => onBrandChange(e.target.value)}
-        className="touch-target w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+        className={fieldInputClass(false, 'emerald', 'bg-white')}
       >
         <option value="">All Brands</option>
         {brands.map((b) => (
@@ -44,9 +47,10 @@ export function ProductFiltersBar({
         ))}
       </select>
       <select
+        aria-label="Filter by status"
         value={selectedStatus}
         onChange={(e) => onStatusChange(e.target.value)}
-        className="touch-target w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+        className={fieldInputClass(false, 'emerald', 'bg-white')}
       >
         <option value="">All Publication Statuses</option>
         <option value="draft">Draft (Private)</option>

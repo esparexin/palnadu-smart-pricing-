@@ -1,4 +1,5 @@
 import { and, count, eq, sql } from 'drizzle-orm';
+import { omitUndefined } from '@palnadu/contracts';
 import type { DbExecutor } from './client.js';
 import { findProductById } from './catalogue-product-queries.js';
 import { assertProductReferencesInShop, validateImageCount } from './catalogue-product-refs.js';
@@ -66,7 +67,8 @@ export async function createProduct(db: DbExecutor, shopId: string, input: Produ
   const [created] = await db
     .insert(products)
     .values({
-      ...data,
+      ...omitUndefined(data),
+      name: data.name,
       shopId,
       brandId: brandId ?? null,
       modelId: modelId ?? null,
@@ -167,7 +169,7 @@ export async function updateProduct(
   const [updated] = await db
     .update(products)
     .set({
-      ...data,
+      ...omitUndefined(data),
       ...(slug ? { slug: slug.trim().toLowerCase() } : {}),
       ...(brandId !== undefined ? { brandId } : {}),
       ...(modelId !== undefined ? { modelId } : {}),

@@ -10,7 +10,7 @@ import { useStorefront } from '../provider';
 import { useShop } from '../context/shop-context';
 import { StorefrontHeader } from '../components/storefront/storefront-header';
 import { StorefrontFooter } from '../components/storefront/storefront-footer';
-import { BrandLogo } from '../components/storefront/brand-logo';
+import { BrandLogo } from '@palnadu/ui/brand-logo';
 import { ProductGallery } from '../components/storefront/product-gallery';
 import { ProductSpecificationsTable } from '../components/storefront/product-specifications-table';
 import { ProductRecommendationsList } from '../components/storefront/product-recommendations-list';

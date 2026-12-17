@@ -2,28 +2,74 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  slugify,
   type CategoryAttributeDto,
   type CategoryResponse,
   type MasterAttributeDto,
-  type MasterAttributeValueType,
   type MasterUnitDto,
 } from '@palnadu/contracts';
 import { apiClient } from '@palnadu/api-client';
+import { fieldInputClass } from '@palnadu/ui/form-field';
+import { InlineAlert } from '@palnadu/ui/inline-alert';
 import {
   collectCategoryBranchIds,
   resolveInheritedCategoryAttributes,
 } from '../../lib/category-hierarchy';
 import { isConditionalRuleSatisfied } from '../../lib/dynamic-specs';
+import {
+  AttributeFormFields,
+  EMPTY_ATTRIBUTE_DRAFT,
+  findDuplicateAttribute,
+  toMasterAttributePayload,
+  validateAttributeDraft,
+  type AttributeDraft,
+} from './attribute-form-fields';
 import { DynamicSpecField } from './dynamic-spec-field';
+
+function AvailableAttributesList({
+  loading,
+  available,
+  disabled,
+  busy,
+  onSelect,
+}: {
+  loading: boolean;
+  available: readonly MasterAttributeDto[];
+  disabled: boolean;
+  busy: boolean;
+  onSelect: (attr: MasterAttributeDto) => void;
+}) {
+  if (loading) return <p className="text-xs text-slate-500">Loading...</p>;
+  if (available.length === 0) {
+    return (
+      <p className="text-xs text-slate-500">No matching attributes. Click + Create New above.</p>
+    );
+  }
+  return (
+    <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto">
+      {available.map((attr) => (
+        <button
+          key={attr.id}
+          type="button"
+          disabled={disabled || busy}
+          onClick={() => onSelect(attr)}
+          className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:border-emerald-500 hover:bg-emerald-50"
+        >
+          + {attr.name}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 function InlineAttributePicker({
   existingSlugs,
+  units,
   disabled,
   onAttach,
   onClose,
 }: {
   existingSlugs: Set<string>;
+  units: readonly MasterUnitDto[];
   disabled: boolean;
   onAttach: (attr: MasterAttributeDto) => Promise<void>;
   onClose: () => void;
@@ -32,9 +78,7 @@ function InlineAttributePicker({
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [creating, setCreating] = useState(false);
-  const [newName, setNewName] = useState('');
-  const [newType, setNewType] = useState<MasterAttributeValueType>('text');
-  const [newOptions, setNewOptions] = useState('');
+  const [draft, setDraft] = useState<AttributeDraft>(EMPTY_ATTRIBUTE_DRAFT);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -69,25 +113,16 @@ function InlineAttributePicker({
     }
   };
 
+  const duplicate = findDuplicateAttribute(allAttrs, draft.name);
+
   const handleCreate = async () => {
-    const trimmed = newName.trim();
-    if (!trimmed || busy) return;
+    if (busy) return;
+    const check = validateAttributeDraft(draft, allAttrs);
+    if (check.error) return setError(check.error);
     setBusy(true);
     setError(null);
     try {
-      const parsedOpts = newOptions
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean)
-        .map((label) => ({ value: slugify(label) || label.toLowerCase(), label }));
-      const created = await apiClient.masterData.createAttribute({
-        name: trimmed,
-        slug: slugify(trimmed),
-        valueType: newType,
-        unitId: null,
-        allowMultiple: newType === 'multi_select',
-        options: newType === 'select' || newType === 'multi_select' ? parsedOpts : [],
-      });
+      const created = await apiClient.masterData.createAttribute(toMasterAttributePayload(draft));
       await onAttach(created);
       onClose();
     } catch (err: unknown) {
@@ -105,7 +140,7 @@ function InlineAttributePicker({
   );
 
   return (
-    <div className="space-y-2.5 rounded-lg border border-emerald-200 bg-emerald-50/40 p-3">
+    <div className="space-y-3 rounded-lg border border-emerald-200 bg-emerald-50/40 p-3">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-semibold text-slate-800">
           {creating ? 'New Attribute' : 'Reuse Existing Attribute'}
@@ -114,7 +149,10 @@ function InlineAttributePicker({
           <button
             type="button"
             disabled={busy}
-            onClick={() => setCreating((v) => !v)}
+            onClick={() => {
+              setError(null);
+              setCreating((v) => !v);
+            }}
             className="text-xs font-semibold text-emerald-700 hover:text-emerald-800"
           >
             {creating ? 'Pick Existing' : '+ Create New'}
@@ -130,51 +168,37 @@ function InlineAttributePicker({
         </div>
       </div>
 
-      {error && <p className="text-xs text-red-700">{error}</p>}
+      {error && <InlineAlert tone="error" message={error} onDismiss={() => setError(null)} />}
 
       {creating ? (
-        <div className="space-y-2">
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-            <input
-              type="text"
-              disabled={disabled || busy}
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              placeholder="Field name (e.g. Resolution)"
-              aria-label="New attribute name"
-              className="rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-emerald-500 focus:outline-none sm:col-span-2"
-            />
-            <select
-              disabled={disabled || busy}
-              value={newType}
-              onChange={(e) => setNewType(e.target.value as MasterAttributeValueType)}
-              aria-label="New attribute type"
-              className="rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-emerald-500 focus:outline-none"
-            >
-              <option value="text">Text</option>
-              <option value="number">Number</option>
-              <option value="boolean">Yes / No</option>
-              <option value="select">Single Select</option>
-              <option value="multi_select">Multi Select</option>
-            </select>
-          </div>
-          {(newType === 'select' || newType === 'multi_select') && (
-            <input
-              type="text"
-              disabled={disabled || busy}
-              value={newOptions}
-              onChange={(e) => setNewOptions(e.target.value)}
-              placeholder="Options comma separated (e.g. 2MP, 4MP, 8MP)"
-              aria-label="Attribute options"
-              className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-emerald-500 focus:outline-none"
-            />
-          )}
-          <div className="flex justify-end">
+        <div className="space-y-2.5">
+          <AttributeFormFields
+            idPrefix="spec-attr-new"
+            draft={draft}
+            onChange={(patch) => {
+              setError(null);
+              setDraft((prev) => ({ ...prev, ...patch }));
+            }}
+            units={units}
+            disabled={disabled || busy}
+            nameError={duplicate ? `"${duplicate.name}" already exists.` : null}
+          />
+          <div className="flex flex-wrap justify-end gap-2">
+            {duplicate && !existingSlugs.has(duplicate.slug) && (
+              <button
+                type="button"
+                disabled={disabled || busy}
+                onClick={() => void handleSelectExisting(duplicate)}
+                className="min-h-11 rounded-lg border border-emerald-600 bg-white px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-50"
+              >
+                Use &ldquo;{duplicate.name}&rdquo;
+              </button>
+            )}
             <button
               type="button"
-              disabled={disabled || busy || !newName.trim()}
+              disabled={disabled || busy || !draft.name.trim() || Boolean(duplicate)}
               onClick={() => void handleCreate()}
-              className="rounded bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+              className="min-h-11 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
             >
               {busy ? 'Adding...' : 'Create & Attach'}
             </button>
@@ -189,29 +213,15 @@ function InlineAttributePicker({
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search attributes..."
             aria-label="Search existing attributes"
-            className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-emerald-500 focus:outline-none"
+            className={fieldInputClass(false)}
           />
-          {loading ? (
-            <p className="text-xs text-slate-500">Loading...</p>
-          ) : available.length === 0 ? (
-            <p className="text-xs text-slate-500">
-              No matching attributes. Click + Create New above.
-            </p>
-          ) : (
-            <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto">
-              {available.map((attr) => (
-                <button
-                  key={attr.id}
-                  type="button"
-                  disabled={disabled || busy}
-                  onClick={() => void handleSelectExisting(attr)}
-                  className="rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:border-emerald-500 hover:bg-emerald-50"
-                >
-                  + {attr.name}
-                </button>
-              ))}
-            </div>
-          )}
+          <AvailableAttributesList
+            loading={loading}
+            available={available}
+            disabled={disabled}
+            busy={busy}
+            onSelect={(attr) => void handleSelectExisting(attr)}
+          />
         </div>
       )}
     </div>
@@ -312,7 +322,7 @@ export function ProductSpecsSection({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <span className="font-medium text-slate-700 text-xs">
+        <span className="text-xs font-medium text-slate-700">
           Category Specifications{visibleAttrs.length > 0 ? ` (${visibleAttrs.length})` : ''}
         </span>
         <button
@@ -328,6 +338,7 @@ export function ProductSpecsSection({
       {pickerOpen && (
         <InlineAttributePicker
           existingSlugs={attrSlugs}
+          units={units}
           disabled={disabled}
           onAttach={handleAttachAttribute}
           onClose={() => setPickerOpen(false)}
@@ -371,7 +382,7 @@ export function ProductSpecsSection({
                 disabled={disabled}
                 value={String(v ?? '')}
                 onChange={(e) => onChange({ ...specifications, [k]: e.target.value })}
-                className="touch-target flex-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs"
+                className={fieldInputClass(false, 'emerald', 'flex-1')}
               />
               <button
                 type="button"
@@ -381,7 +392,7 @@ export function ProductSpecsSection({
                   delete copy[k];
                   onChange(copy);
                 }}
-                className="px-2 py-1 font-medium text-red-600"
+                className="min-h-11 px-2 py-1 font-medium text-red-600"
               >
                 Remove
               </button>
@@ -394,7 +405,7 @@ export function ProductSpecsSection({
               value={customKey}
               onChange={(e) => setCustomKey(e.target.value)}
               placeholder="Spec name (e.g. Warranty)"
-              className="touch-target flex-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs"
+              className={fieldInputClass(false, 'emerald', 'flex-1')}
             />
             <input
               type="text"
@@ -402,13 +413,13 @@ export function ProductSpecsSection({
               value={customVal}
               onChange={(e) => setCustomVal(e.target.value)}
               placeholder="Value (e.g. 2 Years)"
-              className="touch-target flex-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs"
+              className={fieldInputClass(false, 'emerald', 'flex-1')}
             />
             <button
               type="button"
               disabled={disabled || !customKey.trim()}
               onClick={addCustomSpec}
-              className="touch-target rounded-md border border-slate-300 bg-white px-3 py-1 font-medium text-xs text-slate-700 disabled:opacity-40"
+              className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
             >
               + Add
             </button>

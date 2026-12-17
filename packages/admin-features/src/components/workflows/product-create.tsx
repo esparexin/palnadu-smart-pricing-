@@ -4,6 +4,7 @@ import React, { useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useWorkflowActivity } from '@palnadu/ui/workflow-activity';
+import { InlineAlert } from '@palnadu/ui/inline-alert';
 import { MobileActionBar, useMobileKeyboardOpen } from '@palnadu/ui/mobile-action-bar';
 import {
   PRODUCT_IMAGE_LIMITS,
@@ -75,7 +76,7 @@ function CreateActionsBar({
   const containerClass = mobileBar
     ? 'flex gap-2'
     : onClose
-      ? 'sticky bottom-0 z-10 -mx-4 flex flex-col-reverse gap-2 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur sm:flex-row sm:justify-end'
+      ? 'sticky bottom-0 z-10 -mx-4 flex flex-col-reverse gap-2 border-t border-slate-200 bg-slate-50/95 px-4 py-3 backdrop-blur sm:flex-row sm:justify-end sm:-mx-5 sm:px-5'
       : keyboardOpen
         ? 'flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end'
         : 'hidden md:flex flex-row justify-end gap-2 pt-2';
@@ -91,7 +92,7 @@ function CreateActionsBar({
               onCreated(createdProductId);
             }
           }}
-          className={`touch-target rounded-md border border-slate-300 bg-white px-4 py-2 font-medium text-sm text-slate-700 hover:bg-slate-50 text-center ${mobileBar ? 'flex-1' : 'px-5'}`}
+          className={`min-h-11 inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-center text-sm font-medium text-slate-700 hover:bg-slate-50 ${mobileBar ? 'flex-1' : 'px-5'}`}
         >
           Open Product &rarr;
         </Link>
@@ -100,14 +101,14 @@ function CreateActionsBar({
           <button
             type="button"
             onClick={onClose}
-            className="touch-target rounded-md border border-slate-300 bg-white px-4 py-2 font-medium text-sm text-slate-700 hover:bg-slate-50"
+            className="min-h-11 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
           >
             Cancel
           </button>
         ) : (
           <Link
             href="/admin/products"
-            className="touch-target rounded-md border border-slate-300 bg-white px-4 py-2 font-medium text-sm text-slate-700 hover:bg-slate-50 text-center"
+            className="min-h-11 inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-center text-sm font-medium text-slate-700 hover:bg-slate-50"
           >
             Cancel
           </Link>
@@ -117,7 +118,7 @@ function CreateActionsBar({
         type="submit"
         form={mobileBar ? 'product-create-form' : undefined}
         disabled={isSubmitting}
-        className={`touch-target rounded-md bg-emerald-600 px-5 py-2 font-semibold text-sm text-white hover:bg-emerald-700 disabled:opacity-50 ${mobileBar ? 'flex-1 shadow-sm' : ''}`}
+        className={`min-h-11 rounded-lg bg-emerald-600 px-5 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50 ${mobileBar ? 'flex-1 shadow-sm' : ''}`}
       >
         {submitLabel(isSubmitting, uploadProgress, createdProductId)}
       </button>
@@ -260,16 +261,8 @@ export default function ProductCreateWorkflow({
         </div>
       )}
 
-      {error && (
-        <div className="rounded-md bg-red-50 p-3 text-xs text-red-800" role="alert">
-          {error}
-        </div>
-      )}
-      {uploadProgress && (
-        <div className="rounded-md bg-blue-50 p-3 text-xs font-medium text-blue-800 animate-pulse">
-          {uploadProgress}
-        </div>
-      )}
+      {error && <InlineAlert tone="error" message={error} onDismiss={() => setError(null)} />}
+      {uploadProgress && <InlineAlert tone="info" message={uploadProgress} />}
 
       <form
         id="product-create-form"

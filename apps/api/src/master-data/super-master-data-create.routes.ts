@@ -22,7 +22,7 @@ import {
   createMasterUnit,
   findBrandByNormalizedNameOrSlug,
   findCategoryByNormalizedNameOrSlug,
-  findMasterAttributeBySlug,
+  findMasterAttributeConflict,
   findMasterModelBySlug,
   findMasterUnitBySlug,
   type DatabaseClient,
@@ -181,7 +181,12 @@ export const superMasterDataCreateRoutes: FastifyPluginAsync<{
       },
     },
     async (request, reply) => {
-      if (await findMasterAttributeBySlug(database.db, null, request.body.slug)) {
+      if (
+        await findMasterAttributeConflict(database.db, null, {
+          name: request.body.name,
+          slug: request.body.slug,
+        })
+      ) {
         return reply
           .status(409)
           .send(

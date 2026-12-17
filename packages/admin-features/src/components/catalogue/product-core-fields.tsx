@@ -104,7 +104,8 @@ function SlugFieldToggle({
           spellCheck={false}
           disabled={disabled}
           value={slug}
-          onChange={(e) => onSlugChange(slugify(e.target.value))}
+          onChange={(e) => onSlugChange(e.target.value.toLowerCase())}
+          onBlur={() => onSlugChange(slugify(slug))}
           placeholder="e.g. 4mp-fixed-dome-camera"
           className={fieldInputClass(false, 'emerald', 'font-mono')}
         />
@@ -240,20 +241,19 @@ export function ProductCoreFields({
             onMasterReload={onMasterReload}
             disabled={disabled}
           />
-          <div>
-            <label htmlFor="p-desc" className="block font-medium text-slate-700 text-xs">
-              Description
-            </label>
-            <textarea
-              id="p-desc"
-              rows={2}
-              disabled={disabled}
-              value={description}
-              onChange={(e) => onDescriptionChange(e.target.value)}
-              placeholder="Optional product notes or technical overview..."
-              className="mt-1 w-full rounded-md border border-slate-300 bg-white p-2.5 text-sm focus:border-emerald-500 focus:outline-none disabled:opacity-50"
-            />
-          </div>
+          <FormField id="p-desc" label="Description">
+            {(controlProps) => (
+              <textarea
+                {...controlProps}
+                rows={2}
+                disabled={disabled}
+                value={description}
+                onChange={(e) => onDescriptionChange(e.target.value)}
+                placeholder="Optional product notes or technical overview..."
+                className={fieldInputClass(false, 'emerald', 'min-h-[72px]')}
+              />
+            )}
+          </FormField>
         </div>
       </details>
 
@@ -270,7 +270,7 @@ export function ProductCoreFields({
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
-        <label htmlFor="p-status" className="text-xs font-semibold text-slate-700">
+        <label htmlFor="p-status" className="text-sm font-medium text-slate-700">
           Status
         </label>
         <select
@@ -278,7 +278,7 @@ export function ProductCoreFields({
           disabled={disabled}
           value={status}
           onChange={(e) => onStatusChange(e.target.value as ProductStatus)}
-          className="touch-target rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm focus:border-emerald-500 focus:outline-none disabled:opacity-50"
+          className={fieldInputClass(false, 'emerald', 'w-full sm:w-auto')}
         >
           <option value="draft">Draft</option>
           <option value="published">Published (requires 2+ images)</option>

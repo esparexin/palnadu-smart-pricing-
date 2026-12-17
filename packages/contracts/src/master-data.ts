@@ -152,7 +152,10 @@ export const CategoryAttributeAssignSchema = z
           })
           .strict(),
       )
-      .max(100),
+      .max(100)
+      .refine((items) => new Set(items.map((i) => i.attributeId)).size === items.length, {
+        message: 'Duplicate attributes are not allowed in category field assignments',
+      }),
   })
   .strict();
 

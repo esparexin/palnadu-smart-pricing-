@@ -1,24 +1,40 @@
-import type { ImageResponse, VariantResponse } from '@palnadu/contracts';
+import {
+  BrandResponseSchema,
+  CategoryResponseSchema,
+  ImageResponseSchema,
+  omitUndefined,
+  VariantResponseSchema,
+  type BrandResponse,
+  type CategoryResponse,
+  type ImageResponse,
+  type VariantResponse,
+} from '@palnadu/contracts';
 import type { findCategoryById, findProductImageById, findVariantById } from '@palnadu/persistence';
 
-export function formatCategory(c: NonNullable<Awaited<ReturnType<typeof findCategoryById>>>) {
-  return {
+export function formatCategory(
+  c: NonNullable<Awaited<ReturnType<typeof findCategoryById>>>,
+): CategoryResponse {
+  return CategoryResponseSchema.parse({
     id: c.id,
     name: c.name,
     slug: c.slug,
     parentId: c.parentId,
     createdAt: c.createdAt.toISOString(),
     updatedAt: c.updatedAt.toISOString(),
-  };
+  });
 }
 
-export function formatAdminCategory(c: NonNullable<Awaited<ReturnType<typeof findCategoryById>>>) {
-  return {
-    ...formatCategory(c),
-    scope: c.scope as 'global' | 'shop',
-    visibility: c.visibility as 'private' | 'shared_pending' | 'approved_global',
-    canonicalId: c.canonicalId,
-  };
+export function formatAdminCategory(
+  c: NonNullable<Awaited<ReturnType<typeof findCategoryById>>>,
+): CategoryResponse {
+  return CategoryResponseSchema.parse(
+    omitUndefined({
+      ...formatCategory(c),
+      scope: c.scope,
+      visibility: c.visibility,
+      canonicalId: c.canonicalId,
+    }),
+  );
 }
 
 export function formatBrand(b: {
@@ -27,14 +43,14 @@ export function formatBrand(b: {
   slug: string;
   createdAt: Date;
   updatedAt: Date;
-}) {
-  return {
+}): BrandResponse {
+  return BrandResponseSchema.parse({
     id: b.id,
     name: b.name,
     slug: b.slug,
     createdAt: b.createdAt.toISOString(),
     updatedAt: b.updatedAt.toISOString(),
-  };
+  });
 }
 
 export function formatAdminBrand(b: {
@@ -46,19 +62,21 @@ export function formatAdminBrand(b: {
   canonicalId: string | null;
   createdAt: Date;
   updatedAt: Date;
-}) {
-  return {
-    ...formatBrand(b),
-    scope: b.scope as 'global' | 'shop',
-    visibility: b.visibility as 'private' | 'shared_pending' | 'approved_global',
-    canonicalId: b.canonicalId,
-  };
+}): BrandResponse {
+  return BrandResponseSchema.parse(
+    omitUndefined({
+      ...formatBrand(b),
+      scope: b.scope,
+      visibility: b.visibility,
+      canonicalId: b.canonicalId,
+    }),
+  );
 }
 
 export function toVariantDto(
   v: NonNullable<Awaited<ReturnType<typeof findVariantById>>>,
 ): VariantResponse {
-  return {
+  return VariantResponseSchema.parse({
     id: v.id,
     productId: v.productId,
     sku: v.sku,
@@ -66,17 +84,17 @@ export function toVariantDto(
     options: v.options,
     mrpPaise: v.mrpPaise,
     offerPricePaise: v.offerPricePaise,
-    discountType: v.discountType as VariantResponse['discountType'],
+    discountType: v.discountType,
     discountValue: v.discountValue,
     createdAt: v.createdAt.toISOString(),
     updatedAt: v.updatedAt.toISOString(),
-  };
+  });
 }
 
 export function toImageDto(
   img: NonNullable<Awaited<ReturnType<typeof findProductImageById>>>,
 ): ImageResponse {
-  return {
+  return ImageResponseSchema.parse({
     id: img.id,
     productId: img.productId,
     variantId: img.variantId,
@@ -84,7 +102,7 @@ export function toImageDto(
     altText: img.altText,
     sortOrder: img.sortOrder,
     isPrimary: img.isPrimary,
-    rightsStatus: img.rightsStatus as ImageResponse['rightsStatus'],
+    rightsStatus: img.rightsStatus,
     createdAt: img.createdAt.toISOString(),
-  };
+  });
 }

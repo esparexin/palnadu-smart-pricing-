@@ -1,11 +1,13 @@
 'use client';
 
-import { useWorkflowActivity } from '@palnadu/ui/workflow-activity';
-import { ConfirmDialog } from '@palnadu/ui/confirm-dialog';
-import { useNotification } from '@palnadu/ui/notification-context';
 import React, { useRef, useState } from 'react';
 import type { ProductRelationshipType, RelationshipResponse } from '@palnadu/contracts';
 import { apiClient } from '@palnadu/api-client';
+import { ConfirmDialog } from '@palnadu/ui/confirm-dialog';
+import { fieldInputClass, FormField } from '@palnadu/ui/form-field';
+import { InlineAlert } from '@palnadu/ui/inline-alert';
+import { useNotification } from '@palnadu/ui/notification-context';
+import { useWorkflowActivity } from '@palnadu/ui/workflow-activity';
 
 export interface ProductRelationshipsSectionProps {
   productId: string;
@@ -99,79 +101,72 @@ export function ProductRelationshipsSection({
         )}
       </div>
 
-      {error && (
-        <div className="rounded-md bg-red-50 p-2.5 text-red-800 text-xs" role="alert">
-          {error}
-        </div>
-      )}
+      {error && <InlineAlert tone="error" message={error} onDismiss={() => setError(null)} />}
 
       {isAdding && (
         <form
           onChangeCapture={activity.markDirty}
           onSubmit={handleCreate}
-          className="rounded-lg border border-slate-200 bg-slate-50 p-4 space-y-3"
+          className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4"
         >
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label htmlFor="rel-target" className="block font-medium text-slate-700 text-xs">
-                Target Product UUID *
-              </label>
-              <input
-                disabled={isSubmitting}
-                id="rel-target"
-                type="text"
-                required
-                value={targetProductId}
-                onChange={(e) => setTargetProductId(e.target.value)}
-                placeholder="Target product UUID"
-                className="touch-target mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-xs focus:border-emerald-500 focus:outline-none"
-              />
-            </div>
-            <div>
-              <label htmlFor="rel-type" className="block font-medium text-slate-700 text-xs">
-                Relationship Type
-              </label>
-              <select
-                disabled={isSubmitting}
-                id="rel-type"
-                value={relationshipType}
-                onChange={(e) => setRelationshipType(e.target.value as ProductRelationshipType)}
-                className="touch-target mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
-              >
-                <option value="related">Related Product</option>
-                <option value="complementary">Complementary (Recommended Addon)</option>
-                <option value="compatible">Compatible Hardware</option>
-              </select>
-            </div>
+            <FormField id="rel-target" label="Target Product UUID" required>
+              {(controlProps) => (
+                <input
+                  {...controlProps}
+                  disabled={isSubmitting}
+                  type="text"
+                  required
+                  value={targetProductId}
+                  onChange={(e) => setTargetProductId(e.target.value)}
+                  placeholder="Target product UUID"
+                  className={fieldInputClass(false, 'emerald', 'bg-white font-mono text-xs')}
+                />
+              )}
+            </FormField>
+            <FormField id="rel-type" label="Relationship Type">
+              {(controlProps) => (
+                <select
+                  {...controlProps}
+                  disabled={isSubmitting}
+                  value={relationshipType}
+                  onChange={(e) => setRelationshipType(e.target.value as ProductRelationshipType)}
+                  className={fieldInputClass(false, 'emerald', 'bg-white')}
+                >
+                  <option value="related">Related Product</option>
+                  <option value="complementary">Complementary (Recommended Addon)</option>
+                  <option value="compatible">Compatible Hardware</option>
+                </select>
+              )}
+            </FormField>
           </div>
 
-          <div>
-            <label htmlFor="rel-notes" className="block font-medium text-slate-700 text-xs">
-              Curation Notes (Optional)
-            </label>
-            <input
-              disabled={isSubmitting}
-              id="rel-notes"
-              type="text"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="e.g. Wall mount bracket for this dome camera model"
-              className="touch-target mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
-            />
-          </div>
+          <FormField id="rel-notes" label="Curation Notes (Optional)">
+            {(controlProps) => (
+              <input
+                {...controlProps}
+                disabled={isSubmitting}
+                type="text"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="e.g. Wall mount bracket for this dome camera model"
+                className={fieldInputClass(false, 'emerald', 'bg-white')}
+              />
+            )}
+          </FormField>
 
           <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"
               onClick={() => setIsAdding(false)}
-              className="touch-target rounded-md border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-700 text-xs hover:bg-slate-100"
+              className="min-h-11 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="touch-target rounded-md bg-emerald-600 px-3 py-1.5 font-medium text-xs text-white hover:bg-emerald-700 disabled:opacity-50"
+              className="min-h-11 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
             >
               {isSubmitting ? 'Saving...' : 'Save Relationship'}
             </button>

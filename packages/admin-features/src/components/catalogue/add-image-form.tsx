@@ -1,9 +1,11 @@
 'use client';
 
-import { useWorkflowActivity } from '@palnadu/ui/workflow-activity';
 import React, { useRef, useState } from 'react';
 import { PRODUCT_IMAGE_LIMITS } from '@palnadu/contracts';
 import { apiClient } from '@palnadu/api-client';
+import { fieldInputClass, FormField } from '@palnadu/ui/form-field';
+import { InlineAlert } from '@palnadu/ui/inline-alert';
+import { useWorkflowActivity } from '@palnadu/ui/workflow-activity';
 
 export interface AddImageFormProps {
   productId: string;
@@ -102,11 +104,7 @@ export function AddImageForm({
         {replaceImageId ? 'Replace Image' : 'Add New Image'}
       </div>
 
-      {error && (
-        <div className="rounded-md bg-red-50 p-2.5 text-red-800 text-xs" role="alert">
-          {error}
-        </div>
-      )}
+      {error && <InlineAlert tone="error" message={error} onDismiss={() => setError(null)} />}
 
       <div className="flex gap-2 border-b border-slate-200 pb-2 text-xs">
         <button
@@ -130,49 +128,50 @@ export function AddImageForm({
       </div>
 
       {uploadMode === 'file' ? (
-        <div>
-          <label htmlFor="img-file" className="block font-medium text-slate-700 text-xs">
-            Choose Image File (JPEG, PNG, WebP, AVIF up to 10MB) *
-          </label>
-          <input
-            id="img-file"
-            type="file"
-            accept="image/jpeg,image/png,image/webp,image/avif"
-            required
-            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-            className="touch-target mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
-          />
-        </div>
+        <FormField
+          id="img-file"
+          label="Choose Image File (JPEG, PNG, WebP, AVIF up to 10MB)"
+          required
+        >
+          {(controlProps) => (
+            <input
+              {...controlProps}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/avif"
+              required
+              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+              className={fieldInputClass(false, 'emerald', 'bg-white')}
+            />
+          )}
+        </FormField>
       ) : (
-        <div>
-          <label htmlFor="img-url" className="block font-medium text-slate-700 text-xs">
-            Image URL *
-          </label>
-          <input
-            id="img-url"
-            type="url"
-            required
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            placeholder="https://example.com/assets/cam-4mp.jpg"
-            className="touch-target mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
-          />
-        </div>
+        <FormField id="img-url" label="Image URL" required>
+          {(controlProps) => (
+            <input
+              {...controlProps}
+              type="url"
+              required
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              placeholder="https://example.com/assets/cam-4mp.jpg"
+              className={fieldInputClass(false, 'emerald', 'bg-white')}
+            />
+          )}
+        </FormField>
       )}
 
-      <div>
-        <label htmlFor="img-alt" className="block font-medium text-slate-700 text-xs">
-          Alt Text / Description
-        </label>
-        <input
-          id="img-alt"
-          type="text"
-          value={altText}
-          onChange={(e) => setAltText(e.target.value)}
-          placeholder="Front angle view of dome camera"
-          className="touch-target mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
-        />
-      </div>
+      <FormField id="img-alt" label="Alt Text / Description">
+        {(controlProps) => (
+          <input
+            {...controlProps}
+            type="text"
+            value={altText}
+            onChange={(e) => setAltText(e.target.value)}
+            placeholder="Front angle view of dome camera"
+            className={fieldInputClass(false, 'emerald', 'bg-white')}
+          />
+        )}
+      </FormField>
 
       {!replaceImageId && (
         <div className="flex items-center gap-2">

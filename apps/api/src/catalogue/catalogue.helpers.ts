@@ -1,10 +1,13 @@
 import { z } from 'zod';
-import type {
-  AdminProductDetailResponse,
-  AdminProductListItem,
-  AdminProductUpdate,
-  PricingDiscountType,
-  RelationshipResponse,
+import {
+  AdminProductDetailResponseSchema,
+  AdminProductListItemSchema,
+  calculatePricing,
+  omitUndefined,
+  type AdminProductDetailResponse,
+  type AdminProductListItem,
+  type AdminProductUpdate,
+  type PricingDiscountType,
 } from '@palnadu/contracts';
 import {
   formatAdminBrand,
@@ -23,7 +26,6 @@ export {
   toImageDto,
   toVariantDto,
 };
-import { calculatePricing } from '@palnadu/contracts';
 import {
   findBrandById,
   findCategoryById,
@@ -136,58 +138,60 @@ export const VariantIdParamSchema = z
 export function toProductListItemDto(
   p: NonNullable<Awaited<ReturnType<typeof findProductById>>>,
 ): AdminProductListItem {
-  return {
+  return AdminProductListItemSchema.parse({
     id: p.id,
     brandId: p.brandId,
     name: p.name,
     slug: p.slug,
     model: p.model,
     unit: p.unit,
-    status: p.status as AdminProductListItem['status'],
+    status: p.status,
     mrpPaise: p.mrpPaise,
     offerPricePaise: p.offerPricePaise,
-    discountType: p.discountType as AdminProductListItem['discountType'],
+    discountType: p.discountType,
     discountValue: p.discountValue,
     createdAt: p.createdAt.toISOString(),
     updatedAt: p.updatedAt.toISOString(),
-  };
+  });
 }
 
 export function toProductDetailDto(
   p: NonNullable<Awaited<ReturnType<typeof fetchProductDetail>>>,
 ): AdminProductDetailResponse {
-  return {
-    id: p.id,
-    brandId: p.brandId,
-    name: p.name,
-    slug: p.slug,
-    model: p.model,
-    modelId: p.modelId,
-    compatibleModelIds: p.compatibleModelIds,
-    description: p.description,
-    unit: p.unit,
-    unitId: p.unitId,
-    specifications: p.specifications,
-    status: p.status as AdminProductDetailResponse['status'],
-    mrpPaise: p.mrpPaise,
-    offerPricePaise: p.offerPricePaise,
-    discountType: p.discountType as AdminProductDetailResponse['discountType'],
-    discountValue: p.discountValue,
-    brand: p.brand ? formatBrand(p.brand) : null,
-    categories: p.categories.map(formatCategory),
-    variants: p.variants.map(toVariantDto),
-    images: p.images.map(toImageDto),
-    relationships: p.relationships.map((r) => ({
-      id: r.id,
-      sourceProductId: r.sourceProductId,
-      targetProductId: r.targetProductId,
-      relationshipType: r.relationshipType as RelationshipResponse['relationshipType'],
-      confirmedByAdmin: r.confirmedByAdmin,
-      notes: r.notes,
-      createdAt: r.createdAt.toISOString(),
-    })),
-    effectivePricing: p.effectivePricing,
-    createdAt: p.createdAt.toISOString(),
-    updatedAt: p.updatedAt.toISOString(),
-  };
+  return AdminProductDetailResponseSchema.parse(
+    omitUndefined({
+      id: p.id,
+      brandId: p.brandId,
+      name: p.name,
+      slug: p.slug,
+      model: p.model,
+      modelId: p.modelId,
+      compatibleModelIds: p.compatibleModelIds,
+      description: p.description,
+      unit: p.unit,
+      unitId: p.unitId,
+      specifications: p.specifications,
+      status: p.status,
+      mrpPaise: p.mrpPaise,
+      offerPricePaise: p.offerPricePaise,
+      discountType: p.discountType,
+      discountValue: p.discountValue,
+      brand: p.brand ? formatBrand(p.brand) : null,
+      categories: p.categories.map(formatCategory),
+      variants: p.variants.map(toVariantDto),
+      images: p.images.map(toImageDto),
+      relationships: p.relationships.map((r) => ({
+        id: r.id,
+        sourceProductId: r.sourceProductId,
+        targetProductId: r.targetProductId,
+        relationshipType: r.relationshipType,
+        confirmedByAdmin: r.confirmedByAdmin,
+        notes: r.notes,
+        createdAt: r.createdAt.toISOString(),
+      })),
+      effectivePricing: p.effectivePricing,
+      createdAt: p.createdAt.toISOString(),
+      updatedAt: p.updatedAt.toISOString(),
+    }),
+  );
 }

@@ -51,7 +51,7 @@ export const masterModelsRoutes: FastifyPluginAsync<{ database: DatabaseClient }
     },
     async (request) => {
       const { items, total } = await listMasterModels(database.db, request.shop!.id, request.query);
-      return { items: items.map(formatMasterModel), total };
+      return MasterModelListResponseSchema.parse({ items: items.map(formatMasterModel), total });
     },
   );
 

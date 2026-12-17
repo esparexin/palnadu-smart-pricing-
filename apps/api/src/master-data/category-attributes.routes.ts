@@ -61,14 +61,14 @@ export const categoryAttributesRoutes: FastifyPluginAsync<{ database: DatabaseCl
           .status(404)
           .send(errorResponse('CATEGORY_NOT_FOUND', 'Category not found', request.id));
       }
-      return {
+      return CategoryAttributeListResponseSchema.parse({
         items: rows.map((r) => ({
           attributeId: r.attribute.id,
           isRequired: r.isRequired,
           sortOrder: r.sortOrder,
           attribute: formatMasterAttribute(r.attribute),
         })),
-      };
+      });
     },
   );
 
@@ -90,14 +90,14 @@ export const categoryAttributesRoutes: FastifyPluginAsync<{ database: DatabaseCl
           request.params.id,
           request.body.items,
         );
-        return {
+        return CategoryAttributeListResponseSchema.parse({
           items: (rows ?? []).map((r) => ({
             attributeId: r.attribute.id,
             isRequired: r.isRequired,
             sortOrder: r.sortOrder,
             attribute: formatMasterAttribute(r.attribute),
           })),
-        };
+        });
       } catch (err: unknown) {
         const ec = (err as { code?: string }).code;
         if (ec === 'CATEGORY_NOT_FOUND' || ec === 'ATTRIBUTE_NOT_FOUND') {

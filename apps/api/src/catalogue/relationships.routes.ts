@@ -34,15 +34,15 @@ const RelIdParamSchema = z.object({ productId: z.string().uuid(), id: z.string()
 function toRelDto(
   r: NonNullable<Awaited<ReturnType<typeof findProductRelationshipById>>>,
 ): RelationshipResponse {
-  return {
+  return RelationshipResponseSchema.parse({
     id: r.id,
     sourceProductId: r.sourceProductId,
     targetProductId: r.targetProductId,
-    relationshipType: r.relationshipType as RelationshipResponse['relationshipType'],
+    relationshipType: r.relationshipType,
     confirmedByAdmin: r.confirmedByAdmin,
     notes: r.notes,
     createdAt: r.createdAt.toISOString(),
-  };
+  });
 }
 
 export const relationshipsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (

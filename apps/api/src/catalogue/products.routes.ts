@@ -121,7 +121,10 @@ export const productsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (
     },
     async (request) => {
       const { items, total } = await listProducts(database.db, request.shop!.id, request.query);
-      return { items: items.map(toProductListItemDto), total };
+      return AdminProductListResponseSchema.parse({
+        items: items.map(toProductListItemDto),
+        total,
+      });
     },
   );
 

@@ -72,24 +72,44 @@ export async function findMasterAttributeById(db: DbExecutor, shopId: string, id
   return rows[0] ?? null;
 }
 
+export async function findMasterAttributeConflict(
+  db: DbExecutor,
+  shopId: string | null,
+  input: { name?: string; slug?: string },
+  excludeId?: string,
+) {
+  const matchConditions = [];
+  if (input.slug?.trim()) {
+    const normSlug = input.slug.trim().toLowerCase();
+    matchConditions.push(eq(sql`lower(btrim(${masterAttributes.slug}))`, normSlug));
+  }
+  if (input.name?.trim()) {
+    const normName = input.name.trim().toLowerCase();
+    matchConditions.push(eq(sql`lower(btrim(${masterAttributes.name}))`, normName));
+  }
+  if (matchConditions.length === 0) return null;
+
+  const scopeCondition = shopId
+    ? scopedReadFilter(masterAttributes.shopId, masterAttributes.scope, shopId)
+    : eq(masterAttributes.scope, 'global');
+  const conditions = [scopeCondition, or(...matchConditions)!];
+  if (excludeId) conditions.push(sql`${masterAttributes.id} <> ${excludeId}`);
+
+  const rows = await db
+    .select({ id: masterAttributes.id, name: masterAttributes.name, slug: masterAttributes.slug })
+    .from(masterAttributes)
+    .where(and(...conditions))
+    .limit(1);
+  return rows[0] ?? null;
+}
+
 export async function findMasterAttributeBySlug(
   db: DbExecutor,
   shopId: string | null,
   slug: string,
   excludeId?: string,
 ) {
-  const normSlug = slug.trim().toLowerCase();
-  const conditions = [
-    shopId ? eq(masterAttributes.shopId, shopId) : eq(masterAttributes.scope, 'global'),
-    eq(sql`lower(btrim(${masterAttributes.slug}))`, normSlug),
-  ];
-  if (excludeId) conditions.push(sql`${masterAttributes.id} <> ${excludeId}`);
-  const rows = await db
-    .select({ id: masterAttributes.id })
-    .from(masterAttributes)
-    .where(and(...conditions))
-    .limit(1);
-  return rows[0] ?? null;
+  return findMasterAttributeConflict(db, shopId, { slug }, excludeId);
 }
 
 export async function listMasterAttributes(
