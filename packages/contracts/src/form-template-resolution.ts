@@ -49,10 +49,7 @@ export function toResolvedFieldFromTemplate(
   const attr = field.attribute;
   const effectiveUnitId = field.unitIdOverride ?? attr.unitId ?? null;
   const effectiveOptions = field.optionsOverride ?? attr.options;
-  const effectiveRule =
-    field.conditionalRuleOverride !== undefined
-      ? field.conditionalRuleOverride
-      : (attr.conditionalRule ?? null);
+  const effectiveRule = field.conditionalRuleOverride ?? attr.conditionalRule ?? null;
 
   return {
     attributeId: attr.id,

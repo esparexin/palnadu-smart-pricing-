@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { PERMISSION_GROUPS, type CategoryResponse } from '@palnadu/contracts';
 import { apiClient } from '@palnadu/api-client';
 import { EmptyState } from '@palnadu/ui/empty-state';
@@ -287,13 +288,21 @@ export default function CategoriesPage() {
           </p>
         </div>
         {canManage && (
-          <button
-            type="button"
-            onClick={() => openCreateCategory(null)}
-            className="hidden touch-target items-center justify-center rounded-lg bg-emerald-600 px-4 py-2 font-medium text-sm text-white hover:bg-emerald-700 md:inline-flex"
-          >
-            + Add Category
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href="/admin/master-data"
+              className="touch-target inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
+              Form Templates
+            </Link>
+            <button
+              type="button"
+              onClick={() => openCreateCategory(null)}
+              className="hidden touch-target items-center justify-center rounded-lg bg-emerald-600 px-4 py-2 font-medium text-sm text-white hover:bg-emerald-700 md:inline-flex"
+            >
+              + Add Category
+            </button>
+          </div>
         )}
       </div>
 

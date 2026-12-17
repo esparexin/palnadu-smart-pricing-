@@ -120,6 +120,7 @@ function InlineNewAttributeForm({
           setDraft((prev) => ({ ...prev, ...patch }));
         }}
         units={units}
+        availableAttributes={existingAttributes}
         disabled={busy}
         autoFocus
         nameError={duplicate ? `"${duplicate.name}" already exists.` : fieldError}

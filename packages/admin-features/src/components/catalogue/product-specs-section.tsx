@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  toResolvedFieldFromCategoryAttribute,
   type CategoryAttributeDto,
   type CategoryResponse,
   type MasterAttributeDto,
@@ -182,6 +183,7 @@ function InlineAttributePicker({
               setDraft((prev) => ({ ...prev, ...patch }));
             }}
             units={units}
+            availableAttributes={allAttrs}
             disabled={disabled || busy}
             nameError={duplicate ? `"${duplicate.name}" already exists.` : null}
           />
@@ -363,9 +365,8 @@ export function ProductSpecsSection({
           {visibleAttrs.map((entry) => (
             <DynamicSpecField
               key={entry.attributeId}
-              entry={entry}
+              field={toResolvedFieldFromCategoryAttribute(entry, unitMap, '')}
               value={specifications[entry.attribute.slug]}
-              unitSymbol={entry.attribute.unitId ? unitMap.get(entry.attribute.unitId) : undefined}
               disabled={disabled}
               onChange={(next) => onChange({ ...specifications, [entry.attribute.slug]: next })}
             />

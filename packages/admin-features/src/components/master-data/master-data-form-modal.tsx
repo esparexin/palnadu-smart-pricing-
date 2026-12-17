@@ -49,6 +49,7 @@ function initialAttributeDraft(item?: MasterDataCreatedEntity | null): Attribute
     valueType: attr?.valueType ?? 'text',
     unitId: attr?.unitId ?? '',
     optionsCsv: attr ? formatAttributeOptionsCsv(attr.options) : '',
+    conditionalRule: attr?.conditionalRule ?? null,
   };
 }
 
@@ -314,6 +315,8 @@ function MasterDataFormModalContent({
               setAttrDraft((prev) => ({ ...prev, ...patch }));
             }}
             units={units}
+            availableAttributes={existingAttributes}
+            excludeAttributeId={item?.id}
             disabled={saving}
             autoFocus
             nameError={attrError}

@@ -9,15 +9,18 @@ import {
   type MasterAttributeCreate,
   type MasterAttributeDto,
   type MasterAttributeValueType,
+  type MasterConditionalRule,
   type MasterUnitDto,
 } from '@palnadu/contracts';
 import { fieldInputClass, FormField } from '@palnadu/ui/form-field';
+import { ConditionalRuleEditor } from './conditional-rule-editor';
 
 export interface AttributeDraft {
   name: string;
   valueType: MasterAttributeValueType;
   unitId: string;
   optionsCsv: string;
+  conditionalRule?: MasterConditionalRule | null;
 }
 
 export const EMPTY_ATTRIBUTE_DRAFT: AttributeDraft = {
@@ -25,6 +28,7 @@ export const EMPTY_ATTRIBUTE_DRAFT: AttributeDraft = {
   valueType: 'text',
   unitId: '',
   optionsCsv: '',
+  conditionalRule: null,
 };
 
 const VALUE_TYPES = Object.keys(MASTER_ATTRIBUTE_VALUE_TYPE_LABELS) as MasterAttributeValueType[];
@@ -78,6 +82,7 @@ export function toMasterAttributePayload(draft: AttributeDraft): MasterAttribute
     unitId: draft.valueType === 'number' && draft.unitId ? draft.unitId : null,
     allowMultiple: draft.valueType === 'multi_select',
     options: needsOptions ? parseAttributeOptionsCsv(draft.optionsCsv) : [],
+    ...(draft.conditionalRule !== undefined ? { conditionalRule: draft.conditionalRule } : {}),
   };
 }
 
@@ -86,6 +91,8 @@ export function AttributeFormFields({
   draft,
   onChange,
   units = [],
+  availableAttributes = [],
+  excludeAttributeId,
   disabled = false,
   autoFocus = false,
   nameError,
@@ -95,6 +102,8 @@ export function AttributeFormFields({
   draft: AttributeDraft;
   onChange: (patch: Partial<AttributeDraft>) => void;
   units?: readonly MasterUnitDto[];
+  availableAttributes?: readonly MasterAttributeDto[];
+  excludeAttributeId?: string;
   disabled?: boolean;
   autoFocus?: boolean;
   nameError?: string | null;
@@ -181,6 +190,16 @@ export function AttributeFormFields({
             />
           )}
         </FormField>
+      )}
+
+      {availableAttributes.length > 0 && (
+        <ConditionalRuleEditor
+          rule={draft.conditionalRule ?? null}
+          availableAttributes={availableAttributes}
+          excludeAttributeId={excludeAttributeId}
+          disabled={disabled}
+          onChange={(conditionalRule) => onChange({ conditionalRule })}
+        />
       )}
     </div>
   );
