@@ -107,6 +107,7 @@ export const AdminProductCreateSchema = z
   .object({
     brandId: z.string().uuid().nullable().optional(),
     categoryIds: z.array(z.string().uuid()).default([]),
+    templateId: z.string().uuid().nullable().optional(),
     name: z.string().trim().min(1).max(255),
     slug: SlugSchema,
     model: z.string().trim().max(100).nullable().optional(),

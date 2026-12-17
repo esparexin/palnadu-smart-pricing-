@@ -4,6 +4,7 @@ import { findBrandById } from './catalogue-brands.js';
 import { findCategoryById } from './catalogue-categories.js';
 import { findMasterModelById } from './master-models.js';
 import { findMasterUnitById } from './master-units.js';
+import { findFormTemplateById } from './form-template-hydration.js';
 import { persistenceError } from './master-data.helpers.js';
 
 export function validateImageCount(count: number, isPublished: boolean) {
@@ -31,6 +32,7 @@ export async function assertProductReferencesInShop(
   refs: {
     brandId?: string | null;
     categoryIds?: string[];
+    templateId?: string | null;
     modelId?: string | null;
     unitId?: string | null;
     compatibleModelIds?: string[];
@@ -43,6 +45,9 @@ export async function assertProductReferencesInShop(
     if (!(await findCategoryById(db, shopId, catId))) {
       throw persistenceError('CATEGORY_NOT_FOUND', `Category ${catId} not found`);
     }
+  }
+  if (refs.templateId && !(await findFormTemplateById(db, shopId, refs.templateId))) {
+    throw persistenceError('TEMPLATE_NOT_FOUND', 'Form template not found');
   }
   if (refs.modelId && !(await findMasterModelById(db, shopId, refs.modelId))) {
     throw persistenceError('MODEL_NOT_FOUND', 'Model not found');

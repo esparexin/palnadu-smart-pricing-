@@ -29,6 +29,7 @@ export {
 import {
   findBrandById,
   findCategoryById,
+  findFormTemplateById,
   findMasterModelById,
   findMasterUnitById,
   listVariantsByProductId,
@@ -46,12 +47,13 @@ export async function missingProductReference(
   {
     brandId,
     categoryIds,
+    templateId,
     modelId,
     unitId,
     compatibleModelIds,
   }: Pick<
     AdminProductUpdate,
-    'brandId' | 'categoryIds' | 'modelId' | 'unitId' | 'compatibleModelIds'
+    'brandId' | 'categoryIds' | 'templateId' | 'modelId' | 'unitId' | 'compatibleModelIds'
   >,
   requestId: string,
 ) {
@@ -62,6 +64,9 @@ export async function missingProductReference(
     if (!(await findCategoryById(db, shopId, id))) {
       return errorResponse('CATEGORY_NOT_FOUND', `Category ${id} not found`, requestId);
     }
+  }
+  if (templateId && !(await findFormTemplateById(db, shopId, templateId))) {
+    return errorResponse('TEMPLATE_NOT_FOUND', 'Form template not found', requestId);
   }
   if (modelId && !(await findMasterModelById(db, shopId, modelId))) {
     return errorResponse('MODEL_NOT_FOUND', 'Model not found', requestId);
@@ -162,6 +167,7 @@ export function toProductDetailDto(
     omitUndefined({
       id: p.id,
       brandId: p.brandId,
+      templateId: p.templateId,
       name: p.name,
       slug: p.slug,
       model: p.model,

@@ -36,6 +36,7 @@ export interface ProductInputPayload {
   slug: string;
   brandId?: string | null;
   categoryIds?: string[];
+  templateId?: string | null;
   model?: string | null;
   modelId?: string | null;
   compatibleModelIds?: string[];
@@ -53,11 +54,21 @@ export interface ProductInputPayload {
 }
 
 export async function createProduct(db: DbExecutor, shopId: string, input: ProductInputPayload) {
-  const { brandId, categoryIds, modelId, unitId, compatibleModelIds, variants, images, ...data } =
-    input;
+  const {
+    brandId,
+    categoryIds,
+    templateId,
+    modelId,
+    unitId,
+    compatibleModelIds,
+    variants,
+    images,
+    ...data
+  } = input;
   await assertProductReferencesInShop(db, shopId, {
     brandId,
     categoryIds,
+    templateId,
     modelId,
     unitId,
     compatibleModelIds,
@@ -71,6 +82,7 @@ export async function createProduct(db: DbExecutor, shopId: string, input: Produ
       name: data.name,
       shopId,
       brandId: brandId ?? null,
+      templateId: templateId ?? null,
       modelId: modelId ?? null,
       unitId: unitId ?? null,
       slug: data.slug.trim().toLowerCase(),
@@ -126,12 +138,14 @@ export async function updateProduct(
   id: string,
   input: Partial<ProductInputPayload>,
 ) {
-  const { categoryIds, brandId, modelId, unitId, compatibleModelIds, slug, ...data } = input;
+  const { categoryIds, brandId, templateId, modelId, unitId, compatibleModelIds, slug, ...data } =
+    input;
   const existing = await findProductById(db, shopId, id);
   if (!existing) return null;
   await assertProductReferencesInShop(db, shopId, {
     brandId,
     categoryIds,
+    templateId,
     modelId,
     unitId,
     compatibleModelIds,
@@ -172,6 +186,7 @@ export async function updateProduct(
       ...omitUndefined(data),
       ...(slug ? { slug: slug.trim().toLowerCase() } : {}),
       ...(brandId !== undefined ? { brandId } : {}),
+      ...(templateId !== undefined ? { templateId } : {}),
       ...(modelId !== undefined ? { modelId } : {}),
       ...(unitId !== undefined ? { unitId } : {}),
       updatedAt: new Date(),

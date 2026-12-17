@@ -11,6 +11,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { brands, categories } from './catalogue-classification.schema.js';
+import { productFormTemplates } from './form-templates.schema.js';
 import { masterModels, masterUnits } from './master-data.schema.js';
 import { DEFAULT_SHOP_ID, shops } from './shops.schema.js';
 
@@ -30,6 +31,9 @@ export const products = pgTable(
       .notNull()
       .references(() => shops.id, { onDelete: 'restrict' }),
     brandId: uuid('brand_id').references(() => brands.id, { onDelete: 'restrict' }),
+    templateId: uuid('template_id').references(() => productFormTemplates.id, {
+      onDelete: 'set null',
+    }),
     modelId: uuid('model_id').references(() => masterModels.id, { onDelete: 'set null' }),
     unitId: uuid('unit_id').references(() => masterUnits.id, { onDelete: 'set null' }),
     name: text('name').notNull(),

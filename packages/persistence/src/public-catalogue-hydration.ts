@@ -11,7 +11,10 @@ import {
 } from './schema.js';
 
 export function mapToPublicProductDto(
-  product: typeof products.$inferSelect,
+  product: Pick<
+    typeof products.$inferSelect,
+    'id' | 'slug' | 'name' | 'model' | 'description' | 'unit' | 'specifications'
+  >,
   brand: { id: string; name: string; slug: string } | null,
   categoriesList: Array<{ id: string; name: string; slug: string }>,
   variantsList: Array<typeof productVariants.$inferSelect>,
