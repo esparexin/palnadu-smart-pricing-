@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { buildShopStorefrontPath, CANONICAL_PERMISSIONS } from '@palnadu/contracts';
 import { useAuth } from '../context/auth-context';
-import { NAV_ITEMS, type NavItem } from './admin-nav-items';
+import { isCataloguePath, NAV_ITEMS, type NavItem } from './admin-nav-items';
 
 export type { NavItem };
 
@@ -48,13 +48,7 @@ export function AdminNav({ onItemClick, showMobileStorefront = false }: AdminNav
           item.href === '/admin'
             ? pathname === '/admin'
             : item.href === '/admin/products'
-              ? [
-                  '/admin/products',
-                  '/admin/categories',
-                  '/admin/brands',
-                  '/admin/master-data',
-                  '/admin/imports',
-                ].some((p) => pathname.startsWith(p))
+              ? isCataloguePath(pathname)
               : pathname.startsWith(item.href);
 
         return (

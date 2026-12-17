@@ -3,26 +3,23 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-
-const CATALOGUE_TABS = [
-  { label: 'Products', href: '/admin/products' },
-  { label: 'Categories', href: '/admin/categories' },
-  { label: 'Brands', href: '/admin/brands' },
-  { label: 'Specs & Units', href: '/admin/master-data' },
-  { label: 'Import / Export', href: '/admin/imports' },
-] as const;
+import { useAuth } from '../../context/auth-context';
+import { CATALOGUE_TAB_ITEMS, isCataloguePath } from '../admin-nav-items';
 
 export function CatalogueTabs() {
   const pathname = usePathname();
-  const isCatalogueSection = CATALOGUE_TABS.some((tab) => pathname.startsWith(tab.href));
-  if (!isCatalogueSection) return null;
+  const { hasAnyPermission } = useAuth();
+  if (!isCataloguePath(pathname)) return null;
+
+  const visibleTabs = CATALOGUE_TAB_ITEMS.filter((tab) => hasAnyPermission(tab.allowedPermissions));
+  if (visibleTabs.length === 0) return null;
 
   return (
     <nav
       aria-label="Catalogue sections"
       className="mb-5 flex items-center gap-2 overflow-x-auto border-b border-slate-200 pb-3"
     >
-      {CATALOGUE_TABS.map((tab) => {
+      {visibleTabs.map((tab) => {
         const active = pathname.startsWith(tab.href);
         return (
           <Link

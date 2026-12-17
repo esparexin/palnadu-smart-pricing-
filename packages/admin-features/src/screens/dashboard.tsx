@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { PERMISSION_GROUPS } from '@palnadu/contracts';
 import { useAuth } from '../context/auth-context';
 import { apiClient } from '@palnadu/api-client';
 import { QuotationCommercialSummary } from '../components/admin/quotation-commercial-summary';
@@ -58,7 +59,7 @@ const MODULES: ModuleConfig[] = [
 ];
 
 export default function AdminDashboardPage() {
-  const { user, activeShop, hasPermission } = useAuth();
+  const { user, activeShop, hasAnyPermission } = useAuth();
   const isPlatformAdmin = user?.accountType === 'platform_admin';
   const [systemStatus, setSystemStatus] = useState<'checking' | 'healthy' | 'unhealthy'>(
     'checking',
@@ -81,11 +82,8 @@ export default function AdminDashboardPage() {
     };
   }, [isPlatformAdmin]);
 
-  const canReadCatalogue = hasPermission('catalogue:read') || hasPermission('catalogue:manage');
-  const canReadQuotations =
-    hasPermission('quotations:read') ||
-    hasPermission('quotations:manage') ||
-    hasPermission('admin:manage');
+  const canReadCatalogue = hasAnyPermission(PERMISSION_GROUPS.CATALOGUE_READ);
+  const canReadQuotations = hasAnyPermission(PERMISSION_GROUPS.QUOTATIONS_READ);
 
   return (
     <div className="space-y-6">

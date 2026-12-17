@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { ErrorBoundary } from '@palnadu/ui/error-boundary';
 import { HttpErrorPage } from '@palnadu/ui/http-error-page';
 import { LoadingState } from '@palnadu/ui/loading-state';
+import { MobileNavDrawer } from '@palnadu/ui/mobile-nav-drawer';
 import { AdminHeader } from '../components/admin-header';
 import { AdminNav } from '../components/admin-nav';
 import { CatalogueTabs } from '../components/admin/catalogue-tabs';
@@ -32,15 +33,6 @@ function AdminShell({ children }: { children: React.ReactNode }) {
       router.replace(sessionExpired ? '/login?reason=session_expired' : '/login');
     }
   }, [isLoading, isAuthenticated, authError, sessionExpired, isLoginPage, router]);
-
-  useEffect(() => {
-    if (!isMobileMenuOpen) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setIsMobileMenuOpen(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isMobileMenuOpen]);
 
   if (isLoginPage) {
     return <main className="min-h-screen bg-slate-100">{children}</main>;
@@ -98,43 +90,16 @@ function AdminShell({ children }: { children: React.ReactNode }) {
           </div>
         </aside>
 
-        {/* Mobile Sidebar Overlay */}
-        {isMobileMenuOpen && (
-          <div className="fixed inset-0 z-40 lg:hidden">
-            <div
-              className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm transition-opacity"
-              onClick={() => setIsMobileMenuOpen(false)}
-              aria-hidden="true"
-            />
-            <div
-              id="mobile-sidebar"
-              role="dialog"
-              aria-modal="true"
-              aria-label="Mobile Navigation"
-              className="fixed inset-y-0 left-0 z-40 flex w-72 flex-col bg-white p-4 shadow-xl"
-            >
-              <div className="mb-4 flex items-center justify-between border-b border-slate-200 pb-3">
-                <span className="font-bold text-slate-900 text-lg">Menu</span>
-                <button
-                  type="button"
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  className="touch-target inline-flex items-center justify-center rounded-md p-2 text-slate-500 hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
-                  aria-label="Close navigation menu"
-                >
-                  <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M6 18L18 6M6 6l12 12"
-                    />
-                  </svg>
-                </button>
-              </div>
-              <AdminNav showMobileStorefront onItemClick={() => setIsMobileMenuOpen(false)} />
-            </div>
-          </div>
-        )}
+        {/* Mobile Sidebar Drawer */}
+        <MobileNavDrawer
+          id="mobile-sidebar"
+          side="left"
+          open={isMobileMenuOpen}
+          title="Menu"
+          onClose={() => setIsMobileMenuOpen(false)}
+        >
+          <AdminNav showMobileStorefront onItemClick={() => setIsMobileMenuOpen(false)} />
+        </MobileNavDrawer>
 
         {/* Main Content Area */}
         <main

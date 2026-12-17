@@ -39,6 +39,16 @@ html {
   }
 }
 
+/* Prevent background page scroll chaining under native modal dialogs */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;
@@ -76,6 +86,10 @@ html {
     transition: translate 260ms cubic-bezier(0.4, 0, 0.2, 1);
   }
 
+  .sq-drawer[data-side='left'] .sq-drawer-panel {
+    translate: -100% 0;
+  }
+
   .sq-drawer[open] .sq-drawer-panel {
     translate: 0 0;
     transition: translate 320ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -88,6 +102,10 @@ html {
 
     .sq-drawer[open] .sq-drawer-panel {
       translate: 100% 0;
+    }
+
+    .sq-drawer[open][data-side='left'] .sq-drawer-panel {
+      translate: -100% 0;
     }
   }
 
