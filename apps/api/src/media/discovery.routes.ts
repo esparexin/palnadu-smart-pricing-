@@ -15,8 +15,6 @@ import {
   findProductById,
   HybridImageDiscoveryService,
   listImageCandidates,
-  MockDistributorProvider,
-  MockManufacturerProvider,
   saveImageCandidates,
   updateCandidateStatus,
   type DatabaseClient,
@@ -59,55 +57,11 @@ function toCandidateDto(
   });
 }
 
-function createDefaultDiscoveryService(): HybridImageDiscoveryService {
-  return new HybridImageDiscoveryService([
-    new MockManufacturerProvider([
-      {
-        brand: 'CP Plus',
-        model: 'CP-UNC-TA41ZL4-MDS',
-        imageUrl:
-          'https://images.unsplash.com/photo-1557597774-9d273605dfa9?w=800&auto=format&fit=crop&q=80',
-        attribution: 'Official CP Plus Product Catalog 2026',
-      },
-      {
-        brand: 'Hikvision',
-        model: 'DS-2CD2143G2-I',
-        imageUrl:
-          'https://images.unsplash.com/photo-1582139329536-e7284fece509?w=800&auto=format&fit=crop&q=80',
-        attribution: 'Hikvision Official Media Asset',
-      },
-      {
-        brand: 'Dahua',
-        model: 'DH-IPC-HDBW2431R-ZS',
-        imageUrl:
-          'https://images.unsplash.com/photo-1557597774-9d273605dfa9?w=800&auto=format&fit=crop&q=80',
-        attribution: 'Dahua Technology Catalog',
-      },
-    ]),
-    new MockDistributorProvider([
-      {
-        brand: 'CP Plus',
-        model: 'CP-UNC-TA41ZL4',
-        imageUrl:
-          'https://images.unsplash.com/photo-1557597774-9d273605dfa9?w=800&auto=format&fit=crop&q=80',
-        distributor: 'Palnadu Distribution Network',
-      },
-      {
-        brand: 'Hikvision',
-        model: 'DS-2CD2143G2',
-        imageUrl:
-          'https://images.unsplash.com/photo-1582139329536-e7284fece509?w=800&auto=format&fit=crop&q=80',
-        distributor: 'Andhra Security Systems',
-      },
-    ]),
-  ]);
-}
-
 export const discoveryRoutes: FastifyPluginAsync<DiscoveryRouteOptions> = async (
   rawApp,
   options,
 ) => {
-  const { database, discoveryService = createDefaultDiscoveryService() } = options;
+  const { database, discoveryService = new HybridImageDiscoveryService([]) } = options;
 
   const adminManage = [
     requireAdminAuth(database),

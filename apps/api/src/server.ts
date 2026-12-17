@@ -12,6 +12,7 @@ import {
   ApiErrorResponseSchema,
   HealthResponseSchema,
   ReadinessResponseSchema,
+  SMARTQUOTE_BRAND,
 } from '@palnadu/contracts';
 import cookie from '@fastify/cookie';
 import rateLimit from '@fastify/rate-limit';
@@ -21,6 +22,7 @@ import {
   createStorageAdapter,
   type DatabaseClient,
   type EmailDeliveryPort,
+  type HybridImageDiscoveryService,
   type StoragePort,
 } from '@palnadu/persistence';
 import {
@@ -61,9 +63,16 @@ export interface ApiDependencies {
   database: DatabaseClient;
   storage?: StoragePort;
   email?: EmailDeliveryPort;
+  discoveryService?: HybridImageDiscoveryService;
 }
 
-export async function buildServer({ config, database, storage, email }: ApiDependencies) {
+export async function buildServer({
+  config,
+  database,
+  storage,
+  email,
+  discoveryService,
+}: ApiDependencies) {
   const effectiveStorage =
     storage ?? createStorageAdapter({ type: config.storageDriver, cloudinary: config.cloudinary });
   const effectiveEmail = email ?? createEmailDeliveryAdapter(config.email);
@@ -107,7 +116,7 @@ export async function buildServer({ config, database, storage, email }: ApiDepen
   }
 
   await app.register(swagger, {
-    openapi: { info: { title: 'Palnadu.dev Smart Pricing API', version: '1.0.0' } },
+    openapi: { info: { title: `${SMARTQUOTE_BRAND.fullTitle} API`, version: '1.0.0' } },
     transform: jsonSchemaTransform,
   });
 
@@ -180,7 +189,12 @@ export async function buildServer({ config, database, storage, email }: ApiDepen
   await app.register(settingsPlugin, { config, database });
   await app.register(shopsPlugin, { config, database });
   await app.register(masterDataPlugin, { config, database });
-  await app.register(mediaPlugin, { config, database, storage: effectiveStorage });
+  await app.register(mediaPlugin, {
+    config,
+    database,
+    storage: effectiveStorage,
+    discoveryService,
+  });
   await app.register(importExportPlugin, { config, database });
   await app.register(whatsappPlugin, { config, database });
 

@@ -43,7 +43,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
       <div className="flex min-h-screen items-center justify-center bg-slate-50">
         <LoadingState
           label="Authenticating session..."
-          description="Verifying credentials and permissions with Palnadu backend."
+          description="Verifying credentials and permissions."
         />
       </div>
     );

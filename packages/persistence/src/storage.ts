@@ -18,7 +18,7 @@ export class MemoryStorageAdapter implements StoragePort {
   private readonly files = new Map<string, { buffer: Buffer; contentType: string }>();
   private readonly baseUrl: string;
 
-  constructor(baseUrl = 'https://cdn.palnadusmart.in/media') {
+  constructor(baseUrl = 'https://media.smartquote.example/media') {
     this.baseUrl = baseUrl;
   }
 

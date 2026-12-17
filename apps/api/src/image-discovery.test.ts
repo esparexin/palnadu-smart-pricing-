@@ -1,7 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseServerConfig } from '@palnadu/server-config';
-import { DEFAULT_SHOP_ID, type DatabaseClient } from '@palnadu/persistence';
+import {
+  DEFAULT_SHOP_ID,
+  HybridImageDiscoveryService,
+  MockManufacturerProvider,
+  type DatabaseClient,
+} from '@palnadu/persistence';
 import { buildServer, SESSION_COOKIE_NAME } from './server.js';
 
 const config = parseServerConfig({
@@ -118,8 +123,11 @@ describe('Product Image Discovery API', () => {
     await Promise.all(servers.splice(0).map((server) => server.close()));
   });
 
-  async function makeServer(database: DatabaseClient) {
-    const s = await buildServer({ config, database });
+  async function makeServer(
+    database: DatabaseClient,
+    discoveryService?: HybridImageDiscoveryService,
+  ) {
+    const s = await buildServer({ config, database, discoveryService });
     servers.push(s);
     return s;
   }
@@ -163,7 +171,17 @@ describe('Product Image Discovery API', () => {
       }),
     } as never);
 
-    const server = await makeServer(mockDb);
+    const discoveryService = new HybridImageDiscoveryService([
+      new MockManufacturerProvider([
+        {
+          brand: 'CP Plus',
+          model: 'CP-UNC-TA41ZL4-MDS',
+          imageUrl: 'https://images.example.com/cam.jpg',
+          attribution: 'Official CP Plus Product Catalog',
+        },
+      ]),
+    ]);
+    const server = await makeServer(mockDb, discoveryService);
     const res = await server.inject({
       method: 'POST',
       url: `/api/v1/admin/products/${productId}/images/discover`,
@@ -207,7 +225,17 @@ describe('Product Image Discovery API', () => {
         }) as never,
     );
 
-    const server = await makeServer(mockDb);
+    const discoveryService = new HybridImageDiscoveryService([
+      new MockManufacturerProvider([
+        {
+          brand: 'CP Plus',
+          model: 'CP-UNC-TA41ZL4-MDS',
+          imageUrl: 'https://images.example.com/cam.jpg',
+          attribution: 'Official CP Plus Product Catalog',
+        },
+      ]),
+    ]);
+    const server = await makeServer(mockDb, discoveryService);
     const res = await server.inject({
       method: 'GET',
       url: `/api/v1/admin/products/${productId}/image-candidates`,
@@ -278,7 +306,17 @@ describe('Product Image Discovery API', () => {
       }),
     } as never);
 
-    const server = await makeServer(mockDb);
+    const discoveryService = new HybridImageDiscoveryService([
+      new MockManufacturerProvider([
+        {
+          brand: 'CP Plus',
+          model: 'CP-UNC-TA41ZL4-MDS',
+          imageUrl: 'https://images.example.com/cam.jpg',
+          attribution: 'Official CP Plus Product Catalog',
+        },
+      ]),
+    ]);
+    const server = await makeServer(mockDb, discoveryService);
     const res = await server.inject({
       method: 'POST',
       url: `/api/v1/admin/products/${productId}/image-candidates/${candidateId}/approve`,
@@ -322,7 +360,17 @@ describe('Product Image Discovery API', () => {
       }),
     } as never);
 
-    const server = await makeServer(mockDb);
+    const discoveryService = new HybridImageDiscoveryService([
+      new MockManufacturerProvider([
+        {
+          brand: 'CP Plus',
+          model: 'CP-UNC-TA41ZL4-MDS',
+          imageUrl: 'https://images.example.com/cam.jpg',
+          attribution: 'Official CP Plus Product Catalog',
+        },
+      ]),
+    ]);
+    const server = await makeServer(mockDb, discoveryService);
     const res = await server.inject({
       method: 'POST',
       url: `/api/v1/admin/products/${productId}/image-candidates/${candidateId}/reject`,
