@@ -1,63 +1,92 @@
 'use client';
 
-import React, { useId, useRef, useState } from 'react';
+import React, { useId, useMemo, useRef, useState } from 'react';
 import { slugify, type CategoryResponse } from '@palnadu/contracts';
+import { fieldInputClass, FormField } from './form-field';
+import { InlineAlert } from './inline-alert';
+import { useFormValidation } from './use-form-validation';
 import { WorkflowDialog } from './workflow-dialog';
 
 export interface CategoryModalProps {
   save: (data: { name: string; slug: string; parentId?: string | null }) => Promise<unknown>;
   category?: CategoryResponse | null;
+  defaultParentId?: string | null;
   categories: CategoryResponse[];
   isOpen: boolean;
   onClose: () => void;
   onSuccess: (saved?: CategoryResponse) => void;
 }
 
-function categoryFields(category: CategoryModalProps['category']) {
+type CategoryValues = { name: string; slug: string };
+const FIELD_IDS = { name: 'cat-name', slug: 'cat-slug' } as const;
+const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+function initialFields(category: CategoryModalProps['category'], defaultParentId?: string | null) {
   return {
     name: category?.name ?? '',
     slug: category?.slug ?? '',
-    parentId: category?.parentId ?? '',
+    parentId: category?.parentId ?? defaultParentId ?? '',
   };
 }
 
 export function CategoryModal({
   category,
+  defaultParentId,
   categories,
   isOpen,
   onClose,
   onSuccess,
   save,
 }: CategoryModalProps) {
-  const initial = categoryFields(category);
+  const initial = initialFields(category, defaultParentId);
   const isEditing = Boolean(category);
+  const isSubcategory = Boolean(initial.parentId) && !isEditing;
   const [name, setName] = useState(initial.name);
   const [slug, setSlug] = useState(initial.slug);
   const [parentId, setParentId] = useState<string>(initial.parentId);
   const [isManualSlug, setIsManualSlug] = useState(isEditing);
+  const [showSlugEditor, setShowSlugEditor] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+
+  const validators = useMemo(
+    () => ({
+      name: (v: CategoryValues) => (v.name.trim() ? null : 'Category name is required.'),
+      slug: (v: CategoryValues) =>
+        SLUG_REGEX.test(v.slug.trim())
+          ? null
+          : 'Slug must use lowercase letters, numbers, and hyphens.',
+    }),
+    [],
+  );
+
+  const validation = useFormValidation<CategoryValues, 'name' | 'slug'>({
+    validators,
+    fieldIds: FIELD_IDS,
+  });
 
   const submitting = useRef(false);
   const formId = useId();
   if (!isOpen) return null;
 
   const validParentOptions = categories.filter((c) => !category || c.id !== category.id);
+  const parentNameMap = new Map(categories.map((c) => [c.id, c.name]));
 
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
+    const nextSlug = isManualSlug ? slug : slugify(val);
     setName(val);
     if (!isManualSlug) {
-      setSlug(slugify(val));
+      setSlug(nextSlug);
+      validation.onFieldChange('slug', { name: val, slug: nextSlug });
     }
+    validation.onFieldChange('name', { name: val, slug: nextSlug });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitting.current) return;
-    setError(null);
-    if (!name.trim() || !slug.trim()) {
-      setError('Both name and slug are required.');
+    if (!validation.validateForm({ name, slug })) {
+      if (!SLUG_REGEX.test(slug.trim())) setShowSlugEditor(true);
       return;
     }
 
@@ -69,22 +98,32 @@ export function CategoryModal({
       onSuccess(saved as CategoryResponse | undefined);
       onClose();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to save category';
-      setError(msg);
+      validation.applyServerError(err, 'Failed to save category.');
     } finally {
       submitting.current = false;
       setIsSubmitting(false);
     }
   };
 
+  const slugError = validation.getError('slug');
+  const title = isEditing ? 'Edit Category' : isSubcategory ? 'Add Subcategory' : 'Add Category';
+
   return (
     <WorkflowDialog
-      title={isEditing ? 'Edit Category' : 'Add Category'}
+      title={title}
       onClose={onClose}
       dirty={name !== initial.name || slug !== initial.slug || parentId !== initial.parentId}
       busy={isSubmitting}
       footer={
-        <div className="flex justify-end">
+        <div className="flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={isSubmitting}
+            className="touch-target rounded-md border border-slate-300 px-3.5 py-2 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+          >
+            Cancel
+          </button>
           <button
             type="submit"
             form={formId}
@@ -96,67 +135,111 @@ export function CategoryModal({
         </div>
       }
     >
-      {error && (
-        <div className="mt-4 rounded-md bg-red-50 p-3 text-red-800 text-xs" role="alert">
-          {error}
-        </div>
+      {validation.formError && (
+        <InlineAlert
+          tone="error"
+          message={validation.formError}
+          onDismiss={() => validation.setFormError(null)}
+          className="mb-3"
+        />
       )}
 
-      <form id={formId} onSubmit={handleSubmit} className="mt-4 space-y-4">
-        <div>
-          <label htmlFor="cat-name" className="block font-medium text-slate-700 text-xs">
-            Category Name *
-          </label>
-          <input
-            disabled={isSubmitting}
-            id="cat-name"
-            type="text"
-            required
-            value={name}
-            onChange={handleNameChange}
-            placeholder="e.g. Surveillance Cameras"
-            className="touch-target mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
-          />
-        </div>
+      <form id={formId} onSubmit={handleSubmit} noValidate className="space-y-4">
+        <FormField
+          id="cat-name"
+          label={isSubcategory ? 'Subcategory Name' : 'Category Name'}
+          required
+          error={validation.getError('name')}
+        >
+          {(controlProps) => (
+            <input
+              {...controlProps}
+              autoFocus
+              disabled={isSubmitting}
+              type="text"
+              required
+              value={name}
+              onChange={handleNameChange}
+              onBlur={() => validation.onFieldBlur('name', { name, slug })}
+              placeholder={isSubcategory ? 'e.g. Dome Cameras' : 'e.g. Surveillance Cameras'}
+              className={fieldInputClass(Boolean(validation.getError('name')))}
+            />
+          )}
+        </FormField>
 
-        <div>
-          <label htmlFor="cat-slug" className="block font-medium text-slate-700 text-xs">
-            Slug (URL Identifier) *
-          </label>
-          <input
-            disabled={isSubmitting}
+        <FormField id="cat-parent" label="Parent Category (optional)">
+          {(controlProps) => (
+            <select
+              {...controlProps}
+              disabled={isSubmitting}
+              value={parentId}
+              onChange={(e) => setParentId(e.target.value)}
+              className={fieldInputClass(false)}
+            >
+              <option value="">Top-Level Category</option>
+              {validParentOptions.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.parentId && parentNameMap.has(c.parentId)
+                    ? `${parentNameMap.get(c.parentId)} › ${c.name}`
+                    : c.name}
+                </option>
+              ))}
+            </select>
+          )}
+        </FormField>
+
+        {showSlugEditor || slugError ? (
+          <FormField
             id="cat-slug"
-            type="text"
+            label="URL Slug"
             required
-            value={slug}
-            onChange={(e) => {
-              setIsManualSlug(true);
-              setSlug(slugify(e.target.value));
-            }}
-            placeholder="e.g. surveillance-cameras"
-            className="touch-target mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm focus:border-emerald-500 focus:outline-none"
-          />
-        </div>
-
-        <div>
-          <label htmlFor="cat-parent" className="block font-medium text-slate-700 text-xs">
-            Parent Category (Optional)
-          </label>
-          <select
-            disabled={isSubmitting}
-            id="cat-parent"
-            value={parentId}
-            onChange={(e) => setParentId(e.target.value)}
-            className="touch-target mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none"
+            error={slugError}
+            rightAction={
+              !slugError && (
+                <button
+                  type="button"
+                  onClick={() => setShowSlugEditor(false)}
+                  className="text-xs font-medium text-slate-500 hover:text-slate-700"
+                >
+                  Hide
+                </button>
+              )
+            }
           >
-            <option value="">None (Top-Level Root Category)</option>
-            {validParentOptions.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name} ({c.slug})
-              </option>
-            ))}
-          </select>
-        </div>
+            {(controlProps) => (
+              <input
+                {...controlProps}
+                disabled={isSubmitting}
+                type="text"
+                required
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                value={slug}
+                onChange={(e) => {
+                  const nextSlug = slugify(e.target.value);
+                  setIsManualSlug(true);
+                  setSlug(nextSlug);
+                  validation.onFieldChange('slug', { name, slug: nextSlug });
+                }}
+                onBlur={() => validation.onFieldBlur('slug', { name, slug })}
+                placeholder="e.g. surveillance-cameras"
+                className={fieldInputClass(Boolean(slugError), 'emerald', 'font-mono')}
+              />
+            )}
+          </FormField>
+        ) : (
+          <div className="flex items-center justify-between gap-2 rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-600">
+            <span className="truncate font-mono">URL: /{slug || 'auto-generated'}</span>
+            <button
+              type="button"
+              onClick={() => setShowSlugEditor(true)}
+              className="shrink-0 font-medium text-emerald-700 hover:text-emerald-800"
+            >
+              Edit URL
+            </button>
+          </div>
+        )}
       </form>
     </WorkflowDialog>
   );
