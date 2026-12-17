@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { buildShopStorefrontPath } from '@palnadu/contracts';
 import { useAuth } from '../context/auth-context';
 import { useNotification } from '@palnadu/ui/notification-context';
+import { buildStorefrontHref } from '../lib/quote-links';
 
 export interface AdminHeaderProps {
   onMobileMenuToggle: () => void;
@@ -41,7 +42,7 @@ function ShopSwitcher() {
         </span>
       )}
       <a
-        href={storefrontPath}
+        href={buildStorefrontHref(storefrontPath)}
         className="hidden sm:inline-flex min-h-[36px] items-center rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
       >
         Storefront &rarr;

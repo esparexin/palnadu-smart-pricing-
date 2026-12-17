@@ -37,7 +37,9 @@ describe('Unified SmartQuote Auth UI', () => {
         </AuthProvider>
       </NotificationProvider>,
     );
-    expect(adminHtml).toContain('Sign In');
+    expect(adminHtml).toContain('Platform Admin Sign In');
+    expect(adminHtml).toContain('type="password"');
+    expect(adminHtml).not.toContain('6-Digit Security PIN');
   });
 
   it('renders registration and forgot-password forms inside the unified SmartQuote navigation shell', () => {

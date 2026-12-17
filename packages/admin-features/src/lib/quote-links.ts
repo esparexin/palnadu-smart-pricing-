@@ -2,15 +2,27 @@
 
 import type { NotifyOptions } from '@palnadu/ui/notification-helpers';
 
-export function buildAbsolutePublicUrl(path: string, originOverride?: string | null): string {
+/** SSR-safe href builder: prefixes NEXT_PUBLIC_STOREFRONT_URL when deployed separately from storefront. */
+export function buildStorefrontHref(path: string, originOverride?: string | null): string {
   const configured =
     originOverride ??
     process.env.NEXT_PUBLIC_STOREFRONT_URL ??
     process.env.NEXT_PUBLIC_PUBLIC_APP_URL ??
-    (typeof window !== 'undefined' ? window.location.origin : '');
+    '';
   const base = configured.trim().replace(/\/+$/, '');
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
   return base ? `${base}${normalizedPath}` : normalizedPath;
+}
+
+export function buildAbsolutePublicUrl(path: string, originOverride?: string | null): string {
+  const fallbackOrigin = typeof window !== 'undefined' ? window.location.origin : '';
+  return buildStorefrontHref(
+    path,
+    originOverride ??
+      process.env.NEXT_PUBLIC_STOREFRONT_URL ??
+      process.env.NEXT_PUBLIC_PUBLIC_APP_URL ??
+      fallbackOrigin,
+  );
 }
 
 export async function copyPublicQuoteLink(
