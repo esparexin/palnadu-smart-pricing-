@@ -36,22 +36,16 @@ function ProductMobileCard({
   onDelete: (product: AdminProductListItem) => void;
 }) {
   return (
-    <div
-      onClick={() => onOpen(p.id)}
-      onKeyDown={(e) => {
-        if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
-          e.preventDefault();
-          onOpen(p.id);
-        }
-      }}
-      tabIndex={0}
-      role="button"
-      aria-label={`View details for ${p.name}`}
-      className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-3 active:bg-slate-50"
-    >
+    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-3">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <div className="font-semibold text-sm text-slate-900 break-words">{p.name}</div>
+          <button
+            type="button"
+            onClick={() => onOpen(p.id)}
+            className="text-left font-semibold text-sm text-slate-900 hover:text-emerald-700 focus:outline-none focus-visible:underline break-words"
+          >
+            {p.name}
+          </button>
           <div className="mt-0.5 font-mono text-xs text-slate-500 break-all">
             {p.model ? `${p.model} · ` : ''}
             {p.slug}
@@ -122,23 +116,18 @@ function ProductTableRow({
   onDelete: (product: AdminProductListItem) => void;
 }) {
   return (
-    <tr
-      onClick={() => onOpen(p.id)}
-      onKeyDown={(e) => {
-        if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
-          e.preventDefault();
-          onOpen(p.id);
-        }
-      }}
-      tabIndex={0}
-      role="button"
-      aria-label={`View details for ${p.name}`}
-      className="hover:bg-slate-50/80 cursor-pointer transition focus-visible:outline-none focus-visible:bg-slate-100 focus-visible:ring-2 focus-visible:ring-emerald-500"
-    >
+    <tr onClick={() => onOpen(p.id)} className="hover:bg-slate-50/80 cursor-pointer transition">
       <td className="px-6 py-4">
-        <div className="font-semibold text-slate-900 hover:text-emerald-700 transition break-words">
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpen(p.id);
+          }}
+          className="text-left font-semibold text-slate-900 hover:text-emerald-700 transition focus:outline-none focus-visible:underline break-words"
+        >
           {p.name}
-        </div>
+        </button>
         <div className="font-mono text-xs text-slate-400 break-all">
           {p.model ? `Model: ${p.model} | ` : ''}slug: {p.slug}
         </div>
@@ -394,7 +383,15 @@ export default function ProductsPage() {
         }}
       />
 
-      {isLoading && <LoadingState label="Loading catalogue products..." />}
+      {isLoading && products.length === 0 && (
+        <LoadingState variant="table" label="Loading catalogue products..." />
+      )}
+
+      {isLoading && products.length > 0 && (
+        <p role="status" aria-live="polite" className="text-xs font-medium text-slate-500">
+          Refreshing product list...
+        </p>
+      )}
 
       {error && !isLoading && (
         <ErrorState title="Could not load products" message={error} retry={loadData} />
@@ -411,7 +408,7 @@ export default function ProductsPage() {
         />
       )}
 
-      {!isLoading && !error && products.length > 0 && (
+      {!error && products.length > 0 && (
         <div className="space-y-4">
           <div className="md:hidden space-y-3">
             {products.map((p) => (

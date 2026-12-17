@@ -11,6 +11,50 @@ import { useNotification } from '@palnadu/ui/notification-context';
 import { BrandModal } from '../components/catalogue/brand-modal';
 import { BrandLogo } from '../components/catalogue/brand-logo';
 
+function BrandsFeedbackState({
+  isLoading,
+  error,
+  hasBrands,
+  search,
+  onRetry,
+  onCreate,
+}: {
+  isLoading: boolean;
+  error: string | null;
+  hasBrands: boolean;
+  search: string;
+  onRetry: () => void;
+  onCreate: () => void;
+}) {
+  if (isLoading && !hasBrands) {
+    return <LoadingState variant="table" label="Loading catalogue brands..." />;
+  }
+  if (error && !isLoading) {
+    return <ErrorState title="Could not load brands" message={error} retry={onRetry} />;
+  }
+  if (!isLoading && !error && !hasBrands) {
+    return (
+      <EmptyState
+        title="No brands found"
+        description={
+          search
+            ? 'No brands matched your search criteria.'
+            : 'Create your first brand to organize products.'
+        }
+        action={{ label: '+ Create First Brand', onClick: onCreate }}
+      />
+    );
+  }
+  if (isLoading && hasBrands) {
+    return (
+      <p role="status" aria-live="polite" className="text-xs font-medium text-slate-500">
+        Refreshing brands...
+      </p>
+    );
+  }
+  return null;
+}
+
 export default function BrandsPage({ showLogo = false }: { showLogo?: boolean }) {
   const [brands, setBrands] = useState<BrandResponse[]>([]);
   const [total, setTotal] = useState(0);
@@ -99,55 +143,38 @@ export default function BrandsPage({ showLogo = false }: { showLogo?: boolean })
         />
       </div>
 
-      {isLoading && <LoadingState label="Loading catalogue brands..." />}
+      <BrandsFeedbackState
+        isLoading={isLoading}
+        error={error}
+        hasBrands={brands.length > 0}
+        search={search}
+        onRetry={loadBrands}
+        onCreate={() => {
+          setSelectedBrand(null);
+          setModalOpen(true);
+        }}
+      />
 
-      {error && !isLoading && (
-        <ErrorState title="Could not load brands" message={error} retry={loadBrands} />
-      )}
-
-      {!isLoading && !error && brands.length === 0 && (
-        <EmptyState
-          title="No brands found"
-          description={
-            search
-              ? 'No brands matched your search criteria.'
-              : 'Create your first brand to organize products.'
-          }
-          action={{
-            label: '+ Create First Brand',
-            onClick: () => {
-              setSelectedBrand(null);
-              setModalOpen(true);
-            },
-          }}
-        />
-      )}
-
-      {!isLoading && !error && brands.length > 0 && (
+      {!error && brands.length > 0 && (
         <>
           <div className="md:hidden space-y-3">
             {brands.map((b) => (
               <div
                 key={b.id}
-                onClick={() => {
-                  setSelectedBrand(b);
-                  setModalOpen(true);
-                }}
-                onKeyDown={(e) => {
-                  if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
-                    e.preventDefault();
-                    setSelectedBrand(b);
-                    setModalOpen(true);
-                  }
-                }}
-                tabIndex={0}
-                role="button"
-                aria-label={`Edit brand ${b.name}`}
                 className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-3"
               >
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0 flex-1">
-                    <div className="font-semibold text-sm text-slate-900 break-words">{b.name}</div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedBrand(b);
+                        setModalOpen(true);
+                      }}
+                      className="text-left font-semibold text-sm text-slate-900 hover:text-emerald-700 focus:outline-none focus-visible:underline break-words"
+                    >
+                      {b.name}
+                    </button>
                     <div className="font-mono text-xs text-slate-500 break-all">{b.slug}</div>
                   </div>
                   {showLogo && (
@@ -217,17 +244,7 @@ export default function BrandsPage({ showLogo = false }: { showLogo?: boolean })
                         setSelectedBrand(b);
                         setModalOpen(true);
                       }}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          setSelectedBrand(b);
-                          setModalOpen(true);
-                        }
-                      }}
-                      tabIndex={0}
-                      role="button"
-                      aria-label={`Edit brand ${b.name}`}
-                      className="hover:bg-slate-50/70 cursor-pointer transition focus-visible:outline-none focus-visible:bg-slate-100 focus-visible:ring-2 focus-visible:ring-emerald-500"
+                      className="hover:bg-slate-50/70 cursor-pointer transition"
                     >
                       {showLogo && (
                         <td className="px-6 py-3">
@@ -242,7 +259,17 @@ export default function BrandsPage({ showLogo = false }: { showLogo?: boolean })
                         </td>
                       )}
                       <td className="px-6 py-4 font-semibold text-slate-900 break-words">
-                        {b.name}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedBrand(b);
+                            setModalOpen(true);
+                          }}
+                          className="text-left hover:text-emerald-700 focus:outline-none focus-visible:underline"
+                        >
+                          {b.name}
+                        </button>
                       </td>
                       <td className="px-6 py-4 font-mono text-xs text-slate-500 break-all">
                         {b.slug}

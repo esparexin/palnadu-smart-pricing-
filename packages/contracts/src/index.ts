@@ -12,22 +12,10 @@ export const ReadinessResponseSchema = z
   })
   .strict();
 
-export const ApiErrorResponseSchema = z
-  .object({
-    error: z
-      .object({
-        code: z.string().min(1),
-        message: z.string().min(1),
-        requestId: z.string().min(1),
-      })
-      .strict(),
-  })
-  .strict();
-
 export type HealthResponse = z.infer<typeof HealthResponseSchema>;
 export type ReadinessResponse = z.infer<typeof ReadinessResponseSchema>;
-export type ApiErrorResponse = z.infer<typeof ApiErrorResponseSchema>;
 
+export * from './errors.js';
 export * from './common.js';
 export * from './currency.js';
 export * from './auth.js';

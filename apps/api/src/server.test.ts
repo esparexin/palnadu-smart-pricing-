@@ -164,4 +164,24 @@ describe('API foundation', () => {
     expect(intAdmin.statusCode).toBe(404);
     expect(intWebhook.statusCode).toBe(404);
   });
+
+  it('includes sanitized fieldErrors in validation error responses', async () => {
+    const server = await buildServer({ config, database: createMockDatabase() });
+    servers.push(server);
+
+    const response = await server.inject({
+      method: 'POST',
+      url: '/api/v1/admin/auth/login',
+      payload: { email: 'not-an-email', password: '' },
+    });
+
+    expect(response.statusCode).toBe(400);
+    const body = response.json();
+    expect(body.error.code).toBe('VALIDATION_ERROR');
+    expect(body.error.message).toBe('Request could not be processed');
+    expect(Array.isArray(body.error.details?.fieldErrors)).toBe(true);
+    expect(body.error.details.fieldErrors.some((f: { field: string }) => f.field === 'email')).toBe(
+      true,
+    );
+  });
 });

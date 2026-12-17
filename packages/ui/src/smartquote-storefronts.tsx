@@ -1,6 +1,5 @@
 import React from 'react';
 import type { PublicShopSummary } from '@palnadu/contracts';
-import { SMARTQUOTE_BRAND } from '@palnadu/contracts/brand';
 import { SmartQuotePageShell } from './smartquote-shell';
 
 export interface StorefrontsDirectoryProps {
@@ -17,69 +16,54 @@ export function StorefrontsDirectory({
   const base = storefrontBaseUrl.replace(/\/$/, '');
 
   return (
-    <SmartQuotePageShell>
-      <div className="mx-auto max-w-6xl space-y-8 px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-        <header className="space-y-2 border-b border-slate-200 pb-6">
-          <p className="font-semibold text-xs text-emerald-700 uppercase tracking-wider">
-            {SMARTQUOTE_BRAND.fullTitle}
-          </p>
-          <h1 className="font-bold text-3xl text-slate-900 tracking-tight">
-            Active Business Storefronts
+    <SmartQuotePageShell currentPath="/storefronts">
+      <div className="mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+        <header className="space-y-1 border-b border-slate-200 pb-4">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+            Live Storefronts
           </h1>
-          <p className="text-base text-slate-600">
-            Browse live, tenant-isolated business catalogues powered by SmartQuote and request
-            custom quotations directly from each shop.
-          </p>
+          <p className="text-sm text-slate-600">Browse active shops and request quotes directly.</p>
         </header>
 
         {unavailable ? (
           <div
             role="status"
-            className="rounded-xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900"
+            className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"
           >
-            Live storefront directory is temporarily unavailable. If you have a direct storefront
-            link (such as <span className="font-mono">/s/your-shop</span>), you can open it
-            directly.
+            Storefront directory is temporarily unavailable. If you have a direct shop link (such as{' '}
+            <span className="font-mono">/s/your-shop</span>), open it directly.
           </div>
         ) : shops.length === 0 ? (
-          <div className="rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-            <h2 className="font-semibold text-lg text-slate-900">No published storefronts yet</h2>
-            <p className="mt-2 text-sm text-slate-600">
-              Be the first business to launch a digital catalogue and quotation storefront.
+          <div className="rounded-xl border border-slate-200 bg-white p-6 text-center shadow-sm">
+            <h2 className="text-base font-semibold text-slate-900">No storefronts yet</h2>
+            <p className="mt-1 text-sm text-slate-600">
+              Register your shop to publish your online catalogue.
             </p>
             <a
               href="/register"
-              className="touch-target mt-5 inline-flex rounded-lg bg-emerald-700 px-5 py-2.5 font-semibold text-sm text-white hover:bg-emerald-800"
+              className="touch-target mt-4 inline-flex rounded-lg bg-emerald-700 px-5 py-2 text-sm font-semibold text-white hover:bg-emerald-800"
             >
               Register Your Shop
             </a>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3">
             {shops.map((shop) => (
-              <article
+              <a
                 key={shop.slug}
-                className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-6 shadow-sm transition hover:border-emerald-300"
+                href={`${base}/s/${shop.slug}`}
+                className="sq-card sq-reveal flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm hover:border-emerald-400 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 sm:p-4"
               >
-                <div>
-                  <span className="inline-flex rounded-md bg-emerald-50 px-2.5 py-1 font-mono text-xs font-medium text-emerald-800">
-                    /s/{shop.slug}
-                  </span>
-                  <h2 className="mt-3 font-bold text-lg text-slate-900">{shop.name}</h2>
-                  <p className="mt-1 text-xs text-slate-500">
-                    Updated {new Date(shop.updatedAt).toLocaleDateString('en-IN')}
-                  </p>
+                <div className="min-w-0">
+                  <h2 className="truncate text-sm font-bold text-slate-900 sm:text-base">
+                    {shop.name}
+                  </h2>
+                  <p className="mt-0.5 text-xs font-medium text-emerald-700">Browse catalogue</p>
                 </div>
-                <div className="mt-5 pt-4 border-t border-slate-100">
-                  <a
-                    href={`${base}/s/${shop.slug}`}
-                    className="touch-target inline-flex items-center gap-1.5 font-semibold text-sm text-emerald-700 hover:text-emerald-800"
-                  >
-                    <span>Browse Catalogue &amp; Request Quote</span>
-                    <span aria-hidden="true">&rarr;</span>
-                  </a>
-                </div>
-              </article>
+                <span aria-hidden="true" className="shrink-0 text-slate-400">
+                  &rarr;
+                </span>
+              </a>
             ))}
           </div>
         )}

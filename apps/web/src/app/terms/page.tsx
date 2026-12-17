@@ -13,7 +13,7 @@ export function generateMetadata() {
 
 export default function TermsPage() {
   return (
-    <SmartQuotePageShell>
+    <SmartQuotePageShell currentPath="/terms">
       <SmartQuoteTermsPage />
     </SmartQuotePageShell>
   );

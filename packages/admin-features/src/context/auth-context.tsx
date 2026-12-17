@@ -10,7 +10,7 @@ import React, {
   useState,
 } from 'react';
 import type { AdminUser, LoginRequest, ShopWithMembership } from '@palnadu/contracts';
-import { apiClient } from '@palnadu/api-client';
+import { ApiClientError, apiClient } from '@palnadu/api-client';
 
 export interface AuthContextValue {
   user: AdminUser | null;
@@ -20,11 +20,13 @@ export interface AuthContextValue {
   setActiveShopId: (shopId: string | null) => void;
   isLoading: boolean;
   isAuthenticated: boolean;
+  authError: ApiClientError | null;
+  sessionExpired: boolean;
   login: (data: LoginRequest) => Promise<void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   hasPermission: (permission: string) => boolean;
-  hasAnyPermission: (permissions: string[]) => boolean;
+  hasAnyPermission: (permissions: readonly string[]) => boolean;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -43,7 +45,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [shops, setShops] = useState<ShopWithMembership[]>([]);
   const [activeShopId, setActiveShopIdState] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [authError, setAuthError] = useState<ApiClientError | null>(null);
+  const [sessionExpired, setSessionExpired] = useState<boolean>(false);
   const seqRef = useRef(0);
+
+  const clearSessionState = useCallback(() => {
+    apiClient.setActiveShopId(null);
+    setUser(null);
+    setShops([]);
+    setActiveShopIdState(null);
+  }, []);
 
   const applyShopSelection = useCallback(
     (nextShops: ShopWithMembership[], currentId: string | null) => {
@@ -58,26 +69,48 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const refreshUser = useCallback(async () => {
     const seq = ++seqRef.current;
+    setAuthError(null);
     try {
       const currentUser = await apiClient.getMe();
       const nextShops = await loadActiveShops();
       if (seq !== seqRef.current) return;
       setUser(currentUser);
+      setSessionExpired(false);
       applyShopSelection(nextShops, apiClient.getActiveShopId());
-    } catch {
+    } catch (err) {
       if (seq !== seqRef.current) return;
-      apiClient.setActiveShopId(null);
-      setUser(null);
-      setShops([]);
-      setActiveShopIdState(null);
+      if (
+        err instanceof ApiClientError &&
+        (err.isNetworkError || err.isTimeout || err.status >= 500)
+      ) {
+        setAuthError(err);
+      } else {
+        clearSessionState();
+      }
     } finally {
       if (seq === seqRef.current) setIsLoading(false);
     }
-  }, [applyShopSelection]);
+  }, [applyShopSelection, clearSessionState]);
 
   useEffect(() => {
     void refreshUser();
   }, [refreshUser]);
+
+  useEffect(() => {
+    apiClient.setUnauthorizedHandler((_err, endpoint) => {
+      if (
+        endpoint.startsWith('/api/v1/admin/auth/login') ||
+        endpoint.startsWith('/api/v1/admin/auth/me') ||
+        endpoint.startsWith('/api/v1/admin/auth/logout')
+      ) {
+        return;
+      }
+      seqRef.current += 1;
+      clearSessionState();
+      setSessionExpired(true);
+    });
+    return () => apiClient.setUnauthorizedHandler(null);
+  }, [clearSessionState]);
 
   const setActiveShopId = useCallback(
     (shopId: string | null) => {
@@ -95,6 +128,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const response = await apiClient.login(data);
       const nextShops = await loadActiveShops();
       if (seq !== seqRef.current) return;
+      setAuthError(null);
+      setSessionExpired(false);
       setUser(response.user);
       applyShopSelection(nextShops, null);
     },
@@ -106,12 +141,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       await apiClient.logout();
     } finally {
-      apiClient.setActiveShopId(null);
-      setUser(null);
-      setShops([]);
-      setActiveShopIdState(null);
+      setAuthError(null);
+      setSessionExpired(false);
+      clearSessionState();
     }
-  }, []);
+  }, [clearSessionState]);
 
   const activeShop = useMemo(
     () => shops.find((s) => s.id === activeShopId) ?? null,
@@ -119,7 +153,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
   const hasPermission = useCallback((p: string) => Boolean(user?.permissions.includes(p)), [user]);
   const hasAnyPermission = useCallback(
-    (ps: string[]) => Boolean(user && ps.some((p) => user.permissions.includes(p))),
+    (ps: readonly string[]) => Boolean(user && ps.some((p) => user.permissions.includes(p))),
     [user],
   );
 
@@ -132,6 +166,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setActiveShopId,
       isLoading,
       isAuthenticated: Boolean(user && user.status === 'active'),
+      authError,
+      sessionExpired,
       login,
       logout,
       refreshUser,
@@ -145,6 +181,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       activeShop,
       setActiveShopId,
       isLoading,
+      authError,
+      sessionExpired,
       login,
       logout,
       refreshUser,
@@ -158,6 +196,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
 export function useAuth(): AuthContextValue {
   const context = useContext(AuthContext);
-  if (!context) throw new Error('useAuth must be used within an AuthProvider');
+  if (!context) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
   return context;
 }

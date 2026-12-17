@@ -32,17 +32,19 @@ export default function StorefrontHomePage({
     setSelectedBrand,
     setPage,
   } = catalogue;
+
   return (
     <div className="storefront flex min-h-screen flex-col bg-slate-50">
       <StorefrontHeader catalogue />
-      <CatalogueSearch
-        search={search}
-        setSearch={setSearch}
-        submitSearch={submitSearch}
-        busy={loading}
-      />
-      <main className="mx-auto w-full max-w-7xl flex-1 space-y-4 px-4 py-4 pb-24 sm:px-6 md:pb-6 lg:px-8">
-        <h1 className="sr-only">Commercial equipment catalogue</h1>
+
+      <main className="mx-auto w-full max-w-7xl flex-1 space-y-3 px-3 py-3 pb-20 sm:px-6 sm:py-4 md:pb-6 lg:px-8">
+        <h1 className="sr-only">Product catalogue</h1>
+        <CatalogueSearch
+          search={search}
+          setSearch={setSearch}
+          submitSearch={submitSearch}
+          busy={loading}
+        />
         <ProductFilters
           categories={catalogue.categories}
           brands={catalogue.availableBrands}
@@ -61,9 +63,9 @@ export default function StorefrontHomePage({
         />
         <section
           id="catalogue-results"
-          aria-label="Product Catalogue Results"
+          aria-label="Products"
           aria-busy={loading}
-          className="scroll-mt-36"
+          className="scroll-mt-24"
         >
           <ProductGridContent
             loading={loading}
@@ -81,14 +83,16 @@ export default function StorefrontHomePage({
           />
         </section>
       </main>
+
       <StorefrontFooter address={address} />
+
       {itemCount > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white p-3 pb-safe md:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 p-3 backdrop-blur pb-safe md:hidden">
           <Link
             href={href('/basket')}
-            className="flex min-h-[44px] items-center justify-center rounded-lg bg-blue-600 px-3 text-sm font-semibold text-white"
+            className="flex min-h-[44px] items-center justify-center rounded-lg bg-blue-600 px-3 text-sm font-semibold text-white hover:bg-blue-700"
           >
-            Review quote basket ({itemCount})
+            Review basket ({itemCount})
           </Link>
         </div>
       )}

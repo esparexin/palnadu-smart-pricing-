@@ -1,11 +1,16 @@
 import React from 'react';
 import { slugify } from '@palnadu/contracts';
+import { fieldInputClass, FormField } from '@palnadu/ui/form-field';
 
 interface OwnerRegisterShopFieldsProps {
   shopName: string;
   onShopNameChange: (value: string) => void;
+  onShopNameBlur?: () => void;
+  shopNameError?: string | null;
   shopSlug: string;
   onShopSlugChange: (value: string) => void;
+  onShopSlugBlur?: () => void;
+  shopSlugError?: string | null;
   contactPhone: string;
   onContactPhoneChange: (value: string) => void;
   registeredAddress: string;
@@ -16,8 +21,12 @@ interface OwnerRegisterShopFieldsProps {
 export function OwnerRegisterShopFields({
   shopName,
   onShopNameChange,
+  onShopNameBlur,
+  shopNameError,
   shopSlug,
   onShopSlugChange,
+  onShopSlugBlur,
+  shopSlugError,
   contactPhone,
   onContactPhoneChange,
   registeredAddress,
@@ -27,70 +36,73 @@ export function OwnerRegisterShopFields({
   return (
     <>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div>
-          <label htmlFor="shop-name" className="block text-sm font-medium text-slate-700">
-            Shop / Business Name
-          </label>
-          <input
-            id="shop-name"
-            type="text"
-            required
-            value={shopName}
-            onChange={(e) => onShopNameChange(e.target.value)}
-            placeholder="Apex CCTV & Security"
-            disabled={submitting}
-            className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm shadow-sm focus:border-emerald-600 focus:outline-none"
-          />
-        </div>
-        <div>
-          <label htmlFor="shop-slug" className="block text-sm font-medium text-slate-700">
-            Storefront URL Slug
-          </label>
-          <input
-            id="shop-slug"
-            type="text"
-            required
-            value={shopSlug}
-            onChange={(e) => onShopSlugChange(slugify(e.target.value))}
-            placeholder="apex-cctv"
-            disabled={submitting}
-            className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 font-mono text-sm shadow-sm focus:border-emerald-600 focus:outline-none"
-          />
-          {shopSlug && (
-            <p className="mt-1 text-xs text-slate-500">
-              Public URL: <span className="font-mono">/s/{shopSlug}</span>
-            </p>
+        <FormField id="shop-name" label="Shop / Business Name" required error={shopNameError}>
+          {(controlProps) => (
+            <input
+              {...controlProps}
+              type="text"
+              required
+              value={shopName}
+              onChange={(e) => onShopNameChange(e.target.value)}
+              onBlur={onShopNameBlur}
+              placeholder="Apex CCTV & Security"
+              disabled={submitting}
+              className={fieldInputClass(Boolean(shopNameError))}
+            />
           )}
-        </div>
+        </FormField>
+
+        <FormField
+          id="shop-slug"
+          label="Storefront URL Slug"
+          required
+          error={shopSlugError}
+          helperText={shopSlug ? `Public URL: /s/${shopSlug}` : undefined}
+        >
+          {(controlProps) => (
+            <input
+              {...controlProps}
+              type="text"
+              required
+              value={shopSlug}
+              onChange={(e) => onShopSlugChange(slugify(e.target.value))}
+              onBlur={onShopSlugBlur}
+              placeholder="apex-cctv"
+              disabled={submitting}
+              className={fieldInputClass(Boolean(shopSlugError), 'emerald', 'font-mono')}
+            />
+          )}
+        </FormField>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div>
-          <label htmlFor="shop-phone" className="block text-sm font-medium text-slate-700">
-            Contact Phone (Optional)
-          </label>
-          <input
-            id="shop-phone"
-            type="tel"
-            value={contactPhone}
-            onChange={(e) => onContactPhoneChange(e.target.value)}
-            disabled={submitting}
-            className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm shadow-sm focus:border-emerald-600 focus:outline-none"
-          />
-        </div>
-        <div>
-          <label htmlFor="shop-address" className="block text-sm font-medium text-slate-700">
-            Business City / Address (Optional)
-          </label>
-          <input
-            id="shop-address"
-            type="text"
-            value={registeredAddress}
-            onChange={(e) => onRegisteredAddressChange(e.target.value)}
-            disabled={submitting}
-            className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm shadow-sm focus:border-emerald-600 focus:outline-none"
-          />
-        </div>
+        <FormField id="shop-phone" label="Contact Phone (Optional)">
+          {(controlProps) => (
+            <input
+              {...controlProps}
+              type="tel"
+              autoComplete="tel"
+              value={contactPhone}
+              onChange={(e) => onContactPhoneChange(e.target.value)}
+              disabled={submitting}
+              className={fieldInputClass(false)}
+            />
+          )}
+        </FormField>
+
+        <FormField id="shop-address" label="Business City / Address (Optional)">
+          {(controlProps) => (
+            <input
+              {...controlProps}
+              type="text"
+              autoComplete="street-address"
+              value={registeredAddress}
+              onChange={(e) => onRegisteredAddressChange(e.target.value)}
+              disabled={submitting}
+              className={fieldInputClass(false)}
+            />
+          )}
+        </FormField>
       </div>
     </>
   );

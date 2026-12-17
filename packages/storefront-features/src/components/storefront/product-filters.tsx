@@ -22,9 +22,10 @@ export function ProductFilters({
 }: ProductFiltersProps) {
   const filtered = Boolean(selectedBrand || (categories.length > 1 && selectedCategory));
   const control =
-    'min-h-[44px] min-w-0 flex-1 truncate rounded-lg border border-slate-300 bg-white px-2 text-base text-slate-800 sm:text-sm';
+    'min-h-[44px] min-w-0 flex-1 truncate rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-800 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600';
+
   return (
-    <div className="flex items-center gap-2 sm:max-w-xl">
+    <div className="flex flex-wrap items-center gap-2 sm:max-w-xl">
       {categories.length > 1 && (
         <select
           aria-label="Category"
@@ -41,7 +42,9 @@ export function ProductFilters({
         </select>
       )}
       {categories.length === 1 && (
-        <span className="min-w-0 flex-1 break-words font-semibold">{categories[0].name}</span>
+        <span className="min-w-0 flex-1 break-words text-sm font-semibold text-slate-800">
+          {categories[0].name}
+        </span>
       )}
       <select
         aria-label="Brand"
@@ -61,7 +64,7 @@ export function ProductFilters({
         <button
           type="button"
           onClick={onReset}
-          className="min-h-[44px] min-w-[44px] text-sm font-medium text-blue-700"
+          className="inline-flex min-h-[44px] shrink-0 items-center px-2 text-sm font-medium text-blue-700 hover:underline"
         >
           Reset
         </button>

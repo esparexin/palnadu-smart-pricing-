@@ -1,3 +1,16 @@
+export interface SmartQuoteNavLink {
+  label: string;
+  href: string;
+}
+
+export const PRIMARY_NAV_LINKS: readonly SmartQuoteNavLink[] = [
+  { label: 'Home', href: '/' },
+  { label: 'About Us', href: '/about' },
+  { label: 'Contact Us', href: '/contact' },
+  { label: 'Support', href: '/support' },
+  { label: 'Storefronts', href: '/storefronts' },
+];
+
 export interface BeforeAfterRow {
   area: string;
   before: string;
@@ -15,188 +28,123 @@ export interface FeatureItem {
   description: string;
 }
 
-export interface UseCaseItem {
-  industry: string;
-  scenario: string;
-  outcome: string;
-}
-
 export interface FaqItem {
   question: string;
   answer: string;
 }
 
 export const HERO_METRICS = [
-  { label: 'Private Pricing Protection', value: '100% Hidden on Public Views' },
-  { label: 'Multi-Tenant Storefronts', value: 'Dedicated /s/your-shop URL' },
-  { label: 'Quotation Output', value: 'Server-Calculated PDF & Revisions' },
+  { label: 'Private Pricing', value: 'Hidden on public pages' },
+  { label: 'Shop Link', value: 'Your own /s/your-shop page' },
+  { label: 'Quotes', value: 'Instant PDF & revisions' },
 ] as const;
 
 export const WORKFLOW_STEPS: readonly WorkflowStep[] = [
   {
-    step: '01',
-    title: 'Register & Configure Your Shop',
-    description:
-      'Create your shop owner account, claim your unique storefront URL (/s/your-shop), upload your logo, and add business & GST details.',
+    step: '1',
+    title: 'Create your shop',
+    description: 'Register your business, choose your shop link, and add your logo and address.',
   },
   {
-    step: '02',
-    title: 'Add Products & Private Pricing',
-    description:
-      'Manage categories, brands, product variants, and specifications manually or via CSV while keeping dealer rates and discounts private.',
+    step: '2',
+    title: 'Add products & prices',
+    description: 'Add products manually or upload a CSV. Keep your dealer rates private.',
   },
   {
-    step: '03',
-    title: 'Share Your Branded Storefront',
-    description:
-      'Customers browse your live catalogue on mobile or desktop, add listed or custom unlisted items to a quote basket, and submit enquiries.',
+    step: '3',
+    title: 'Share your link',
+    description: 'Buyers browse products, pick options, and send quote requests from any device.',
   },
   {
-    step: '04',
-    title: 'Review, Issue & Track Quotations',
-    description:
-      'Auto-issue priced items or finalize pending rates in your dashboard, preserve immutable quote snapshots, and share branded PDFs.',
+    step: '4',
+    title: 'Send PDF quotes',
+    description: 'Confirm prices in your dashboard and share clean quotation PDFs.',
   },
 ];
 
 export const BEFORE_AFTER_ROWS: readonly BeforeAfterRow[] = [
   {
-    area: 'Product Sharing',
-    before: 'Scattered WhatsApp PDFs, outdated spreadsheets, and missing product specs.',
-    after: 'Live, searchable, mobile-first storefront synced directly from your database.',
+    area: 'Product sharing',
+    before: 'Outdated PDFs and scattered WhatsApp photos.',
+    after: 'One live, searchable online catalogue.',
   },
   {
-    area: 'Price Confidentiality',
-    before: 'Sending static price lists leaks dealer margins and internal discounts publicly.',
-    after:
-      'Public storefronts hide internal MRP/offer margins; pricing stays server-authoritative.',
+    area: 'Price privacy',
+    before: 'Fixed price lists expose dealer margins.',
+    after: 'Public pages hide prices; quotes are shared privately.',
   },
   {
-    area: 'Enquiry Capture',
-    before: 'Ambiguous chat messages with wrong model numbers and back-and-forth calls.',
-    after:
-      'Structured multi-item quote baskets with exact product/variant IDs and unlisted requests.',
+    area: 'Quote requests',
+    before: 'Unclear chat messages and missing model numbers.',
+    after: 'Clear baskets with exact models, quantities, and unlisted items.',
   },
   {
-    area: 'Quotation Preparation',
-    before: 'Manual copy-paste into Word/Excel templates with frequent arithmetic mistakes.',
-    after: 'Server-calculated line totals, immutable quote snapshots, and instant PDF downloads.',
-  },
-  {
-    area: 'Multi-Branch / Multi-Shop Control',
-    before: 'Separate disconnected spreadsheets or mixed customer records across outlets.',
-    after:
-      'Strict tenant-isolated shops with per-shop branding, terms, products, and quotation ledgers.',
+    area: 'Preparing quotes',
+    before: 'Manual typing and calculation errors in spreadsheets.',
+    after: 'Automatic totals, saved revisions, and ready-to-share PDFs.',
   },
 ];
 
 export const CORE_FEATURES: readonly FeatureItem[] = [
   {
-    title: 'Dedicated Shop Storefronts',
-    description:
-      'Every registered business gets an isolated, SEO-ready storefront displaying its own logo, trading name, address, and contact details.',
+    title: 'Branded shop pages',
+    description: 'Every business gets its own storefront with its logo, address, and contact info.',
   },
   {
-    title: 'Mixed Catalogue & Unlisted Requests',
-    description:
-      'Customers can request quotes for published products alongside custom unlisted items without leaving your storefront.',
+    title: 'Listed & unlisted items',
+    description: 'Buyers can request quotes for listed products and custom items in one basket.',
   },
   {
-    title: 'Immutable Quotation Snapshots & Revisions',
-    description:
-      'Issued quotations freeze pricing, terms, and company snapshots so later catalogue edits never alter past customer quotes.',
+    title: 'Locked quote snapshots',
+    description: 'Sent quotes keep their original prices even if you update catalogue rates later.',
   },
   {
-    title: 'Centralized Master Data & Variants',
-    description:
-      'Reuse standard units, models, conditional category specs, and product duplication to onboard large catalogues quickly.',
-  },
-  {
-    title: 'CSV Bulk Import & Export',
-    description:
-      'Upload or update hundreds of products from CSV files with row-level validation and error reports.',
-  },
-  {
-    title: 'Role-Based Access & Tenant Isolation',
-    description:
-      'Keep platform administrators, shop owners, and customer sessions cleanly separated with strict server-side shop context checks.',
+    title: 'Fast CSV import',
+    description: 'Upload or export hundreds of products with clear row-by-row validation.',
   },
 ];
 
-export const REAL_WORLD_USE_CASES: readonly UseCaseItem[] = [
-  {
-    industry: 'CCTV & Security Integrators',
-    scenario:
-      'Contractors compare NVR channels, dome/bullet cameras, cables, and installation kits.',
-    outcome: 'Customers assemble complete site BOM baskets while integrator margins stay private.',
-  },
-  {
-    industry: 'Laptop, IT & Networking Dealers',
-    scenario:
-      'Corporate buyers request multi-configuration RAM/SSD variants and bulk workstation quotes.',
-    outcome: 'Teams issue clean, itemized PDF quotations with revision history in minutes.',
-  },
-  {
-    industry: 'Mobile & Electronics Wholesalers',
-    scenario:
-      'Retailers browse daily availability across brands, models, and accessory compatibility.',
-    outcome: 'Shops update specs once and auto-issue standard quotes without manual retyping.',
-  },
-  {
-    industry: 'Solar, Electrical & Industrial Supply',
-    scenario: 'Project engineers submit mixed catalogue + bespoke switchgear requirements.',
-    outcome: 'Standard items auto-quote while custom items stay cleanly marked Price Awaited.',
-  },
-];
-
-export const GETTING_STARTED_STEPS: readonly WorkflowStep[] = [
-  {
-    step: '1',
-    title: 'Create your Shop Owner account',
-    description:
-      'Register with your business email, verify your account, and set your 6-digit security PIN.',
-  },
-  {
-    step: '2',
-    title: 'Configure your storefront profile',
-    description: 'Set your shop slug, logo, legal/trading name, address, GSTIN, and quote terms.',
-  },
-  {
-    step: '3',
-    title: 'Publish your catalogue',
-    description: 'Add categories, brands, products, variants, images, and confidential pricing.',
-  },
-  {
-    step: '4',
-    title: 'Share & quote',
-    description: 'Share your /s/your-shop link with customers and manage all quotations centrally.',
-  },
-];
+export const GETTING_STARTED_STEPS: readonly WorkflowStep[] = WORKFLOW_STEPS;
 
 export const FAQ_ITEMS: readonly FaqItem[] = [
   {
-    question: 'Does SmartQuote show my private prices on the public storefront?',
+    question: 'Are my prices visible on the public catalogue?',
     answer:
-      'No. Public catalogue endpoints and storefront pages structurally exclude private MRP, offer prices, and discount structures. Pricing is calculated server-side only on authorized quotations.',
+      'No. Public pages never show your MRP, offer prices, or discounts. Prices are only included in official quotations you issue.',
   },
   {
-    question: 'Can multiple businesses or shops run independently on SmartQuote?',
+    question: 'Can multiple shops use SmartQuote separately?',
     answer:
-      'Yes. Each registered shop has its own URL slug, branding, products, customer enquiries, and quotation ledger enforced by strict server-side tenant isolation.',
+      'Yes. Each shop has its own URL, branding, products, and quotation history kept separate from every other shop.',
   },
   {
-    question: 'What happens if a customer requests an item that is not yet in my catalogue?',
+    question: 'What if a buyer asks for a product not in my catalogue?',
     answer:
-      'Customers can add unlisted items directly inside the quote basket. Standard priced items can be auto-issued while unlisted items remain Price Awaited under the same reference until you resolve them.',
+      'Buyers can add unlisted items directly in their quote basket. Priced items can be quoted right away while unlisted items stay marked Price Awaited until you add a rate.',
   },
   {
-    question: 'Will changing product prices later overwrite previously issued quotations?',
+    question: 'Will changing a product price affect older quotes?',
     answer:
-      'No. Issued quotations store immutable product, pricing, and company profile snapshots so historical PDFs and revisions remain accurate.',
+      'No. Each issued quotation saves an immutable snapshot of its items, prices, and business details.',
   },
   {
-    question: 'Do customers need an account to request a quotation?',
+    question: 'Do buyers need an account to request a quote?',
     answer:
-      'No. Customers can browse your storefront, build a quote basket, submit an enquiry, and view or download their PDF quotations via secure session cookies.',
+      'No. Buyers can browse products, send requests, and view or download their quote PDFs without creating an account.',
+  },
+  {
+    question: 'How do buyers download or share an issued quotation?',
+    answer:
+      'Buyers can open My Quotations in the same browser to view, print, download the PDF, or share the PDF directly from supported mobile browsers.',
+  },
+  {
+    question: 'How are shop data and customer details kept secure and private?',
+    answer:
+      'Each shop is isolated on the server, admin accounts use hashed credentials with role checks, and buyer sessions use signed HttpOnly cookies scoped to each shop.',
+  },
+  {
+    question: 'Does SmartQuote work on mobile phones and support accessibility?',
+    answer:
+      'Yes. Layouts are mobile-first with 44px touch targets, semantic HTML landmarks, keyboard navigation, visible focus rings, and reduced-motion support.',
   },
 ];

@@ -3,15 +3,20 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { GuestProfileDto, GuestQuotationDetail } from '@palnadu/contracts';
-import { NotificationBanner } from '@palnadu/ui/notification-banner';
+import { EmptyState } from '@palnadu/ui/empty-state';
 import { useNotification } from '@palnadu/ui/notification-context';
 import { shareOrDownloadPdf, type PdfShareOutcome } from '@palnadu/ui/pdf-share';
+import { TableSkeleton } from '@palnadu/ui/skeleton';
 import { GuestProfileCard } from '../components/storefront/guest-profile-card';
 import { GuestQuotationModal } from '../components/storefront/guest-quotation-modal';
 import { StorefrontFooter } from '../components/storefront/storefront-footer';
 import { StorefrontHeader } from '../components/storefront/storefront-header';
 import { useStorefront } from '../provider';
 import { useShop } from '../context/shop-context';
+
+function formatStatus(status: string): string {
+  return status.replace(/_/g, ' ').replace(/\b\w/g, (char) => char.toUpperCase());
+}
 
 export default function GuestQuotationsPage() {
   const storefront = useStorefront();
@@ -32,7 +37,7 @@ export default function GuestQuotationsPage() {
     } catch (err) {
       notify({
         type: 'error',
-        message: err instanceof Error ? err.message : 'Failed to load guest quotations.',
+        message: err instanceof Error ? err.message : 'Failed to load quotations.',
       });
     } finally {
       setLoading(false);
@@ -48,12 +53,12 @@ export default function GuestQuotationsPage() {
       if (outcome === 'downloaded') {
         notify({
           type: 'info',
-          message: 'Direct PDF sharing is not supported on this browser — PDF downloaded instead.',
+          message: 'PDF downloaded. Direct sharing is not supported in this browser.',
         });
       } else if (outcome === 'error') {
         notify({
           type: 'error',
-          message: errorMessage || 'Could not prepare quotation PDF for sharing.',
+          message: errorMessage || 'Could not prepare PDF for sharing.',
         });
       }
     },
@@ -80,52 +85,40 @@ export default function GuestQuotationsPage() {
     <div className="storefront flex min-h-screen flex-col bg-slate-50">
       <StorefrontHeader />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-6 pb-24 sm:px-6 md:pb-8 lg:px-8">
-        <NotificationBanner />
-
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-              My Quotations &amp; Guest Profile
-            </h1>
-            <p className="mt-1 text-xs text-slate-600">
-              View, print, download, or share official quotation PDFs directly from this browser.
-            </p>
-          </div>
+      <main className="mx-auto w-full max-w-7xl flex-1 space-y-4 px-3 py-4 sm:px-6 sm:py-6 lg:px-8">
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+            My Quotations
+          </h1>
           <Link
             href={href('/')}
-            className="hidden md:inline-flex min-h-[44px] items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+            className="hidden min-h-[44px] items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 md:inline-flex"
           >
-            Browse Catalogue
+            Browse Products
           </Link>
         </div>
 
         <GuestProfileCard profile={profile} onProfileChange={setProfile} />
 
-        <section className="space-y-3">
-          <h2 className="text-base font-bold text-slate-900">
-            Quotation History ({quotations.length})
-          </h2>
+        <section className="space-y-2.5">
+          <h2 className="text-sm font-semibold text-slate-700">History ({quotations.length})</h2>
 
           {loading ? (
-            <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-              Loading your quotations...
-            </div>
+            <TableSkeleton label="Loading quotations..." rows={3} />
           ) : quotations.length === 0 ? (
-            <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-              No quotation requests found in this browser session yet. Submit an enquiry from your{' '}
-              <Link href={href('/basket')} className="font-semibold text-blue-600 hover:underline">
-                Quote Basket
-              </Link>
-              .
-            </div>
+            <EmptyState
+              variant="blue"
+              title="No quotations yet"
+              description="Submit a quote request from your basket to track it here."
+              action={{ label: 'Open Basket', href: href('/basket') }}
+            />
           ) : (
             <>
-              <div className="space-y-3 md:hidden">
+              <div className="space-y-2.5 md:hidden">
                 {quotations.map((q) => (
                   <div
                     key={q.id}
-                    className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-2.5"
+                    className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
@@ -134,20 +127,21 @@ export default function GuestQuotationsPage() {
                         </div>
                         <div className="text-xs text-slate-500">
                           {new Date(q.createdAt).toLocaleDateString()} · {q.requestedItems.length}{' '}
-                          item(s)
+                          {q.requestedItems.length === 1 ? 'item' : 'items'}
                         </div>
                       </div>
-                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold uppercase text-slate-800">
-                        {q.status}
+                      <span className="text-xs font-semibold text-slate-700">
+                        {formatStatus(q.status)}
                       </span>
                     </div>
-                    <div className="flex flex-wrap gap-2 pt-1">
+
+                    <div className="flex flex-wrap gap-2">
                       <button
                         type="button"
                         onClick={() => setSelected(q)}
                         className="min-h-[44px] flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50"
                       >
-                        {q.issuedDocument ? 'View / Print' : 'View Details'}
+                        {q.issuedDocument ? 'View / Print' : 'Details'}
                       </button>
                       {q.issuedDocument && (
                         <>
@@ -173,37 +167,47 @@ export default function GuestQuotationsPage() {
                 ))}
               </div>
 
-              <div className="hidden md:block overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+              <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm md:block">
                 <table className="w-full text-left text-sm text-slate-700">
-                  <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-900">
+                  <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-800">
                     <tr>
-                      <th className="px-4 py-3">Reference</th>
-                      <th className="px-4 py-3">Date</th>
-                      <th className="px-4 py-3">Items</th>
-                      <th className="px-4 py-3">Status</th>
-                      <th className="px-4 py-3">Contact Email</th>
-                      <th className="px-4 py-3 text-right">Actions</th>
+                      <th scope="col" className="px-4 py-2.5">
+                        Reference
+                      </th>
+                      <th scope="col" className="px-4 py-2.5">
+                        Date
+                      </th>
+                      <th scope="col" className="px-4 py-2.5">
+                        Items
+                      </th>
+                      <th scope="col" className="px-4 py-2.5">
+                        Status
+                      </th>
+                      <th scope="col" className="px-4 py-2.5">
+                        Email
+                      </th>
+                      <th scope="col" className="px-4 py-2.5 text-right">
+                        Actions
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200">
                     {quotations.map((q) => (
                       <tr key={q.id} className="hover:bg-slate-50">
-                        <td className="px-4 py-3 font-mono font-bold text-blue-600">
+                        <td className="px-4 py-2.5 font-mono font-bold text-blue-600">
                           {q.referenceNumber}
                         </td>
-                        <td className="px-4 py-3 text-xs text-slate-500">
+                        <td className="px-4 py-2.5 text-xs text-slate-500">
                           {new Date(q.createdAt).toLocaleDateString()}
                         </td>
-                        <td className="px-4 py-3">{q.requestedItems.length}</td>
-                        <td className="px-4 py-3">
-                          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold uppercase text-slate-800">
-                            {q.status}
-                          </span>
+                        <td className="px-4 py-2.5">{q.requestedItems.length}</td>
+                        <td className="px-4 py-2.5 text-xs font-semibold text-slate-700">
+                          {formatStatus(q.status)}
                         </td>
-                        <td className="px-4 py-3 text-xs text-slate-600">
+                        <td className="px-4 py-2.5 text-xs text-slate-600">
                           {q.customerEmail || '—'}
                         </td>
-                        <td className="px-4 py-3 text-right space-x-2">
+                        <td className="space-x-2 px-4 py-2.5 text-right">
                           <button
                             type="button"
                             onClick={() => setSelected(q)}
@@ -218,7 +222,7 @@ export default function GuestQuotationsPage() {
                                 download={`Quotation-${q.referenceNumber}.pdf`}
                                 className="inline-flex min-h-[44px] items-center rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
                               >
-                                Download PDF
+                                PDF
                               </a>
                               <button
                                 type="button"
@@ -240,15 +244,6 @@ export default function GuestQuotationsPage() {
           )}
         </section>
       </main>
-
-      <div className="md:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white/95 p-3.5 shadow-lg backdrop-blur pb-safe">
-        <Link
-          href={href('/')}
-          className="flex min-h-[44px] w-full items-center justify-center rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700"
-        >
-          Browse Catalogue
-        </Link>
-      </div>
 
       <GuestQuotationModal
         quotation={selected}

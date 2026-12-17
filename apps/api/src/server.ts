@@ -8,6 +8,7 @@ import {
   ZodTypeProvider,
 } from 'fastify-type-provider-zod';
 import {
+  API_ERROR_CODES,
   ApiErrorResponseSchema,
   HealthResponseSchema,
   ReadinessResponseSchema,
@@ -41,11 +42,15 @@ import { importExportPlugin } from './import-export/import-export.plugin.js';
 import { whatsappPlugin } from './whatsapp/whatsapp.plugin.js';
 import { registerPerformanceHooks } from './performance.js';
 import {
+  extractRetryAfterSeconds,
+  extractSafeFieldErrors,
   getErrorCode,
   getRequestId,
-  getStatusCode,
   isValidationError,
   LOGGER_REDACT_PATHS,
+  resolveHttpErrorCode,
+  resolveHttpErrorMessage,
+  resolveHttpErrorStatus,
   serverErrorResponse as errorResponse,
 } from './server-helpers.js';
 
@@ -112,41 +117,39 @@ export async function buildServer({ config, database, storage, email }: ApiDepen
 
   app.setErrorHandler((error: unknown, request, reply) => {
     const validationError = isValidationError(error);
-    const errorStatusCode = getStatusCode(error);
-    const statusCode = validationError
-      ? 400
-      : errorStatusCode !== undefined && errorStatusCode >= 400 && errorStatusCode < 500
-        ? errorStatusCode
-        : 500;
+    const statusCode = resolveHttpErrorStatus(error, validationError);
 
     if (statusCode >= 500) {
       request.log.error({ errorCode: getErrorCode(error) }, 'Request failed');
     }
 
     if (statusCode === 429 || getErrorCode(error) === 'FST_ERR_RATE_LIMIT_EXCEEDED') {
+      const retryAfterSeconds = extractRetryAfterSeconds(error);
+      if (retryAfterSeconds !== undefined) {
+        reply.header('Retry-After', String(retryAfterSeconds));
+      }
       return reply
         .status(429)
-        .send(errorResponse('RATE_LIMIT_EXCEEDED', 'Too many requests.', request.id));
+        .send(
+          errorResponse(
+            API_ERROR_CODES.RATE_LIMIT_EXCEEDED,
+            'Too many requests.',
+            request.id,
+            retryAfterSeconds !== undefined ? { retryAfterSeconds } : undefined,
+          ),
+        );
     }
 
-    const code = validationError
-      ? 'VALIDATION_ERROR'
-      : statusCode === 404
-        ? 'NOT_FOUND'
-        : statusCode < 500
-          ? 'REQUEST_ERROR'
-          : 'INTERNAL_SERVER_ERROR';
-    const message =
-      statusCode === 404
-        ? 'Route not found'
-        : statusCode < 500
-          ? 'Request could not be processed'
-          : 'An internal error occurred';
-    return reply.status(statusCode).send(errorResponse(code, message, request.id));
+    const fieldErrors = validationError ? extractSafeFieldErrors(error) : undefined;
+    const code = resolveHttpErrorCode(statusCode, validationError);
+    const message = resolveHttpErrorMessage(statusCode);
+    return reply
+      .status(statusCode)
+      .send(errorResponse(code, message, request.id, fieldErrors ? { fieldErrors } : undefined));
   });
 
   app.setNotFoundHandler((request, reply) =>
-    reply.status(404).send(errorResponse('NOT_FOUND', 'Route not found', request.id)),
+    reply.status(404).send(errorResponse(API_ERROR_CODES.NOT_FOUND, 'Route not found', request.id)),
   );
 
   app.get('/api/v1/health', { schema: { response: { 200: HealthResponseSchema } } }, async () => ({

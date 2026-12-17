@@ -3,6 +3,8 @@
 import React, { createContext, useContext, useMemo } from 'react';
 import type { PublicShopProfile } from '@palnadu/contracts';
 import type { StorefrontClient } from '@palnadu/api-client/storefront-client';
+import { ConnectivityBanner } from '@palnadu/ui/connectivity-banner';
+import { NotificationBanner } from '@palnadu/ui/notification-banner';
 import { NotificationProvider } from '@palnadu/ui/notification-context';
 import { NavigationProvider } from './context/navigation';
 import { BasketProvider } from './context/basket-context';
@@ -37,6 +39,8 @@ export function StorefrontProvider({
     <ShopProvider shopSlug={shopSlug} shop={shop}>
       <ClientContext.Provider value={scopedClient}>
         <NotificationProvider>
+          <ConnectivityBanner />
+          <NotificationBanner variant="floating" />
           <NavigationProvider key={tenantKey}>
             <BasketProvider shopSlug={shopSlug}>{children}</BasketProvider>
           </NavigationProvider>

@@ -1,24 +1,20 @@
 'use client';
 
 import React, { Suspense } from 'react';
-import { SmartQuoteBrandMark } from '@palnadu/ui/smartquote-brand-mark';
 import { SmartQuotePageShell } from '@palnadu/ui/smartquote-shell';
 import { ResetPinOtpFlow } from '../components/admin/reset-pin-otp-form';
 
 export default function ForgotPasswordPage() {
   return (
     <SmartQuotePageShell>
-      <div className="flex items-center justify-center px-4 py-12 sm:px-6">
-        <div className="w-full max-w-md space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-          <div className="flex flex-col items-center text-center">
-            <a href="/">
-              <SmartQuoteBrandMark />
-            </a>
-            <h1 className="mt-5 font-bold text-2xl text-slate-900 tracking-tight">
+      <div className="flex items-center justify-center px-4 py-8 sm:px-6">
+        <div className="w-full max-w-md space-y-5 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <div className="text-center">
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
               Reset Your 6-Digit PIN
             </h1>
-            <p className="mt-1.5 text-sm text-slate-600">
-              Verify your email via a 6-digit OTP to unlock your account and set a new PIN.
+            <p className="mt-1 text-sm text-slate-600">
+              Verify your email with a 6-digit code to set a new PIN.
             </p>
           </div>
           <Suspense

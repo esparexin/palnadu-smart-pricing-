@@ -1,73 +1,44 @@
+import type { HealthResponse, ReadinessResponse } from '@palnadu/contracts';
 import {
-  SHOP_ID_HEADER,
-  type ApiErrorResponse,
-  type HealthResponse,
-  type ReadinessResponse,
-} from '@palnadu/contracts';
+  ApiClientError,
+  buildHeaders,
+  canRetryRequest,
+  createTimeoutSignal,
+  delay,
+  isAbortError,
+  normalizeTransportError,
+  parseResponsePayload,
+  toApiClientError,
+} from '@palnadu/api-client/transport-helpers';
 
-export class ApiClientError extends Error {
-  public readonly status: number;
-  public readonly code: string;
-  public readonly requestId?: string;
+export { ApiClientError };
 
-  constructor(status: number, message: string, code = 'API_ERROR', requestId?: string) {
-    super(message);
-    this.name = 'ApiClientError';
-    this.status = status;
-    this.code = code;
-    this.requestId = requestId;
-  }
-}
+const DEFAULT_REQUEST_TIMEOUT_MS = 15_000;
+const DEFAULT_RETRY_BASE_DELAY_MS = 250;
 
 export interface ApiClientOptions {
   baseUrl?: string;
+  timeoutMs?: number;
+  maxGetRetries?: number;
+  retryBaseDelayMs?: number;
 }
 
-function buildHeaders(
-  init?: RequestInit,
-  endpoint?: string,
-  activeShopId?: string | null,
-): Headers {
-  const headers = new Headers(init?.headers);
-  if (!headers.has('Accept')) {
-    headers.set('Accept', 'application/json');
-  }
-  const isFormData = typeof FormData !== 'undefined' && init?.body instanceof FormData;
-  if (init?.body && !headers.has('Content-Type') && !isFormData) {
-    headers.set('Content-Type', 'application/json');
-  }
-  if (activeShopId && endpoint?.startsWith('/api/v1/admin') && !headers.has(SHOP_ID_HEADER)) {
-    headers.set(SHOP_ID_HEADER, activeShopId);
-  }
-  return headers;
-}
-
-async function parseResponsePayload(response: Response): Promise<unknown> {
-  if (response.status === 204) {
-    return undefined;
-  }
-  try {
-    return await response.json();
-  } catch {
-    return null;
-  }
-}
-
-function handleError(response: Response, payload: unknown): never {
-  const err = payload as ApiErrorResponse | null;
-  const code = err?.error?.code ?? 'HTTP_ERROR';
-  const message = err?.error?.message ?? `Request failed with status code ${response.status}`;
-  const requestId = err?.error?.requestId;
-  throw new ApiClientError(response.status, message, code, requestId);
-}
+export type UnauthorizedHandler = (error: ApiClientError, endpoint: string) => void;
 
 export class ApiTransport {
   private readonly baseUrl: string;
+  private readonly timeoutMs: number;
+  private readonly maxGetRetries: number;
+  private readonly retryBaseDelayMs: number;
   private activeShopId: string | null = null;
+  private unauthorizedHandler: UnauthorizedHandler | null = null;
   protected readonly includeCredentials: boolean = false;
 
   constructor(options: ApiClientOptions = {}) {
     this.baseUrl = options.baseUrl ?? (process.env.NEXT_PUBLIC_API_URL || '');
+    this.timeoutMs = options.timeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS;
+    this.maxGetRetries = options.maxGetRetries ?? 1;
+    this.retryBaseDelayMs = options.retryBaseDelayMs ?? DEFAULT_RETRY_BASE_DELAY_MS;
   }
 
   public setActiveShopId(shopId: string | null): void {
@@ -78,23 +49,73 @@ export class ApiTransport {
     return this.activeShopId;
   }
 
-  public async request<T>(endpoint: string, init?: RequestInit): Promise<T> {
+  public setUnauthorizedHandler(handler: UnauthorizedHandler | null): void {
+    this.unauthorizedHandler = handler;
+  }
+
+  private async executeOnce<T>(endpoint: string, init?: RequestInit): Promise<T> {
     const url = `${this.baseUrl}${endpoint}`;
     const headers = buildHeaders(init, endpoint, this.activeShopId);
+    const externalSignal = init?.signal;
+    const timeout = createTimeoutSignal(this.timeoutMs, externalSignal);
 
-    const response = await fetch(url, {
-      ...(this.includeCredentials ? { credentials: 'include' as const } : {}),
-      ...init,
-      headers,
-    });
+    try {
+      const response = await fetch(url, {
+        ...(this.includeCredentials ? { credentials: 'include' as const } : {}),
+        ...init,
+        headers,
+        signal: timeout.signal,
+      });
 
-    const payload = await parseResponsePayload(response);
+      const payload = await parseResponsePayload(response);
 
-    if (!response.ok) {
-      handleError(response, payload);
+      if (!response.ok) {
+        const apiError = toApiClientError(response, payload);
+        if (response.status === 401 && this.unauthorizedHandler) {
+          this.unauthorizedHandler(apiError, endpoint);
+        }
+        throw apiError;
+      }
+
+      return payload as T;
+    } catch (error: unknown) {
+      if (isAbortError(error) && externalSignal?.aborted && !timeout.didTimeout()) {
+        throw error;
+      }
+      throw normalizeTransportError(error, timeout.didTimeout());
+    } finally {
+      timeout.cleanup();
     }
+  }
 
-    return payload as T;
+  public async request<T>(endpoint: string, init?: RequestInit): Promise<T> {
+    const method = init?.method ?? 'GET';
+    let attempt = 0;
+
+    while (true) {
+      try {
+        return await this.executeOnce<T>(endpoint, init);
+      } catch (error: unknown) {
+        if (isAbortError(error) && init?.signal?.aborted) {
+          throw error;
+        }
+        const apiError =
+          error instanceof ApiClientError ? error : normalizeTransportError(error, false);
+        if (
+          !canRetryRequest(
+            method,
+            apiError,
+            attempt,
+            this.maxGetRetries,
+            Boolean(init?.signal?.aborted),
+          )
+        ) {
+          throw apiError;
+        }
+        attempt += 1;
+        await delay(this.retryBaseDelayMs * attempt);
+      }
+    }
   }
 
   public async getHealth(): Promise<HealthResponse> {

@@ -1,6 +1,8 @@
 import React from 'react';
 import { SMARTQUOTE_BRAND } from '@palnadu/contracts/brand';
-import { FAQ_ITEMS, GETTING_STARTED_STEPS } from './smartquote-content';
+import { GETTING_STARTED_STEPS, WORKFLOW_STEPS } from './smartquote-content';
+import { SmartQuoteIcon } from './smartquote-icons';
+import { LandingFaqSection } from './smartquote-landing-faq';
 import {
   PageContainer,
   SmartQuotePrivacyPage,
@@ -12,25 +14,76 @@ export { SmartQuotePrivacyPage, SmartQuoteTermsPage };
 export function SmartQuoteAboutPage() {
   return (
     <PageContainer
-      eyebrow={SMARTQUOTE_BRAND.fullTitle}
-      title="About SmartQuote & Palnadu.dev"
-      subtitle="Engineering practical, transparent digital quotation infrastructure for commercial sellers and distributors."
+      title="About Us"
+      subtitle="Simple digital catalogues and private quotations for growing businesses."
     >
-      <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-3">
-        <h2 className="font-bold text-lg text-slate-900">Our Mission</h2>
-        <p>
-          Many distributors, integrators, and wholesale dealers rely on manual spreadsheets and
-          repetitive chat replies to send quotations. {SMARTQUOTE_BRAND.fullTitle} bridges the gap
-          between public product discovery and confidential B2B pricing.
-        </p>
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
+        <section className="sq-card sq-reveal space-y-1.5 rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm sm:p-5">
+          <div className="flex items-center gap-2">
+            <SmartQuoteIcon name="shield" />
+            <h2 className="text-xs font-bold text-slate-900 sm:text-base">Why SmartQuote</h2>
+          </div>
+          <p className="text-xs leading-relaxed text-slate-600 sm:text-sm">
+            Share products online while keeping rates private until you send an official quote.
+          </p>
+        </section>
+        <section className="sq-card sq-reveal space-y-1.5 rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm sm:p-5">
+          <div className="flex items-center gap-2">
+            <SmartQuoteIcon name="storefront" />
+            <h2 className="text-xs font-bold text-slate-900 sm:text-base">Separate Shops</h2>
+          </div>
+          <p className="text-xs leading-relaxed text-slate-600 sm:text-sm">
+            Each shop keeps its own catalogue, branding, pricing, and quotation PDFs isolated.
+          </p>
+        </section>
+      </div>
+
+      <section
+        id="how-it-works"
+        className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
+      >
+        <h2 className="text-base font-bold text-slate-900 sm:text-lg">How It Works</h2>
+        <ol className="grid grid-cols-2 gap-2.5 sm:gap-3">
+          {WORKFLOW_STEPS.map((item) => (
+            <li
+              key={item.step}
+              className="sq-reveal rounded-lg border border-slate-200 bg-slate-50 p-3 sm:p-3.5"
+            >
+              <div className="flex items-center gap-2">
+                <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-emerald-700 text-xs font-bold text-white">
+                  {item.step}
+                </span>
+                <h3 className="text-xs font-semibold text-slate-900 sm:text-sm">{item.title}</h3>
+              </div>
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-600 sm:text-sm">
+                {item.description}
+              </p>
+            </li>
+          ))}
+        </ol>
       </section>
-      <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-3">
-        <h2 className="font-bold text-lg text-slate-900">Built for Reliability &amp; Ownership</h2>
-        <p>
-          Every registered shop runs in a strict tenant-isolated boundary with server-authoritative
-          pricing, immutable quotation snapshots, and clean PDF generation—ensuring your business
-          data and customer enquiries stay private and accurate.
-        </p>
+
+      <section className="flex flex-col items-start justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 sm:flex-row sm:items-center">
+        <div>
+          <h2 className="text-sm font-bold text-emerald-950">Explore SmartQuote</h2>
+          <p className="text-xs text-emerald-900">
+            Browse active shops or register your business in minutes.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <a
+            href="/storefronts"
+            className="touch-target rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
+          >
+            Browse Storefronts
+          </a>
+          <a
+            href="/contact"
+            className="touch-target rounded-lg border border-emerald-300 bg-white px-4 py-2 text-xs font-semibold text-emerald-900 hover:bg-emerald-50"
+          >
+            Contact Us
+          </a>
+        </div>
       </section>
     </PageContainer>
   );
@@ -39,52 +92,71 @@ export function SmartQuoteAboutPage() {
 export function SmartQuoteContactPage() {
   return (
     <PageContainer
-      eyebrow={SMARTQUOTE_BRAND.fullTitle}
       title="Contact Us"
-      subtitle="Reach the SmartQuote & Palnadu.dev team for onboarding assistance, enterprise enquiries, or technical support."
+      subtitle="Get help with onboarding, product imports, or common questions."
     >
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-        <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-2">
-          <h2 className="font-bold text-base text-slate-900">General &amp; Sales Enquiries</h2>
-          <p className="text-slate-600">
-            Questions about onboarding your business or multi-shop setups.
-          </p>
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
+        <section className="sq-card sq-reveal flex flex-col justify-between space-y-1.5 rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm sm:p-4">
+          <div>
+            <div className="flex items-center gap-1.5">
+              <SmartQuoteIcon name="mail" />
+              <h2 className="text-xs font-bold text-slate-900 sm:text-sm">
+                Sales &amp; Onboarding
+              </h2>
+            </div>
+            <p className="mt-1 text-xs text-slate-600">Questions about setting up your shop.</p>
+          </div>
           <p className="pt-1 font-semibold text-emerald-800">
-            <a href={`mailto:${SMARTQUOTE_BRAND.contactEmail}`} className="hover:underline">
+            <a
+              href={`mailto:${SMARTQUOTE_BRAND.contactEmail}`}
+              className="break-all text-xs hover:underline sm:text-sm"
+            >
               {SMARTQUOTE_BRAND.contactEmail}
             </a>
           </p>
         </section>
-        <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-2">
-          <h2 className="font-bold text-base text-slate-900">Technical Support</h2>
-          <p className="text-slate-600">
-            Need help configuring your catalogue, CSV imports, or quotation terms?
-          </p>
+        <section className="sq-card sq-reveal flex flex-col justify-between space-y-1.5 rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm sm:p-4">
+          <div>
+            <div className="flex items-center gap-1.5">
+              <SmartQuoteIcon name="mail" />
+              <h2 className="text-xs font-bold text-slate-900 sm:text-sm">Technical Support</h2>
+            </div>
+            <p className="mt-1 text-xs text-slate-600">
+              Help with catalogues, CSV imports, or quotes.
+            </p>
+          </div>
           <p className="pt-1 font-semibold text-emerald-800">
-            <a href={`mailto:${SMARTQUOTE_BRAND.supportEmail}`} className="hover:underline">
+            <a
+              href={`mailto:${SMARTQUOTE_BRAND.supportEmail}`}
+              className="break-all text-xs hover:underline sm:text-sm"
+            >
               {SMARTQUOTE_BRAND.supportEmail}
             </a>
           </p>
         </section>
       </div>
-      <section className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-6 space-y-3">
-        <h2 className="font-bold text-base text-emerald-950">Ready to get started right away?</h2>
-        <p className="text-emerald-900">
-          Shop owners can self-register, configure their storefront profile, and start publishing
-          products immediately.
-        </p>
-        <div className="flex flex-wrap gap-3 pt-1">
+
+      <LandingFaqSection />
+
+      <section className="flex flex-col items-start justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 sm:flex-row sm:items-center">
+        <div>
+          <h2 className="text-sm font-bold text-emerald-950">Ready to get started?</h2>
+          <p className="text-xs text-emerald-900">
+            Create your shop account and add products today.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
           <a
             href="/register"
-            className="touch-target rounded-lg bg-emerald-700 px-4 py-2 font-semibold text-sm text-white hover:bg-emerald-800"
+            className="touch-target rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
           >
             Register Your Shop
           </a>
           <a
             href="/support"
-            className="touch-target rounded-lg border border-emerald-300 bg-white px-4 py-2 font-semibold text-sm text-emerald-900 hover:bg-emerald-50"
+            className="touch-target rounded-lg border border-emerald-300 bg-white px-4 py-2 text-xs font-semibold text-emerald-900 hover:bg-emerald-50"
           >
-            View Support &amp; FAQs
+            Setup Guide
           </a>
         </div>
       </section>
@@ -94,39 +166,49 @@ export function SmartQuoteContactPage() {
 
 export function SmartQuoteSupportPage() {
   return (
-    <PageContainer
-      eyebrow={SMARTQUOTE_BRAND.fullTitle}
-      title="Support & Getting Started"
-      subtitle="Step-by-step onboarding instructions and answers to common shop owner and customer questions."
-    >
-      <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
-        <h2 className="font-bold text-lg text-slate-900">Shop Owner Onboarding Checklist</h2>
-        <ol className="space-y-3">
+    <PageContainer title="Support" subtitle="Quick setup steps and helpful resources.">
+      <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <h2 className="text-base font-bold text-slate-900">Getting Started</h2>
+        <ol className="grid grid-cols-2 gap-2.5 sm:gap-3">
           {GETTING_STARTED_STEPS.map((step) => (
-            <li key={step.step} className="flex items-start gap-3">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-100 font-bold text-xs text-emerald-800">
-                {step.step}
-              </span>
-              <div>
-                <p className="font-semibold text-slate-900">{step.title}</p>
-                <p className="text-slate-600">{step.description}</p>
+            <li
+              key={step.step}
+              className="rounded-lg border border-slate-200 bg-slate-50 p-3 sm:p-3.5"
+            >
+              <div className="flex items-center gap-2">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-800">
+                  {step.step}
+                </span>
+                <h3 className="text-xs font-semibold text-slate-900 sm:text-sm">{step.title}</h3>
               </div>
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-600 sm:text-sm">
+                {step.description}
+              </p>
             </li>
           ))}
         </ol>
       </section>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
-        <h2 className="font-bold text-lg text-slate-900">Frequently Asked Questions</h2>
-        <div className="divide-y divide-slate-200">
-          {FAQ_ITEMS.map((faq) => (
-            <details key={faq.question} className="py-3">
-              <summary className="cursor-pointer font-semibold text-slate-900">
-                {faq.question}
-              </summary>
-              <p className="mt-2 text-slate-600">{faq.answer}</p>
-            </details>
-          ))}
+      <section className="flex flex-col items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:p-5">
+        <div>
+          <h2 className="text-sm font-bold text-slate-900 sm:text-base">Have a question?</h2>
+          <p className="text-xs text-slate-600 sm:text-sm">
+            Browse answers to common questions or email our support team.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <a
+            href="/contact#faq"
+            className="touch-target rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800 sm:text-sm"
+          >
+            View FAQs &amp; Contact
+          </a>
+          <a
+            href="/about#how-it-works"
+            className="touch-target rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 sm:text-sm"
+          >
+            How It Works
+          </a>
         </div>
       </section>
     </PageContainer>

@@ -2,26 +2,36 @@
 
 import React, { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { AuthProvider, useAuth } from '../context/auth-context';
+import { ErrorBoundary } from '@palnadu/ui/error-boundary';
+import { HttpErrorPage } from '@palnadu/ui/http-error-page';
+import { LoadingState } from '@palnadu/ui/loading-state';
 import { AdminHeader } from '../components/admin-header';
 import { AdminNav } from '../components/admin-nav';
 import { CatalogueTabs } from '../components/admin/catalogue-tabs';
-import { LoadingState } from '@palnadu/ui/loading-state';
-import { NotificationBanner } from '@palnadu/ui/notification-banner';
+import { AuthProvider, useAuth } from '../context/auth-context';
+import { canAccessAdminPath } from '../lib/admin-route-permissions';
 
 function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { isLoading, isAuthenticated, activeShopId } = useAuth();
+  const {
+    isLoading,
+    isAuthenticated,
+    authError,
+    sessionExpired,
+    refreshUser,
+    activeShopId,
+    hasAnyPermission,
+  } = useAuth();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const isLoginPage = pathname === '/admin/login';
 
   useEffect(() => {
-    if (!isLoading && !isAuthenticated && !isLoginPage) {
-      router.replace('/login');
+    if (!isLoading && !isAuthenticated && !authError && !isLoginPage) {
+      router.replace(sessionExpired ? '/login?reason=session_expired' : '/login');
     }
-  }, [isLoading, isAuthenticated, isLoginPage, router]);
+  }, [isLoading, isAuthenticated, authError, sessionExpired, isLoginPage, router]);
 
   useEffect(() => {
     if (!isMobileMenuOpen) return;
@@ -47,9 +57,24 @@ function AdminShell({ children }: { children: React.ReactNode }) {
     );
   }
 
+  if (authError) {
+    return (
+      <HttpErrorPage
+        error={authError}
+        variant="admin"
+        homeHref="/admin"
+        homeLabel="Retry Workspace"
+        loginHref="/login"
+        onRetry={() => void refreshUser()}
+      />
+    );
+  }
+
   if (!isAuthenticated) {
     return null;
   }
+
+  const hasRouteAccess = canAccessAdminPath(pathname, hasAnyPermission);
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50">
@@ -117,10 +142,21 @@ function AdminShell({ children }: { children: React.ReactNode }) {
           tabIndex={-1}
           className="min-w-0 flex-1 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 lg:pb-8 focus:outline-none"
         >
-          <NotificationBanner />
           <div key={activeShopId ?? 'default'}>
-            <CatalogueTabs />
-            {children}
+            {hasRouteAccess ? (
+              <>
+                <CatalogueTabs />
+                <ErrorBoundary title="Module rendering error">{children}</ErrorBoundary>
+              </>
+            ) : (
+              <HttpErrorPage
+                status={403}
+                variant="admin"
+                embedded
+                homeHref="/admin"
+                homeLabel="Return to Dashboard"
+              />
+            )}
           </div>
         </main>
       </div>

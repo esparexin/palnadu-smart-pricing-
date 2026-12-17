@@ -148,4 +148,96 @@ describe('ApiClient', () => {
     const res = await client.logout();
     expect(res).toEqual({ success: true });
   });
+
+  it('extracts fieldErrors, retryAfterSeconds, and invokes unauthorized handler on 401', async () => {
+    const onUnauthorized = vi.fn();
+    const client = new ApiClient({ retryBaseDelayMs: 0 });
+    client.setUnauthorizedHandler(onUnauthorized);
+
+    globalThis.fetch = vi.fn().mockResolvedValueOnce({
+      ok: false,
+      status: 400,
+      json: async () => ({
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: 'Request could not be processed',
+          requestId: 'req-val',
+          details: {
+            fieldErrors: [{ field: 'email', message: 'Invalid email' }],
+          },
+        },
+      }),
+    });
+
+    await expect(client.login({ email: 'bad', password: 'x' })).rejects.toMatchObject({
+      status: 400,
+      code: 'VALIDATION_ERROR',
+      fieldErrors: { email: 'Invalid email' },
+    });
+
+    globalThis.fetch = vi.fn().mockResolvedValueOnce({
+      ok: false,
+      status: 401,
+      json: async () => ({
+        error: { code: 'UNAUTHORIZED', message: 'Session expired', requestId: 'req-exp' },
+      }),
+    });
+
+    await expect(client.getMe()).rejects.toMatchObject({ status: 401, code: 'UNAUTHORIZED' });
+    expect(onUnauthorized).toHaveBeenCalledTimes(1);
+  });
+
+  it('retries transient 503 on GET once and does not retry POST mutations', async () => {
+    const client = new ApiClient({ maxGetRetries: 1, retryBaseDelayMs: 0 });
+    const fetchGetMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 503,
+        headers: new Headers({ 'Retry-After': '2' }),
+        json: async () => ({
+          error: { code: 'SERVICE_UNAVAILABLE', message: 'Busy', requestId: 'req-503' },
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ status: 'ok' }),
+      });
+
+    globalThis.fetch = fetchGetMock;
+    const health = await client.getHealth();
+    expect(health).toEqual({ status: 'ok' });
+    expect(fetchGetMock).toHaveBeenCalledTimes(2);
+
+    const fetchPostMock = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 503,
+      json: async () => ({
+        error: { code: 'SERVICE_UNAVAILABLE', message: 'Busy', requestId: 'req-post' },
+      }),
+    });
+    globalThis.fetch = fetchPostMock;
+    await expect(client.logout()).rejects.toMatchObject({ status: 503 });
+    expect(fetchPostMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('normalizes timeouts into REQUEST_TIMEOUT ApiClientError', async () => {
+    const client = new ApiClient({ timeoutMs: 10, maxGetRetries: 0, retryBaseDelayMs: 0 });
+    globalThis.fetch = vi.fn((_url: string | URL | Request, init?: RequestInit) => {
+      return new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => {
+          const err = new Error('Aborted');
+          err.name = 'AbortError';
+          reject(err);
+        });
+      });
+    });
+
+    await expect(client.getHealth()).rejects.toMatchObject({
+      status: 408,
+      code: 'REQUEST_TIMEOUT',
+      isTimeout: true,
+    });
+  });
 });

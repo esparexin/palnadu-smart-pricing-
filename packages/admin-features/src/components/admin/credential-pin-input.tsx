@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { PIN_POLICY } from '@palnadu/contracts';
+import { buildFieldDescribedBy, FieldError, fieldInputClass } from '@palnadu/ui/form-field';
 import { sanitizeCredentialInput } from './credential-form-config';
 
 function resolveInputAttrs(isPin: boolean, minLength?: number, maxLength?: number) {
@@ -31,6 +32,8 @@ export function CredentialPinInput({
   label = '6-Digit Security PIN',
   value,
   onChange,
+  onBlur,
+  error,
   isPin = true,
   minLength,
   maxLength,
@@ -44,6 +47,8 @@ export function CredentialPinInput({
   label?: string;
   value: string;
   onChange: (value: string) => void;
+  onBlur?: () => void;
+  error?: string | null;
   isPin?: boolean;
   minLength?: number;
   maxLength?: number;
@@ -54,6 +59,8 @@ export function CredentialPinInput({
 }) {
   const [visible, setVisible] = useState(false);
   const attrs = resolveInputAttrs(isPin, minLength, maxLength);
+  const hasError = Boolean(error);
+  const describedBy = buildFieldDescribedBy(id, Boolean(helperText), hasError);
 
   return (
     <div>
@@ -77,8 +84,11 @@ export function CredentialPinInput({
           required
           value={value}
           onChange={(e) => onChange(sanitizeCredentialInput(e.target.value, isPin))}
+          onBlur={onBlur}
           disabled={disabled}
-          className={`block w-full rounded-lg border border-slate-300 px-3 py-2.5 pr-16 text-slate-900 shadow-sm focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600 sm:text-sm disabled:bg-slate-100 ${attrs.extraClass}`}
+          aria-invalid={hasError}
+          aria-describedby={describedBy}
+          className={fieldInputClass(hasError, 'emerald', `pr-16 ${attrs.extraClass}`)}
         />
         <button
           type="button"
@@ -89,7 +99,12 @@ export function CredentialPinInput({
           {visible ? 'Hide' : 'Show'}
         </button>
       </div>
-      {helperText && <p className="mt-1 text-[11px] text-slate-500">{helperText}</p>}
+      {helperText && (
+        <p id={`${id}-help`} className="mt-1 text-[11px] text-slate-500">
+          {helperText}
+        </p>
+      )}
+      <FieldError id={`${id}-error`} error={error} />
     </div>
   );
 }

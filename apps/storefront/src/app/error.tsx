@@ -1,10 +1,17 @@
 'use client';
 import Screen from '@palnadu/storefront-features/screens/error';
-export default function Page({ reset }: { reset: () => void }) {
+export default function Page({
+  error,
+  reset,
+}: {
+  error: Error & { digest?: string };
+  reset: () => void;
+}) {
   return (
     <Screen
+      error={error}
       reset={reset}
-      message="An unexpected error occurred while loading this page. Our engineering team has been alerted."
+      message="An unexpected error occurred while loading this page."
     />
   );
 }

@@ -1,11 +1,21 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import { validateNewPassword, validateNewPin } from '@palnadu/contracts';
 import { ApiClientError, apiClient } from '@palnadu/api-client';
+import { InlineAlert } from '@palnadu/ui/inline-alert';
 import { useNotification } from '@palnadu/ui/notification-context';
+import { useFormValidation } from '@palnadu/ui/use-form-validation';
 import { useAuth } from '../../context/auth-context';
-import { PASSWORD_UI, PIN_UI, validateCredentialChange } from './credential-form-config';
+import { PASSWORD_UI, PIN_UI } from './credential-form-config';
 import { CredentialPinInput } from './credential-pin-input';
+
+type CredentialValues = { currentPassword: string; newPassword: string; confirmPassword: string };
+const FIELD_IDS = {
+  currentPassword: 'current-password',
+  newPassword: 'new-password',
+  confirmPassword: 'confirm-password',
+} as const;
 
 export function ChangePasswordCard() {
   const { user } = useAuth();
@@ -14,15 +24,44 @@ export function ChangePasswordCard() {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   const isPinOwner = user?.accountType !== 'platform_admin';
   const ui = isPinOwner ? PIN_UI : PASSWORD_UI;
+  const kind = isPinOwner ? 'PIN' : 'password';
+
+  const validators = useMemo(
+    () => ({
+      currentPassword: (v: CredentialValues) =>
+        v.currentPassword
+          ? null
+          : isPinOwner
+            ? 'Current 6-digit PIN is required.'
+            : 'Current password is required.',
+      newPassword: (v: CredentialValues) => {
+        if (v.newPassword === v.currentPassword && v.currentPassword) {
+          return `New ${kind} must be different from your current ${kind}.`;
+        }
+        return isPinOwner
+          ? validateNewPin(v.newPassword)
+          : validateNewPassword(v.newPassword, { email: user?.email, name: user?.name });
+      },
+      confirmPassword: (v: CredentialValues) =>
+        v.newPassword === v.confirmPassword ? null : `New ${kind} and confirmation do not match.`,
+    }),
+    [isPinOwner, kind, user?.email, user?.name],
+  );
+
+  const validation = useFormValidation<
+    CredentialValues,
+    'currentPassword' | 'newPassword' | 'confirmPassword'
+  >({ validators, fieldIds: FIELD_IDS });
+
+  const values: CredentialValues = { currentPassword, newPassword, confirmPassword };
 
   const fields = [
     {
       id: 'current-password',
-      name: 'currentPassword',
+      name: 'currentPassword' as const,
       label: ui.currentLabel,
       autoComplete: 'current-password',
       minLength: 1,
@@ -31,7 +70,7 @@ export function ChangePasswordCard() {
     },
     {
       id: 'new-password',
-      name: 'newPassword',
+      name: 'newPassword' as const,
       label: ui.newLabel,
       autoComplete: 'new-password',
       minLength: ui.minLength,
@@ -40,27 +79,18 @@ export function ChangePasswordCard() {
     },
     {
       id: 'confirm-password',
-      name: 'confirmPassword',
+      name: 'confirmPassword' as const,
       label: ui.confirmLabel,
       autoComplete: 'new-password',
       minLength: ui.minLength,
       value: confirmPassword,
       setter: setConfirmPassword,
     },
-  ] as const;
+  ];
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setError(null);
-    const issue = validateCredentialChange({
-      currentPassword,
-      newPassword,
-      confirmPassword,
-      isPinOwner,
-      email: user?.email,
-      name: user?.name,
-    });
-    if (issue) return setError(issue);
+    if (!validation.validateForm(values)) return;
 
     setSubmitting(true);
     try {
@@ -68,9 +98,14 @@ export function ChangePasswordCard() {
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
+      validation.resetValidation();
       notify({ type: 'success', message: ui.success });
     } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : 'Unable to update credentials.');
+      if (err instanceof ApiClientError) {
+        validation.applyServerError(err, err.message);
+      } else {
+        validation.setFormError('Unable to update credentials.');
+      }
     } finally {
       setSubmitting(false);
     }
@@ -82,15 +117,15 @@ export function ChangePasswordCard() {
         <h2 className="font-semibold text-base text-slate-900">{ui.heading}</h2>
         <p className="mt-0.5 text-slate-500 text-xs">{ui.subtitle}</p>
       </div>
-      {error && (
-        <div
-          role="alert"
-          className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-red-800 text-sm"
-        >
-          {error}
-        </div>
+      {validation.formError && (
+        <InlineAlert
+          tone="error"
+          message={validation.formError}
+          onDismiss={() => validation.setFormError(null)}
+          className="mt-4"
+        />
       )}
-      <form onSubmit={handleSubmit} noValidate className="mt-4 space-y-4">
+      <form onSubmit={handleSubmit} noValidate aria-busy={submitting} className="mt-4 space-y-4">
         <input
           type="email"
           name="username"
@@ -108,7 +143,12 @@ export function ChangePasswordCard() {
             name={field.name}
             label={field.label}
             value={field.value}
-            onChange={field.setter}
+            onChange={(next) => {
+              field.setter(next);
+              validation.onFieldChange(field.name, { ...values, [field.name]: next });
+            }}
+            onBlur={() => validation.onFieldBlur(field.name, values)}
+            error={validation.getError(field.name)}
             isPin={isPinOwner}
             minLength={field.minLength}
             maxLength={ui.maxLength}

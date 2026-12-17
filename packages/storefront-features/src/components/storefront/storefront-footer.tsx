@@ -3,80 +3,59 @@
 import React from 'react';
 import Link from 'next/link';
 import { SMARTQUOTE_BRAND } from '@palnadu/contracts/brand';
-import { PRICING_DISCLOSURES } from '@palnadu/contracts/pricing-disclosures';
 import { useShop } from '../../context/shop-context';
 
 export function StorefrontFooter({ address }: { address?: string }) {
   const { shop, displayName, href } = useShop();
   const displayAddress = shop?.registeredAddress || address;
+  const contact = [shop?.contactPhone, shop?.contactEmail].filter(Boolean).join(' · ');
 
   return (
     <footer className="border-t border-slate-200 bg-white">
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
-          <div>
-            <h3 className="text-sm font-semibold tracking-wider text-slate-900 uppercase">
-              {displayName}
-            </h3>
-            <p className="mt-2 text-sm text-slate-600">
-              Browse our product catalogue and add items to your quote basket for custom pricing and
-              volume quotations.
-            </p>
+      <div className="mx-auto max-w-7xl space-y-3 px-3 py-5 text-xs text-slate-600 sm:px-6 lg:px-8">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="space-y-1">
+            <p className="text-sm font-semibold text-slate-900">{displayName}</p>
             {displayAddress && (
-              <address className="mt-2 not-italic text-sm text-slate-600">{displayAddress}</address>
+              <address className="not-italic text-slate-600">{displayAddress}</address>
             )}
-            {(shop?.contactPhone || shop?.contactEmail) && (
-              <p className="mt-1 text-xs text-slate-500">
-                {[shop.contactPhone, shop.contactEmail].filter(Boolean).join(' · ')}
-              </p>
-            )}
+            {contact && <p className="text-slate-500">{contact}</p>}
           </div>
-          <div>
-            <h3 className="text-sm font-semibold tracking-wider text-slate-900 uppercase">
-              Navigation
-            </h3>
-            <ul className="mt-2 space-y-2">
-              <li>
-                <Link
-                  href={href('/')}
-                  className="text-sm text-slate-600 hover:text-blue-600 focus:outline-none focus:underline"
-                >
-                  All Products
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href={href('/categories')}
-                  className="text-sm text-slate-600 hover:text-blue-600 focus:outline-none focus:underline"
-                >
-                  Categories
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href={href('/basket')}
-                  className="text-sm text-slate-600 hover:text-blue-600 focus:outline-none focus:underline"
-                >
-                  Quote Basket
-                </Link>
-              </li>
-            </ul>
-          </div>
-          <div>
-            <h3 className="text-sm font-semibold tracking-wider text-slate-900 uppercase">
-              Pricing Transparency
-            </h3>
-            <p className="mt-2 text-xs text-slate-500 leading-relaxed">
-              {PRICING_DISCLOSURES.PRIMARY}
-            </p>
-          </div>
+
+          <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+            <Link
+              href={href('/')}
+              className="hover:text-blue-600 focus:outline-none focus:underline"
+            >
+              Products
+            </Link>
+            <Link
+              href={href('/categories')}
+              className="hover:text-blue-600 focus:outline-none focus:underline"
+            >
+              Categories
+            </Link>
+            <Link
+              href={href('/quotations')}
+              className="hover:text-blue-600 focus:outline-none focus:underline"
+            >
+              Quotations
+            </Link>
+            <Link
+              href={href('/basket')}
+              className="hover:text-blue-600 focus:outline-none focus:underline"
+            >
+              Basket
+            </Link>
+          </nav>
         </div>
-        <div className="mt-8 flex flex-col items-center justify-between gap-2 border-t border-slate-200 pt-6 text-center text-xs text-slate-500 sm:flex-row">
+
+        <div className="flex flex-col gap-1 border-t border-slate-100 pt-3 text-slate-500 sm:flex-row sm:items-center sm:justify-between">
           <span>
-            &copy; {new Date().getFullYear()} {displayName}. All rights reserved.
+            &copy; {new Date().getFullYear()} {displayName}. Prices are shared via official quote.
           </span>
           <a href="/" className="font-medium text-slate-600 hover:text-emerald-700">
-            {SMARTQUOTE_BRAND.fullTitle}
+            Powered by {SMARTQUOTE_BRAND.name}
           </a>
         </div>
       </div>

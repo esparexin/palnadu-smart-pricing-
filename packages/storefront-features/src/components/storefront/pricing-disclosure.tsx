@@ -8,34 +8,20 @@ export interface PricingDisclosureProps {
 
 export function PricingDisclosure({ variant = 'primary', className = '' }: PricingDisclosureProps) {
   if (variant === 'compact') {
-    return (
-      <p className={`text-[11px] text-slate-500 italic ${className}`}>
-        {PRICING_DISCLOSURES.COMPACT}
-      </p>
-    );
+    return <p className={`text-xs text-slate-500 ${className}`}>Price shared by official quote.</p>;
   }
 
-  if (variant === 'basket') {
-    return (
-      <div
-        className={`rounded-xl border border-blue-100 bg-blue-50/70 p-4 text-xs text-slate-700 ${className}`}
-      >
-        <div className="font-bold uppercase tracking-wider text-blue-900 mb-1">
-          Indicative Quotation Estimate Notice
-        </div>
-        <p className="text-slate-600 leading-relaxed">{PRICING_DISCLOSURES.BASKET}</p>
-      </div>
-    );
-  }
+  const fullText = variant === 'basket' ? PRICING_DISCLOSURES.BASKET : PRICING_DISCLOSURES.PRIMARY;
 
   return (
-    <div
-      className={`rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-600 ${className}`}
+    <details
+      className={`rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600 ${className}`}
     >
-      <div className="font-bold uppercase tracking-wider text-slate-700 mb-1">
-        Pricing Transparency Disclosure
-      </div>
-      <p className="leading-relaxed text-slate-600">{PRICING_DISCLOSURES.PRIMARY}</p>
-    </div>
+      <summary className="cursor-pointer font-medium text-slate-700 select-none">
+        Prices are shared via official quote and confirmed when issued.{' '}
+        <span className="text-blue-700 underline">Details</span>
+      </summary>
+      <p className="mt-2 leading-relaxed text-slate-600">{fullText}</p>
+    </details>
   );
 }
