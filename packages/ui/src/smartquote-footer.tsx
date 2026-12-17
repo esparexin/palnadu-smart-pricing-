@@ -1,100 +1,47 @@
 import React from 'react';
 import { SMARTQUOTE_BRAND } from '@palnadu/contracts/brand';
 import { SmartQuoteBrandMark } from './smartquote-brand-mark';
+import { PRIMARY_NAV_LINKS } from './smartquote-content';
 
-export function SmartQuoteFooter({
-  loginHref = '/login',
-  registerHref = '/register',
-}: {
-  loginHref?: string;
-  registerHref?: string;
-}) {
+export function SmartQuoteFooter({ registerHref = '/register' }: { registerHref?: string }) {
   return (
     <footer className="border-t border-slate-200 bg-slate-900 text-slate-300">
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="space-y-3">
+      <div className="mx-auto max-w-7xl space-y-4 px-4 py-6 sm:px-6 lg:px-8">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-1">
             <SmartQuoteBrandMark tone="dark" />
-            <p className="text-sm text-slate-400 leading-relaxed">{SMARTQUOTE_BRAND.description}</p>
+            <p className="text-xs text-slate-400">
+              Support:{' '}
+              <a href={`mailto:${SMARTQUOTE_BRAND.supportEmail}`} className="hover:text-white">
+                {SMARTQUOTE_BRAND.supportEmail}
+              </a>
+            </p>
           </div>
 
-          <div>
-            <h3 className="text-xs font-semibold tracking-wider text-white uppercase">Platform</h3>
-            <ul className="mt-3 space-y-2 text-sm">
-              <li>
-                <a href="/#features" className="hover:text-white">
-                  Features &amp; Workflow
-                </a>
-              </li>
-              <li>
-                <a href="/#comparison" className="hover:text-white">
-                  Before vs. After SmartQuote
-                </a>
-              </li>
-              <li>
-                <a href="/storefronts" className="hover:text-white">
-                  Browse Live Storefronts
-                </a>
-              </li>
-              <li>
-                <a href="/#faq" className="hover:text-white">
-                  FAQs
-                </a>
-              </li>
-            </ul>
-          </div>
-
-          <div>
-            <h3 className="text-xs font-semibold tracking-wider text-white uppercase">Company</h3>
-            <ul className="mt-3 space-y-2 text-sm">
-              <li>
-                <a href="/about" className="hover:text-white">
-                  About Us
-                </a>
-              </li>
-              <li>
-                <a href="/support" className="hover:text-white">
-                  Support &amp; Getting Started
-                </a>
-              </li>
-              <li>
-                <a href="/contact" className="hover:text-white">
-                  Contact Us
-                </a>
-              </li>
-              <li>
-                <a href={loginHref} className="hover:text-white">
-                  Sign In
-                </a>
-              </li>
-              <li>
-                <a href={registerHref} className="hover:text-white">
-                  Register Your Shop
-                </a>
-              </li>
-            </ul>
-          </div>
-
-          <div>
-            <h3 className="text-xs font-semibold tracking-wider text-white uppercase">Legal</h3>
-            <ul className="mt-3 space-y-2 text-sm">
-              <li>
-                <a href="/privacy" className="hover:text-white">
-                  Privacy Policy
-                </a>
-              </li>
-              <li>
-                <a href="/terms" className="hover:text-white">
-                  Terms &amp; Conditions
-                </a>
-              </li>
-            </ul>
-            <p className="mt-4 text-xs text-slate-400">Support: {SMARTQUOTE_BRAND.supportEmail}</p>
-          </div>
+          <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+            {PRIMARY_NAV_LINKS.map((item) => (
+              <a key={item.href} href={item.href} className="hover:text-white">
+                {item.label}
+              </a>
+            ))}
+            <a href={registerHref} className="hover:text-white">
+              Register
+            </a>
+          </nav>
         </div>
 
-        <div className="mt-10 border-t border-slate-800 pt-6 text-center text-xs text-slate-400">
-          &copy; {new Date().getFullYear()} {SMARTQUOTE_BRAND.fullTitle}. All rights reserved.
+        <div className="flex flex-col gap-2 border-t border-slate-800 pt-4 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between">
+          <span>
+            &copy; {new Date().getFullYear()} {SMARTQUOTE_BRAND.fullTitle}. All rights reserved.
+          </span>
+          <div className="flex items-center gap-4">
+            <a href="/privacy" className="hover:text-white">
+              Privacy Policy
+            </a>
+            <a href="/terms" className="hover:text-white">
+              Terms &amp; Conditions
+            </a>
+          </div>
         </div>
       </div>
     </footer>

@@ -4,7 +4,6 @@ import React, { Suspense, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { PASSWORD_POLICY, validateNewPassword } from '@palnadu/contracts';
 import { ApiClientError, apiClient } from '@palnadu/api-client';
-import { SmartQuoteBrandMark } from '@palnadu/ui/smartquote-brand-mark';
 import { SmartQuotePageShell } from '@palnadu/ui/smartquote-shell';
 
 function ResetPasswordForm() {
@@ -53,7 +52,7 @@ function ResetPasswordForm() {
     return (
       <div
         role="status"
-        className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900 space-y-3"
+        className="space-y-3 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900"
       >
         <p className="font-medium">{successMessage}</p>
         <a href="/login" className="inline-block font-semibold text-emerald-800 hover:underline">
@@ -68,7 +67,7 @@ function ResetPasswordForm() {
       {error && (
         <div
           role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 p-3.5 text-sm font-medium text-red-800"
+          className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-800"
         >
           {error}
         </div>
@@ -94,7 +93,7 @@ function ResetPasswordForm() {
           value={newPassword}
           onChange={(e) => setNewPassword(e.target.value)}
           disabled={submitting}
-          className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm shadow-sm focus:border-emerald-600 focus:outline-none"
+          className="mt-1 block min-h-[44px] w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-emerald-600 focus:outline-none"
         />
       </div>
       <div>
@@ -109,13 +108,13 @@ function ResetPasswordForm() {
           value={confirmPassword}
           onChange={(e) => setConfirmPassword(e.target.value)}
           disabled={submitting}
-          className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm shadow-sm focus:border-emerald-600 focus:outline-none"
+          className="mt-1 block min-h-[44px] w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-emerald-600 focus:outline-none"
         />
       </div>
       <button
         type="submit"
         disabled={submitting}
-        className="touch-target w-full justify-center rounded-lg bg-emerald-700 px-4 py-2.5 font-semibold text-sm text-white hover:bg-emerald-800 disabled:opacity-60"
+        className="touch-target w-full justify-center rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-60"
       >
         {submitting ? 'Updating Password...' : 'Set New Password'}
       </button>
@@ -126,17 +125,14 @@ function ResetPasswordForm() {
 export default function ResetPasswordPage() {
   return (
     <SmartQuotePageShell>
-      <div className="flex items-center justify-center px-4 py-12 sm:px-6">
-        <div className="w-full max-w-md space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-          <div className="flex flex-col items-center text-center">
-            <a href="/">
-              <SmartQuoteBrandMark />
-            </a>
-            <h1 className="mt-5 font-bold text-2xl text-slate-900 tracking-tight">
+      <div className="flex items-center justify-center px-4 py-8 sm:px-6">
+        <div className="w-full max-w-md space-y-5 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <div className="text-center">
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
               Choose a New Password
             </h1>
-            <p className="mt-1.5 text-sm text-slate-600">
-              Setting a new password will sign out any active sessions.
+            <p className="mt-1 text-sm text-slate-600">
+              Active sessions will be signed out after reset.
             </p>
           </div>
           <Suspense fallback={<p className="text-center text-sm text-slate-500">Loading...</p>}>

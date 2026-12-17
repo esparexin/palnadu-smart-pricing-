@@ -3,7 +3,6 @@
 import React, { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ApiClientError, apiClient } from '@palnadu/api-client';
-import { SmartQuoteBrandMark } from '@palnadu/ui/smartquote-brand-mark';
 import { SmartQuotePageShell } from '@palnadu/ui/smartquote-shell';
 
 function VerifyEmailBody() {
@@ -61,18 +60,18 @@ function VerifyEmailBody() {
           {message}
         </div>
       )}
-      <div className="flex flex-wrap justify-center gap-3 pt-2">
+      <div className="flex flex-wrap justify-center gap-2.5 pt-2">
         <a
           href="/admin"
-          className="touch-target rounded-lg bg-emerald-700 px-5 py-2.5 font-semibold text-sm text-white hover:bg-emerald-800"
+          className="touch-target rounded-lg bg-emerald-700 px-5 py-2 text-sm font-semibold text-white hover:bg-emerald-800"
         >
           Go to Dashboard
         </a>
         <a
           href="/login"
-          className="touch-target rounded-lg border border-slate-300 bg-white px-5 py-2.5 font-semibold text-sm text-slate-800 hover:bg-slate-50"
+          className="touch-target rounded-lg border border-slate-300 bg-white px-5 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50"
         >
-          Shop Owner Sign In
+          Sign In
         </a>
       </div>
     </div>
@@ -82,16 +81,11 @@ function VerifyEmailBody() {
 export default function VerifyEmailPage() {
   return (
     <SmartQuotePageShell>
-      <div className="flex items-center justify-center px-4 py-12 sm:px-6">
-        <div className="w-full max-w-md space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-          <div className="flex flex-col items-center text-center">
-            <a href="/">
-              <SmartQuoteBrandMark />
-            </a>
-            <h1 className="mt-5 font-bold text-2xl text-slate-900 tracking-tight">
-              Email Verification
-            </h1>
-          </div>
+      <div className="flex items-center justify-center px-4 py-8 sm:px-6">
+        <div className="w-full max-w-md space-y-5 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <h1 className="text-center text-2xl font-bold tracking-tight text-slate-900">
+            Email Verification
+          </h1>
           <Suspense fallback={<p className="text-center text-sm text-slate-500">Verifying...</p>}>
             <VerifyEmailBody />
           </Suspense>

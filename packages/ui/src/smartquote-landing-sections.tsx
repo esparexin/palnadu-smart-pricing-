@@ -1,65 +1,64 @@
 import React from 'react';
-import { BEFORE_AFTER_ROWS, CORE_FEATURES, REAL_WORLD_USE_CASES } from './smartquote-content';
-import { LandingFaqSection } from './smartquote-landing-faq';
+import { BEFORE_AFTER_ROWS, CORE_FEATURES } from './smartquote-content';
+import { SmartQuoteIcon, type SmartQuoteIconName } from './smartquote-icons';
+
+const FEATURE_ICONS: readonly SmartQuoteIconName[] = ['storefront', 'list', 'shield', 'upload'];
 
 export function LandingComparisonSection() {
   return (
-    <section id="comparison" className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-      <div className="max-w-2xl">
-        <h2 className="font-bold text-2xl text-slate-900 tracking-tight sm:text-3xl">
+    <section id="comparison" className="border-t border-slate-200 bg-white py-6 sm:py-10">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <h2 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
           Before SmartQuote vs. After SmartQuote
         </h2>
-        <p className="mt-2 text-sm text-slate-600 sm:text-base">
-          See how structured catalogues and immutable quotation snapshots eliminate daily sales
-          friction.
-        </p>
-      </div>
 
-      <div className="mt-8 space-y-4 md:hidden">
-        {BEFORE_AFTER_ROWS.map((row) => (
-          <div key={row.area} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <h3 className="font-bold text-sm text-slate-900">{row.area}</h3>
-            <div className="mt-3 space-y-2 text-xs">
-              <div className="rounded-lg border border-red-100 bg-red-50/70 p-2.5 text-red-900">
-                <strong className="block font-semibold">Before:</strong> {row.before}
-              </div>
-              <div className="rounded-lg border border-emerald-200 bg-emerald-50/80 p-2.5 text-emerald-950">
-                <strong className="block font-semibold">After SmartQuote:</strong> {row.after}
-              </div>
+        <div className="mt-4 grid grid-cols-1 gap-2.5 md:hidden">
+          {BEFORE_AFTER_ROWS.map((row) => (
+            <div
+              key={row.area}
+              className="sq-reveal rounded-xl border border-slate-200 bg-slate-50 p-3.5"
+            >
+              <h3 className="text-sm font-bold text-slate-900">{row.area}</h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+                <strong className="text-red-800">Before:</strong> {row.before}
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-emerald-900">
+                <strong className="text-emerald-800">After:</strong> {row.after}
+              </p>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
 
-      <div className="mt-8 hidden overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm md:block">
-        <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-          <thead className="bg-slate-50 text-xs font-semibold text-slate-700 uppercase">
-            <tr>
-              <th scope="col" className="px-6 py-4">
-                Workflow Area
-              </th>
-              <th scope="col" className="px-6 py-4 text-red-800">
-                Before SmartQuote
-              </th>
-              <th scope="col" className="px-6 py-4 text-emerald-800">
-                After SmartQuote
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-200">
-            {BEFORE_AFTER_ROWS.map((row) => (
-              <tr key={row.area}>
-                <th scope="row" className="px-6 py-4 font-semibold text-slate-900 align-top">
-                  {row.area}
+        <div className="mt-4 hidden overflow-hidden rounded-xl border border-slate-200 bg-white md:block">
+          <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
+            <thead className="bg-slate-50 text-xs font-semibold text-slate-700">
+              <tr>
+                <th scope="col" className="px-4 py-3">
+                  Area
                 </th>
-                <td className="px-6 py-4 text-slate-600 align-top">{row.before}</td>
-                <td className="px-6 py-4 font-medium text-emerald-950 bg-emerald-50/40 align-top">
-                  {row.after}
-                </td>
+                <th scope="col" className="px-4 py-3 text-red-800">
+                  Before
+                </th>
+                <th scope="col" className="px-4 py-3 text-emerald-800">
+                  After SmartQuote
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-slate-200">
+              {BEFORE_AFTER_ROWS.map((row) => (
+                <tr key={row.area}>
+                  <th scope="row" className="px-4 py-3 font-semibold text-slate-900">
+                    {row.area}
+                  </th>
+                  <td className="px-4 py-3 text-slate-600">{row.before}</td>
+                  <td className="bg-emerald-50/40 px-4 py-3 font-medium text-emerald-950">
+                    {row.after}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </section>
   );
@@ -71,49 +70,57 @@ export function LandingFeaturesAndFaqSections({
   registerHref?: string;
 }) {
   return (
-    <>
-      <section id="features" className="border-y border-slate-200 bg-white py-12 sm:py-16">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <h2 className="font-bold text-2xl text-slate-900 tracking-tight sm:text-3xl">
-            Built for Accuracy, Speed &amp; Multi-Shop Isolation
+    <section id="features" className="border-t border-slate-200 bg-slate-50 py-6 sm:py-10">
+      <div className="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
+        <div>
+          <h2 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+            Key Features
           </h2>
-          <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {CORE_FEATURES.map((feature) => (
+          <div className="mt-4 grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
+            {CORE_FEATURES.map((feature, idx) => (
               <div
                 key={feature.title}
-                className="rounded-xl border border-slate-200 bg-slate-50 p-6"
+                className="sq-card sq-reveal flex flex-col rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm sm:p-4"
               >
-                <h3 className="font-semibold text-base text-slate-900">{feature.title}</h3>
-                <p className="mt-2 text-sm text-slate-600 leading-relaxed">{feature.description}</p>
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-emerald-50">
+                    <SmartQuoteIcon name={FEATURE_ICONS[idx] ?? 'storefront'} />
+                  </span>
+                  <h3 className="text-xs font-semibold text-slate-900 sm:text-sm">
+                    {feature.title}
+                  </h3>
+                </div>
+                <p className="mt-2 text-xs leading-relaxed text-slate-600 sm:text-sm">
+                  {feature.description}
+                </p>
               </div>
             ))}
           </div>
         </div>
-      </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-        <h2 className="font-bold text-2xl text-slate-900 tracking-tight sm:text-3xl">
-          Real-World Use Cases
-        </h2>
-        <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2">
-          {REAL_WORLD_USE_CASES.map((item) => (
-            <article
-              key={item.industry}
-              className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+        <div className="sq-reveal flex flex-col items-start justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 sm:flex-row sm:items-center">
+          <div>
+            <p className="text-sm font-bold text-slate-900">Ready to launch your shop?</p>
+            <p className="text-xs text-slate-600">
+              Create your shop page or check common questions on our Contact Us page.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <a
+              href={registerHref}
+              className="touch-target rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800 sm:text-sm"
             >
-              <h3 className="font-bold text-base text-slate-900">{item.industry}</h3>
-              <p className="mt-2 text-sm text-slate-600">
-                <strong className="text-slate-800">Challenge:</strong> {item.scenario}
-              </p>
-              <p className="mt-1.5 text-sm text-emerald-800">
-                <strong>With SmartQuote:</strong> {item.outcome}
-              </p>
-            </article>
-          ))}
+              Register Your Shop
+            </a>
+            <a
+              href="/contact#faq"
+              className="touch-target rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 sm:text-sm"
+            >
+              Questions &amp; Contact
+            </a>
+          </div>
         </div>
-      </section>
-
-      <LandingFaqSection registerHref={registerHref} />
-    </>
+      </div>
+    </section>
   );
 }

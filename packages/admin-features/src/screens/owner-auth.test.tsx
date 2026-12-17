@@ -22,8 +22,11 @@ describe('Unified SmartQuote Auth UI', () => {
     );
     expect(ownerHtml).toContain('Sign In');
     expect(ownerHtml).toContain('Register your shop');
-    expect(ownerHtml).toContain('Before vs After');
-    expect(ownerHtml).toContain('Support &amp; FAQ');
+    expect(ownerHtml).toContain('Home');
+    expect(ownerHtml).toContain('Storefronts');
+    expect(ownerHtml).toContain('About Us');
+    expect(ownerHtml).toContain('Contact Us');
+    expect(ownerHtml).toContain('Support');
     expect(ownerHtml).toContain('6-Digit Security PIN');
     expect(ownerHtml).not.toContain('Platform Administrator Sign In');
 
@@ -46,11 +49,11 @@ describe('Unified SmartQuote Auth UI', () => {
     expect(html).toContain('Create Your SmartQuote Shop');
     expect(html).toContain('/terms');
     expect(html).toContain('/privacy');
-    expect(html).toContain('Before vs After');
+    expect(html).toContain('Storefronts');
 
     const forgotHtml = renderToStaticMarkup(<ForgotPasswordPage />);
     expect(forgotHtml).toContain('Reset Your 6-Digit PIN');
-    expect(forgotHtml).toContain('Before vs After');
+    expect(forgotHtml).toContain('Support');
     expect(html).toContain('6-Digit Security PIN');
   });
 });

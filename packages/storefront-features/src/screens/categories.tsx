@@ -76,7 +76,7 @@ export default function CategoriesBrowsePage({ initial }: { initial?: CategoryRe
             action={{ label: 'Browse Products', onClick: () => router.push(href('/')) }}
           />
         ) : (
-          <ul className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3">
             {rootCategories.map((cat) => {
               const children = subcategoriesMap.get(cat.id) ?? [];
               return (
@@ -86,15 +86,15 @@ export default function CategoriesBrowsePage({ initial }: { initial?: CategoryRe
                 >
                   <Link
                     href={href('/?category=' + encodeURIComponent(cat.slug))}
-                    className="flex min-h-[52px] items-center gap-3 px-4 py-2.5 text-sm font-semibold text-slate-900 hover:bg-slate-50 hover:text-blue-700"
+                    className="flex min-h-[52px] items-center gap-2 px-3 py-2.5 text-xs font-semibold text-slate-900 hover:bg-slate-50 hover:text-blue-700 sm:gap-3 sm:px-4 sm:text-sm"
                   >
                     <CategoryIcon
                       name={cat.name}
                       slug={cat.slug}
                       className="h-5 w-5 shrink-0 text-slate-500"
                     />
-                    <span className="flex-1 break-words">{cat.name}</span>
-                    <span aria-hidden="true" className="text-slate-400">
+                    <span className="min-w-0 flex-1 break-words">{cat.name}</span>
+                    <span aria-hidden="true" className="shrink-0 text-slate-400">
                       →
                     </span>
                   </Link>
@@ -103,7 +103,7 @@ export default function CategoriesBrowsePage({ initial }: { initial?: CategoryRe
                       {children.map((sub) => (
                         <li key={sub.id}>
                           <Link
-                            className="flex min-h-[44px] items-center px-4 pl-12 text-sm text-blue-700 hover:underline"
+                            className="flex min-h-[44px] items-center px-3 pl-9 text-xs text-blue-700 hover:underline sm:px-4 sm:pl-12 sm:text-sm"
                             href={href('/?category=' + encodeURIComponent(sub.slug))}
                           >
                             {sub.name}

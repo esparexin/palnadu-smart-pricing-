@@ -7,13 +7,22 @@ import {
   type PublicShopSummary,
 } from '@palnadu/contracts';
 import { SMARTQUOTE_BRAND } from '@palnadu/contracts/brand';
-import { FAQ_ITEMS } from '@palnadu/ui/smartquote-content';
+import {
+  FAQ_ITEMS,
+  GETTING_STARTED_STEPS,
+  WORKFLOW_STEPS,
+  type WorkflowStep,
+} from '@palnadu/ui/smartquote-content';
 import { SmartQuotePageShell } from '@palnadu/ui/smartquote-shell';
-import { SmartQuoteSupportPage } from '@palnadu/ui/smartquote-info-pages';
+import {
+  SmartQuoteAboutPage,
+  SmartQuoteContactPage,
+  SmartQuoteSupportPage,
+} from '@palnadu/ui/smartquote-info-pages';
 import { SmartQuoteLanding } from '@palnadu/ui/smartquote-landing';
 import { StorefrontsDirectory } from '../screens/storefronts-directory';
 import { appendShopSitemapUrls } from './catalogue';
-import { JsonLd } from './schema';
+import { itemList, JsonLd } from './schema';
 import { isStorefrontIndexable, metadataFor, publicOrigin } from './site';
 
 export const PLATFORM_PUBLIC_PATHS = [
@@ -57,6 +66,20 @@ export async function readPublicShops(): Promise<{
   }
 }
 
+function organizationNode(origin: string) {
+  return {
+    '@type': 'Organization',
+    name: SMARTQUOTE_BRAND.fullTitle,
+    url: origin,
+    email: SMARTQUOTE_BRAND.contactEmail,
+    contactPoint: {
+      '@type': 'ContactPoint',
+      contactType: 'customer support',
+      email: SMARTQUOTE_BRAND.supportEmail,
+    },
+  };
+}
+
 function faqSchemaNode() {
   return {
     '@type': 'FAQPage',
@@ -71,19 +94,33 @@ function faqSchemaNode() {
   };
 }
 
+function howToSchemaNode(name: string, steps: readonly WorkflowStep[]) {
+  return {
+    '@type': 'HowTo',
+    name,
+    step: steps.map((item, index) => ({
+      '@type': 'HowToStep',
+      position: index + 1,
+      name: item.title,
+      text: item.description,
+    })),
+  };
+}
+
 export function PlatformHomePage() {
   const origin = publicOrigin();
   return (
-    <SmartQuotePageShell>
+    <SmartQuotePageShell currentPath="/">
       {origin && (
         <JsonLd
           nodes={[
             {
-              '@type': 'Organization',
+              '@type': 'WebSite',
               name: SMARTQUOTE_BRAND.fullTitle,
               url: origin,
-              email: SMARTQUOTE_BRAND.contactEmail,
+              description: SMARTQUOTE_BRAND.description,
             },
+            organizationNode(origin),
             {
               '@type': 'SoftwareApplication',
               name: SMARTQUOTE_BRAND.fullTitle,
@@ -92,7 +129,6 @@ export function PlatformHomePage() {
               description: SMARTQUOTE_BRAND.description,
               url: origin,
             },
-            faqSchemaNode(),
           ]}
         />
       )}
@@ -101,11 +137,82 @@ export function PlatformHomePage() {
   );
 }
 
+export function PlatformAboutPage() {
+  const origin = publicOrigin();
+  return (
+    <SmartQuotePageShell currentPath="/about">
+      {origin && (
+        <JsonLd
+          nodes={[
+            {
+              '@type': 'AboutPage',
+              name: `About Us | ${SMARTQUOTE_BRAND.fullTitle}`,
+              url: `${origin}/about`,
+            },
+            organizationNode(origin),
+            howToSchemaNode('How SmartQuote Works', WORKFLOW_STEPS),
+            itemList(
+              [
+                { name: 'Home', url: origin },
+                { name: 'About Us', url: `${origin}/about` },
+              ],
+              'BreadcrumbList',
+            ),
+          ]}
+        />
+      )}
+      <SmartQuoteAboutPage />
+    </SmartQuotePageShell>
+  );
+}
+
+export function PlatformContactPage() {
+  const origin = publicOrigin();
+  return (
+    <SmartQuotePageShell currentPath="/contact">
+      {origin && (
+        <JsonLd
+          nodes={[
+            {
+              '@type': 'ContactPage',
+              name: `Contact Us | ${SMARTQUOTE_BRAND.fullTitle}`,
+              url: `${origin}/contact`,
+            },
+            organizationNode(origin),
+            faqSchemaNode(),
+            itemList(
+              [
+                { name: 'Home', url: origin },
+                { name: 'Contact Us', url: `${origin}/contact` },
+              ],
+              'BreadcrumbList',
+            ),
+          ]}
+        />
+      )}
+      <SmartQuoteContactPage />
+    </SmartQuotePageShell>
+  );
+}
+
 export function PlatformSupportPage() {
   const origin = publicOrigin();
   return (
-    <SmartQuotePageShell>
-      {origin && <JsonLd nodes={[faqSchemaNode()]} />}
+    <SmartQuotePageShell currentPath="/support">
+      {origin && (
+        <JsonLd
+          nodes={[
+            howToSchemaNode('Getting Started with SmartQuote', GETTING_STARTED_STEPS),
+            itemList(
+              [
+                { name: 'Home', url: origin },
+                { name: 'Support', url: `${origin}/support` },
+              ],
+              'BreadcrumbList',
+            ),
+          ]}
+        />
+      )}
       <SmartQuoteSupportPage />
     </SmartQuotePageShell>
   );

@@ -1,7 +1,5 @@
 import React from 'react';
-import { SmartQuotePageShell } from '@palnadu/ui/smartquote-shell';
-import { SmartQuoteContactPage } from '@palnadu/ui/smartquote-info-pages';
-import { platformMetadata } from '@palnadu/storefront-features/seo/platform';
+import { PlatformContactPage, platformMetadata } from '@palnadu/storefront-features/seo/platform';
 
 export function generateMetadata() {
   return platformMetadata(
@@ -12,9 +10,5 @@ export function generateMetadata() {
 }
 
 export default function ContactPage() {
-  return (
-    <SmartQuotePageShell>
-      <SmartQuoteContactPage />
-    </SmartQuotePageShell>
-  );
+  return <PlatformContactPage />;
 }

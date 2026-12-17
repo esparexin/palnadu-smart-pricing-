@@ -1,7 +1,13 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PlatformHomePage, platformMetadata, platformSitemap } from './platform';
+import {
+  PlatformAboutPage,
+  PlatformContactPage,
+  PlatformHomePage,
+  platformMetadata,
+  platformSitemap,
+} from './platform';
 
 const origin = 'https://smartquote.example.test';
 const fetchMock = vi.fn();
@@ -19,13 +25,26 @@ describe('SmartQuote platform landing & SEO', () => {
     vi.unstubAllEnvs();
   });
 
-  it('renders SmartQuote — Powered by Palnadu.dev branding, Before vs After comparison, and FAQPage JSON-LD', () => {
+  it('renders Home, About Us, and Contact Us with single Sign In and Contact Us FAQs/JSON-LD', () => {
     const html = renderToStaticMarkup(<PlatformHomePage />);
     expect(html).toContain('SmartQuote — Powered by Palnadu.dev');
     expect(html).toContain('Before SmartQuote vs. After SmartQuote');
-    expect(html).toContain('Frequently Asked Questions');
     expect(html).toContain('Register Your Shop');
-    expect(html).toContain('FAQPage');
+    expect(html).toContain('WebSite');
+    expect(html).not.toContain('FAQPage');
+    expect(html).not.toContain('Frequently Asked Questions');
+    expect(html.match(/>Sign In</g)?.length).toBe(1);
+
+    const aboutHtml = renderToStaticMarkup(<PlatformAboutPage />);
+    expect(aboutHtml).toContain('AboutPage');
+    expect(aboutHtml).toContain('HowTo');
+    expect(aboutHtml).toContain('BreadcrumbList');
+
+    const contactHtml = renderToStaticMarkup(<PlatformContactPage />);
+    expect(contactHtml).toContain('ContactPage');
+    expect(contactHtml).toContain('FAQPage');
+    expect(contactHtml).toContain('Frequently Asked Questions');
+    expect(contactHtml).toContain('BreadcrumbList');
   });
 
   it('generates canonical metadata and platform sitemap URLs under /s/<shopSlug>', async () => {

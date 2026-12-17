@@ -13,7 +13,7 @@ export function generateMetadata() {
 
 export default function PrivacyPage() {
   return (
-    <SmartQuotePageShell>
+    <SmartQuotePageShell currentPath="/privacy">
       <SmartQuotePrivacyPage />
     </SmartQuotePageShell>
   );

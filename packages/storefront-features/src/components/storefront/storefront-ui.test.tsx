@@ -66,14 +66,14 @@ function wrap(children: React.ReactNode) {
 }
 
 describe('Simplified storefront UI components', () => {
-  it('renders direct navigation with active page indicator and no hamburger dialog trigger', () => {
+  it('renders single-row header with active page indicator and accessible mobile menu trigger', () => {
     const html = renderToStaticMarkup(wrap(<StorefrontHeader />));
     expect(html).toContain('aria-current="page"');
     expect(html).toContain('Products');
     expect(html).toContain('Categories');
     expect(html).toContain('Quotations');
     expect(html).toContain('Basket');
-    expect(html).not.toContain('Toggle navigation menu');
+    expect(html).toContain('aria-label="Open navigation menu"');
   });
 
   it('keeps ProductCard compact without description paragraphs or repeated disclosure copy', () => {

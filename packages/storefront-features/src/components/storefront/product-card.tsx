@@ -12,7 +12,7 @@ const cardImageSizes = [
   '(min-width: 1280px) 266px',
   '(min-width: 1024px) calc(33.34vw - 58px)',
   '(min-width: 640px) calc(50vw - 58px)',
-  '96px',
+  'calc(50vw - 24px)',
 ].join(', ');
 
 export interface ProductCardProps {
@@ -33,9 +33,8 @@ export const ProductCard = React.memo(function ProductCard({
   const metaLine = [product.brand?.name, product.categories[0]?.name].filter(Boolean).join(' · ');
 
   return (
-    <article className="group relative flex flex-row items-stretch overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:border-slate-300 hover:shadow-md focus-within:ring-2 focus-within:ring-blue-500 sm:flex-col sm:justify-between">
-      {/* Media */}
-      <div className="relative flex w-24 shrink-0 items-center justify-center bg-slate-50/70 sm:aspect-[4/3] sm:w-full">
+    <article className="sq-card group relative flex flex-col justify-between overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm hover:border-slate-300 hover:shadow-md focus-within:ring-2 focus-within:ring-blue-500">
+      <div className="relative flex aspect-[4/3] w-full items-center justify-center bg-slate-50/70">
         {primaryImage ? (
           <CatalogueImage
             sizes={cardImageSizes}
@@ -46,7 +45,7 @@ export const ProductCard = React.memo(function ProductCard({
           />
         ) : (
           <svg
-            className="h-9 w-9 text-slate-300 sm:h-11 sm:w-11"
+            className="h-10 w-10 text-slate-300 sm:h-11 sm:w-11"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -62,10 +61,9 @@ export const ProductCard = React.memo(function ProductCard({
         )}
       </div>
 
-      {/* Details & Action */}
-      <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 p-3 sm:p-3.5">
+      <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 p-2.5 sm:p-3.5">
         <div className="min-w-0">
-          {metaLine && <p className="truncate text-xs text-slate-500">{metaLine}</p>}
+          {metaLine && <p className="truncate text-[11px] text-slate-500 sm:text-xs">{metaLine}</p>}
           <h2 className="mt-0.5 line-clamp-2 break-words text-sm font-semibold text-slate-900 group-hover:text-blue-600 sm:text-base">
             <Link
               href={productUrl}
@@ -75,7 +73,9 @@ export const ProductCard = React.memo(function ProductCard({
             </Link>
           </h2>
           {product.model && !product.name.includes(product.model) && (
-            <p className="mt-0.5 truncate font-mono text-xs text-slate-500">{product.model}</p>
+            <p className="mt-0.5 truncate font-mono text-[11px] text-slate-500 sm:text-xs">
+              {product.model}
+            </p>
           )}
         </div>
 
@@ -83,7 +83,7 @@ export const ProductCard = React.memo(function ProductCard({
           {hasVariants ? (
             <Link
               href={productUrl}
-              className="flex min-h-[44px] w-full items-center justify-center rounded-lg border border-blue-600 bg-white px-3 py-2 text-xs font-semibold text-blue-700 transition hover:bg-blue-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              className="flex min-h-[44px] w-full items-center justify-center rounded-lg border border-blue-600 bg-white px-2.5 py-2 text-xs font-semibold text-blue-700 transition hover:bg-blue-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
             >
               Choose Option ({product.variants.length})
             </Link>
@@ -92,9 +92,9 @@ export const ProductCard = React.memo(function ProductCard({
               type="button"
               onClick={() => add()}
               aria-live="polite"
-              className="flex min-h-[44px] w-full items-center justify-center rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              className="flex min-h-[44px] w-full items-center justify-center rounded-lg bg-blue-600 px-2.5 py-2 text-xs font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
             >
-              {added ? 'Added to Quote' : isInBasket ? '+ Add Another' : 'Add to Quote'}
+              {added ? 'Added' : isInBasket ? '+ Add More' : 'Add to Quote'}
             </button>
           )}
         </div>
