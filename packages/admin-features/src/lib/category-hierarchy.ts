@@ -1,5 +1,5 @@
 import type { CategoryAttributeDto, CategoryResponse } from '@palnadu/contracts';
-import { mergeCategoryAttributes } from './dynamic-specs';
+import { mergeCategoryAttributes } from './dynamic-specs.js';
 
 export interface CategoryTreeRow {
   category: CategoryResponse;
