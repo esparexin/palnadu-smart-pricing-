@@ -2,7 +2,11 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { buildShopProductPath, type AdminProductDetailResponse } from '@palnadu/contracts';
+import {
+  buildShopProductPath,
+  type AdminProductDetailResponse,
+  type ResolvedProductFieldDto,
+} from '@palnadu/contracts';
 import { apiClient } from '@palnadu/api-client';
 import { LoadingState } from '@palnadu/ui/loading-state';
 import { ErrorState } from '@palnadu/ui/error-state';
@@ -29,6 +33,7 @@ export default function ProductDetailWorkflow({
   const { activeShop } = useAuth();
   const { notify } = useNotification();
   const [product, setProduct] = useState<AdminProductDetailResponse | null>(null);
+  const [resolvedFields, setResolvedFields] = useState<ResolvedProductFieldDto[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -128,11 +133,16 @@ export default function ProductDetailWorkflow({
         </div>
       </div>
 
-      <ProductOverviewCard product={product} onRefresh={refreshAfterSave} />
+      <ProductOverviewCard
+        product={product}
+        onRefresh={refreshAfterSave}
+        onFieldsChange={setResolvedFields}
+      />
 
       <ProductVariantsSection
         productId={product.id}
         variants={product.variants}
+        variantOptionFields={resolvedFields.filter((f) => f.isVariantOption)}
         onRefresh={refreshAfterSave}
       />
 

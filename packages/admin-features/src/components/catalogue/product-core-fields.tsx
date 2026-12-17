@@ -5,11 +5,12 @@ import {
   PRODUCT_IMAGE_LIMITS,
   slugify,
   type BrandResponse,
-  type CategoryAttributeDto,
   type CategoryResponse,
+  type FormTemplateDto,
   type MasterModelDto,
   type MasterUnitDto,
   type ProductStatus,
+  type ResolvedProductFieldDto,
 } from '@palnadu/contracts';
 import { fieldInputClass, FormField } from '@palnadu/ui/form-field';
 import { PricingFields, type PricingState } from '@palnadu/ui/pricing-fields';
@@ -30,6 +31,9 @@ export interface ProductCoreFieldsProps {
   selectedCategoryIds: string[];
   onCategoryToggle: (id: string) => void;
   onCategoryCreated: (cat: CategoryResponse) => void;
+  templates?: FormTemplateDto[];
+  templateId?: string | null;
+  onTemplateIdChange?: (id: string | null) => void;
   unit: string;
   unitId: string;
   onUnitChange: (unit: string, unitId: string) => void;
@@ -43,13 +47,15 @@ export interface ProductCoreFieldsProps {
   onMasterReload: () => Promise<void>;
   specifications: Record<string, unknown>;
   onSpecificationsChange: (next: Record<string, unknown>) => void;
-  onAttributesLoaded: (attrs: CategoryAttributeDto[]) => void;
+  onFieldsLoaded: (fields: ResolvedProductFieldDto[]) => void;
   description: string;
   onDescriptionChange: (val: string) => void;
   pricing: PricingState;
   onPricingChange: (next: PricingState) => void;
   status: ProductStatus;
   onStatusChange: (next: ProductStatus) => void;
+  variantsSlot?: React.ReactNode;
+  variantsCount?: number;
   imagesSlot?: React.ReactNode;
   imagesCount?: number;
   disabled?: boolean;
@@ -115,6 +121,77 @@ function SlugFieldToggle({
   );
 }
 
+function CollapsibleSection({
+  title,
+  open,
+  children,
+}: {
+  title: string;
+  open?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <details
+      open={open}
+      className="group rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm"
+    >
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 select-none text-sm font-semibold text-slate-900 [&::-webkit-details-marker]:hidden">
+        <span>{title}</span>
+        <span
+          aria-hidden="true"
+          className="text-slate-400 transition-transform group-open:rotate-180"
+        >
+          ▾
+        </span>
+      </summary>
+      <div className="mt-3">{children}</div>
+    </details>
+  );
+}
+
+function ProductStatusRow({
+  status,
+  imagesCount,
+  disabled,
+  onChange,
+}: {
+  status: ProductStatus;
+  imagesCount: number;
+  disabled: boolean;
+  onChange: (next: ProductStatus) => void;
+}) {
+  const missingImages = PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED - imagesCount;
+  return (
+    <div className="space-y-2 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <label htmlFor="p-status" className="text-sm font-medium text-slate-700">
+          Status
+        </label>
+        <select
+          id="p-status"
+          disabled={disabled}
+          value={status}
+          onChange={(e) => onChange(e.target.value as ProductStatus)}
+          className={fieldInputClass(false, 'emerald', 'w-full sm:w-auto')}
+        >
+          <option value="draft">Draft (incomplete fields allowed)</option>
+          <option value="published">
+            Published (requires {PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED}+ images &amp; required
+            specs)
+          </option>
+          <option value="archived">Archived</option>
+        </select>
+      </div>
+      {status === 'published' && missingImages > 0 && (
+        <p className="text-xs text-amber-800">
+          Add at least {missingImages} more image{missingImages === 1 ? '' : 's'} before publishing
+          (currently {imagesCount}).
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function ProductCoreFields({
   name,
   onNameChange,
@@ -128,6 +205,9 @@ export function ProductCoreFields({
   selectedCategoryIds,
   onCategoryToggle,
   onCategoryCreated,
+  templates = [],
+  templateId = null,
+  onTemplateIdChange,
   unit,
   unitId,
   onUnitChange,
@@ -141,13 +221,15 @@ export function ProductCoreFields({
   onMasterReload,
   specifications,
   onSpecificationsChange,
-  onAttributesLoaded,
+  onFieldsLoaded,
   description,
   onDescriptionChange,
   pricing,
   onPricingChange,
   status,
   onStatusChange,
+  variantsSlot,
+  variantsCount = 0,
   imagesSlot,
   imagesCount = 0,
   disabled = false,
@@ -198,46 +280,23 @@ export function ProductCoreFields({
             selectedCategoryIds={selectedCategoryIds}
             categories={categories}
             units={units}
+            templates={templates}
+            templateId={templateId}
+            onTemplateIdChange={onTemplateIdChange}
             specifications={specifications}
             onChange={onSpecificationsChange}
-            onAttributesLoaded={onAttributesLoaded}
+            onFieldsLoaded={onFieldsLoaded}
             disabled={disabled}
           />
         </div>
       </div>
 
-      <details
-        open={hasPricing}
-        className="group rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm"
-      >
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 select-none text-sm font-semibold text-slate-900 [&::-webkit-details-marker]:hidden">
-          <span>Pricing &amp; Discounts (optional)</span>
-          <span
-            aria-hidden="true"
-            className="text-slate-400 transition-transform group-open:rotate-180"
-          >
-            ▾
-          </span>
-        </summary>
-        <div className="mt-3">
-          <PricingFields disabled={disabled} value={pricing} onChange={onPricingChange} />
-        </div>
-      </details>
+      <CollapsibleSection title="Pricing & Discounts (optional)" open={hasPricing}>
+        <PricingFields disabled={disabled} value={pricing} onChange={onPricingChange} />
+      </CollapsibleSection>
 
-      <details
-        open={hasMoreDetails}
-        className="group rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm"
-      >
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 select-none text-sm font-semibold text-slate-900 [&::-webkit-details-marker]:hidden">
-          <span>Unit, Model &amp; Description (optional)</span>
-          <span
-            aria-hidden="true"
-            className="text-slate-400 transition-transform group-open:rotate-180"
-          >
-            ▾
-          </span>
-        </summary>
-        <div className="mt-3 space-y-3">
+      <CollapsibleSection title="Unit, Model & Description (optional)" open={hasMoreDetails}>
+        <div className="space-y-3">
           <MasterUnitModelFields
             unit={unit}
             unitId={unitId}
@@ -268,53 +327,32 @@ export function ProductCoreFields({
             )}
           </FormField>
         </div>
-      </details>
+      </CollapsibleSection>
 
-      {imagesSlot && (
-        <details
-          open={imagesCount > 0 || status === 'published'}
-          className="group rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm"
+      {variantsSlot && (
+        <CollapsibleSection
+          title={`Variants${variantsCount > 0 ? ` (${variantsCount})` : ' (optional)'}`}
+          open={variantsCount > 0}
         >
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 select-none text-sm font-semibold text-slate-900 [&::-webkit-details-marker]:hidden">
-            <span>Images{imagesCount > 0 ? ` (${imagesCount})` : ' (optional for draft)'}</span>
-            <span
-              aria-hidden="true"
-              className="text-slate-400 transition-transform group-open:rotate-180"
-            >
-              ▾
-            </span>
-          </summary>
-          <div className="mt-3">{imagesSlot}</div>
-        </details>
+          {variantsSlot}
+        </CollapsibleSection>
       )}
 
-      <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <label htmlFor="p-status" className="text-sm font-medium text-slate-700">
-            Status
-          </label>
-          <select
-            id="p-status"
-            disabled={disabled}
-            value={status}
-            onChange={(e) => onStatusChange(e.target.value as ProductStatus)}
-            className={fieldInputClass(false, 'emerald', 'w-full sm:w-auto')}
-          >
-            <option value="draft">Draft</option>
-            <option value="published">
-              Published (requires {PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED}+ images)
-            </option>
-            <option value="archived">Archived</option>
-          </select>
-        </div>
-        {status === 'published' && imagesCount < PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED && (
-          <p className="text-xs text-amber-800">
-            Add at least {PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED - imagesCount} more image
-            {PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED - imagesCount === 1 ? '' : 's'} before
-            publishing (currently {imagesCount}).
-          </p>
-        )}
-      </div>
+      {imagesSlot && (
+        <CollapsibleSection
+          title={`Images${imagesCount > 0 ? ` (${imagesCount})` : ' (optional for draft)'}`}
+          open={imagesCount > 0 || status === 'published'}
+        >
+          {imagesSlot}
+        </CollapsibleSection>
+      )}
+
+      <ProductStatusRow
+        status={status}
+        imagesCount={imagesCount}
+        disabled={disabled}
+        onChange={onStatusChange}
+      />
     </div>
   );
 }

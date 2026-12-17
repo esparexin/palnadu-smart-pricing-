@@ -1,10 +1,17 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import type { CategoryResponse, FormTemplateDto, MasterAttributeDto } from '@palnadu/contracts';
+import type {
+  CategoryResponse,
+  FormTemplateDto,
+  MasterAttributeDto,
+  ResolvedProductFieldDto,
+} from '@palnadu/contracts';
 import { NotificationProvider } from '@palnadu/ui/notification-context';
 import { ConditionalRuleEditor } from './components/catalogue/conditional-rule-editor';
 import { toMasterAttributePayload } from './components/catalogue/attribute-form-fields';
+import { StagedVariantsSection } from './components/catalogue/staged-variants-section';
+import { VariantEditorFields } from './components/catalogue/variant-editor-fields';
 import { TemplatesTabPanel } from './components/master-data/templates-tab-panel';
 import {
   toTemplateFieldDraft,
@@ -223,5 +230,55 @@ describe('Form Template Editor and Preview components', () => {
     expect(html).toContain('Customize Copy: CCTV Cameras');
     expect(html).toContain('Add Attribute Field');
     expect(html).toContain('Save Template');
+  });
+
+  it('renders variant option inputs from template variant fields for both create and edit', () => {
+    const variantField: ResolvedProductFieldDto = {
+      attributeId: '00000000-0000-4000-8000-000000000050',
+      slug: 'lens-size',
+      name: 'Lens Size',
+      valueType: 'select',
+      unitId: null,
+      unitSymbol: null,
+      options: [
+        { value: '2-8mm', label: '2.8mm' },
+        { value: '3-6mm', label: '3.6mm' },
+      ],
+      conditionalRule: null,
+      isRequired: false,
+      section: 'essential',
+      sortOrder: 1,
+      defaultValue: null,
+      isVariantOption: true,
+      source: 'template',
+      sourceTemplateId: null,
+      sourceCategoryId: null,
+    };
+
+    const fieldsHtml = renderToStaticMarkup(
+      <VariantEditorFields
+        idPrefix="var-test"
+        sku="CAM-4MP-28"
+        onSkuChange={vi.fn()}
+        model="DS-2CD"
+        onModelChange={vi.fn()}
+        options={{ 'lens-size': '2-8mm' }}
+        onOptionsChange={vi.fn()}
+        variantOptionFields={[variantField]}
+      />,
+    );
+    expect(fieldsHtml).toContain('Lens Size');
+    expect(fieldsHtml).toContain('CAM-4MP-28');
+    expect(fieldsHtml).toContain('2.8mm');
+
+    const stagedHtml = renderToStaticMarkup(
+      <StagedVariantsSection
+        variants={[{ sku: 'CAM-4MP-28', model: 'DS-2CD', options: { 'lens-size': '2.8mm' } }]}
+        variantOptionFields={[variantField]}
+        onChange={vi.fn()}
+      />,
+    );
+    expect(stagedHtml).toContain('CAM-4MP-28');
+    expect(stagedHtml).toContain('lens-size: 2.8mm');
   });
 });

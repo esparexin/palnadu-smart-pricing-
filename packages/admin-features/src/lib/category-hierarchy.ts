@@ -1,4 +1,11 @@
-import type { CategoryAttributeDto, CategoryResponse } from '@palnadu/contracts';
+import {
+  collectCategoryBranchIds,
+  getCategoryAncestorChain,
+  type CategoryAttributeDto,
+  type CategoryResponse,
+} from '@palnadu/contracts';
+
+export { collectCategoryBranchIds, getCategoryAncestorChain };
 
 export interface CategoryTreeRow {
   category: CategoryResponse;
@@ -9,36 +16,6 @@ export interface CategoryTreeRow {
 export interface InheritedAttributeEntry {
   entry: CategoryAttributeDto;
   sourceCategoryName: string;
-}
-
-/** Returns [rootAncestor, ..., parent, category] safely without looping on cycles. */
-export function getCategoryAncestorChain(
-  categoryId: string,
-  categories: CategoryResponse[],
-): CategoryResponse[] {
-  const byId = new Map(categories.map((c) => [c.id, c]));
-  const chain: CategoryResponse[] = [];
-  const visited = new Set<string>();
-  let curr = byId.get(categoryId);
-  while (curr && !visited.has(curr.id)) {
-    visited.add(curr.id);
-    chain.unshift(curr);
-    curr = curr.parentId ? byId.get(curr.parentId) : undefined;
-  }
-  return chain;
-}
-
-export function collectCategoryBranchIds(
-  selectedCategoryIds: string[],
-  categories: CategoryResponse[],
-): string[] {
-  const ids = new Set<string>();
-  for (const id of selectedCategoryIds) {
-    const chain = getCategoryAncestorChain(id, categories);
-    if (chain.length === 0) ids.add(id);
-    else for (const cat of chain) ids.add(cat.id);
-  }
-  return Array.from(ids);
 }
 
 export function mergeCategoryAttributes(lists: CategoryAttributeDto[][]): CategoryAttributeDto[] {
@@ -105,34 +82,36 @@ export function getInheritedParentAttributes(
 
 export function buildCategoryTreeRows(categories: CategoryResponse[]): CategoryTreeRow[] {
   const byId = new Map(categories.map((c) => [c.id, c]));
-  const childrenMap = new Map<string, CategoryResponse[]>();
-  const roots: CategoryResponse[] = [];
-
-  for (const cat of categories) {
-    if (cat.parentId && byId.has(cat.parentId)) {
-      const list = childrenMap.get(cat.parentId) ?? [];
-      list.push(cat);
-      childrenMap.set(cat.parentId, list);
-    } else {
-      roots.push(cat);
-    }
+  const childrenMap = new Map<string | null, CategoryResponse[]>();
+  for (const c of categories) {
+    const key = c.parentId && byId.has(c.parentId) ? c.parentId : null;
+    const list = childrenMap.get(key) ?? [];
+    list.push(c);
+    childrenMap.set(key, list);
   }
-
-  const byName = (a: CategoryResponse, b: CategoryResponse) => a.name.localeCompare(b.name);
-  roots.sort(byName);
-  for (const list of childrenMap.values()) list.sort(byName);
+  for (const list of childrenMap.values()) {
+    list.sort((a, b) => a.name.localeCompare(b.name));
+  }
 
   const rows: CategoryTreeRow[] = [];
   const visited = new Set<string>();
-  const visit = (cat: CategoryResponse, depth: number) => {
-    if (visited.has(cat.id)) return;
-    visited.add(cat.id);
-    const parentName = cat.parentId ? (byId.get(cat.parentId)?.name ?? null) : null;
-    rows.push({ category: cat, depth, parentName });
-    for (const child of childrenMap.get(cat.id) ?? []) {
-      visit(child, depth + 1);
+  const visit = (parentId: string | null, depth: number) => {
+    for (const cat of childrenMap.get(parentId) ?? []) {
+      if (visited.has(cat.id)) continue;
+      visited.add(cat.id);
+      rows.push({
+        category: cat,
+        depth,
+        parentName: cat.parentId ? (byId.get(cat.parentId)?.name ?? null) : null,
+      });
+      visit(cat.id, depth + 1);
     }
   };
-  for (const root of roots) visit(root, 0);
+  visit(null, 0);
+  for (const cat of categories) {
+    if (!visited.has(cat.id)) {
+      rows.push({ category: cat, depth: 0, parentName: null });
+    }
+  }
   return rows;
 }

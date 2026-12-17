@@ -8,8 +8,8 @@ import { InlineAlert } from '@palnadu/ui/inline-alert';
 import { MobileActionBar, useMobileKeyboardOpen } from '@palnadu/ui/mobile-action-bar';
 import {
   PRODUCT_IMAGE_LIMITS,
-  type CategoryAttributeDto,
   type ProductStatus,
+  type ResolvedProductFieldDto,
 } from '@palnadu/contracts';
 import { apiClient } from '@palnadu/api-client';
 import { productPricing } from '@palnadu/ui/pricing-fields';
@@ -23,6 +23,7 @@ import {
 import { uploadStagedImages } from '../../lib/upload-staged-images';
 import { NewProductImagesSection, type StagedImage } from '../catalogue/new-product-images-section';
 import { ProductCoreFields } from '../catalogue/product-core-fields';
+import { StagedVariantsSection } from '../catalogue/staged-variants-section';
 
 function submitLabel(busy: boolean, progress: string | null, createdId: string | null): string {
   if (busy) return progress || 'Saving...';
@@ -32,13 +33,14 @@ function submitLabel(busy: boolean, progress: string | null, createdId: string |
 async function createOrReuseDraft(
   createdProductId: string | null,
   draft: ProductFormDraft,
-  dynamicAttrs: CategoryAttributeDto[],
+  resolvedFields: ResolvedProductFieldDto[],
   prices: ReturnType<typeof productPricing>,
 ): Promise<string> {
   if (createdProductId) return createdProductId;
   const created = await apiClient.catalogue.createProduct({
     name: draft.name.trim(),
     slug: draft.slug.trim(),
+    templateId: draft.templateId,
     model: draft.model.trim() || null,
     modelId: draft.modelId || null,
     unit: draft.unit.trim() || 'piece',
@@ -49,8 +51,8 @@ async function createOrReuseDraft(
     categoryIds: draft.selectedCategoryIds,
     status: 'draft',
     ...prices,
-    specifications: cleanSpecificationsForSave(draft.specifications, dynamicAttrs),
-    variants: [],
+    specifications: cleanSpecificationsForSave(draft.specifications, resolvedFields),
+    variants: draft.variants,
     images: [],
   });
   return created.id;
@@ -138,8 +140,17 @@ export default function ProductCreateWorkflow({
   onCreated?: (id: string) => void;
 }) {
   const router = useRouter();
-  const { brands, categories, units, models, mastersError, reloadMasters, addBrand, addCategory } =
-    useCatalogueMasters();
+  const {
+    brands,
+    categories,
+    units,
+    models,
+    templates,
+    mastersError,
+    reloadMasters,
+    addBrand,
+    addCategory,
+  } = useCatalogueMasters();
   const {
     draft,
     setDraft,
@@ -149,7 +160,7 @@ export default function ProductCreateWorkflow({
     toggleCategory,
     toggleCompatibleModel,
   } = useProductDraft(initialDraft, duplicateFromId);
-  const [dynamicAttrs, setDynamicAttrs] = useState<CategoryAttributeDto[]>([]);
+  const [resolvedFields, setResolvedFields] = useState<ResolvedProductFieldDto[]>([]);
   const [status, setStatus] = useState<ProductStatus>('draft');
   const [stagedImages, setStagedImages] = useState<StagedImage[]>([]);
   const [createdProductId, setCreatedProductId] = useState<string | null>(null);
@@ -203,7 +214,7 @@ export default function ProductCreateWorkflow({
       imageCount: stagedImages.length,
       mrpPaise: prices.mrpPaise,
       offerPricePaise: prices.offerPricePaise,
-      dynamicAttrs,
+      fields: resolvedFields,
       specifications: draft.specifications,
     });
     if (validationErr) return setError(validationErr);
@@ -211,7 +222,7 @@ export default function ProductCreateWorkflow({
     submitLock.current = true;
     setIsSubmitting(true);
     try {
-      const targetId = await createOrReuseDraft(createdProductId, draft, dynamicAttrs, prices);
+      const targetId = await createOrReuseDraft(createdProductId, draft, resolvedFields, prices);
       setCreatedProductId(targetId);
 
       const ok = await uploadStagedImages({
@@ -290,6 +301,9 @@ export default function ProductCreateWorkflow({
           selectedCategoryIds={draft.selectedCategoryIds}
           onCategoryToggle={toggleCategory}
           onCategoryCreated={addCategory}
+          templates={templates}
+          templateId={draft.templateId}
+          onTemplateIdChange={(v) => setField('templateId', v)}
           unit={draft.unit}
           unitId={draft.unitId}
           onUnitChange={(u, uid) => setDraft((p) => ({ ...p, unit: u, unitId: uid }))}
@@ -303,13 +317,22 @@ export default function ProductCreateWorkflow({
           onMasterReload={reloadMasters}
           specifications={draft.specifications}
           onSpecificationsChange={(v) => setField('specifications', v)}
-          onAttributesLoaded={setDynamicAttrs}
+          onFieldsLoaded={setResolvedFields}
           description={draft.description}
           onDescriptionChange={(v) => setField('description', v)}
           pricing={draft.pricing}
           onPricingChange={(v) => setField('pricing', v)}
           status={status}
           onStatusChange={setStatus}
+          variantsCount={draft.variants.length}
+          variantsSlot={
+            <StagedVariantsSection
+              variants={draft.variants}
+              variantOptionFields={resolvedFields.filter((f) => f.isVariantOption)}
+              disabled={fieldsLocked}
+              onChange={(v) => setField('variants', v)}
+            />
+          }
           imagesCount={stagedImages.length}
           imagesSlot={
             <NewProductImagesSection

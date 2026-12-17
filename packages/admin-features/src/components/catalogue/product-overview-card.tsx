@@ -1,10 +1,10 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import type {
   AdminProductDetailResponse,
-  CategoryAttributeDto,
   ProductStatus,
+  ResolvedProductFieldDto,
 } from '@palnadu/contracts';
 import { apiClient } from '@palnadu/api-client';
 import { InlineAlert } from '@palnadu/ui/inline-alert';
@@ -17,18 +17,30 @@ import { ProductCoreFields } from './product-core-fields';
 export function ProductOverviewCard({
   product,
   onRefresh,
+  onFieldsChange,
 }: {
   product: AdminProductDetailResponse;
   onRefresh: () => void;
+  onFieldsChange?: (fields: ResolvedProductFieldDto[]) => void;
 }) {
-  const { brands, categories, units, models, mastersError, reloadMasters, addBrand, addCategory } =
-    useCatalogueMasters();
+  const {
+    brands,
+    categories,
+    units,
+    models,
+    templates,
+    mastersError,
+    reloadMasters,
+    addBrand,
+    addCategory,
+  } = useCatalogueMasters();
   const [name, setName] = useState(product.name);
   const [model, setModel] = useState(product.model ?? '');
   const [modelId, setModelId] = useState(product.modelId ?? '');
   const [unit, setUnit] = useState(product.unit);
   const [unitId, setUnitId] = useState(product.unitId ?? '');
   const [brandId, setBrandId] = useState(product.brandId ?? '');
+  const [templateId, setTemplateId] = useState<string | null>(product.templateId ?? null);
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>(
     product.categories.map((c) => c.id),
   );
@@ -38,7 +50,7 @@ export function ProductOverviewCard({
   const [specifications, setSpecifications] = useState<Record<string, unknown>>(
     product.specifications ?? {},
   );
-  const [dynamicAttrs, setDynamicAttrs] = useState<CategoryAttributeDto[]>([]);
+  const [resolvedFields, setResolvedFields] = useState<ResolvedProductFieldDto[]>([]);
   const [description, setDescription] = useState(product.description ?? '');
   const [status, setStatus] = useState<ProductStatus>(product.status);
 
@@ -60,6 +72,14 @@ export function ProductOverviewCard({
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
+  const handleFieldsLoaded = useCallback(
+    (fields: ResolvedProductFieldDto[]) => {
+      setResolvedFields(fields);
+      onFieldsChange?.(fields);
+    },
+    [onFieldsChange],
+  );
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitLock.current) return;
@@ -73,7 +93,7 @@ export function ProductOverviewCard({
       imageCount: product.images.length,
       mrpPaise: prices.mrpPaise,
       offerPricePaise: prices.offerPricePaise,
-      dynamicAttrs,
+      fields: resolvedFields,
       specifications,
     });
     if (validationErr) return setError(validationErr);
@@ -84,13 +104,14 @@ export function ProductOverviewCard({
       await apiClient.catalogue.updateProduct(product.id, {
         name: name.trim(),
         brandId: brandId || null,
+        templateId,
         categoryIds: selectedCategoryIds,
         model: model.trim() || null,
         modelId: modelId || null,
         unit: unit.trim() || 'piece',
         unitId: unitId || null,
         compatibleModelIds,
-        specifications: cleanSpecificationsForSave(specifications, dynamicAttrs),
+        specifications: cleanSpecificationsForSave(specifications, resolvedFields),
         description: description.trim() || null,
         status,
         ...prices,
@@ -139,6 +160,9 @@ export function ProductOverviewCard({
           )
         }
         onCategoryCreated={addCategory}
+        templates={templates}
+        templateId={templateId}
+        onTemplateIdChange={setTemplateId}
         unit={unit}
         unitId={unitId}
         onUnitChange={(u, uid) => {
@@ -162,7 +186,7 @@ export function ProductOverviewCard({
         onMasterReload={reloadMasters}
         specifications={specifications}
         onSpecificationsChange={setSpecifications}
-        onAttributesLoaded={setDynamicAttrs}
+        onFieldsLoaded={handleFieldsLoaded}
         description={description}
         onDescriptionChange={setDescription}
         pricing={pricing}
