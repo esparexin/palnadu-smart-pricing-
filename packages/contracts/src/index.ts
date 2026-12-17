@@ -25,6 +25,7 @@ export * from './pricing.js';
 export * from './catalogue.js';
 export * from './catalogue-admin.js';
 export * from './master-data.js';
+export * from './master-data-helpers.js';
 export * from './quotations.js';
 export * from './guest-quotations.js';
 export * from './company-settings.js';

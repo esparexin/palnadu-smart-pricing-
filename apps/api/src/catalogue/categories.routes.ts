@@ -104,7 +104,7 @@ export const categoriesRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async
         q,
         parentId,
       });
-      return { items: items.map(formatAdminCategory), total };
+      return CategoryListResponseSchema.parse({ items: items.map(formatAdminCategory), total });
     },
   );
 

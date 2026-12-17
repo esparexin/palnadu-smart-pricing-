@@ -51,7 +51,7 @@ export const masterUnitsRoutes: FastifyPluginAsync<{ database: DatabaseClient }>
     },
     async (request) => {
       const { items, total } = await listMasterUnits(database.db, request.shop!.id, request.query);
-      return { items: items.map(formatMasterUnit), total };
+      return MasterUnitListResponseSchema.parse({ items: items.map(formatMasterUnit), total });
     },
   );
 

@@ -95,10 +95,10 @@ export const brandsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (ra
         q,
       });
 
-      return {
+      return BrandListResponseSchema.parse({
         items: items.map(formatAdminBrand),
         total,
-      };
+      });
     },
   );
 

@@ -24,6 +24,12 @@ export function slugify(text: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
+/** Validates a slug against SlugSchema and returns the first error message or null. */
+export function validateSlug(value: string): string | null {
+  const result = SlugSchema.safeParse(value);
+  return result.success ? null : (result.error.issues[0]?.message ?? 'Invalid slug');
+}
+
 export const ProductUnitSchema = z.string().trim().min(1).max(50).default('piece');
 
 export const AdminBrandCreateSchema = z

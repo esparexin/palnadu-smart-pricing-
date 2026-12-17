@@ -10,7 +10,14 @@ import {
   PublicRecommendationItemSchema,
   SlugSchema,
   slugify,
+  validateSlug,
 } from './catalogue.js';
+import { CategoryAttributeAssignSchema } from './master-data.js';
+import {
+  formatAttributeOptionsCsv,
+  omitUndefined,
+  parseAttributeOptionsCsv,
+} from './master-data-helpers.js';
 
 describe('Catalogue Contracts (packages/contracts)', () => {
   it('validates URL-safe lowercase slugs and rejects invalid formats', () => {
@@ -253,5 +260,30 @@ describe('Catalogue Contracts (packages/contracts)', () => {
       });
       expect(draftOne.images).toHaveLength(1);
     });
+  });
+
+  it('provides SSOT slug validation, attribute option CSV helpers, duplicate guard, and undefined stripping', () => {
+    expect(validateSlug('dahua')).toBeNull();
+    expect(validateSlug('Bad Slug')).toBeTruthy();
+
+    const parsedOptions = parseAttributeOptionsCsv('2MP, 4MP, 2mp, , 8MP');
+    expect(parsedOptions).toEqual([
+      { value: '2mp', label: '2MP' },
+      { value: '4mp', label: '4MP' },
+      { value: '8mp', label: '8MP' },
+    ]);
+    expect(formatAttributeOptionsCsv(parsedOptions)).toBe('2MP, 4MP, 8MP');
+
+    expect(omitUndefined({ a: 1, b: undefined, c: null })).toEqual({ a: 1, c: null });
+
+    const attrId = randomUUID();
+    expect(() =>
+      CategoryAttributeAssignSchema.parse({
+        items: [
+          { attributeId: attrId, isRequired: true, sortOrder: 0 },
+          { attributeId: attrId, isRequired: false, sortOrder: 1 },
+        ],
+      }),
+    ).toThrow(/Duplicate attributes/);
   });
 });

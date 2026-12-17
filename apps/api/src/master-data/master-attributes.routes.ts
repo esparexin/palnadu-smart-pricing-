@@ -14,7 +14,7 @@ import {
   createMasterAttribute,
   deleteMasterAttribute,
   findMasterAttributeById,
-  findMasterAttributeBySlug,
+  findMasterAttributeConflict,
   listMasterAttributes,
   updateMasterAttribute,
   type DatabaseClient,
@@ -54,7 +54,10 @@ export const masterAttributesRoutes: FastifyPluginAsync<{ database: DatabaseClie
         request.shop!.id,
         request.query,
       );
-      return { items: items.map(formatMasterAttribute), total };
+      return MasterAttributeListResponseSchema.parse({
+        items: items.map(formatMasterAttribute),
+        total,
+      });
     },
   );
 
@@ -73,10 +76,21 @@ export const masterAttributesRoutes: FastifyPluginAsync<{ database: DatabaseClie
     },
     async (request, reply) => {
       const shopId = request.shop!.id;
-      if (await findMasterAttributeBySlug(database.db, shopId, request.body.slug)) {
+      if (
+        await findMasterAttributeConflict(database.db, shopId, {
+          name: request.body.name,
+          slug: request.body.slug,
+        })
+      ) {
         return reply
           .status(409)
-          .send(errorResponse('DUPLICATE_ATTRIBUTE', 'Attribute slug already exists', request.id));
+          .send(
+            errorResponse(
+              'DUPLICATE_ATTRIBUTE',
+              'Attribute name or slug already exists',
+              request.id,
+            ),
+          );
       }
       try {
         const created = await createMasterAttribute(database.db, shopId, request.body);
@@ -117,12 +131,23 @@ export const masterAttributesRoutes: FastifyPluginAsync<{ database: DatabaseClie
           );
       }
       if (
-        request.body.slug &&
-        (await findMasterAttributeBySlug(database.db, shopId, request.body.slug, existing.id))
+        (request.body.name || request.body.slug) &&
+        (await findMasterAttributeConflict(
+          database.db,
+          shopId,
+          { name: request.body.name, slug: request.body.slug },
+          existing.id,
+        ))
       ) {
         return reply
           .status(409)
-          .send(errorResponse('DUPLICATE_ATTRIBUTE', 'Attribute slug already exists', request.id));
+          .send(
+            errorResponse(
+              'DUPLICATE_ATTRIBUTE',
+              'Attribute name or slug already exists',
+              request.id,
+            ),
+          );
       }
       try {
         const updated = await updateMasterAttribute(database.db, shopId, existing.id, request.body);
