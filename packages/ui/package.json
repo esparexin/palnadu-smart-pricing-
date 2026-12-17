@@ -37,7 +37,8 @@
     "./smartquote-info-pages": "./src/smartquote-info-pages.tsx",
     "./smartquote-storefronts": "./src/smartquote-storefronts.tsx",
     "./mobile-nav-drawer": "./src/mobile-nav-drawer.tsx",
-    "./mobile-action-bar": "./src/mobile-action-bar.tsx"
+    "./mobile-action-bar": "./src/mobile-action-bar.tsx",
+    "./next-config": "./src/next-config.ts"
   },
   "dependencies": {
     "@palnadu/contracts": "workspace:*"

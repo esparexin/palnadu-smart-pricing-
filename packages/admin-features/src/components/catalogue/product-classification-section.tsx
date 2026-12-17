@@ -1,16 +1,11 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import {
-  slugify,
-  validateSlug,
-  type BrandResponse,
-  type CategoryResponse,
-} from '@palnadu/contracts';
+import type { BrandResponse, CategoryResponse } from '@palnadu/contracts';
 import { apiClient } from '@palnadu/api-client';
 import { fieldInputClass, FormField } from '@palnadu/ui/form-field';
-import { InlineAlert } from '@palnadu/ui/inline-alert';
 import { buildCategoryTreeRows } from '../../lib/category-hierarchy';
+import { InlineQuickAddCard } from './inline-quick-add-card';
 
 export interface ProductClassificationSectionProps {
   brandId: string;
@@ -34,32 +29,20 @@ function InlineQuickAddBrand({
   onCancel: () => void;
 }) {
   const [name, setName] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const submit = async () => {
-    const trimmed = name.trim();
-    const slug = slugify(trimmed);
-    if (!trimmed || busy) return;
-    if (validateSlug(slug)) {
-      setError('Brand name must include letters or numbers.');
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    try {
-      const created = await apiClient.catalogue.createBrand({ name: trimmed, slug });
-      onCreated(created);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Unable to add brand');
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
-    <div className="mt-2 space-y-2 rounded-lg border border-emerald-200 bg-emerald-50/40 p-2.5">
-      <div className="flex flex-col gap-2 sm:flex-row">
+    <InlineQuickAddCard
+      layout="row"
+      disabled={disabled}
+      canSubmit={Boolean(name.trim())}
+      slugValue={name}
+      invalidSlugMessage="Brand name must include letters or numbers."
+      fallbackError="Unable to add brand"
+      onCancel={onCancel}
+      onSubmit={async (slug) =>
+        onCreated(await apiClient.catalogue.createBrand({ name: name.trim(), slug }))
+      }
+    >
+      {(busy) => (
         <input
           type="text"
           disabled={disabled || busy}
@@ -69,27 +52,8 @@ function InlineQuickAddBrand({
           aria-label="New brand name"
           className={fieldInputClass(false, 'emerald', 'bg-white sm:flex-1')}
         />
-        <div className="flex justify-end gap-2">
-          <button
-            type="button"
-            disabled={busy}
-            onClick={onCancel}
-            className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            disabled={disabled || busy || !name.trim()}
-            onClick={() => void submit()}
-            className="min-h-11 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
-          >
-            {busy ? '...' : 'Add'}
-          </button>
-        </div>
-      </div>
-      {error && <InlineAlert tone="error" message={error} onDismiss={() => setError(null)} />}
-    </div>
+      )}
+    </InlineQuickAddCard>
   );
 }
 
@@ -108,80 +72,54 @@ function InlineQuickAddCategory({
 }) {
   const [name, setName] = useState('');
   const [parentId, setParentId] = useState(defaultParentId ?? '');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const submit = async () => {
-    const trimmed = name.trim();
-    const slug = slugify(trimmed);
-    if (!trimmed || busy) return;
-    if (validateSlug(slug)) {
-      setError('Category name must include letters or numbers.');
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    try {
-      const created = await apiClient.catalogue.createCategory({
-        name: trimmed,
-        slug,
-        parentId: parentId || null,
-      });
-      onCreated(created);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Unable to add category');
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
-    <div className="mt-2 space-y-2.5 rounded-lg border border-emerald-200 bg-emerald-50/40 p-2.5">
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <input
-          type="text"
-          disabled={disabled || busy}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Category or subcategory name"
-          aria-label="New category name"
-          className={fieldInputClass(false, 'emerald', 'bg-white')}
-        />
-        <select
-          disabled={disabled || busy}
-          value={parentId}
-          onChange={(e) => setParentId(e.target.value)}
-          aria-label="Parent category"
-          className={fieldInputClass(false, 'emerald', 'bg-white')}
-        >
-          <option value="">Top-Level Category</option>
-          {categories.map((c) => (
-            <option key={c.id} value={c.id}>
-              Under: {c.name}
-            </option>
-          ))}
-        </select>
-      </div>
-      {error && <InlineAlert tone="error" message={error} onDismiss={() => setError(null)} />}
-      <div className="flex justify-end gap-2">
-        <button
-          type="button"
-          disabled={busy}
-          onClick={onCancel}
-          className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-        >
-          Cancel
-        </button>
-        <button
-          type="button"
-          disabled={disabled || busy || !name.trim()}
-          onClick={() => void submit()}
-          className="min-h-11 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
-        >
-          {busy ? 'Adding...' : 'Add Category'}
-        </button>
-      </div>
-    </div>
+    <InlineQuickAddCard
+      disabled={disabled}
+      canSubmit={Boolean(name.trim())}
+      submitLabel="Add Category"
+      submittingLabel="Adding..."
+      slugValue={name}
+      invalidSlugMessage="Category name must include letters or numbers."
+      fallbackError="Unable to add category"
+      onCancel={onCancel}
+      onSubmit={async (slug) =>
+        onCreated(
+          await apiClient.catalogue.createCategory({
+            name: name.trim(),
+            slug,
+            parentId: parentId || null,
+          }),
+        )
+      }
+    >
+      {(busy) => (
+        <>
+          <input
+            type="text"
+            disabled={disabled || busy}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Category or subcategory name"
+            aria-label="New category name"
+            className={fieldInputClass(false, 'emerald', 'bg-white')}
+          />
+          <select
+            disabled={disabled || busy}
+            value={parentId}
+            onChange={(e) => setParentId(e.target.value)}
+            aria-label="Parent category"
+            className={fieldInputClass(false, 'emerald', 'bg-white')}
+          >
+            <option value="">Top-Level Category</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                Under: {c.name}
+              </option>
+            ))}
+          </select>
+        </>
+      )}
+    </InlineQuickAddCard>
   );
 }
 
