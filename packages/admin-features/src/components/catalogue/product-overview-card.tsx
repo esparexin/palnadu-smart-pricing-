@@ -1,21 +1,17 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
-import {
-  PRODUCT_IMAGE_LIMITS,
-  type AdminProductDetailResponse,
-  type CategoryAttributeDto,
-  type ProductStatus,
+import type {
+  AdminProductDetailResponse,
+  CategoryAttributeDto,
+  ProductStatus,
 } from '@palnadu/contracts';
 import { apiClient } from '@palnadu/api-client';
-import { PricingFields, productPricing, type PricingState } from '@palnadu/ui/pricing-fields';
+import { productPricing, type PricingState } from '@palnadu/ui/pricing-fields';
 import { useWorkflowActivity } from '@palnadu/ui/workflow-activity';
 import { useCatalogueMasters } from '../../hooks/use-catalogue-masters';
-import { cleanSpecificationsForSave, validateDynamicRequiredSpecs } from '../../lib/dynamic-specs';
-import { MasterInfoSection } from './master-info-section';
-import { MasterUnitModelFields } from './master-unit-model-fields';
-import { ProductClassificationSection } from './product-classification-section';
-import { ProductSpecsSection } from './product-specs-section';
+import { cleanSpecificationsForSave, validateProductCore } from '../../lib/dynamic-specs';
+import { ProductCoreFields } from './product-core-fields';
 
 export function ProductOverviewCard({
   product,
@@ -46,13 +42,15 @@ export function ProductOverviewCard({
   const [status, setStatus] = useState<ProductStatus>(product.status);
 
   const [pricing, setPricing] = useState<PricingState>({
-    mrpRupees: (product.mrpPaise / 100).toFixed(2),
-    offerPriceRupees: (product.offerPricePaise / 100).toFixed(2),
+    mrpRupees: product.mrpPaise > 0 ? (product.mrpPaise / 100).toFixed(2) : '',
+    offerPriceRupees: product.offerPricePaise > 0 ? (product.offerPricePaise / 100).toFixed(2) : '',
     discountType: product.discountType,
     discountValueInput:
       product.discountType === 'percentage'
         ? (product.discountValue / 100).toString()
-        : (product.discountValue / 100).toFixed(2),
+        : product.discountValue > 0
+          ? (product.discountValue / 100).toFixed(2)
+          : '0',
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -67,18 +65,17 @@ export function ProductOverviewCard({
     setError(null);
     setSuccessMessage(null);
 
-    const specErr = validateDynamicRequiredSpecs(dynamicAttrs, specifications);
-    if (specErr) return setError(specErr);
-
     const prices = productPricing(pricing);
-    if (prices.mrpPaise > 0 && prices.offerPricePaise > prices.mrpPaise) {
-      return setError('Offer price cannot exceed MRP.');
-    }
-    if (status === 'published' && product.images.length < PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED) {
-      return setError(
-        `Cannot publish: At least ${PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED} images required.`,
-      );
-    }
+    const validationErr = validateProductCore({
+      name,
+      status,
+      imageCount: product.images.length,
+      mrpPaise: prices.mrpPaise,
+      offerPricePaise: prices.offerPricePaise,
+      dynamicAttrs,
+      specifications,
+    });
+    if (validationErr) return setError(validationErr);
 
     submitLock.current = true;
     setIsSubmitting(true);
@@ -97,7 +94,7 @@ export function ProductOverviewCard({
         status,
         ...prices,
       });
-      setSuccessMessage('Product updated successfully.');
+      setSuccessMessage('Product updated.');
       activity.markSaved();
       onRefresh();
     } catch (err: unknown) {
@@ -109,23 +106,7 @@ export function ProductOverviewCard({
   };
 
   return (
-    <form onChangeCapture={activity.markDirty} onSubmit={handleSave} className="space-y-5">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        <div>
-          <h2 className="font-semibold text-base text-slate-900">Master Data &amp; Pricing</h2>
-          <p className="text-xs text-slate-500">
-            Update classification, dynamic specifications, models, units, and pricing.
-          </p>
-        </div>
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="touch-target w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center rounded-md bg-emerald-600 px-5 py-2 font-semibold text-xs text-white hover:bg-emerald-700 disabled:opacity-50"
-        >
-          {isSubmitting ? 'Saving...' : 'Save Product Changes'}
-        </button>
-      </div>
-
+    <form onChangeCapture={activity.markDirty} onSubmit={handleSave} className="space-y-4">
       {error && (
         <div className="rounded-md bg-red-50 p-3 text-red-800 text-xs" role="alert">
           {error}
@@ -137,13 +118,13 @@ export function ProductOverviewCard({
         </div>
       )}
 
-      <ProductClassificationSection
+      <ProductCoreFields
+        name={name}
+        onNameChange={setName}
         brandId={brandId}
         onBrandChange={setBrandId}
         brands={brands}
         onBrandCreated={addBrand}
-        status={status}
-        onStatusChange={setStatus}
         categories={categories}
         selectedCategoryIds={selectedCategoryIds}
         onCategoryToggle={(id) =>
@@ -152,58 +133,47 @@ export function ProductOverviewCard({
           )
         }
         onCategoryCreated={addCategory}
-        disabled={isSubmitting}
-      />
-
-      <MasterInfoSection
-        name={name}
-        onNameChange={setName}
+        unit={unit}
+        unitId={unitId}
+        onUnitChange={(u, uid) => {
+          setUnit(u);
+          setUnitId(uid);
+        }}
+        model={model}
+        modelId={modelId}
+        onModelChange={(m, mid) => {
+          setModel(m);
+          setModelId(mid);
+        }}
+        compatibleModelIds={compatibleModelIds}
+        onCompatibleToggle={(id) =>
+          setCompatibleModelIds((prev) =>
+            prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+          )
+        }
+        units={units}
+        models={models}
+        onMasterReload={reloadMasters}
+        specifications={specifications}
+        onSpecificationsChange={setSpecifications}
+        onAttributesLoaded={setDynamicAttrs}
         description={description}
         onDescriptionChange={setDescription}
-        disabled={isSubmitting}
-      >
-        <MasterUnitModelFields
-          unit={unit}
-          unitId={unitId}
-          onUnitChange={(u, uid) => {
-            setUnit(u);
-            setUnitId(uid);
-          }}
-          model={model}
-          modelId={modelId}
-          onModelChange={(m, mid) => {
-            setModel(m);
-            setModelId(mid);
-          }}
-          compatibleModelIds={compatibleModelIds}
-          onCompatibleToggle={(id) =>
-            setCompatibleModelIds((prev) =>
-              prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
-            )
-          }
-          units={units}
-          models={models}
-          brands={brands}
-          brandId={brandId}
-          primaryCategoryId={selectedCategoryIds[0]}
-          onMasterReload={reloadMasters}
-          disabled={isSubmitting}
-        />
-      </MasterInfoSection>
-
-      <ProductSpecsSection
-        selectedCategoryIds={selectedCategoryIds}
-        categories={categories}
-        units={units}
-        brands={brands}
-        specifications={specifications}
-        onChange={setSpecifications}
-        onAttributesLoaded={setDynamicAttrs}
+        pricing={pricing}
+        onPricingChange={setPricing}
+        status={status}
+        onStatusChange={setStatus}
         disabled={isSubmitting}
       />
 
-      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <PricingFields disabled={isSubmitting} value={pricing} onChange={setPricing} />
+      <div className="flex justify-end">
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          className="touch-target w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center rounded-md bg-emerald-600 px-5 py-2 font-semibold text-sm text-white hover:bg-emerald-700 disabled:opacity-50"
+        >
+          {isSubmitting ? 'Saving...' : 'Save Changes'}
+        </button>
       </div>
     </form>
   );

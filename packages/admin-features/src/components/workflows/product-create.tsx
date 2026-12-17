@@ -11,48 +11,21 @@ import {
   type ProductStatus,
 } from '@palnadu/contracts';
 import { apiClient } from '@palnadu/api-client';
-import { PricingFields, productPricing } from '@palnadu/ui/pricing-fields';
+import { productPricing } from '@palnadu/ui/pricing-fields';
 import { useCatalogueMasters } from '../../hooks/use-catalogue-masters';
 import { useProductDraft } from '../../hooks/use-product-draft';
 import {
   cleanSpecificationsForSave,
-  validateDynamicRequiredSpecs,
+  validateProductCore,
   type ProductFormDraft,
 } from '../../lib/dynamic-specs';
 import { uploadStagedImages } from '../../lib/upload-staged-images';
-import { ProductClassificationSection } from '../catalogue/product-classification-section';
-import { MasterInfoSection } from '../catalogue/master-info-section';
-import { MasterUnitModelFields } from '../catalogue/master-unit-model-fields';
-import { ProductSpecsSection } from '../catalogue/product-specs-section';
 import { NewProductImagesSection, type StagedImage } from '../catalogue/new-product-images-section';
+import { ProductCoreFields } from '../catalogue/product-core-fields';
 
 function submitLabel(busy: boolean, progress: string | null, createdId: string | null): string {
   if (busy) return progress || 'Saving...';
-  return createdId ? 'Retry Failed Uploads' : 'Save & Create Product';
-}
-
-function validateDraftBeforeSave(
-  draft: ProductFormDraft,
-  dynamicAttrs: CategoryAttributeDto[],
-  status: ProductStatus,
-  imageCount: number,
-): { error?: string; prices?: ReturnType<typeof productPricing> } {
-  if (!draft.name.trim() || !draft.slug.trim()) {
-    return { error: 'Product name and slug are required.' };
-  }
-  const specError = validateDynamicRequiredSpecs(dynamicAttrs, draft.specifications);
-  if (specError) return { error: specError };
-
-  const prices = productPricing(draft.pricing);
-  if (prices.mrpPaise > 0 && prices.offerPricePaise > prices.mrpPaise) {
-    return { error: 'Offer price cannot exceed MRP.' };
-  }
-  if (status === 'published' && imageCount < PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED) {
-    return {
-      error: `Published products require at least ${PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED} images. Select Draft or add images.`,
-    };
-  }
-  return { prices };
+  return createdId ? 'Retry Failed Uploads' : 'Create Product';
 }
 
 async function createOrReuseDraft(
@@ -102,10 +75,10 @@ function CreateActionsBar({
   const containerClass = mobileBar
     ? 'flex gap-2'
     : onClose
-      ? 'sticky bottom-0 z-10 -mx-4 flex flex-col-reverse gap-3 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur sm:flex-row sm:justify-end'
+      ? 'sticky bottom-0 z-10 -mx-4 flex flex-col-reverse gap-2 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur sm:flex-row sm:justify-end'
       : keyboardOpen
-        ? 'flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end'
-        : 'hidden md:flex flex-row justify-end gap-3 pt-2';
+        ? 'flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end'
+        : 'hidden md:flex flex-row justify-end gap-2 pt-2';
 
   return (
     <div className={containerClass}>
@@ -118,23 +91,33 @@ function CreateActionsBar({
               onCreated(createdProductId);
             }
           }}
-          className={`touch-target rounded-md border border-slate-300 bg-white px-4 py-2.5 font-medium text-sm text-slate-700 hover:bg-slate-50 text-center ${mobileBar ? 'flex-1' : 'px-5'}`}
+          className={`touch-target rounded-md border border-slate-300 bg-white px-4 py-2 font-medium text-sm text-slate-700 hover:bg-slate-50 text-center ${mobileBar ? 'flex-1' : 'px-5'}`}
         >
-          Proceed to Product Details &rarr;
+          Open Product &rarr;
         </Link>
-      ) : !onClose && !mobileBar ? (
-        <Link
-          href="/admin/products"
-          className="touch-target rounded-md border border-slate-300 bg-white px-5 py-2.5 font-medium text-sm text-slate-700 hover:bg-slate-50 text-center"
-        >
-          Cancel
-        </Link>
+      ) : !mobileBar ? (
+        onClose ? (
+          <button
+            type="button"
+            onClick={onClose}
+            className="touch-target rounded-md border border-slate-300 bg-white px-4 py-2 font-medium text-sm text-slate-700 hover:bg-slate-50"
+          >
+            Cancel
+          </button>
+        ) : (
+          <Link
+            href="/admin/products"
+            className="touch-target rounded-md border border-slate-300 bg-white px-4 py-2 font-medium text-sm text-slate-700 hover:bg-slate-50 text-center"
+          >
+            Cancel
+          </Link>
+        )
       ) : null}
       <button
         type="submit"
         form={mobileBar ? 'product-create-form' : undefined}
         disabled={isSubmitting}
-        className={`touch-target rounded-md bg-emerald-600 px-6 py-2.5 font-semibold text-sm text-white hover:bg-emerald-700 disabled:opacity-50 ${mobileBar ? 'flex-1 shadow-sm' : ''}`}
+        className={`touch-target rounded-md bg-emerald-600 px-5 py-2 font-semibold text-sm text-white hover:bg-emerald-700 disabled:opacity-50 ${mobileBar ? 'flex-1 shadow-sm' : ''}`}
       >
         {submitLabel(isSubmitting, uploadProgress, createdProductId)}
       </button>
@@ -210,18 +193,24 @@ export default function ProductCreateWorkflow({
     e.preventDefault();
     if (submitLock.current) return;
     setError(null);
-    const check = validateDraftBeforeSave(draft, dynamicAttrs, status, stagedImages.length);
-    if (check.error || !check.prices) return setError(check.error ?? 'Invalid form data.');
+    const prices = productPricing(draft.pricing);
+    const validationErr = validateProductCore({
+      name: draft.name,
+      slug: draft.slug,
+      requireSlug: true,
+      status,
+      imageCount: stagedImages.length,
+      mrpPaise: prices.mrpPaise,
+      offerPricePaise: prices.offerPricePaise,
+      dynamicAttrs,
+      specifications: draft.specifications,
+    });
+    if (validationErr) return setError(validationErr);
 
     submitLock.current = true;
     setIsSubmitting(true);
     try {
-      const targetId = await createOrReuseDraft(
-        createdProductId,
-        draft,
-        dynamicAttrs,
-        check.prices,
-      );
+      const targetId = await createOrReuseDraft(createdProductId, draft, dynamicAttrs, prices);
       setCreatedProductId(targetId);
 
       const ok = await uploadStagedImages({
@@ -250,34 +239,34 @@ export default function ProductCreateWorkflow({
 
   return (
     <div
-      className={`max-w-4xl space-y-6 ${!onClose && !keyboardOpen ? 'pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:pb-4' : 'pb-4'}`}
+      className={`max-w-3xl space-y-4 ${!onClose && !keyboardOpen ? 'pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:pb-4' : 'pb-2'}`}
     >
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="font-bold text-2xl text-slate-900 tracking-tight">
-            {initialDraft || duplicateFromId ? 'Duplicate Product' : 'Create Product'}
-          </h1>
-          <p className="mt-1 text-xs text-slate-600">
-            Configure master details, dynamic category attributes, pricing, and images.
-          </p>
-        </div>
-        {!onClose && (
+      {!onClose && (
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h1 className="font-bold text-2xl text-slate-900 tracking-tight">
+              {initialDraft || duplicateFromId ? 'Duplicate Product' : 'Create Product'}
+            </h1>
+            <p className="mt-0.5 text-xs text-slate-600">
+              Enter product name, category fields, and optional pricing or quote details.
+            </p>
+          </div>
           <Link
             href="/admin/products"
             className="touch-target rounded-md border border-slate-300 bg-white px-3 py-1.5 font-medium text-xs text-slate-700 hover:bg-slate-50"
           >
             &larr; Back
           </Link>
-        )}
-      </div>
+        </div>
+      )}
 
       {error && (
-        <div className="rounded-md bg-red-50 p-4 text-xs text-red-800" role="alert">
+        <div className="rounded-md bg-red-50 p-3 text-xs text-red-800" role="alert">
           {error}
         </div>
       )}
       {uploadProgress && (
-        <div className="rounded-md bg-blue-50 p-3 text-xs text-blue-800 animate-pulse font-medium">
+        <div className="rounded-md bg-blue-50 p-3 text-xs font-medium text-blue-800 animate-pulse">
           {uploadProgress}
         </div>
       )}
@@ -286,76 +275,59 @@ export default function ProductCreateWorkflow({
         id="product-create-form"
         onSubmit={handleSubmit}
         onChangeCapture={activity.markDirty}
-        className="space-y-6"
+        className="space-y-4"
       >
-        <ProductClassificationSection
-          brandId={draft.brandId}
-          onBrandChange={(v) => setField('brandId', v)}
-          brands={brands}
-          onBrandCreated={addBrand}
-          status={status}
-          onStatusChange={setStatus}
-          categories={categories}
-          selectedCategoryIds={draft.selectedCategoryIds}
-          onCategoryToggle={toggleCategory}
-          onCategoryCreated={addCategory}
-          disabled={fieldsLocked}
-        />
-
-        <MasterInfoSection
+        <ProductCoreFields
           name={draft.name}
           onNameChange={updateName}
           slug={draft.slug}
           onSlugChange={updateSlug}
+          brandId={draft.brandId}
+          onBrandChange={(v) => setField('brandId', v)}
+          brands={brands}
+          onBrandCreated={addBrand}
+          categories={categories}
+          selectedCategoryIds={draft.selectedCategoryIds}
+          onCategoryToggle={toggleCategory}
+          onCategoryCreated={addCategory}
+          unit={draft.unit}
+          unitId={draft.unitId}
+          onUnitChange={(u, uid) => setDraft((p) => ({ ...p, unit: u, unitId: uid }))}
+          model={draft.model}
+          modelId={draft.modelId}
+          onModelChange={(m, mid) => setDraft((p) => ({ ...p, model: m, modelId: mid }))}
+          compatibleModelIds={draft.compatibleModelIds}
+          onCompatibleToggle={toggleCompatibleModel}
+          units={units}
+          models={models}
+          onMasterReload={reloadMasters}
+          specifications={draft.specifications}
+          onSpecificationsChange={(v) => setField('specifications', v)}
+          onAttributesLoaded={setDynamicAttrs}
           description={draft.description}
           onDescriptionChange={(v) => setField('description', v)}
-          disabled={fieldsLocked}
-        >
-          <MasterUnitModelFields
-            unit={draft.unit}
-            unitId={draft.unitId}
-            onUnitChange={(u, uid) => setDraft((p) => ({ ...p, unit: u, unitId: uid }))}
-            model={draft.model}
-            modelId={draft.modelId}
-            onModelChange={(m, mid) => setDraft((p) => ({ ...p, model: m, modelId: mid }))}
-            compatibleModelIds={draft.compatibleModelIds}
-            onCompatibleToggle={toggleCompatibleModel}
-            units={units}
-            models={models}
-            brands={brands}
-            brandId={draft.brandId}
-            primaryCategoryId={draft.selectedCategoryIds[0]}
-            onMasterReload={reloadMasters}
-            disabled={fieldsLocked}
-          />
-        </MasterInfoSection>
-
-        <ProductSpecsSection
-          selectedCategoryIds={draft.selectedCategoryIds}
-          categories={categories}
-          units={units}
-          brands={brands}
-          specifications={draft.specifications}
-          onChange={(v) => setField('specifications', v)}
-          onAttributesLoaded={setDynamicAttrs}
-          disabled={fieldsLocked}
-        />
-
-        <PricingFields value={draft.pricing} onChange={(v) => setField('pricing', v)} />
-
-        <NewProductImagesSection
-          stagedImages={stagedImages}
-          onAddImages={handleAddImages}
-          onRemoveImage={handleRemoveImage}
-          onSetPrimary={(id) =>
-            setStagedImages((prev) => prev.map((img) => ({ ...img, isPrimary: img.id === id })))
+          pricing={draft.pricing}
+          onPricingChange={(v) => setField('pricing', v)}
+          status={status}
+          onStatusChange={setStatus}
+          imagesCount={stagedImages.length}
+          imagesSlot={
+            <NewProductImagesSection
+              stagedImages={stagedImages}
+              onAddImages={handleAddImages}
+              onRemoveImage={handleRemoveImage}
+              onSetPrimary={(id) =>
+                setStagedImages((prev) => prev.map((img) => ({ ...img, isPrimary: img.id === id })))
+              }
+              onUpdateAltText={(id, alt) =>
+                setStagedImages((prev) =>
+                  prev.map((img) => (img.id === id ? { ...img, altText: alt } : img)),
+                )
+              }
+              disabled={isSubmitting}
+            />
           }
-          onUpdateAltText={(id, alt) =>
-            setStagedImages((prev) =>
-              prev.map((img) => (img.id === id ? { ...img, altText: alt } : img)),
-            )
-          }
-          disabled={isSubmitting}
+          disabled={fieldsLocked}
         />
 
         <CreateActionsBar

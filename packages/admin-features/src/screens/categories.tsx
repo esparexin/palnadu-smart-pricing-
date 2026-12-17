@@ -12,39 +12,178 @@ import { useNotification } from '@palnadu/ui/notification-context';
 import { useAuth } from '../context/auth-context';
 import { CategoryModal } from '../components/catalogue/category-modal';
 import { CategoryAttributesModal } from '../components/catalogue/category-attributes-modal';
+import { buildCategoryTreeRows, type CategoryTreeRow } from '../lib/category-hierarchy';
 
-function CategoriesFeedbackState({
-  isLoading,
-  error,
-  hasCategories,
-  search,
-  onRetry,
-  onCreate,
-}: {
-  isLoading: boolean;
-  error: string | null;
-  hasCategories: boolean;
-  search: string;
-  onRetry: () => void;
-  onCreate?: () => void;
-}) {
-  if (isLoading) return <LoadingState label="Loading taxonomies..." />;
-  if (error)
-    return <ErrorState title="Could not load categories" message={error} retry={onRetry} />;
-  if (!hasCategories) {
-    return (
-      <EmptyState
-        title="No categories found"
-        description={
-          search
-            ? 'No categories matched your search criteria.'
-            : 'Create categories to organize your product catalogue.'
-        }
-        action={onCreate ? { label: '+ Create First Category', onClick: onCreate } : undefined}
-      />
-    );
-  }
-  return null;
+interface CategoryRowActions {
+  canManage: boolean;
+  onSubcategory: (cat: CategoryResponse) => void;
+  onFields: (cat: CategoryResponse) => void;
+  onEdit: (cat: CategoryResponse) => void;
+  onDelete: (cat: CategoryResponse) => void;
+}
+
+function CategoryMobileCard({
+  row: { category: c, depth, parentName },
+  canManage,
+  onSubcategory,
+  onFields,
+  onEdit,
+  onDelete,
+}: { row: CategoryTreeRow } & CategoryRowActions) {
+  const isEditable = canManage && c.scope !== 'global';
+  return (
+    <div
+      style={depth > 0 ? { marginLeft: `${Math.min(depth, 3) * 14}px` } : undefined}
+      className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm"
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          {isEditable ? (
+            <button
+              type="button"
+              onClick={() => onEdit(c)}
+              className="break-words text-left font-semibold text-sm text-slate-900 hover:text-emerald-700"
+            >
+              {depth > 0 ? '↳ ' : ''}
+              {c.name}
+            </button>
+          ) : (
+            <div className="break-words font-semibold text-sm text-slate-900">
+              {depth > 0 ? '↳ ' : ''}
+              {c.name}
+            </div>
+          )}
+          {parentName && <div className="text-xs text-slate-500">Under {parentName}</div>}
+        </div>
+        {c.scope === 'global' && (
+          <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">
+            Global
+          </span>
+        )}
+      </div>
+      {canManage && (
+        <div className="flex flex-wrap gap-1.5 border-t border-slate-100 pt-2 text-xs">
+          <button
+            type="button"
+            onClick={() => onSubcategory(c)}
+            className="touch-target rounded-md border border-slate-200 px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-50"
+          >
+            + Subcategory
+          </button>
+          {isEditable && (
+            <>
+              <button
+                type="button"
+                onClick={() => onFields(c)}
+                className="touch-target rounded-md border border-emerald-200 px-2.5 py-1 font-medium text-emerald-700 hover:bg-emerald-50"
+              >
+                Fields
+              </button>
+              <button
+                type="button"
+                onClick={() => onEdit(c)}
+                className="touch-target rounded-md border border-slate-200 px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-50"
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                onClick={() => onDelete(c)}
+                className="touch-target rounded-md border border-red-200 px-2.5 py-1 font-medium text-red-600 hover:bg-red-50"
+              >
+                Delete
+              </button>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CategoryTableRow({
+  row: { category: c, depth, parentName },
+  canManage,
+  onSubcategory,
+  onFields,
+  onEdit,
+  onDelete,
+}: { row: CategoryTreeRow } & CategoryRowActions) {
+  const isEditable = canManage && c.scope !== 'global';
+  return (
+    <tr className="transition hover:bg-slate-50/70">
+      <td className="px-5 py-3">
+        <div
+          style={depth > 0 ? { paddingLeft: `${Math.min(depth, 4) * 20}px` } : undefined}
+          className="flex items-center gap-2"
+        >
+          {depth > 0 && (
+            <span className="text-slate-400" aria-hidden="true">
+              ↳
+            </span>
+          )}
+          {isEditable ? (
+            <button
+              type="button"
+              onClick={() => onEdit(c)}
+              className="text-left font-semibold text-slate-900 hover:text-emerald-700 focus-visible:underline"
+            >
+              {c.name}
+            </button>
+          ) : (
+            <span className="font-semibold text-slate-900">{c.name}</span>
+          )}
+          {depth === 0 && parentName && (
+            <span className="text-xs text-slate-500">({parentName})</span>
+          )}
+          {c.scope === 'global' && (
+            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">
+              Global
+            </span>
+          )}
+        </div>
+      </td>
+      <td className="break-all px-5 py-3 font-mono text-xs text-slate-500">{c.slug}</td>
+      <td className="px-5 py-3 text-right">
+        {canManage && (
+          <div className="inline-flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => onSubcategory(c)}
+              className="touch-target rounded px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+            >
+              + Subcategory
+            </button>
+            {isEditable && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onFields(c)}
+                  className="touch-target rounded px-2.5 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-50"
+                >
+                  Fields
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onEdit(c)}
+                  className="touch-target rounded px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onDelete(c)}
+                  className="touch-target rounded px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-50"
+                >
+                  Delete
+                </button>
+              </>
+            )}
+          </div>
+        )}
+      </td>
+    </tr>
+  );
 }
 
 export default function CategoriesPage() {
@@ -58,6 +197,7 @@ export default function CategoriesPage() {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<CategoryResponse | null>(null);
+  const [defaultParentId, setDefaultParentId] = useState<string | null>(null);
   const [fieldsCategory, setFieldsCategory] = useState<CategoryResponse | null>(null);
   const [pendingDelete, setPendingDelete] = useState<CategoryResponse | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -103,11 +243,19 @@ export default function CategoriesPage() {
     }
   };
 
-  const categoryMap = new Map(categories.map((c) => [c.id, c.name]));
-  const openCreateCategory = () => {
+  const openCreateCategory = (parentId: string | null = null) => {
     setSelectedCategory(null);
+    setDefaultParentId(parentId);
     setModalOpen(true);
   };
+
+  const openEditCategory = (cat: CategoryResponse) => {
+    setSelectedCategory(cat);
+    setDefaultParentId(null);
+    setModalOpen(true);
+  };
+
+  const treeRows = buildCategoryTreeRows(categories);
   const showMobileBar =
     canManage &&
     !modalOpen &&
@@ -116,209 +264,102 @@ export default function CategoriesPage() {
     !isLoading &&
     !error &&
     categories.length > 0;
+  const rowActions: CategoryRowActions = {
+    canManage,
+    onSubcategory: (cat) => openCreateCategory(cat.id),
+    onFields: setFieldsCategory,
+    onEdit: openEditCategory,
+    onDelete: setPendingDelete,
+  };
 
   return (
     <div
-      className={`space-y-6 ${showMobileBar ? 'pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:pb-0' : ''}`}
+      className={`space-y-4 ${showMobileBar ? 'pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:pb-0' : ''}`}
     >
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="font-bold text-2xl text-slate-900 tracking-tight">Categories</h1>
-          <p className="mt-1 text-xs text-slate-600">
-            Hierarchical product taxonomies and display order ({total} total).
+          <p className="mt-0.5 text-xs text-slate-600">
+            Categories, subcategories, and reusable field mappings ({total}).
           </p>
         </div>
         {canManage && (
           <button
             type="button"
-            onClick={openCreateCategory}
-            className="hidden md:inline-flex touch-target items-center justify-center rounded-lg bg-emerald-600 px-4 py-2 font-medium text-sm text-white hover:bg-emerald-700"
+            onClick={() => openCreateCategory(null)}
+            className="hidden touch-target items-center justify-center rounded-lg bg-emerald-600 px-4 py-2 font-medium text-sm text-white hover:bg-emerald-700 md:inline-flex"
           >
             + Add Category
           </button>
         )}
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div>
         <label htmlFor="cat-search" className="sr-only">
           Search categories
         </label>
         <input
           id="cat-search"
           type="search"
-          placeholder="Search categories by name or slug..."
+          placeholder="Search categories or subcategories..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="touch-target w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none sm:max-w-xs"
+          className="touch-target w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none sm:max-w-sm"
         />
       </div>
 
-      <CategoriesFeedbackState
-        isLoading={isLoading}
-        error={error}
-        hasCategories={categories.length > 0}
-        search={search}
-        onRetry={loadCategories}
-        onCreate={canManage ? openCreateCategory : undefined}
-      />
+      {isLoading && <LoadingState label="Loading categories..." />}
 
-      {!isLoading && !error && categories.length > 0 && (
+      {error && !isLoading && (
+        <ErrorState title="Could not load categories" message={error} retry={loadCategories} />
+      )}
+
+      {!isLoading && !error && categories.length === 0 && (
+        <EmptyState
+          title="No categories found"
+          description={
+            search
+              ? 'No categories matched your search criteria.'
+              : 'Create categories to organize products and category-specific fields.'
+          }
+          action={
+            canManage
+              ? {
+                  label: '+ Create First Category',
+                  onClick: () => openCreateCategory(null),
+                }
+              : undefined
+          }
+        />
+      )}
+
+      {!isLoading && !error && treeRows.length > 0 && (
         <>
-          <div className="md:hidden space-y-3">
-            {categories.map((c) => (
-              <div
-                key={c.id}
-                onClick={() => {
-                  setSelectedCategory(c);
-                  setModalOpen(true);
-                }}
-                onKeyDown={(e) => {
-                  if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
-                    e.preventDefault();
-                    setSelectedCategory(c);
-                    setModalOpen(true);
-                  }
-                }}
-                tabIndex={0}
-                role="button"
-                aria-label={`Edit category ${c.name}`}
-                className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-3"
-              >
-                <div>
-                  <div className="font-semibold text-sm text-slate-900 break-words">{c.name}</div>
-                  <div className="font-mono text-xs text-slate-500 break-all">{c.slug}</div>
-                </div>
-                <div className="flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs">
-                  <span className="text-slate-600">
-                    {c.parentId && categoryMap.has(c.parentId)
-                      ? `Parent: ${categoryMap.get(c.parentId)}`
-                      : 'Root Level'}
-                  </span>
-                  <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
-                    {c.scope !== 'global' && (
-                      <button
-                        type="button"
-                        onClick={() => setFieldsCategory(c)}
-                        className="touch-target rounded-lg border border-emerald-200 px-3 py-1.5 font-medium text-emerald-700 hover:bg-emerald-50"
-                      >
-                        Fields
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedCategory(c);
-                        setModalOpen(true);
-                      }}
-                      className="touch-target rounded-lg border border-slate-200 px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPendingDelete(c)}
-                      className="touch-target rounded-lg border border-red-200 px-3 py-1.5 font-medium text-red-600 hover:bg-red-50"
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </div>
-              </div>
+          <div className="space-y-2.5 md:hidden">
+            {treeRows.map((row) => (
+              <CategoryMobileCard key={row.category.id} row={row} {...rowActions} />
             ))}
           </div>
 
-          <div className="hidden md:block overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+          <div className="hidden overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm md:block">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm text-slate-700">
                 <thead className="border-b border-slate-200 bg-slate-50 font-semibold text-xs text-slate-600">
                   <tr>
-                    <th scope="col" className="px-6 py-3.5">
-                      Category Name
+                    <th scope="col" className="px-5 py-3">
+                      Category
                     </th>
-                    <th scope="col" className="px-6 py-3.5">
+                    <th scope="col" className="px-5 py-3">
                       Slug
                     </th>
-                    <th scope="col" className="px-6 py-3.5">
-                      Parent Category
-                    </th>
-                    <th scope="col" className="px-6 py-3.5 text-right">
+                    <th scope="col" className="px-5 py-3 text-right">
                       Actions
                     </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {categories.map((c) => (
-                    <tr
-                      key={c.id}
-                      onClick={() => {
-                        setSelectedCategory(c);
-                        setModalOpen(true);
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          setSelectedCategory(c);
-                          setModalOpen(true);
-                        }
-                      }}
-                      tabIndex={0}
-                      role="button"
-                      aria-label={`Edit category ${c.name}`}
-                      className="hover:bg-slate-50/70 cursor-pointer transition focus-visible:outline-none focus-visible:bg-slate-100 focus-visible:ring-2 focus-visible:ring-emerald-500"
-                    >
-                      <td className="px-6 py-4 font-semibold text-slate-900 break-words">
-                        {c.name}
-                      </td>
-                      <td className="px-6 py-4 font-mono text-xs text-slate-500 break-all">
-                        {c.slug}
-                      </td>
-                      <td className="px-6 py-4 text-xs text-slate-600">
-                        {c.parentId && categoryMap.has(c.parentId) ? (
-                          <span className="inline-flex items-center rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-800">
-                            {categoryMap.get(c.parentId)}
-                          </span>
-                        ) : (
-                          <span className="text-slate-400 italic">Root Level</span>
-                        )}
-                      </td>
-                      <td className="px-6 py-4 text-right" onClick={(e) => e.stopPropagation()}>
-                        <div className="inline-flex items-center gap-2">
-                          {c.scope !== 'global' && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setFieldsCategory(c);
-                              }}
-                              className="touch-target rounded px-2.5 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-50"
-                            >
-                              Fields
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setSelectedCategory(c);
-                              setModalOpen(true);
-                            }}
-                            className="touch-target rounded px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
-                          >
-                            Edit
-                          </button>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setPendingDelete(c);
-                            }}
-                            className="touch-target rounded px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-50"
-                          >
-                            Delete
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
+                  {treeRows.map((row) => (
+                    <CategoryTableRow key={row.category.id} row={row} {...rowActions} />
                   ))}
                 </tbody>
               </table>
@@ -330,7 +371,7 @@ export default function CategoriesPage() {
       <MobileActionBar ariaLabel="Category actions" visible={showMobileBar}>
         <button
           type="button"
-          onClick={openCreateCategory}
+          onClick={() => openCreateCategory(null)}
           className="touch-target flex w-full items-center justify-center rounded-lg bg-emerald-600 px-4 py-2.5 font-semibold text-sm text-white shadow-sm hover:bg-emerald-700"
         >
           + Add Category
@@ -351,13 +392,18 @@ export default function CategoriesPage() {
 
       <CategoryModal
         category={selectedCategory}
+        defaultParentId={defaultParentId}
         categories={categories}
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
         onSuccess={loadCategories}
       />
 
-      <CategoryAttributesModal category={fieldsCategory} onClose={() => setFieldsCategory(null)} />
+      <CategoryAttributesModal
+        category={fieldsCategory}
+        categories={categories}
+        onClose={() => setFieldsCategory(null)}
+      />
     </div>
   );
 }

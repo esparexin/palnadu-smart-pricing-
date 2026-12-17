@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useId, useMemo, useState } from 'react';
 import {
   slugify,
   type BrandResponse,
@@ -49,6 +49,7 @@ export function MasterDataFormModal({
   const [unitId, setUnitId] = useState('');
   const [optionsCsv, setOptionsCsv] = useState('');
   const [saving, setSaving] = useState(false);
+  const formId = useId();
 
   const validators = useMemo(
     () => ({
@@ -102,12 +103,12 @@ export function MasterDataFormModal({
           name: trimmed,
           slug,
           valueType,
-          unitId: unitId || null,
+          unitId: valueType === 'number' && unitId ? unitId : null,
           allowMultiple: valueType === 'multi_select',
           options: valueType === 'select' || valueType === 'multi_select' ? parsedOpts : [],
         });
       }
-      notify({ type: 'success', message: `${trimmed} added to shop master data.` });
+      notify({ type: 'success', message: `${trimmed} added.` });
       setName('');
       setSymbolOrCode('');
       setOptionsCsv('');
@@ -125,11 +126,30 @@ export function MasterDataFormModal({
     <WorkflowDialog
       title={title}
       onClose={onClose}
-      fullScreen
       busy={saving}
       dirty={Boolean(name || symbolOrCode || optionsCsv)}
+      footer={
+        <div className="flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={saving}
+            className="touch-target rounded-md border border-slate-300 px-3.5 py-2 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            form={formId}
+            disabled={saving}
+            className="touch-target rounded-md bg-emerald-700 px-4 py-2 font-semibold text-sm text-white hover:bg-emerald-800 disabled:opacity-60"
+          >
+            {saving ? 'Saving...' : 'Save'}
+          </button>
+        </div>
+      }
     >
-      <form onSubmit={handleSubmit} noValidate aria-busy={saving} className="space-y-4">
+      <form id={formId} onSubmit={handleSubmit} noValidate aria-busy={saving} className="space-y-4">
         {validation.formError && (
           <InlineAlert
             tone="error"
@@ -141,6 +161,7 @@ export function MasterDataFormModal({
           {(controlProps) => (
             <input
               {...controlProps}
+              autoFocus
               type="text"
               required
               disabled={saving}
@@ -151,6 +172,13 @@ export function MasterDataFormModal({
                 validation.onFieldChange('name', { ...values, name: next });
               }}
               onBlur={() => validation.onFieldBlur('name', values)}
+              placeholder={
+                kind === 'units'
+                  ? 'e.g. Piece'
+                  : kind === 'models'
+                    ? 'e.g. Hikvision 4MP Dome'
+                    : 'e.g. Resolution'
+              }
               className={fieldInputClass(Boolean(validation.getError('name')))}
             />
           )}
@@ -167,6 +195,9 @@ export function MasterDataFormModal({
                 {...controlProps}
                 type="text"
                 required
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
                 disabled={saving}
                 value={symbolOrCode}
                 onChange={(e) => {
@@ -182,7 +213,7 @@ export function MasterDataFormModal({
           </FormField>
         )}
         {kind === 'models' && (
-          <>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <FormField id="master-model-brand" label="Brand (optional)">
               {(controlProps) => (
                 <select
@@ -192,7 +223,7 @@ export function MasterDataFormModal({
                   onChange={(e) => setBrandId(e.target.value)}
                   className={fieldInputClass(false)}
                 >
-                  <option value="">No specific brand</option>
+                  <option value="">Any brand</option>
                   {brands.map((b) => (
                     <option key={b.id} value={b.id}>
                       {b.name}
@@ -201,19 +232,23 @@ export function MasterDataFormModal({
                 </select>
               )}
             </FormField>
-            <FormField id="master-symbol-code" label="Model Code">
+            <FormField id="master-symbol-code" label="Model Code (optional)">
               {(controlProps) => (
                 <input
                   {...controlProps}
                   type="text"
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
                   disabled={saving}
                   value={symbolOrCode}
                   onChange={(e) => setSymbolOrCode(e.target.value)}
+                  placeholder="e.g. DS-2CD2143"
                   className={fieldInputClass(false)}
                 />
               )}
             </FormField>
-          </>
+          </div>
         )}
         {kind === 'attributes' && (
           <>
@@ -234,24 +269,26 @@ export function MasterDataFormModal({
                 </select>
               )}
             </FormField>
-            <FormField id="master-attr-unit" label="Unit (optional)">
-              {(controlProps) => (
-                <select
-                  {...controlProps}
-                  disabled={saving}
-                  value={unitId}
-                  onChange={(e) => setUnitId(e.target.value)}
-                  className={fieldInputClass(false)}
-                >
-                  <option value="">None</option>
-                  {units.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.name} ({u.symbol})
-                    </option>
-                  ))}
-                </select>
-              )}
-            </FormField>
+            {valueType === 'number' && (
+              <FormField id="master-attr-unit" label="Unit (optional)">
+                {(controlProps) => (
+                  <select
+                    {...controlProps}
+                    disabled={saving}
+                    value={unitId}
+                    onChange={(e) => setUnitId(e.target.value)}
+                    className={fieldInputClass(false)}
+                  >
+                    <option value="">None</option>
+                    {units.map((u) => (
+                      <option key={u.id} value={u.id}>
+                        {u.name} ({u.symbol})
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </FormField>
+            )}
             {(valueType === 'select' || valueType === 'multi_select') && (
               <FormField id="master-attr-options" label="Options (comma separated)">
                 {(controlProps) => (
@@ -269,22 +306,6 @@ export function MasterDataFormModal({
             )}
           </>
         )}
-        <div className="flex justify-end gap-2 pt-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="touch-target rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-700"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            disabled={saving}
-            className="touch-target rounded-md bg-emerald-700 px-4 py-2 font-semibold text-sm text-white hover:bg-emerald-800 disabled:opacity-60"
-          >
-            {saving ? 'Saving...' : 'Save'}
-          </button>
-        </div>
       </form>
     </WorkflowDialog>
   );

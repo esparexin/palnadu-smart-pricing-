@@ -11,6 +11,7 @@ export interface WorkflowDialogProps {
   footer?: React.ReactNode;
   onClose: () => void;
   fullScreen?: boolean;
+  size?: 'md' | 'lg' | 'full';
   dirty?: boolean;
   busy?: boolean;
 }
@@ -48,9 +49,11 @@ export function WorkflowDialog({
   footer,
   onClose,
   fullScreen = false,
+  size,
   dirty: suppliedDirty = false,
   busy: suppliedBusy = false,
 }: WorkflowDialogProps) {
+  const resolvedSize = fullScreen ? 'full' : (size ?? 'md');
   const [activities, setActivities] = useState<Record<string, WorkflowActivity>>({});
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
   const report = useCallback((id: string, state: WorkflowActivity | null) => {
@@ -118,7 +121,13 @@ export function WorkflowDialog({
         event.preventDefault();
         requestClose();
       }}
-      className={`m-auto h-[100dvh] max-h-[100dvh] w-full max-w-none overflow-hidden bg-white p-0 text-slate-900 backdrop:bg-slate-900/50 ${fullScreen ? '' : 'sm:h-auto sm:max-h-[90dvh] sm:max-w-xl sm:rounded-xl'}`}
+      className={`m-auto h-[100dvh] max-h-[100dvh] w-full max-w-none overflow-hidden overscroll-contain bg-white p-0 text-slate-900 backdrop:bg-slate-900/50 ${
+        resolvedSize === 'full'
+          ? ''
+          : resolvedSize === 'lg'
+            ? 'sm:h-auto sm:max-h-[92dvh] sm:max-w-3xl sm:rounded-xl sm:shadow-xl'
+            : 'sm:h-auto sm:max-h-[90dvh] sm:max-w-xl sm:rounded-xl sm:shadow-xl'
+      }`}
     >
       <style media="print">{`
         body:has(dialog[open] .quotation-print-page) * { visibility: hidden; }
@@ -136,7 +145,7 @@ export function WorkflowDialog({
         dialog[open]::backdrop { background: transparent; }
       `}</style>
       <div
-        className={`flex h-full flex-col ${fullScreen ? 'max-h-[100dvh]' : 'max-h-[90dvh] max-sm:max-h-[100dvh]'}`}
+        className={`flex h-full flex-col ${resolvedSize === 'full' ? 'max-h-[100dvh]' : 'max-h-[90dvh] max-sm:max-h-[100dvh]'}`}
       >
         <header className="flex shrink-0 items-center justify-between gap-4 border-b border-slate-200 p-4">
           <h2 id={titleId} className="text-lg font-bold">

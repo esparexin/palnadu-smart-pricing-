@@ -1,9 +1,11 @@
 import {
+  PRODUCT_IMAGE_LIMITS,
   slugify,
   type AdminProductDetailResponse,
   type CategoryAttributeDto,
   type MasterConditionalRule,
   type PricingDiscountType,
+  type ProductStatus,
 } from '@palnadu/contracts';
 
 export interface ProductPricingDraft {
@@ -54,24 +56,6 @@ export function buildDuplicateDraft(product: AdminProductDetailResponse): Produc
           : (product.discountValue / 100).toFixed(2),
     },
   };
-}
-
-export function mergeCategoryAttributes(lists: CategoryAttributeDto[][]): CategoryAttributeDto[] {
-  const map = new Map<string, CategoryAttributeDto>();
-  for (const list of lists) {
-    for (const item of list) {
-      const existing = map.get(item.attributeId);
-      if (!existing) {
-        map.set(item.attributeId, { ...item });
-      } else {
-        existing.isRequired = existing.isRequired || item.isRequired;
-        existing.sortOrder = Math.min(existing.sortOrder, item.sortOrder);
-      }
-    }
-  }
-  return Array.from(map.values()).sort(
-    (a, b) => a.sortOrder - b.sortOrder || a.attribute.name.localeCompare(b.attribute.name),
-  );
 }
 
 export function isConditionalRuleSatisfied(
@@ -125,4 +109,28 @@ export function cleanSpecificationsForSave(
     out[key] = typeof v === 'string' ? v.trim() : v;
   }
   return out;
+}
+
+export function validateProductCore(params: {
+  name: string;
+  slug?: string;
+  requireSlug?: boolean;
+  status: ProductStatus;
+  imageCount: number;
+  mrpPaise: number;
+  offerPricePaise: number;
+  dynamicAttrs: CategoryAttributeDto[];
+  specifications: Record<string, unknown>;
+}): string | null {
+  if (!params.name.trim()) return 'Product name is required.';
+  if (params.requireSlug && !params.slug?.trim()) return 'URL slug is required.';
+  const specError = validateDynamicRequiredSpecs(params.dynamicAttrs, params.specifications);
+  if (specError) return specError;
+  if (params.mrpPaise > 0 && params.offerPricePaise > params.mrpPaise) {
+    return 'Offer price cannot exceed MRP.';
+  }
+  if (params.status === 'published' && params.imageCount < PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED) {
+    return `Published products require at least ${PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED} images.`;
+  }
+  return null;
 }

@@ -11,7 +11,7 @@ export function CategoryModal(props: CategoryModalProps) {
   return (
     <SharedModal
       {...props}
-      key={props.category?.id ?? 'new'}
+      key={`${props.category?.id ?? 'new'}-${props.defaultParentId ?? ''}`}
       save={(data) =>
         props.category
           ? apiClient.catalogue.updateCategory(props.category.id, data)
