@@ -186,7 +186,7 @@ describe('Centralized Master Data & Super Admin Governance (PostgreSQL)', () => 
         '/api/v1/admin/master-data/attributes',
         ownerACookie,
         {
-          name: 'Resolution',
+          name: `Resolution ${slug}`,
           slug: `a-${slug}`,
           valueType: 'select',
           unitId: unitA.id,

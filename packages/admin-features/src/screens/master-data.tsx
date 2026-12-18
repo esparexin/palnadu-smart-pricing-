@@ -82,6 +82,197 @@ function buildMasterRows(
   }));
 }
 
+function MasterDataTabContent({
+  tab,
+  pending,
+  templates,
+  categories,
+  rows,
+  canManage,
+  onReview,
+  onTemplateAction,
+  onDeleteTemplate,
+  onEditRow,
+  onDeleteRow,
+  onShareRow,
+}: {
+  tab: Tab;
+  pending: PendingShareItemDto[];
+  templates: FormTemplateDto[];
+  categories: CategoryResponse[];
+  rows: MasterDataListRow[];
+  canManage: boolean;
+  onReview: (item: PendingShareItemDto, action: 'promote_global' | 'reject') => void;
+  onTemplateAction: (mode: TemplateModalMode, tpl: FormTemplateDto) => void;
+  onDeleteTemplate: (tpl: FormTemplateDto) => void;
+  onEditRow: (id: string) => void;
+  onDeleteRow: (row: MasterDataListRow) => void;
+  onShareRow: (type: MasterDataEntityType, id: string) => void;
+}) {
+  if (tab === 'review') {
+    return <PendingReviewList items={pending} onReview={onReview} />;
+  }
+  if (tab === 'templates') {
+    return (
+      <TemplatesTabPanel
+        templates={templates}
+        categories={categories}
+        canManage={canManage}
+        onAction={onTemplateAction}
+        onDelete={onDeleteTemplate}
+      />
+    );
+  }
+  return (
+    <MasterDataRowList
+      rows={rows}
+      canManage={canManage}
+      onEdit={onEditRow}
+      onDelete={onDeleteRow}
+      onShare={onShareRow}
+    />
+  );
+}
+
+function MasterDataTabsBar({
+  tab,
+  isSuperAdmin,
+  pendingCount,
+  onSelect,
+}: {
+  tab: Tab;
+  isSuperAdmin: boolean;
+  pendingCount: number;
+  onSelect: (next: Tab) => void;
+}) {
+  return (
+    <div className="flex gap-2 overflow-x-auto border-b border-slate-200 pb-2">
+      {(['templates', 'models', 'units', 'attributes'] as const).map((t) => (
+        <button
+          key={t}
+          type="button"
+          onClick={() => onSelect(t)}
+          className={`touch-target rounded-md px-3 py-1.5 text-sm font-medium capitalize ${tab === t ? 'bg-emerald-700 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
+        >
+          {t}
+        </button>
+      ))}
+      {isSuperAdmin && (
+        <button
+          type="button"
+          onClick={() => onSelect('review')}
+          className={`touch-target rounded-md px-3 py-1.5 text-sm font-medium ${tab === 'review' ? 'bg-emerald-700 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
+        >
+          Review ({pendingCount})
+        </button>
+      )}
+    </div>
+  );
+}
+
+function findMasterEntity(
+  tab: Tab,
+  id: string,
+  models: MasterModelDto[],
+  units: MasterUnitDto[],
+  attributes: MasterAttributeDto[],
+): MasterDataCreatedEntity | undefined {
+  if (tab === 'models') return models.find((m) => m.id === id);
+  if (tab === 'units') return units.find((u) => u.id === id);
+  return attributes.find((a) => a.id === id);
+}
+
+function MasterDataDialogs(props: {
+  activeKind: MasterDataKind;
+  pendingDelete: MasterDataListRow | null;
+  pendingDeleteTemplate: FormTemplateDto | null;
+  isDeleting: boolean;
+  onConfirmDelete: () => void;
+  onCancelDelete: () => void;
+  onConfirmDeleteTemplate: () => void;
+  onCancelDeleteTemplate: () => void;
+  tplModal: { open: boolean; mode: TemplateModalMode; template: FormTemplateDto | null };
+  onCloseTemplateModal: () => void;
+  categories: CategoryResponse[];
+  attributes: MasterAttributeDto[];
+  units: MasterUnitDto[];
+  brands: BrandResponse[];
+  editingItem: MasterDataCreatedEntity | null;
+  modalOpen: boolean;
+  onCloseFormModal: () => void;
+  onReload: () => void;
+  onAttributeCreated: (attr: MasterAttributeDto) => void;
+}) {
+  const {
+    activeKind,
+    pendingDelete,
+    pendingDeleteTemplate,
+    isDeleting,
+    onConfirmDelete,
+    onCancelDelete,
+    onConfirmDeleteTemplate,
+    onCancelDeleteTemplate,
+    tplModal,
+    onCloseTemplateModal,
+    categories,
+    attributes,
+    units,
+    brands,
+    editingItem,
+    modalOpen,
+    onCloseFormModal,
+    onReload,
+    onAttributeCreated,
+  } = props;
+  return (
+    <>
+      <ConfirmDialog
+        isOpen={Boolean(pendingDelete)}
+        title={`Delete ${KIND_LABEL[activeKind]}`}
+        message={pendingDelete ? `Are you sure you want to delete "${pendingDelete.title}"?` : ''}
+        confirmLabel={`Delete ${KIND_LABEL[activeKind]}`}
+        busy={isDeleting}
+        onConfirm={onConfirmDelete}
+        onCancel={onCancelDelete}
+      />
+      <ConfirmDialog
+        isOpen={Boolean(pendingDeleteTemplate)}
+        title="Delete Template"
+        message={
+          pendingDeleteTemplate
+            ? `Are you sure you want to delete "${pendingDeleteTemplate.name}"? Existing product specifications are preserved.`
+            : ''
+        }
+        confirmLabel="Delete Template"
+        busy={isDeleting}
+        onConfirm={onConfirmDeleteTemplate}
+        onCancel={onCancelDeleteTemplate}
+      />
+      <TemplateEditorModal
+        isOpen={tplModal.open}
+        mode={tplModal.mode}
+        template={tplModal.template}
+        categories={categories}
+        attributes={attributes}
+        units={units}
+        onClose={onCloseTemplateModal}
+        onSaved={onReload}
+        onAttributeCreated={onAttributeCreated}
+      />
+      <MasterDataFormModal
+        kind={activeKind}
+        brands={brands}
+        units={units}
+        existingAttributes={attributes}
+        item={editingItem}
+        isOpen={modalOpen}
+        onClose={onCloseFormModal}
+        onSaved={onReload}
+      />
+    </>
+  );
+}
+
 export default function AdminMasterDataScreen() {
   const { hasPermission, hasAnyPermission } = useAuth();
   const { notify } = useNotification();
@@ -159,12 +350,7 @@ export default function AdminMasterDataScreen() {
   };
 
   const handleEdit = (id: string) => {
-    const found =
-      tab === 'models'
-        ? models.find((m) => m.id === id)
-        : tab === 'units'
-          ? units.find((u) => u.id === id)
-          : attributes.find((a) => a.id === id);
+    const found = findMasterEntity(tab, id, models, units, attributes);
     if (!found) return;
     setEditingItem(found);
     setModalOpen(true);
@@ -174,13 +360,12 @@ export default function AdminMasterDataScreen() {
     if (!pendingDelete) return;
     setIsDeleting(true);
     try {
-      if (pendingDelete.type === 'model') {
-        await apiClient.masterData.deleteModel(pendingDelete.id);
-      } else if (pendingDelete.type === 'unit') {
-        await apiClient.masterData.deleteUnit(pendingDelete.id);
-      } else if (pendingDelete.type === 'attribute') {
-        await apiClient.masterData.deleteAttribute(pendingDelete.id);
-      }
+      const deleters: Partial<Record<MasterDataEntityType, (id: string) => Promise<unknown>>> = {
+        model: (id) => apiClient.masterData.deleteModel(id),
+        unit: (id) => apiClient.masterData.deleteUnit(id),
+        attribute: (id) => apiClient.masterData.deleteAttribute(id),
+      };
+      await deleters[pendingDelete.type]?.(pendingDelete.id);
       setPendingDelete(null);
       void loadData();
     } catch (err) {
@@ -218,13 +403,9 @@ export default function AdminMasterDataScreen() {
 
   const activeKind: MasterDataKind = tab === 'review' || tab === 'templates' ? 'models' : tab;
   const rows = buildMasterRows(tab, models, units, attributes);
-  const showMobileBar =
-    canManage &&
-    tab !== 'review' &&
-    !modalOpen &&
-    !tplModal.open &&
-    !pendingDelete &&
-    !pendingDeleteTemplate;
+  const hasOverlay = Boolean(modalOpen || tplModal.open || pendingDelete || pendingDeleteTemplate);
+  const showMobileBar = canManage && tab !== 'review' && !hasOverlay;
+  const addButtonLabel = tab === 'templates' ? '+ Add Template' : `+ Add ${KIND_LABEL[activeKind]}`;
 
   const openCreate = () => {
     if (tab === 'templates') {
@@ -243,7 +424,7 @@ export default function AdminMasterDataScreen() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">Master Data</h1>
           <p className="mt-1 text-sm text-slate-500">
-            Global and shop-specific models, units, and attributes.
+            Global and shop-specific templates, models, units, and attributes.
           </p>
         </div>
         {canManage && tab !== 'review' && (
@@ -252,52 +433,32 @@ export default function AdminMasterDataScreen() {
             onClick={openCreate}
             className="touch-target hidden rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 md:inline-flex"
           >
-            + Add {KIND_LABEL[tab]}
+            {addButtonLabel}
           </button>
         )}
       </div>
 
-      <div className="flex gap-2 overflow-x-auto border-b border-slate-200 pb-2">
-        {(['templates', 'models', 'units', 'attributes'] as const).map((t) => (
-          <button
-            key={t}
-            type="button"
-            onClick={() => setTab(t)}
-            className={`touch-target rounded-md px-3 py-1.5 text-sm font-medium capitalize ${tab === t ? 'bg-emerald-700 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
-          >
-            {t}
-          </button>
-        ))}
-        {isSuperAdmin && (
-          <button
-            type="button"
-            onClick={() => setTab('review')}
-            className={`touch-target rounded-md px-3 py-1.5 text-sm font-medium ${tab === 'review' ? 'bg-emerald-700 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
-          >
-            Review ({pending.length})
-          </button>
-        )}
-      </div>
+      <MasterDataTabsBar
+        tab={tab}
+        isSuperAdmin={isSuperAdmin}
+        pendingCount={pending.length}
+        onSelect={setTab}
+      />
 
-      {tab === 'review' ? (
-        <PendingReviewList items={pending} onReview={(item, act) => void handleReview(item, act)} />
-      ) : tab === 'templates' ? (
-        <TemplatesTabPanel
-          templates={templates}
-          categories={categories}
-          canManage={canManage}
-          onAction={(mode, tpl) => setTplModal({ open: true, mode, template: tpl })}
-          onDelete={setPendingDeleteTemplate}
-        />
-      ) : (
-        <MasterDataRowList
-          rows={rows}
-          canManage={canManage}
-          onEdit={handleEdit}
-          onDelete={setPendingDelete}
-          onShare={(type, id) => void handleShare(type, id)}
-        />
-      )}
+      <MasterDataTabContent
+        tab={tab}
+        pending={pending}
+        templates={templates}
+        categories={categories}
+        rows={rows}
+        canManage={canManage}
+        onReview={(item, act) => void handleReview(item, act)}
+        onTemplateAction={(mode, tpl) => setTplModal({ open: true, mode, template: tpl })}
+        onDeleteTemplate={setPendingDeleteTemplate}
+        onEditRow={handleEdit}
+        onDeleteRow={setPendingDelete}
+        onShareRow={(type, id) => void handleShare(type, id)}
+      />
 
       <MobileActionBar ariaLabel="Master data actions" visible={showMobileBar}>
         <button
@@ -305,58 +466,33 @@ export default function AdminMasterDataScreen() {
           onClick={openCreate}
           className="touch-target w-full rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700"
         >
-          + Add {KIND_LABEL[tab === 'templates' ? 'templates' : activeKind]}
+          {addButtonLabel}
         </button>
       </MobileActionBar>
 
-      <ConfirmDialog
-        isOpen={Boolean(pendingDelete)}
-        title={`Delete ${KIND_LABEL[activeKind]}`}
-        message={pendingDelete ? `Are you sure you want to delete "${pendingDelete.title}"?` : ''}
-        confirmLabel={`Delete ${KIND_LABEL[activeKind]}`}
-        busy={isDeleting}
-        onConfirm={handleDelete}
-        onCancel={() => setPendingDelete(null)}
-      />
-
-      <ConfirmDialog
-        isOpen={Boolean(pendingDeleteTemplate)}
-        title="Delete Template"
-        message={
-          pendingDeleteTemplate
-            ? `Are you sure you want to delete "${pendingDeleteTemplate.name}"? Existing product specifications are preserved.`
-            : ''
-        }
-        confirmLabel="Delete Template"
-        busy={isDeleting}
-        onConfirm={handleDeleteTemplate}
-        onCancel={() => setPendingDeleteTemplate(null)}
-      />
-
-      <TemplateEditorModal
-        isOpen={tplModal.open}
-        mode={tplModal.mode}
-        template={tplModal.template}
+      <MasterDataDialogs
+        activeKind={activeKind}
+        pendingDelete={pendingDelete}
+        pendingDeleteTemplate={pendingDeleteTemplate}
+        isDeleting={isDeleting}
+        onConfirmDelete={handleDelete}
+        onCancelDelete={() => setPendingDelete(null)}
+        onConfirmDeleteTemplate={handleDeleteTemplate}
+        onCancelDeleteTemplate={() => setPendingDeleteTemplate(null)}
+        tplModal={tplModal}
+        onCloseTemplateModal={() => setTplModal({ open: false, mode: 'create', template: null })}
         categories={categories}
         attributes={attributes}
         units={units}
-        onClose={() => setTplModal({ open: false, mode: 'create', template: null })}
-        onSaved={() => void loadData()}
-        onAttributeCreated={(attr) => setAttributes((prev) => [...prev, attr])}
-      />
-
-      <MasterDataFormModal
-        kind={activeKind}
         brands={brands}
-        units={units}
-        existingAttributes={attributes}
-        item={editingItem}
-        isOpen={modalOpen}
-        onClose={() => {
+        editingItem={editingItem}
+        modalOpen={modalOpen}
+        onCloseFormModal={() => {
           setModalOpen(false);
           setEditingItem(null);
         }}
-        onSaved={() => void loadData()}
+        onReload={() => void loadData()}
+        onAttributeCreated={(attr) => setAttributes((prev) => [...prev, attr])}
       />
     </div>
   );

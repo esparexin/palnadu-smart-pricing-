@@ -33,18 +33,164 @@ function getModalTitle(mode: TemplateModalMode, source: FormTemplateDto | null):
   return `Edit Template: ${source?.name ?? ''}`;
 }
 
-export function TemplateEditorModal({
-  isOpen,
-  mode,
-  template,
-  initialTab = 'fields',
-  categories,
+function resolveInitialTab(mode: TemplateModalMode, fallback?: TemplateModalTab): TemplateModalTab {
+  if (mode === 'assign') return 'categories';
+  if (mode === 'preview') return 'preview';
+  return fallback ?? 'fields';
+}
+
+function buildTemplateFormState(mode: TemplateModalMode, template: FormTemplateDto | null) {
+  if (!template) {
+    return {
+      name: '',
+      slug: '',
+      manualSlug: false,
+      description: '',
+      fields: [] as TemplateFieldDraft[],
+      categoryIds: new Set<string>(),
+    };
+  }
+  const isCopy = mode === 'duplicate';
+  const nextName = isCopy ? `${template.name} (Custom)` : template.name;
+  return {
+    name: nextName,
+    slug: isCopy ? slugify(nextName) : template.slug,
+    manualSlug: !isCopy,
+    description: template.description ?? '',
+    fields: template.fields.map(toTemplateFieldDraft),
+    categoryIds: new Set(isCopy ? [] : template.assignedCategoryIds),
+  };
+}
+
+function TemplateMetadataInputs({
+  name,
+  slug,
+  description,
+  busy,
+  onNameChange,
+  onSlugChange,
+  onDescriptionChange,
+}: {
+  name: string;
+  slug: string;
+  description: string;
+  busy: boolean;
+  onNameChange: (val: string) => void;
+  onSlugChange: (val: string) => void;
+  onDescriptionChange: (val: string) => void;
+}) {
+  return (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <FormField id="tpl-name" label="Template Name" required>
+        {(props) => (
+          <input
+            {...props}
+            value={name}
+            disabled={busy}
+            onChange={(e) => onNameChange(e.target.value)}
+            className={fieldInputClass(false)}
+          />
+        )}
+      </FormField>
+      <FormField id="tpl-slug" label="Slug" required>
+        {(props) => (
+          <input
+            {...props}
+            value={slug}
+            disabled={busy}
+            onChange={(e) => onSlugChange(e.target.value)}
+            className={`${fieldInputClass(false)} font-mono`}
+          />
+        )}
+      </FormField>
+      <div className="sm:col-span-2">
+        <FormField id="tpl-desc" label="Description">
+          {(props) => (
+            <input
+              {...props}
+              value={description}
+              disabled={busy}
+              onChange={(e) => onDescriptionChange(e.target.value)}
+              placeholder="Optional short guide for shop admins"
+              className={fieldInputClass(false)}
+            />
+          )}
+        </FormField>
+      </div>
+    </div>
+  );
+}
+
+function TemplateModalFieldsBody({
+  fields,
   attributes,
   units,
-  onClose,
-  onSaved,
+  busy,
+  onFieldsChange,
   onAttributeCreated,
 }: {
+  fields: TemplateFieldDraft[];
+  attributes: readonly MasterAttributeDto[];
+  units: readonly MasterUnitDto[];
+  busy: boolean;
+  onFieldsChange: React.Dispatch<React.SetStateAction<TemplateFieldDraft[]>>;
+  onAttributeCreated: (attr: MasterAttributeDto) => void;
+}) {
+  const usedAttrIds = new Set(fields.map((f) => f.attributeId));
+  const moveField = (index: number, dir: -1 | 1) => {
+    const target = index + dir;
+    if (target < 0 || target >= fields.length) return;
+    onFieldsChange((prev) => {
+      const next = [...prev];
+      const item = next[index];
+      if (!item) return prev;
+      next.splice(index, 1);
+      next.splice(target, 0, item);
+      return next;
+    });
+  };
+
+  return (
+    <div className="space-y-3">
+      <TemplateAttributeAdder
+        attributes={attributes}
+        usedAttributeIds={usedAttrIds}
+        units={units}
+        disabled={busy}
+        onAddExisting={(attr) =>
+          onFieldsChange((prev) => [...prev, createFieldDraftFromAttribute(attr)])
+        }
+        onAttributeCreated={onAttributeCreated}
+      />
+      {fields.length === 0 ? (
+        <p className="text-center text-xs text-slate-500">
+          No fields added yet. Pick an attribute above or create a new one.
+        </p>
+      ) : (
+        <div className="space-y-2.5">
+          {fields.map((field, idx) => (
+            <TemplateFieldRow
+              key={field.attributeId}
+              draft={field}
+              index={idx}
+              total={fields.length}
+              units={units}
+              availableAttributes={attributes}
+              disabled={busy}
+              onPatch={(patch) =>
+                onFieldsChange((prev) => prev.map((f, i) => (i === idx ? { ...f, ...patch } : f)))
+              }
+              onMove={(dir) => moveField(idx, dir)}
+              onRemove={() => onFieldsChange((prev) => prev.filter((_, i) => i !== idx))}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function TemplateEditorModal(props: {
   isOpen: boolean;
   mode: TemplateModalMode;
   template: FormTemplateDto | null;
@@ -56,8 +202,22 @@ export function TemplateEditorModal({
   onSaved: () => void;
   onAttributeCreated: (attr: MasterAttributeDto) => void;
 }) {
+  const {
+    isOpen,
+    mode,
+    template,
+    initialTab,
+    categories,
+    attributes,
+    units,
+    onClose,
+    onSaved,
+    onAttributeCreated,
+  } = props;
   const { notify } = useNotification();
-  const [activeTab, setActiveTab] = useState<TemplateModalTab>(initialTab);
+  const [activeTab, setActiveTab] = useState<TemplateModalTab>(() =>
+    resolveInitialTab(mode, initialTab),
+  );
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
   const [manualSlug, setManualSlug] = useState(false);
@@ -70,24 +230,14 @@ export function TemplateEditorModal({
   useEffect(() => {
     if (!isOpen) return;
     setError(null);
-    setActiveTab(mode === 'assign' ? 'categories' : mode === 'preview' ? 'preview' : initialTab);
-    if (!template) {
-      setName('');
-      setSlug('');
-      setManualSlug(false);
-      setDescription('');
-      setFields([]);
-      setCategoryIds(new Set());
-      return;
-    }
-    const isCopy = mode === 'duplicate';
-    const nextName = isCopy ? `${template.name} (Custom)` : template.name;
-    setName(nextName);
-    setSlug(isCopy ? slugify(nextName) : template.slug);
-    setManualSlug(!isCopy);
-    setDescription(template.description ?? '');
-    setFields(template.fields.map(toTemplateFieldDraft));
-    setCategoryIds(new Set(isCopy ? [] : template.assignedCategoryIds));
+    setActiveTab(resolveInitialTab(mode, initialTab));
+    const init = buildTemplateFormState(mode, template);
+    setName(init.name);
+    setSlug(init.slug);
+    setManualSlug(init.manualSlug);
+    setDescription(init.description);
+    setFields(init.fields);
+    setCategoryIds(init.categoryIds);
   }, [isOpen, mode, template, initialTab]);
 
   if (!isOpen) return null;
@@ -95,29 +245,6 @@ export function TemplateEditorModal({
   const isFieldsEditable = mode === 'create' || mode === 'edit' || mode === 'duplicate';
   const isAssignOnly = mode === 'assign';
   const isPreviewOnly = mode === 'preview';
-  const usedAttrIds = new Set(fields.map((f) => f.attributeId));
-
-  const moveField = (index: number, dir: -1 | 1) => {
-    const target = index + dir;
-    if (target < 0 || target >= fields.length) return;
-    setFields((prev) => {
-      const next = [...prev];
-      const item = next[index];
-      if (!item) return prev;
-      next.splice(index, 1);
-      next.splice(target, 0, item);
-      return next;
-    });
-  };
-
-  const toggleCategory = (id: string) => {
-    setCategoryIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
 
   const handleSave = async () => {
     setError(null);
@@ -177,54 +304,24 @@ export function TemplateEditorModal({
         {error && <InlineAlert tone="error" message={error} />}
 
         {isFieldsEditable && (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <FormField id="tpl-name" label="Template Name" required>
-              {(props) => (
-                <input
-                  {...props}
-                  value={name}
-                  disabled={busy}
-                  onChange={(e) => {
-                    const v = e.target.value;
-                    setName(v);
-                    if (!manualSlug) setSlug(slugify(v));
-                  }}
-                  className={fieldInputClass(false)}
-                />
-              )}
-            </FormField>
-            <FormField id="tpl-slug" label="Slug" required>
-              {(props) => (
-                <input
-                  {...props}
-                  value={slug}
-                  disabled={busy}
-                  onChange={(e) => {
-                    setManualSlug(true);
-                    setSlug(e.target.value);
-                  }}
-                  className={`${fieldInputClass(false)} font-mono`}
-                />
-              )}
-            </FormField>
-            <div className="sm:col-span-2">
-              <FormField id="tpl-desc" label="Description">
-                {(props) => (
-                  <input
-                    {...props}
-                    value={description}
-                    disabled={busy}
-                    onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Optional short guide for shop admins"
-                    className={fieldInputClass(false)}
-                  />
-                )}
-              </FormField>
-            </div>
-          </div>
+          <TemplateMetadataInputs
+            name={name}
+            slug={slug}
+            description={description}
+            busy={busy}
+            onNameChange={(v) => {
+              setName(v);
+              if (!manualSlug) setSlug(slugify(v));
+            }}
+            onSlugChange={(v) => {
+              setManualSlug(true);
+              setSlug(v);
+            }}
+            onDescriptionChange={setDescription}
+          />
         )}
 
-        {!isAssignOnly && !isPreviewOnly && (
+        {isFieldsEditable && (
           <div className="flex gap-2 border-b border-slate-200 pb-2 text-xs">
             {(
               [
@@ -246,42 +343,14 @@ export function TemplateEditorModal({
         )}
 
         {activeTab === 'fields' && isFieldsEditable && (
-          <div className="space-y-3">
-            <TemplateAttributeAdder
-              attributes={attributes}
-              usedAttributeIds={usedAttrIds}
-              units={units}
-              disabled={busy}
-              onAddExisting={(attr) =>
-                setFields((prev) => [...prev, createFieldDraftFromAttribute(attr)])
-              }
-              onAttributeCreated={onAttributeCreated}
-            />
-            {fields.length === 0 ? (
-              <p className="text-center text-xs text-slate-500">
-                No fields added yet. Pick an attribute above or create a new one.
-              </p>
-            ) : (
-              <div className="space-y-2.5">
-                {fields.map((field, idx) => (
-                  <TemplateFieldRow
-                    key={field.attributeId}
-                    draft={field}
-                    index={idx}
-                    total={fields.length}
-                    units={units}
-                    availableAttributes={attributes}
-                    disabled={busy}
-                    onPatch={(patch) =>
-                      setFields((prev) => prev.map((f, i) => (i === idx ? { ...f, ...patch } : f)))
-                    }
-                    onMove={(dir) => moveField(idx, dir)}
-                    onRemove={() => setFields((prev) => prev.filter((_, i) => i !== idx))}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
+          <TemplateModalFieldsBody
+            fields={fields}
+            attributes={attributes}
+            units={units}
+            busy={busy}
+            onFieldsChange={setFields}
+            onAttributeCreated={onAttributeCreated}
+          />
         )}
 
         {activeTab === 'categories' && (
@@ -289,7 +358,14 @@ export function TemplateEditorModal({
             categories={categories}
             selectedIds={categoryIds}
             disabled={busy}
-            onToggle={toggleCategory}
+            onToggle={(id) =>
+              setCategoryIds((prev) => {
+                const next = new Set(prev);
+                if (next.has(id)) next.delete(id);
+                else next.add(id);
+                return next;
+              })
+            }
           />
         )}
 

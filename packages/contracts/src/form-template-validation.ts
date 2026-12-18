@@ -34,7 +34,11 @@ export function isFieldVisiblySatisfied(
   if (visited.has(field.slug)) return false;
   visited.add(field.slug);
   const parent = fieldsBySlug.get(field.conditionalRule.dependsOnAttributeSlug);
-  if (parent && !isFieldVisiblySatisfied(parent, fieldsBySlug, specs, visited)) {
+  if (
+    parent &&
+    parent.slug !== field.slug &&
+    !isFieldVisiblySatisfied(parent, fieldsBySlug, specs, visited)
+  ) {
     return false;
   }
   return isConditionalRuleSatisfied(field.conditionalRule, specs);

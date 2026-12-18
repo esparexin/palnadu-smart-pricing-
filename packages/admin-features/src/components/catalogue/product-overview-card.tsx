@@ -14,6 +14,21 @@ import { useCatalogueMasters } from '../../hooks/use-catalogue-masters';
 import { cleanSpecificationsForSave, validateProductCore } from '../../lib/dynamic-specs';
 import { ProductCoreFields } from './product-core-fields';
 
+function initialOverviewPricing(product: AdminProductDetailResponse): PricingState {
+  const discountValueInput =
+    product.discountType === 'percentage'
+      ? (product.discountValue / 100).toString()
+      : product.discountValue > 0
+        ? (product.discountValue / 100).toFixed(2)
+        : '0';
+  return {
+    mrpRupees: product.mrpPaise > 0 ? (product.mrpPaise / 100).toFixed(2) : '',
+    offerPriceRupees: product.offerPricePaise > 0 ? (product.offerPricePaise / 100).toFixed(2) : '',
+    discountType: product.discountType,
+    discountValueInput,
+  };
+}
+
 export function ProductOverviewCard({
   product,
   onRefresh,
@@ -53,18 +68,7 @@ export function ProductOverviewCard({
   const [resolvedFields, setResolvedFields] = useState<ResolvedProductFieldDto[]>([]);
   const [description, setDescription] = useState(product.description ?? '');
   const [status, setStatus] = useState<ProductStatus>(product.status);
-
-  const [pricing, setPricing] = useState<PricingState>({
-    mrpRupees: product.mrpPaise > 0 ? (product.mrpPaise / 100).toFixed(2) : '',
-    offerPriceRupees: product.offerPricePaise > 0 ? (product.offerPricePaise / 100).toFixed(2) : '',
-    discountType: product.discountType,
-    discountValueInput:
-      product.discountType === 'percentage'
-        ? (product.discountValue / 100).toString()
-        : product.discountValue > 0
-          ? (product.discountValue / 100).toFixed(2)
-          : '0',
-  });
+  const [pricing, setPricing] = useState<PricingState>(() => initialOverviewPricing(product));
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const activity = useWorkflowActivity(isSubmitting);

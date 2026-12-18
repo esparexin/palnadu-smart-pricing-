@@ -167,11 +167,16 @@ describe('Product Form Templates & Dynamic Validation (PostgreSQL)', () => {
 
     // Shop A duplicates global CCTV template and assigns it to the global CCTV category
     const cctvCatId = cctvGlobal.assignedCategoryIds[0]!;
+    const uniqueSuffix = randomUUID().slice(0, 6);
     const dupRes = await req(
       'POST',
       `/api/v1/admin/master-data/templates/${cctvGlobal.id}/duplicate`,
       ownerACookie,
-      { name: 'Shop A Custom CCTV', slug: 'shop-a-cctv', categoryIds: [cctvCatId] },
+      {
+        name: `Shop A Custom CCTV ${uniqueSuffix}`,
+        slug: `shop-a-cctv-${uniqueSuffix}`,
+        categoryIds: [cctvCatId],
+      },
       shopAId,
     );
     expect(dupRes.statusCode).toBe(201);
@@ -323,5 +328,189 @@ describe('Product Form Templates & Dynamic Validation (PostgreSQL)', () => {
     expect(goodPub.json().specifications).toEqual(
       expect.objectContaining({ 'wifi-band': 'dual-band', legacyKey: 'keep-me' }),
     );
+  });
+
+  it('creates/edits/assigns custom templates to subcategories, persists variants, and preserves existing products and quotations when templates change or delete', async () => {
+    const suffix = randomUUID().slice(0, 6);
+    const attrsRes = await req(
+      'GET',
+      '/api/v1/admin/master-data/attributes?limit=100',
+      ownerACookie,
+      undefined,
+      shopAId,
+    );
+    const attrs = attrsRes.json().items as Array<{ id: string; slug: string }>;
+    const resAttrId = attrs.find((a) => a.slug === 'resolution')!.id;
+    const lensAttrId = attrs.find((a) => a.slug === 'lens-size')!.id;
+
+    // Parent & Subcategory for Shop A
+    const parentCat = (
+      await req(
+        'POST',
+        '/api/v1/admin/categories',
+        ownerACookie,
+        { name: `Parent Cam ${suffix}`, slug: `parent-cam-${suffix}` },
+        shopAId,
+      )
+    ).json();
+    const childCat = (
+      await req(
+        'POST',
+        '/api/v1/admin/categories',
+        ownerACookie,
+        { name: `Dome Sub ${suffix}`, slug: `dome-sub-${suffix}`, parentId: parentCat.id },
+        shopAId,
+      )
+    ).json();
+
+    // 1. Create from scratch and assign to parent category
+    const createTplRes = await req(
+      'POST',
+      '/api/v1/admin/master-data/templates',
+      ownerACookie,
+      {
+        name: `Custom Kit ${suffix}`,
+        slug: `custom-kit-${suffix}`,
+        description: 'Scratch shop template',
+        fields: [
+          {
+            attributeId: resAttrId,
+            section: 'essential',
+            isRequired: true,
+            sortOrder: 1,
+            isVariantOption: true,
+          },
+          {
+            attributeId: lensAttrId,
+            section: 'additional',
+            isRequired: false,
+            sortOrder: 2,
+            defaultValue: '3-6mm',
+            isVariantOption: true,
+          },
+        ],
+        categoryIds: [parentCat.id],
+      },
+      shopAId,
+    );
+    expect(createTplRes.statusCode).toBe(201);
+    const customTpl = createTplRes.json() as FormTemplateDto;
+
+    // 2. Subcategory inherits parent category's template via /product-form
+    const childForm = await req(
+      'GET',
+      `/api/v1/admin/master-data/product-form?categoryIds=${childCat.id}`,
+      ownerACookie,
+      undefined,
+      shopAId,
+    );
+    expect(childForm.statusCode).toBe(200);
+    expect(childForm.json().appliedTemplates.map((t: { id: string }) => t.id)).toContain(
+      customTpl.id,
+    );
+
+    // 3. Edit template: rename, reorder fields, flip labelOverride
+    const patchTpl = await req(
+      'PATCH',
+      `/api/v1/admin/master-data/templates/${customTpl.id}`,
+      ownerACookie,
+      {
+        name: `Renamed Kit ${suffix}`,
+        fields: [
+          {
+            attributeId: lensAttrId,
+            section: 'essential',
+            isRequired: false,
+            sortOrder: 1,
+            labelOverride: 'Primary Lens',
+            isVariantOption: true,
+          },
+          {
+            attributeId: resAttrId,
+            section: 'essential',
+            isRequired: true,
+            sortOrder: 2,
+            isVariantOption: true,
+          },
+        ],
+      },
+      shopAId,
+    );
+    expect(patchTpl.statusCode).toBe(200);
+    expect(patchTpl.json().name).toBe(`Renamed Kit ${suffix}`);
+
+    // 4. Create published product with variant options referencing customTpl
+    const prodRes = await req(
+      'POST',
+      '/api/v1/admin/products',
+      ownerACookie,
+      {
+        name: `Protected Dome ${suffix}`,
+        slug: `protected-dome-${suffix}`,
+        templateId: customTpl.id,
+        categoryIds: [childCat.id],
+        status: 'published',
+        specifications: { resolution: '4mp', 'lens-size': '2-8mm' },
+        variants: [{ sku: `SKU-${suffix}`, model: 'M-PRO', options: { 'lens-size': '2-8mm' } }],
+        images: [
+          { url: 'https://example.com/p1.jpg', sortOrder: 0, isPrimary: true },
+          { url: 'https://example.com/p2.jpg', sortOrder: 1, isPrimary: false },
+        ],
+      },
+      shopAId,
+    );
+    expect(prodRes.statusCode).toBe(201);
+    const createdProd = prodRes.json();
+    expect(createdProd.variants[0].options).toEqual({ 'lens-size': '2-8mm' });
+
+    // 5. Submit customer enquiry for historical quotation preservation check
+    const shopRow = await req('GET', '/api/v1/admin/shops', ownerACookie, undefined, shopAId);
+    const shopASlug = (shopRow.json().items as Array<{ id: string; slug: string }>).find(
+      (s) => s.id === shopAId,
+    )!.slug;
+    const quoteRes = await server.inject({
+      method: 'POST',
+      url: `/api/v1/public/enquiries?shopSlug=${shopASlug}`,
+      headers: { host: 'localhost:3001', origin: 'http://localhost:3001' },
+      payload: {
+        customerName: 'Quotation Preservation Buyer',
+        items: [{ itemType: 'catalogue', productId: createdProd.id, quantity: 2 }],
+      },
+    });
+    expect(quoteRes.statusCode).toBe(201);
+    const quoteId = quoteRes.json().id as string;
+
+    // 6. Delete shop template; existing product specs & historical quotation stay intact!
+    const delRes = await req(
+      'DELETE',
+      `/api/v1/admin/master-data/templates/${customTpl.id}`,
+      ownerACookie,
+      undefined,
+      shopAId,
+    );
+    expect(delRes.statusCode).toBe(200);
+
+    const fetchedProd = await req(
+      'GET',
+      `/api/v1/admin/products/${createdProd.id}`,
+      ownerACookie,
+      undefined,
+      shopAId,
+    );
+    expect(fetchedProd.statusCode).toBe(200);
+    expect(fetchedProd.json().templateId).toBeNull();
+    expect(fetchedProd.json().specifications).toEqual({ resolution: '4mp', 'lens-size': '2-8mm' });
+    expect(fetchedProd.json().variants[0].options).toEqual({ 'lens-size': '2-8mm' });
+
+    const fetchedQuote = await req(
+      'GET',
+      `/api/v1/admin/quotations/${quoteId}`,
+      ownerACookie,
+      undefined,
+      shopAId,
+    );
+    expect(fetchedQuote.statusCode).toBe(200);
+    expect(fetchedQuote.json().items[0].productName).toBe(`Protected Dome ${suffix}`);
+    expect(fetchedQuote.json().items[0].quantity).toBe(2);
   });
 });

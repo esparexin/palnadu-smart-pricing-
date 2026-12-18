@@ -58,7 +58,194 @@ function BrandsFeedbackState({
   return null;
 }
 
-export default function BrandsPage({ showLogo = false }: { showLogo?: boolean }) {
+function BrandMobileCard({
+  brand: b,
+  canManage,
+  showLogo,
+  onEdit,
+  onDelete,
+}: {
+  brand: BrandResponse;
+  canManage: boolean;
+  showLogo: boolean;
+  onEdit: (b: BrandResponse) => void;
+  onDelete: (b: BrandResponse) => void;
+}) {
+  return (
+    <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          {canManage ? (
+            <button
+              type="button"
+              onClick={() => onEdit(b)}
+              className="break-words text-left text-sm font-semibold text-slate-900 hover:text-emerald-700 focus:outline-none focus-visible:underline"
+            >
+              {b.name}
+            </button>
+          ) : (
+            <div className="break-words text-sm font-semibold text-slate-900">{b.name}</div>
+          )}
+          <div className="break-all font-mono text-xs text-slate-500">{b.slug}</div>
+        </div>
+        {showLogo && (
+          <BrandLogo
+            slug={b.slug}
+            name={b.name}
+            className="h-6 w-auto max-w-[72px] object-contain"
+            fallbackClassName="text-[10px] font-semibold text-slate-400"
+          />
+        )}
+      </div>
+      <div className="flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs text-slate-500">
+        <span>{new Date(b.createdAt).toLocaleDateString()}</span>
+        {canManage && (
+          <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              onClick={() => onEdit(b)}
+              className="touch-target rounded-lg border border-slate-200 px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50"
+            >
+              Edit
+            </button>
+            <button
+              type="button"
+              onClick={() => onDelete(b)}
+              className="touch-target rounded-lg border border-red-200 px-3 py-1.5 font-medium text-red-600 hover:bg-red-50"
+            >
+              Delete
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function BrandTableRow({
+  brand: b,
+  canManage,
+  showLogo,
+  onEdit,
+  onDelete,
+}: {
+  brand: BrandResponse;
+  canManage: boolean;
+  showLogo: boolean;
+  onEdit: (b: BrandResponse) => void;
+  onDelete: (b: BrandResponse) => void;
+}) {
+  return (
+    <tr
+      onClick={canManage ? () => onEdit(b) : undefined}
+      className={canManage ? 'cursor-pointer transition hover:bg-slate-50/70' : undefined}
+    >
+      {showLogo && (
+        <td className="px-6 py-3">
+          <div className="flex h-8 w-24 items-center justify-center rounded border border-slate-100 bg-slate-50/50 p-1">
+            <BrandLogo
+              slug={b.slug}
+              name={b.name}
+              className="h-6 w-auto max-w-[80px] object-contain"
+              fallbackClassName="text-[10px] font-semibold text-slate-400"
+            />
+          </div>
+        </td>
+      )}
+      <td className="break-words px-6 py-4 font-semibold text-slate-900">
+        {canManage ? (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onEdit(b);
+            }}
+            className="text-left hover:text-emerald-700 focus:outline-none focus-visible:underline"
+          >
+            {b.name}
+          </button>
+        ) : (
+          b.name
+        )}
+      </td>
+      <td className="break-all px-6 py-4 font-mono text-xs text-slate-500">{b.slug}</td>
+      <td className="whitespace-nowrap px-6 py-4 text-xs text-slate-500">
+        {new Date(b.createdAt).toLocaleDateString()}
+      </td>
+      {canManage && (
+        <td className="px-6 py-4 text-right" onClick={(e) => e.stopPropagation()}>
+          <div className="inline-flex items-center gap-2">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onEdit(b);
+              }}
+              className="touch-target rounded px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+            >
+              Edit
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onDelete(b);
+              }}
+              className="touch-target rounded px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-50"
+            >
+              Delete
+            </button>
+          </div>
+        </td>
+      )}
+    </tr>
+  );
+}
+
+function BrandPaginationBar({
+  page,
+  total,
+  limit,
+  onPrev,
+  onNext,
+}: {
+  page: number;
+  total: number;
+  limit: number;
+  onPrev: () => void;
+  onNext: () => void;
+}) {
+  const totalPages = Math.ceil(total / limit);
+  if (totalPages <= 1) return null;
+  return (
+    <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-5 py-3 text-xs text-slate-600 shadow-sm">
+      <span>
+        Page {page + 1} of {totalPages} ({total} items)
+      </span>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          disabled={page === 0}
+          onClick={onPrev}
+          className="touch-target rounded border border-slate-200 px-3 py-1 font-medium disabled:opacity-40"
+        >
+          Previous
+        </button>
+        <button
+          type="button"
+          disabled={page + 1 >= totalPages}
+          onClick={onNext}
+          className="touch-target rounded border border-slate-200 px-3 py-1 font-medium disabled:opacity-40"
+        >
+          Next
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export default function BrandsPage({ showLogo }: { showLogo?: boolean }) {
+  const withLogo = Boolean(showLogo);
   const { hasAnyPermission } = useAuth();
   const canManage = hasAnyPermission(PERMISSION_GROUPS.CATALOGUE_MANAGE);
   const [brands, setBrands] = useState<BrandResponse[]>([]);
@@ -119,6 +306,10 @@ export default function BrandsPage({ showLogo = false }: { showLogo?: boolean })
     setSelectedBrand(null);
     setModalOpen(true);
   };
+  const openEditBrand = (b: BrandResponse) => {
+    setSelectedBrand(b);
+    setModalOpen(true);
+  };
   const showMobileBar =
     canManage && !modalOpen && !pendingDelete && !isLoading && !error && brands.length > 0;
 
@@ -170,75 +361,25 @@ export default function BrandsPage({ showLogo = false }: { showLogo?: boolean })
 
       {!error && brands.length > 0 && (
         <>
-          <div className="md:hidden space-y-3">
+          <div className="space-y-3 md:hidden">
             {brands.map((b) => (
-              <div
+              <BrandMobileCard
                 key={b.id}
-                className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-3"
-              >
-                <div className="flex items-center justify-between gap-3">
-                  <div className="min-w-0 flex-1">
-                    {canManage ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedBrand(b);
-                          setModalOpen(true);
-                        }}
-                        className="break-words text-left text-sm font-semibold text-slate-900 hover:text-emerald-700 focus:outline-none focus-visible:underline"
-                      >
-                        {b.name}
-                      </button>
-                    ) : (
-                      <div className="break-words text-sm font-semibold text-slate-900">
-                        {b.name}
-                      </div>
-                    )}
-                    <div className="break-all font-mono text-xs text-slate-500">{b.slug}</div>
-                  </div>
-                  {showLogo && (
-                    <BrandLogo
-                      slug={b.slug}
-                      name={b.name}
-                      className="h-6 w-auto max-w-[72px] object-contain"
-                      fallbackClassName="text-[10px] font-semibold text-slate-400"
-                    />
-                  )}
-                </div>
-                <div className="flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs text-slate-500">
-                  <span>{new Date(b.createdAt).toLocaleDateString()}</span>
-                  {canManage && (
-                    <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedBrand(b);
-                          setModalOpen(true);
-                        }}
-                        className="touch-target rounded-lg border border-slate-200 px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setPendingDelete(b)}
-                        className="touch-target rounded-lg border border-red-200 px-3 py-1.5 font-medium text-red-600 hover:bg-red-50"
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </div>
+                brand={b}
+                canManage={canManage}
+                showLogo={withLogo}
+                onEdit={openEditBrand}
+                onDelete={setPendingDelete}
+              />
             ))}
           </div>
 
-          <div className="hidden md:block overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+          <div className="hidden overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm md:block">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm text-slate-700">
                 <thead className="border-b border-slate-200 bg-slate-50 font-semibold text-xs text-slate-600">
                   <tr>
-                    {showLogo && (
+                    {withLogo && (
                       <th scope="col" className="px-6 py-3.5">
                         Logo
                       </th>
@@ -261,114 +402,27 @@ export default function BrandsPage({ showLogo = false }: { showLogo?: boolean })
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {brands.map((b) => (
-                    <tr
+                    <BrandTableRow
                       key={b.id}
-                      onClick={
-                        canManage
-                          ? () => {
-                              setSelectedBrand(b);
-                              setModalOpen(true);
-                            }
-                          : undefined
-                      }
-                      className={
-                        canManage ? 'cursor-pointer transition hover:bg-slate-50/70' : undefined
-                      }
-                    >
-                      {showLogo && (
-                        <td className="px-6 py-3">
-                          <div className="flex h-8 w-24 items-center justify-center rounded border border-slate-100 bg-slate-50/50 p-1">
-                            <BrandLogo
-                              slug={b.slug}
-                              name={b.name}
-                              className="h-6 w-auto max-w-[80px] object-contain"
-                              fallbackClassName="text-[10px] font-semibold text-slate-400"
-                            />
-                          </div>
-                        </td>
-                      )}
-                      <td className="break-words px-6 py-4 font-semibold text-slate-900">
-                        {canManage ? (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setSelectedBrand(b);
-                              setModalOpen(true);
-                            }}
-                            className="text-left hover:text-emerald-700 focus:outline-none focus-visible:underline"
-                          >
-                            {b.name}
-                          </button>
-                        ) : (
-                          b.name
-                        )}
-                      </td>
-                      <td className="break-all px-6 py-4 font-mono text-xs text-slate-500">
-                        {b.slug}
-                      </td>
-                      <td className="whitespace-nowrap px-6 py-4 text-xs text-slate-500">
-                        {new Date(b.createdAt).toLocaleDateString()}
-                      </td>
-                      {canManage && (
-                        <td className="px-6 py-4 text-right" onClick={(e) => e.stopPropagation()}>
-                          <div className="inline-flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setSelectedBrand(b);
-                                setModalOpen(true);
-                              }}
-                              className="touch-target rounded px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
-                            >
-                              Edit
-                            </button>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setPendingDelete(b);
-                              }}
-                              className="touch-target rounded px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-50"
-                            >
-                              Delete
-                            </button>
-                          </div>
-                        </td>
-                      )}
-                    </tr>
+                      brand={b}
+                      canManage={canManage}
+                      showLogo={withLogo}
+                      onEdit={openEditBrand}
+                      onDelete={setPendingDelete}
+                    />
                   ))}
                 </tbody>
               </table>
             </div>
           </div>
 
-          {Math.ceil(total / limit) > 1 && (
-            <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-5 py-3 text-xs text-slate-600 shadow-sm">
-              <span>
-                Page {page + 1} of {Math.ceil(total / limit)} ({total} items)
-              </span>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  disabled={page === 0}
-                  onClick={() => setPage((p) => Math.max(0, p - 1))}
-                  className="touch-target rounded border border-slate-200 px-3 py-1 font-medium disabled:opacity-40"
-                >
-                  Previous
-                </button>
-                <button
-                  type="button"
-                  disabled={page + 1 >= Math.ceil(total / limit)}
-                  onClick={() => setPage((p) => p + 1)}
-                  className="touch-target rounded border border-slate-200 px-3 py-1 font-medium disabled:opacity-40"
-                >
-                  Next
-                </button>
-              </div>
-            </div>
-          )}
+          <BrandPaginationBar
+            page={page}
+            total={total}
+            limit={limit}
+            onPrev={() => setPage((p) => Math.max(0, p - 1))}
+            onNext={() => setPage((p) => p + 1)}
+          />
         </>
       )}
 

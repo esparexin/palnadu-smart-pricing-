@@ -195,6 +195,46 @@ function UnitAndModelFields({
   );
 }
 
+const KIND_LABELS: Record<MasterDataKind, string> = {
+  models: 'Model',
+  units: 'Unit',
+  attributes: 'Attribute',
+};
+
+function extractInitialMasterValues(
+  item?: MasterDataCreatedEntity | null,
+  defaultBrandId?: string,
+) {
+  const unitItem = item && 'symbol' in item ? item : null;
+  const modelItem = item && 'modelNumber' in item ? item : null;
+  const symbol = unitItem?.symbol ?? modelItem?.modelNumber ?? '';
+  return {
+    name: item?.name ?? '',
+    symbol,
+    brandId: modelItem?.brandId ?? defaultBrandId ?? '',
+  };
+}
+
+function checkMasterDirty(params: {
+  kind: MasterDataKind;
+  item?: MasterDataCreatedEntity | null;
+  defaultBrandId?: string;
+  name: string;
+  symbolOrCode: string;
+  brandId: string;
+  attrDraft: AttributeDraft;
+}): boolean {
+  if (params.kind === 'attributes') {
+    return JSON.stringify(params.attrDraft) !== JSON.stringify(initialAttributeDraft(params.item));
+  }
+  const initial = extractInitialMasterValues(params.item, params.defaultBrandId);
+  return (
+    params.name !== initial.name ||
+    params.symbolOrCode !== initial.symbol ||
+    params.brandId !== initial.brandId
+  );
+}
+
 function MasterDataFormModalContent({
   kind,
   brands,
@@ -208,14 +248,14 @@ function MasterDataFormModalContent({
 }: Omit<MasterDataFormModalProps, 'isOpen'>) {
   const { notify } = useNotification();
   const isEditing = Boolean(item);
-  const initialUnit = item && 'symbol' in item ? item : null;
-  const initialModel = item && 'modelNumber' in item ? item : null;
-
-  const [name, setName] = useState(item?.name ?? '');
-  const [symbolOrCode, setSymbolOrCode] = useState(
-    initialUnit?.symbol ?? initialModel?.modelNumber ?? '',
+  const initial = useMemo(
+    () => extractInitialMasterValues(item, defaultBrandId),
+    [item, defaultBrandId],
   );
-  const [brandId, setBrandId] = useState(initialModel?.brandId ?? defaultBrandId ?? '');
+
+  const [name, setName] = useState(initial.name);
+  const [symbolOrCode, setSymbolOrCode] = useState(initial.symbol);
+  const [brandId, setBrandId] = useState(initial.brandId);
   const [attrDraft, setAttrDraft] = useState<AttributeDraft>(() => initialAttributeDraft(item));
   const [attrError, setAttrError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -238,16 +278,16 @@ function MasterDataFormModalContent({
     fieldIds: FIELD_IDS,
   });
 
-  const actionVerb = isEditing ? 'Edit' : 'Add';
-  const kindLabel = kind === 'models' ? 'Model' : kind === 'units' ? 'Unit' : 'Attribute';
   const values: MasterValues = { name, symbolOrCode };
-  const initialSymbol = initialUnit?.symbol ?? initialModel?.modelNumber ?? '';
-  const initialBrand = initialModel?.brandId ?? defaultBrandId ?? '';
-
-  const isDirty =
-    kind === 'attributes'
-      ? JSON.stringify(attrDraft) !== JSON.stringify(initialAttributeDraft(item))
-      : name !== (item?.name ?? '') || symbolOrCode !== initialSymbol || brandId !== initialBrand;
+  const isDirty = checkMasterDirty({
+    kind,
+    item,
+    defaultBrandId,
+    name,
+    symbolOrCode,
+    brandId,
+    attrDraft,
+  });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -284,7 +324,7 @@ function MasterDataFormModalContent({
   return (
     <WorkflowDialog
       size="sm"
-      title={`${actionVerb} ${kindLabel}`}
+      title={`${isEditing ? 'Edit' : 'Add'} ${KIND_LABELS[kind]}`}
       onClose={onClose}
       busy={saving}
       dirty={isDirty}

@@ -192,107 +192,47 @@ function ProductStatusRow({
   );
 }
 
-export function ProductCoreFields({
-  name,
-  onNameChange,
-  slug = '',
-  onSlugChange,
-  brandId,
-  onBrandChange,
-  brands,
-  onBrandCreated,
-  categories,
-  selectedCategoryIds,
-  onCategoryToggle,
-  onCategoryCreated,
-  templates = [],
-  templateId = null,
-  onTemplateIdChange,
-  unit,
-  unitId,
-  onUnitChange,
-  model,
-  modelId,
-  onModelChange,
-  compatibleModelIds,
-  onCompatibleToggle,
-  units,
-  models,
-  onMasterReload,
-  specifications,
-  onSpecificationsChange,
-  onFieldsLoaded,
-  description,
-  onDescriptionChange,
-  pricing,
-  onPricingChange,
-  status,
-  onStatusChange,
-  variantsSlot,
-  variantsCount = 0,
-  imagesSlot,
-  imagesCount = 0,
-  disabled = false,
-}: ProductCoreFieldsProps) {
+function CoreOptionalPanels({ props }: { props: ProductCoreFieldsProps }) {
+  const {
+    pricing,
+    onPricingChange,
+    model,
+    modelId,
+    unit,
+    unitId,
+    onUnitChange,
+    onModelChange,
+    compatibleModelIds,
+    onCompatibleToggle,
+    units,
+    models,
+    brandId,
+    selectedCategoryIds,
+    onMasterReload,
+    description,
+    onDescriptionChange,
+    variantsSlot,
+    variantsCount,
+    imagesSlot,
+    imagesCount,
+    status,
+    onStatusChange,
+    disabled,
+  } = props;
   const hasPricing =
     Boolean(parseFloat(pricing.mrpRupees)) ||
     Boolean(parseFloat(pricing.offerPriceRupees)) ||
     pricing.discountType !== 'none';
   const hasMoreDetails =
     Boolean(model || modelId || unitId || description.trim()) || compatibleModelIds.length > 0;
+  const safeVariantsCount = variantsCount ?? 0;
+  const safeImagesCount = imagesCount ?? 0;
+  const isDisabled = disabled ?? false;
 
   return (
-    <div className="space-y-4">
-      <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-        <FormField id="p-name" label="Product Name" required>
-          {(controlProps) => (
-            <input
-              {...controlProps}
-              type="text"
-              required
-              disabled={disabled}
-              value={name}
-              onChange={(e) => onNameChange(e.target.value)}
-              placeholder="e.g. 4MP Fixed Dome Camera"
-              className={fieldInputClass(false)}
-            />
-          )}
-        </FormField>
-
-        {onSlugChange && (
-          <SlugFieldToggle slug={slug} onSlugChange={onSlugChange} disabled={disabled} />
-        )}
-
-        <ProductClassificationSection
-          brandId={brandId}
-          onBrandChange={onBrandChange}
-          brands={brands}
-          onBrandCreated={onBrandCreated}
-          categories={categories}
-          selectedCategoryIds={selectedCategoryIds}
-          onCategoryToggle={onCategoryToggle}
-          onCategoryCreated={onCategoryCreated}
-          disabled={disabled}
-        />
-
-        <div className="border-t border-slate-100 pt-3">
-          <ProductSpecsSection
-            selectedCategoryIds={selectedCategoryIds}
-            categories={categories}
-            units={units}
-            templates={templates}
-            templateId={templateId}
-            onTemplateIdChange={onTemplateIdChange}
-            specifications={specifications}
-            onChange={onSpecificationsChange}
-            onFieldsLoaded={onFieldsLoaded}
-            disabled={disabled}
-          />
-        </div>
-      </div>
-
+    <>
       <CollapsibleSection title="Pricing & Discounts (optional)" open={hasPricing}>
-        <PricingFields disabled={disabled} value={pricing} onChange={onPricingChange} />
+        <PricingFields disabled={isDisabled} value={pricing} onChange={onPricingChange} />
       </CollapsibleSection>
 
       <CollapsibleSection title="Unit, Model & Description (optional)" open={hasMoreDetails}>
@@ -311,14 +251,14 @@ export function ProductCoreFields({
             brandId={brandId}
             primaryCategoryId={selectedCategoryIds[0]}
             onMasterReload={onMasterReload}
-            disabled={disabled}
+            disabled={isDisabled}
           />
           <FormField id="p-desc" label="Description">
             {(controlProps) => (
               <textarea
                 {...controlProps}
                 rows={2}
-                disabled={disabled}
+                disabled={isDisabled}
                 value={description}
                 onChange={(e) => onDescriptionChange(e.target.value)}
                 placeholder="Optional product notes or technical overview..."
@@ -331,8 +271,8 @@ export function ProductCoreFields({
 
       {variantsSlot && (
         <CollapsibleSection
-          title={`Variants${variantsCount > 0 ? ` (${variantsCount})` : ' (optional)'}`}
-          open={variantsCount > 0}
+          title={`Variants${safeVariantsCount > 0 ? ` (${safeVariantsCount})` : ' (optional)'}`}
+          open={safeVariantsCount > 0}
         >
           {variantsSlot}
         </CollapsibleSection>
@@ -340,8 +280,8 @@ export function ProductCoreFields({
 
       {imagesSlot && (
         <CollapsibleSection
-          title={`Images${imagesCount > 0 ? ` (${imagesCount})` : ' (optional for draft)'}`}
-          open={imagesCount > 0 || status === 'published'}
+          title={`Images${safeImagesCount > 0 ? ` (${safeImagesCount})` : ' (optional for draft)'}`}
+          open={safeImagesCount > 0 || status === 'published'}
         >
           {imagesSlot}
         </CollapsibleSection>
@@ -349,10 +289,90 @@ export function ProductCoreFields({
 
       <ProductStatusRow
         status={status}
-        imagesCount={imagesCount}
-        disabled={disabled}
+        imagesCount={safeImagesCount}
+        disabled={isDisabled}
         onChange={onStatusChange}
       />
+    </>
+  );
+}
+
+export function ProductCoreFields(props: ProductCoreFieldsProps) {
+  const {
+    name,
+    onNameChange,
+    slug,
+    onSlugChange,
+    brandId,
+    onBrandChange,
+    brands,
+    onBrandCreated,
+    categories,
+    selectedCategoryIds,
+    onCategoryToggle,
+    onCategoryCreated,
+    templates,
+    templateId,
+    onTemplateIdChange,
+    units,
+    specifications,
+    onSpecificationsChange,
+    onFieldsLoaded,
+    disabled,
+  } = props;
+  const isDisabled = Boolean(disabled);
+
+  return (
+    <div className="space-y-4">
+      <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <FormField id="p-name" label="Product Name" required>
+          {(controlProps) => (
+            <input
+              {...controlProps}
+              type="text"
+              required
+              disabled={isDisabled}
+              value={name}
+              onChange={(e) => onNameChange(e.target.value)}
+              placeholder="e.g. 4MP Fixed Dome Camera"
+              className={fieldInputClass(false)}
+            />
+          )}
+        </FormField>
+
+        {onSlugChange && (
+          <SlugFieldToggle slug={slug ?? ''} onSlugChange={onSlugChange} disabled={isDisabled} />
+        )}
+
+        <ProductClassificationSection
+          brandId={brandId}
+          onBrandChange={onBrandChange}
+          brands={brands}
+          onBrandCreated={onBrandCreated}
+          categories={categories}
+          selectedCategoryIds={selectedCategoryIds}
+          onCategoryToggle={onCategoryToggle}
+          onCategoryCreated={onCategoryCreated}
+          disabled={isDisabled}
+        />
+
+        <div className="border-t border-slate-100 pt-3">
+          <ProductSpecsSection
+            selectedCategoryIds={selectedCategoryIds}
+            categories={categories}
+            units={units}
+            templates={templates}
+            templateId={templateId}
+            onTemplateIdChange={onTemplateIdChange}
+            specifications={specifications}
+            onChange={onSpecificationsChange}
+            onFieldsLoaded={onFieldsLoaded}
+            disabled={isDisabled}
+          />
+        </div>
+      </div>
+
+      <CoreOptionalPanels props={props} />
     </div>
   );
 }
