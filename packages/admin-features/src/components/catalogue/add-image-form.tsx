@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { PRODUCT_IMAGE_LIMITS } from '@palnadu/contracts';
 import { apiClient } from '@palnadu/api-client';
 import { fieldInputClass, FormField } from '@palnadu/ui/form-field';
@@ -14,6 +14,50 @@ export interface AddImageFormProps {
   onCancel: () => void;
   replaceImageId?: string;
   initialAltText?: string;
+}
+
+function resolvePreviewUrl(
+  uploadMode: 'file' | 'url',
+  filePreviewUrl: string | null,
+  rawUrl: string,
+): string | null {
+  if (uploadMode === 'file') return filePreviewUrl;
+  const trimmed = rawUrl.trim();
+  return /^https?:\/\/.+/i.test(trimmed) ? trimmed : null;
+}
+
+function ImagePreviewBox({
+  src,
+  alt,
+  failed,
+  onError,
+}: {
+  src: string | null;
+  alt: string;
+  failed: boolean;
+  onError: () => void;
+}) {
+  if (!src) return null;
+  return (
+    <div className="rounded-lg border border-slate-200 bg-white p-2">
+      <p className="mb-1.5 text-[11px] font-medium text-slate-500">Preview</p>
+      {failed ? (
+        <p className="py-4 text-center text-xs text-amber-700">
+          Preview could not load (the URL may block cross-origin embeds or be unreachable).
+        </p>
+      ) : (
+        <div className="flex h-36 w-full items-center justify-center overflow-hidden rounded bg-slate-100">
+          <img
+            src={src}
+            alt={alt}
+            referrerPolicy="no-referrer"
+            onError={onError}
+            className="h-full w-full object-contain"
+          />
+        </div>
+      )}
+    </div>
+  );
 }
 
 export function AddImageForm({
@@ -33,6 +77,21 @@ export function AddImageForm({
   const submitLock = useRef(false);
   const activity = useWorkflowActivity(isSubmitting);
   const [error, setError] = useState<string | null>(null);
+  const [filePreviewUrl, setFilePreviewUrl] = useState<string | null>(null);
+  const [previewFailed, setPreviewFailed] = useState(false);
+
+  useEffect(() => {
+    setPreviewFailed(false);
+    if (!file) {
+      setFilePreviewUrl(null);
+      return;
+    }
+    const objectUrl = URL.createObjectURL(file);
+    setFilePreviewUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [file]);
+
+  const activePreviewUrl = resolvePreviewUrl(uploadMode, filePreviewUrl, url);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -152,13 +211,23 @@ export function AddImageForm({
               type="url"
               required
               value={url}
-              onChange={(e) => setUrl(e.target.value)}
+              onChange={(e) => {
+                setPreviewFailed(false);
+                setUrl(e.target.value);
+              }}
               placeholder="https://example.com/assets/cam-4mp.jpg"
               className={fieldInputClass(false, 'emerald', 'bg-white')}
             />
           )}
         </FormField>
       )}
+
+      <ImagePreviewBox
+        src={activePreviewUrl}
+        alt={altText || 'Selected image preview'}
+        failed={previewFailed}
+        onError={() => setPreviewFailed(true)}
+      />
 
       <FormField id="img-alt" label="Alt Text / Description">
         {(controlProps) => (

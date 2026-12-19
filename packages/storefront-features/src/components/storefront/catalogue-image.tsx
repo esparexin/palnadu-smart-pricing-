@@ -39,6 +39,7 @@ export function CatalogueImage({
   priority = false,
 }: CatalogueImageProps) {
   const [failed, setFailed] = useState<string>();
+  const [directFailed, setDirectFailed] = useState<string>();
   const isOptimizable = failed !== src && LOCAL_UPLOAD_RE.test(src);
 
   if (isOptimizable) {
@@ -68,6 +69,18 @@ export function CatalogueImage({
     );
   }
 
+  if (directFailed === src) {
+    return (
+      <span
+        role="img"
+        aria-label={alt}
+        className="flex h-full w-full items-center justify-center bg-slate-100 text-xs text-slate-400"
+      >
+        No image
+      </span>
+    );
+  }
+
   if (priority) {
     preload(src, { as: 'image', fetchPriority: 'high' });
   }
@@ -75,6 +88,8 @@ export function CatalogueImage({
     <img
       src={src}
       alt={alt}
+      referrerPolicy="no-referrer"
+      onError={() => setDirectFailed(src)}
       className={className}
       loading={priority ? 'eager' : 'lazy'}
       fetchPriority={priority ? 'high' : 'auto'}

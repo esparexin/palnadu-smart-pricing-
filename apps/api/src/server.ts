@@ -1,3 +1,4 @@
+import path from 'node:path';
 import Fastify, { LogController } from 'fastify';
 import swagger from '@fastify/swagger';
 import cors from '@fastify/cors';
@@ -73,8 +74,19 @@ export async function buildServer({
   email,
   discoveryService,
 }: ApiDependencies) {
+  const uploadBaseDir = path.resolve(process.cwd(), 'uploads');
+  const effectiveStorageDriver =
+    config.storageDriver === 'memory' && config.nodeEnv === 'development'
+      ? 'disk'
+      : config.storageDriver;
   const effectiveStorage =
-    storage ?? createStorageAdapter({ type: config.storageDriver, cloudinary: config.cloudinary });
+    storage ??
+    createStorageAdapter({
+      type: effectiveStorageDriver,
+      baseDir: uploadBaseDir,
+      baseUrl: `${config.publicAppUrl}/api/v1/media/files`,
+      cloudinary: config.cloudinary,
+    });
   const effectiveEmail = email ?? createEmailDeliveryAdapter(config.email);
 
   const app = Fastify({
@@ -193,6 +205,7 @@ export async function buildServer({
     config,
     database,
     storage: effectiveStorage,
+    uploadBaseDir,
     discoveryService,
   });
   await app.register(importExportPlugin, { config, database });

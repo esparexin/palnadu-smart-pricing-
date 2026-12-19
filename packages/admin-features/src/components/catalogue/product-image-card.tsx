@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import type { ImageResponse } from '@palnadu/contracts';
 
 export interface ProductImageCardProps {
@@ -26,15 +26,25 @@ export function ProductImageCard({
   onReplace,
   onDelete,
 }: ProductImageCardProps) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const isBroken = failedUrl === img.url;
   return (
     <div className="rounded-lg border border-slate-200 p-2.5 space-y-2 flex flex-col justify-between">
       <div className="space-y-2">
         <div className="h-32 w-full bg-slate-100 rounded flex items-center justify-center overflow-hidden relative">
-          <img
-            src={img.url}
-            alt={img.altText || `Product image ${idx + 1}`}
-            className="h-full w-full object-contain"
-          />
+          {isBroken ? (
+            <div className="px-3 text-center text-[11px] font-medium text-amber-800">
+              Image could not load. Click Replace to upload.
+            </div>
+          ) : (
+            <img
+              src={img.url}
+              alt={img.altText || `Product image ${idx + 1}`}
+              referrerPolicy="no-referrer"
+              onError={() => setFailedUrl(img.url)}
+              className="h-full w-full object-contain"
+            />
+          )}
           <span className="absolute top-1 left-1 bg-black/60 text-white rounded px-1.5 py-0.5 text-[10px] font-mono">
             #{idx + 1}
           </span>
