@@ -1,84 +1,154 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import type { CategoryResponse } from '@palnadu/contracts';
+
+type ProductGroupId = 'cctv' | 'it-mobile' | 'network-other';
 
 interface QuickPreset {
   id: string;
+  group: ProductGroupId;
   label: string;
   categorySlugs: readonly string[];
   specDefaults: Record<string, unknown>;
 }
 
+const PRODUCT_GROUPS: ReadonlyArray<{ id: ProductGroupId; label: string }> = [
+  { id: 'cctv', label: 'CCTV & Surveillance' },
+  { id: 'it-mobile', label: 'Computers, Mobiles & Printers' },
+  { id: 'network-other', label: 'Networking, Storage & Other' },
+];
+
 const QUICK_PRODUCT_PRESETS: readonly QuickPreset[] = [
   {
     id: 'dome-camera',
+    group: 'cctv',
     label: 'Dome Camera',
     categorySlugs: ['dome-cameras', 'cctv-cameras'],
     specDefaults: { 'camera-shape': 'dome', 'camera-movement': 'fixed' },
   },
   {
     id: 'bullet-camera',
+    group: 'cctv',
     label: 'Bullet Camera',
     categorySlugs: ['bullet-cameras', 'cctv-cameras'],
     specDefaults: { 'camera-shape': 'bullet', 'camera-movement': 'fixed' },
   },
   {
+    id: 'ptz-camera',
+    group: 'cctv',
+    label: 'PTZ Camera',
+    categorySlugs: ['ptz-wifi-4g-cameras', 'cctv-cameras'],
+    specDefaults: { 'camera-movement': 'pan-tilt-zoom-ptz' },
+  },
+  {
     id: 'wifi-pt-camera',
+    group: 'cctv',
     label: 'Wi-Fi / 4G Camera',
     categorySlugs: ['ptz-wifi-4g-cameras', 'cctv-cameras'],
     specDefaults: { 'camera-movement': 'pan-tilt-pt', 'camera-connectivity': ['wi-fi'] },
   },
   {
     id: 'dvr',
+    group: 'cctv',
     label: 'DVR / XVR',
     categorySlugs: ['dvr-recorders', 'dvr-nvr-xvr'],
     specDefaults: { 'recorder-type': 'dvr' },
   },
   {
     id: 'nvr',
+    group: 'cctv',
     label: 'NVR',
     categorySlugs: ['nvr-recorders', 'dvr-nvr-xvr'],
     specDefaults: { 'recorder-type': 'nvr' },
   },
   {
     id: 'smps',
+    group: 'cctv',
     label: 'SMPS Power',
     categorySlugs: ['smps-power-supplies', 'cctv-accessories-power-connectors'],
     specDefaults: { 'cctv-accessory-type': 'smps', 'output-voltage': 12 },
   },
   {
     id: 'bnc-connector',
+    group: 'cctv',
     label: 'BNC Connector',
     categorySlugs: ['bnc-dc-connectors', 'cctv-accessories-power-connectors'],
     specDefaults: { 'cctv-accessory-type': 'bnc-connector' },
   },
   {
     id: 'dc-pin',
+    group: 'cctv',
     label: 'DC Pin',
     categorySlugs: ['bnc-dc-connectors', 'cctv-accessories-power-connectors'],
     specDefaults: { 'cctv-accessory-type': 'dc-pin' },
   },
   {
-    id: 'network-cable',
+    id: 'cctv-cable',
+    group: 'cctv',
     label: 'CCTV / Network Cable',
     categorySlugs: ['cctv-network-cables', 'cctv-accessories-power-connectors'],
     specDefaults: { 'cctv-accessory-type': 'cat6-cable' },
   },
   {
-    id: 'storage',
-    label: 'Storage (HDD / SD)',
+    id: 'cctv-storage',
+    group: 'cctv',
+    label: 'Surveillance HDD / SD',
     categorySlugs: ['storage-hdd-ssd-microsd', 'other-custom-products'],
     specDefaults: { 'product-subtype': 'Surveillance HDD / MicroSD' },
   },
   {
+    id: 'laptop-desktop',
+    group: 'it-mobile',
+    label: 'Laptop / Desktop',
+    categorySlugs: ['laptops-desktops'],
+    specDefaults: { 'system-type': 'laptop' },
+  },
+  {
+    id: 'laptop-spare',
+    group: 'it-mobile',
+    label: 'Laptop Spare Part',
+    categorySlugs: ['laptop-spare-parts'],
+    specDefaults: {},
+  },
+  {
+    id: 'mobile-spare',
+    group: 'it-mobile',
+    label: 'Mobile / Spare Part',
+    categorySlugs: ['mobiles-mobile-spare-parts'],
+    specDefaults: {},
+  },
+  {
+    id: 'printer',
+    group: 'it-mobile',
+    label: 'Printer / Spare Part',
+    categorySlugs: ['printers-printer-spare-parts'],
+    specDefaults: {},
+  },
+  {
     id: 'router-switch',
+    group: 'network-other',
     label: 'Router / Switch',
     categorySlugs: ['networking-equipment'],
     specDefaults: {},
   },
   {
+    id: 'lan-cable',
+    group: 'network-other',
+    label: 'Network Cable (Cat6)',
+    categorySlugs: ['cctv-network-cables', 'cctv-accessories-power-connectors'],
+    specDefaults: { 'cctv-accessory-type': 'cat6-cable' },
+  },
+  {
+    id: 'storage',
+    group: 'network-other',
+    label: 'Storage (HDD / SSD / SD)',
+    categorySlugs: ['storage-hdd-ssd-microsd', 'other-custom-products'],
+    specDefaults: { 'product-subtype': 'Surveillance HDD / SSD / MicroSD' },
+  },
+  {
     id: 'other',
+    group: 'network-other',
     label: 'Other Item',
     categorySlugs: ['other-custom-products'],
     specDefaults: {},
@@ -96,6 +166,28 @@ function findMatchingCategoryId(
   return null;
 }
 
+function isPresetActive(
+  preset: QuickPreset,
+  categoryId: string,
+  selectedCategoryIds: readonly string[],
+  specifications: Record<string, unknown>,
+): boolean {
+  if (!selectedCategoryIds.includes(categoryId)) return false;
+  return Object.entries(preset.specDefaults).every(([k, v]) => {
+    const cur = specifications[k];
+    return Array.isArray(v) ? Array.isArray(cur) && v.every((x) => cur.includes(x)) : cur === v;
+  });
+}
+
+function inferGroupFromSelection(
+  entries: ReadonlyArray<{ preset: QuickPreset; categoryId: string }>,
+  selectedCategoryIds: readonly string[],
+): ProductGroupId | null {
+  if (selectedCategoryIds.length === 0) return null;
+  const hit = entries.find((e) => selectedCategoryIds.includes(e.categoryId));
+  return hit ? hit.preset.group : null;
+}
+
 export function QuickProductTypePicker({
   categories,
   selectedCategoryIds,
@@ -109,53 +201,100 @@ export function QuickProductTypePicker({
   disabled?: boolean;
   onSelectPreset: (categoryId: string, specDefaults: Record<string, unknown>) => void;
 }) {
-  const matchedPresets = QUICK_PRODUCT_PRESETS.map((preset) => ({
-    preset,
-    categoryId: findMatchingCategoryId(preset, categories),
-  })).filter(
-    (entry): entry is { preset: QuickPreset; categoryId: string } => entry.categoryId !== null,
+  const matchedPresets = useMemo(
+    () =>
+      QUICK_PRODUCT_PRESETS.map((preset) => ({
+        preset,
+        categoryId: findMatchingCategoryId(preset, categories),
+      })).filter(
+        (entry): entry is { preset: QuickPreset; categoryId: string } => entry.categoryId !== null,
+      ),
+    [categories],
   );
+
+  const [selectedGroup, setSelectedGroup] = useState<ProductGroupId | null>(() =>
+    inferGroupFromSelection(matchedPresets, selectedCategoryIds),
+  );
+
+  useEffect(() => {
+    const inferred = inferGroupFromSelection(matchedPresets, selectedCategoryIds);
+    if (inferred) setSelectedGroup(inferred);
+  }, [matchedPresets, selectedCategoryIds]);
 
   if (matchedPresets.length === 0) return null;
 
+  const groupPresets = selectedGroup
+    ? matchedPresets.filter((entry) => entry.preset.group === selectedGroup)
+    : [];
+
   return (
-    <div className="space-y-1.5 rounded-lg border border-slate-200 bg-slate-50/70 p-2.5">
+    <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50/70 p-3">
       <div className="flex flex-wrap items-center justify-between gap-1">
-        <span className="text-xs font-semibold text-slate-700">Quick Item Setup</span>
-        <span className="text-[11px] text-slate-500">
-          Tap what you are adding to fill matching fields automatically
-        </span>
+        <span className="text-xs font-semibold text-slate-800">What kind of product is this?</span>
+        {selectedGroup && (
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => setSelectedGroup(null)}
+            className="text-[11px] font-medium text-slate-500 hover:text-slate-800"
+          >
+            Hide quick setup
+          </button>
+        )}
       </div>
+
       <div className="flex flex-wrap gap-1.5">
-        {matchedPresets.map(({ preset, categoryId }) => {
-          const catMatched = selectedCategoryIds.includes(categoryId);
-          const defaultEntries = Object.entries(preset.specDefaults);
-          const specMatched =
-            defaultEntries.length === 0 ||
-            defaultEntries.every(([k, v]) => {
-              const cur = specifications[k];
-              return Array.isArray(v)
-                ? Array.isArray(cur) && v.every((x) => cur.includes(x))
-                : cur === v;
-            });
-          const active = catMatched && specMatched;
+        {PRODUCT_GROUPS.map((grp) => {
+          const active = selectedGroup === grp.id;
           return (
             <button
-              key={preset.id}
+              key={grp.id}
               type="button"
               disabled={disabled}
-              onClick={() => onSelectPreset(categoryId, preset.specDefaults)}
-              className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
+              aria-pressed={active}
+              onClick={() => setSelectedGroup(active ? null : grp.id)}
+              className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
                 active
-                  ? 'border border-emerald-600 bg-emerald-600 text-white'
-                  : 'border border-slate-300 bg-white text-slate-700 hover:border-emerald-500 hover:bg-emerald-50'
+                  ? 'bg-slate-800 text-white'
+                  : 'border border-slate-300 bg-white text-slate-700 hover:border-slate-400 hover:bg-slate-100'
               }`}
             >
-              {preset.label}
+              {grp.label}
             </button>
           );
         })}
       </div>
+
+      {selectedGroup && groupPresets.length > 0 && (
+        <div className="border-t border-slate-200 pt-2">
+          <p className="mb-1.5 text-[11px] font-medium text-slate-600">Select item type:</p>
+          <div className="flex flex-wrap gap-1.5">
+            {groupPresets.map(({ preset, categoryId }) => {
+              const active = isPresetActive(
+                preset,
+                categoryId,
+                selectedCategoryIds,
+                specifications,
+              );
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => onSelectPreset(categoryId, preset.specDefaults)}
+                  className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
+                    active
+                      ? 'border border-emerald-600 bg-emerald-600 text-white'
+                      : 'border border-slate-300 bg-white text-slate-700 hover:border-emerald-500 hover:bg-emerald-50'
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

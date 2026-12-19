@@ -283,7 +283,7 @@ describe('Form Template Editor and Preview components', () => {
     expect(stagedHtml).toContain('lens-size: 2.8mm');
   });
 
-  it('renders QuickProductTypePicker chips for camera, accessories, cable, storage, and other items', () => {
+  it('renders grouped QuickProductTypePicker asking product area first and revealing PTZ & CCTV presets when selected', () => {
     const cats: CategoryResponse[] = [
       SAMPLE_CATEGORY,
       { ...SAMPLE_CATEGORY, id: 'c2', name: 'DVR, NVR and XVR', slug: 'dvr-nvr-xvr' },
@@ -301,7 +301,20 @@ describe('Form Template Editor and Preview components', () => {
         slug: 'other-custom-products',
       },
     ];
-    const html = renderToStaticMarkup(
+    const unselectedHtml = renderToStaticMarkup(
+      <QuickProductTypePicker
+        categories={cats}
+        selectedCategoryIds={[]}
+        specifications={{}}
+        onSelectPreset={vi.fn()}
+      />,
+    );
+    expect(unselectedHtml).toContain('What kind of product is this?');
+    expect(unselectedHtml).toContain('CCTV &amp; Surveillance');
+    expect(unselectedHtml).toContain('Computers, Mobiles &amp; Printers');
+    expect(unselectedHtml).not.toContain('PTZ Camera');
+
+    const cctvHtml = renderToStaticMarkup(
       <QuickProductTypePicker
         categories={cats}
         selectedCategoryIds={['c3']}
@@ -309,12 +322,11 @@ describe('Form Template Editor and Preview components', () => {
         onSelectPreset={vi.fn()}
       />,
     );
-    expect(html).toContain('Quick Item Setup');
-    expect(html).toContain('Dome Camera');
-    expect(html).toContain('SMPS Power');
-    expect(html).toContain('BNC Connector');
-    expect(html).toContain('CCTV / Network Cable');
-    expect(html).toContain('Storage (HDD / SD)');
-    expect(html).toContain('Other Item');
+    expect(cctvHtml).toContain('Dome Camera');
+    expect(cctvHtml).toContain('PTZ Camera');
+    expect(cctvHtml).toContain('SMPS Power');
+    expect(cctvHtml).toContain('BNC Connector');
+    expect(cctvHtml).toContain('CCTV / Network Cable');
+    expect(cctvHtml).toContain('Surveillance HDD / SD');
   });
 });
