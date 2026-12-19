@@ -1,9 +1,9 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import type { CategoryResponse } from '@palnadu/contracts';
+import { getCategoryAncestorChain, type CategoryResponse } from '@palnadu/contracts';
 
-type ProductGroupId = 'cctv' | 'it-mobile' | 'network-other';
+export type ProductGroupId = 'cctv' | 'it-mobile' | 'network-other';
 
 interface QuickPreset {
   id: string;
@@ -182,22 +182,58 @@ function isPresetActive(
 function inferGroupFromSelection(
   entries: ReadonlyArray<{ preset: QuickPreset; categoryId: string }>,
   selectedCategoryIds: readonly string[],
+  categories: readonly CategoryResponse[],
 ): ProductGroupId | null {
   if (selectedCategoryIds.length === 0) return null;
-  const hit = entries.find((e) => selectedCategoryIds.includes(e.categoryId));
-  return hit ? hit.preset.group : null;
+  const branchIds = new Set(
+    selectedCategoryIds.flatMap((id) => getCategoryAncestorChain(id, categories).map((c) => c.id)),
+  );
+  const direct = entries.find(
+    (e) => selectedCategoryIds.includes(e.categoryId) || branchIds.has(e.categoryId),
+  );
+  return direct ? direct.preset.group : null;
+}
+
+export function getRelatedCategoryIds(
+  group: ProductGroupId | null,
+  categories: readonly CategoryResponse[],
+  selectedCategoryIds: readonly string[],
+): Set<string> | null {
+  if (!group) return null;
+  const allowedSlugs = new Set(
+    QUICK_PRODUCT_PRESETS.filter((p) => p.group === group).flatMap((p) => p.categorySlugs),
+  );
+  const ids = new Set<string>(selectedCategoryIds);
+  for (const cat of categories) {
+    if (allowedSlugs.has(cat.slug)) ids.add(cat.id);
+  }
+  let added = true;
+  while (added) {
+    added = false;
+    for (const cat of categories) {
+      if (cat.parentId && ids.has(cat.parentId) && !ids.has(cat.id)) {
+        ids.add(cat.id);
+        added = true;
+      }
+    }
+  }
+  return ids;
 }
 
 export function QuickProductTypePicker({
   categories,
   selectedCategoryIds,
   specifications = {},
+  selectedGroup: controlledGroup,
+  onGroupChange,
   disabled = false,
   onSelectPreset,
 }: {
   categories: readonly CategoryResponse[];
   selectedCategoryIds: readonly string[];
   specifications?: Record<string, unknown>;
+  selectedGroup?: ProductGroupId | null;
+  onGroupChange?: (group: ProductGroupId | null) => void;
   disabled?: boolean;
   onSelectPreset: (categoryId: string, specDefaults: Record<string, unknown>) => void;
 }) {
@@ -212,14 +248,16 @@ export function QuickProductTypePicker({
     [categories],
   );
 
-  const [selectedGroup, setSelectedGroup] = useState<ProductGroupId | null>(() =>
-    inferGroupFromSelection(matchedPresets, selectedCategoryIds),
+  const [uncontrolledGroup, setUncontrolledGroup] = useState<ProductGroupId | null>(() =>
+    inferGroupFromSelection(matchedPresets, selectedCategoryIds, categories),
   );
+  const selectedGroup = controlledGroup !== undefined ? controlledGroup : uncontrolledGroup;
+  const updateGroup = onGroupChange ?? setUncontrolledGroup;
 
   useEffect(() => {
-    const inferred = inferGroupFromSelection(matchedPresets, selectedCategoryIds);
-    if (inferred) setSelectedGroup(inferred);
-  }, [matchedPresets, selectedCategoryIds]);
+    const inferred = inferGroupFromSelection(matchedPresets, selectedCategoryIds, categories);
+    if (inferred && inferred !== selectedGroup) updateGroup(inferred);
+  }, [matchedPresets, selectedCategoryIds, categories, selectedGroup, updateGroup]);
 
   if (matchedPresets.length === 0) return null;
 
@@ -235,7 +273,7 @@ export function QuickProductTypePicker({
           <button
             type="button"
             disabled={disabled}
-            onClick={() => setSelectedGroup(null)}
+            onClick={() => updateGroup(null)}
             className="text-[11px] font-medium text-slate-500 hover:text-slate-800"
           >
             Hide quick setup
@@ -252,7 +290,7 @@ export function QuickProductTypePicker({
               type="button"
               disabled={disabled}
               aria-pressed={active}
-              onClick={() => setSelectedGroup(active ? null : grp.id)}
+              onClick={() => updateGroup(active ? null : grp.id)}
               className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
                 active
                   ? 'bg-slate-800 text-white'

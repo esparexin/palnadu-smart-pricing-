@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import type { BrandResponse, CategoryResponse } from '@palnadu/contracts';
 import { apiClient } from '@palnadu/api-client';
 import { fieldInputClass, FormField } from '@palnadu/ui/form-field';
@@ -14,6 +14,8 @@ export interface ProductClassificationSectionProps {
   onBrandCreated?: (brand: BrandResponse) => void;
   categories: CategoryResponse[];
   selectedCategoryIds: string[];
+  relatedCategoryIds?: ReadonlySet<string> | null;
+  deferEmptyList?: boolean;
   onCategoryToggle: (categoryId: string) => void;
   onCategoryCreated?: (category: CategoryResponse) => void;
   disabled?: boolean;
@@ -123,25 +125,60 @@ function InlineQuickAddCategory({
   );
 }
 
+function CategoryScopeToggle({
+  hasScopeFilter,
+  showingAll,
+  onToggle,
+}: {
+  hasScopeFilter: boolean;
+  showingAll: boolean;
+  onToggle: () => void;
+}) {
+  if (!hasScopeFilter) return null;
+  return (
+    <div className="flex items-center justify-between text-[11px] text-slate-500">
+      <span>{showingAll ? 'Showing all categories' : 'Showing related categories'}</span>
+      <button
+        type="button"
+        onClick={onToggle}
+        className="font-medium text-emerald-700 hover:underline"
+      >
+        {showingAll ? 'Show related only' : 'Show all'}
+      </button>
+    </div>
+  );
+}
+
 function CategorySelectionList({
   categoriesCount,
   filteredRows,
   selectedCategoryIds,
+  hasScopeFilter,
+  showingAll,
   catQuery,
   disabled,
+  onToggleScope,
   onQueryChange,
   onToggle,
 }: {
   categoriesCount: number;
   filteredRows: ReturnType<typeof buildCategoryTreeRows>;
   selectedCategoryIds: string[];
+  hasScopeFilter: boolean;
+  showingAll: boolean;
   catQuery: string;
   disabled: boolean;
+  onToggleScope: () => void;
   onQueryChange: (q: string) => void;
   onToggle: (id: string) => void;
 }) {
   return (
     <div className="mt-1.5 space-y-1.5 rounded-md border border-slate-200 bg-slate-50/70 p-2">
+      <CategoryScopeToggle
+        hasScopeFilter={hasScopeFilter}
+        showingAll={showingAll}
+        onToggle={onToggleScope}
+      />
       {categoriesCount > 6 && (
         <input
           type="search"
@@ -201,10 +238,17 @@ function CategorySelectionList({
   );
 }
 
-function filterCategoryTreeRows(rows: ReturnType<typeof buildCategoryTreeRows>, rawQuery: string) {
+function filterCategoryTreeRows(
+  rows: ReturnType<typeof buildCategoryTreeRows>,
+  rawQuery: string,
+  relatedCategoryIds?: ReadonlySet<string> | null,
+) {
   const query = rawQuery.trim().toLowerCase();
-  if (!query) return rows;
-  return rows.filter(
+  const base = relatedCategoryIds
+    ? rows.filter((r) => relatedCategoryIds.has(r.category.id))
+    : rows;
+  if (!query) return base;
+  return base.filter(
     ({ category }) =>
       category.name.toLowerCase().includes(query) || category.slug.toLowerCase().includes(query),
   );
@@ -247,6 +291,8 @@ export function ProductClassificationSection({
   onBrandCreated,
   categories,
   selectedCategoryIds,
+  relatedCategoryIds = null,
+  deferEmptyList = false,
   onCategoryToggle,
   onCategoryCreated,
   disabled = false,
@@ -254,15 +300,22 @@ export function ProductClassificationSection({
   const [addingBrand, setAddingBrand] = useState(false);
   const [addingCategory, setAddingCategory] = useState(false);
   const [showAllCategories, setShowAllCategories] = useState(false);
+  const [showUnscoped, setShowUnscoped] = useState(false);
   const [catQuery, setCatQuery] = useState('');
-  const showCategoryList = selectedCategoryIds.length === 0 || showAllCategories;
+  const isListOpen = showAllCategories || (!deferEmptyList && selectedCategoryIds.length === 0);
+  const toggleLabel = isListOpen ? 'Done' : selectedCategoryIds.length > 0 ? 'Change' : 'Choose';
+  const effectiveRelatedIds = showUnscoped ? null : relatedCategoryIds;
+
+  useEffect(() => {
+    setShowUnscoped(false);
+  }, [relatedCategoryIds]);
 
   const treeRows = useMemo(() => buildCategoryTreeRows(categories), [categories]);
   const categoryNameMap = useMemo(
     () => new Map(categories.map((c) => [c.id, c.name])),
     [categories],
   );
-  const filteredRows = filterCategoryTreeRows(treeRows, catQuery);
+  const filteredRows = filterCategoryTreeRows(treeRows, catQuery, effectiveRelatedIds);
 
   return (
     <div className="space-y-3">
@@ -323,14 +376,14 @@ export function ProductClassificationSection({
             )}
           </span>
           <div className="flex items-center gap-1">
-            {selectedCategoryIds.length > 0 && (
+            {(selectedCategoryIds.length > 0 || deferEmptyList) && (
               <button
                 type="button"
                 disabled={disabled}
                 onClick={() => setShowAllCategories((v) => !v)}
                 className="inline-flex min-h-[36px] items-center rounded-md px-2 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900"
               >
-                {showAllCategories ? 'Done' : 'Change'}
+                {toggleLabel}
               </button>
             )}
             {onCategoryCreated && !addingCategory && (
@@ -367,13 +420,16 @@ export function ProductClassificationSection({
           />
         )}
 
-        {showCategoryList && (
+        {isListOpen && (
           <CategorySelectionList
             categoriesCount={categories.length}
             filteredRows={filteredRows}
             selectedCategoryIds={selectedCategoryIds}
+            hasScopeFilter={Boolean(relatedCategoryIds)}
+            showingAll={showUnscoped}
             catQuery={catQuery}
             disabled={disabled}
+            onToggleScope={() => setShowUnscoped((v) => !v)}
             onQueryChange={setCatQuery}
             onToggle={onCategoryToggle}
           />

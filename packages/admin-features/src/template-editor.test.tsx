@@ -11,7 +11,10 @@ import { NotificationProvider } from '@palnadu/ui/notification-context';
 import { ConditionalRuleEditor } from './components/catalogue/conditional-rule-editor';
 import { toMasterAttributePayload } from './components/catalogue/attribute-form-fields';
 import { StagedVariantsSection } from './components/catalogue/staged-variants-section';
-import { QuickProductTypePicker } from './components/catalogue/quick-product-presets';
+import {
+  getRelatedCategoryIds,
+  QuickProductTypePicker,
+} from './components/catalogue/quick-product-presets';
 import { VariantEditorFields } from './components/catalogue/variant-editor-fields';
 import { TemplatesTabPanel } from './components/master-data/templates-tab-panel';
 import {
@@ -328,5 +331,10 @@ describe('Form Template Editor and Preview components', () => {
     expect(cctvHtml).toContain('BNC Connector');
     expect(cctvHtml).toContain('CCTV / Network Cable');
     expect(cctvHtml).toContain('Surveillance HDD / SD');
+
+    const relatedCctv = getRelatedCategoryIds('cctv', cats, []);
+    expect(relatedCctv?.has(SAMPLE_CATEGORY.id)).toBe(true);
+    expect(relatedCctv?.has('c2')).toBe(true);
+    expect(relatedCctv?.has('c4')).toBe(false);
   });
 });

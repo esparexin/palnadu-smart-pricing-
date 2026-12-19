@@ -17,7 +17,11 @@ import { PricingFields, type PricingState } from '@palnadu/ui/pricing-fields';
 import { MasterUnitModelFields } from './master-unit-model-fields';
 import { ProductClassificationSection } from './product-classification-section';
 import { ProductSpecsSection } from './product-specs-section';
-import { QuickProductTypePicker } from './quick-product-presets';
+import {
+  getRelatedCategoryIds,
+  QuickProductTypePicker,
+  type ProductGroupId,
+} from './quick-product-presets';
 
 export interface ProductCoreFieldsProps {
   name: string;
@@ -324,6 +328,11 @@ export function ProductCoreFields(props: ProductCoreFieldsProps) {
     disabled,
   } = props;
   const isDisabled = Boolean(disabled);
+  const [selectedGroup, setSelectedGroup] = useState<ProductGroupId | null>(null);
+  const relatedCategoryIds = React.useMemo(
+    () => getRelatedCategoryIds(selectedGroup, categories, selectedCategoryIds),
+    [selectedGroup, categories, selectedCategoryIds],
+  );
 
   return (
     <div className="space-y-4">
@@ -333,6 +342,8 @@ export function ProductCoreFields(props: ProductCoreFieldsProps) {
             categories={categories}
             selectedCategoryIds={selectedCategoryIds}
             specifications={specifications}
+            selectedGroup={selectedGroup}
+            onGroupChange={setSelectedGroup}
             disabled={isDisabled}
             onSelectPreset={onQuickPreset}
           />
@@ -364,6 +375,8 @@ export function ProductCoreFields(props: ProductCoreFieldsProps) {
           onBrandCreated={onBrandCreated}
           categories={categories}
           selectedCategoryIds={selectedCategoryIds}
+          relatedCategoryIds={relatedCategoryIds}
+          deferEmptyList={Boolean(onQuickPreset && !selectedGroup)}
           onCategoryToggle={onCategoryToggle}
           onCategoryCreated={onCategoryCreated}
           disabled={isDisabled}
