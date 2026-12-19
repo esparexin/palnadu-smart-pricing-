@@ -396,18 +396,18 @@ describe('Product Form Templates & Dynamic Validation (PostgreSQL)', () => {
     expect(createTplRes.statusCode).toBe(201);
     const customTpl = createTplRes.json() as FormTemplateDto;
 
-    // 2. Subcategory inherits parent category's template via /product-form
+    // 2. Subcategory inherits parent category's template via /product-form without duplicate appliedTemplates entries
     const childForm = await req(
       'GET',
-      `/api/v1/admin/master-data/product-form?categoryIds=${childCat.id}`,
+      `/api/v1/admin/master-data/product-form?categoryIds=${parentCat.id},${childCat.id}`,
       ownerACookie,
       undefined,
       shopAId,
     );
     expect(childForm.statusCode).toBe(200);
-    expect(childForm.json().appliedTemplates.map((t: { id: string }) => t.id)).toContain(
+    expect(childForm.json().appliedTemplates.map((t: { id: string }) => t.id)).toEqual([
       customTpl.id,
-    );
+    ]);
 
     // 3. Edit template: rename, reorder fields, flip labelOverride
     const patchTpl = await req(

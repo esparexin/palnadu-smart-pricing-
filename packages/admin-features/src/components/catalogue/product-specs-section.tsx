@@ -238,7 +238,7 @@ export function ProductSpecsSection({
           <span className="text-sm font-medium text-slate-700">Specifications</span>
           {appliedTemplates.map((tpl) => (
             <span
-              key={tpl.id}
+              key={`${tpl.id}-${tpl.categoryId ?? 'explicit'}`}
               className="rounded bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700"
             >
               {tpl.name}

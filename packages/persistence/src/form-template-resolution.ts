@@ -81,9 +81,8 @@ function collectBranchResolvedFields(params: {
       const tplId = params.effectiveTplByCategory.get(catId);
       const tpl = tplId ? params.templateById.get(tplId) : undefined;
       if (tpl?.isActive) {
-        const key = `${tpl.id}:${catId}`;
-        if (!seenApplied.has(key)) {
-          seenApplied.add(key);
+        if (!seenApplied.has(tpl.id)) {
+          seenApplied.add(tpl.id);
           appliedTemplates.push({ id: tpl.id, name: tpl.name, slug: tpl.slug, categoryId: catId });
         }
         for (const f of tpl.fields) {
