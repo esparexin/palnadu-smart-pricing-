@@ -5,6 +5,7 @@ import type { BrandResponse, CategoryResponse } from '@palnadu/contracts';
 import { apiClient } from '@palnadu/api-client';
 import { fieldInputClass, FormField } from '@palnadu/ui/form-field';
 import { buildCategoryTreeRows } from '../../lib/category-hierarchy';
+import { focusNextFormField } from '../../lib/form-auto-advance';
 import { InlineQuickAddCard } from './inline-quick-add-card';
 
 export interface ProductClassificationSectionProps {
@@ -305,8 +306,33 @@ function BrandFieldBlock({
   onBrandChange: (id: string) => void;
   onBrandCreated?: (b: BrandResponse) => void;
 }) {
+  const selectedName = useMemo(
+    () => brands.find((b) => b.id === brandId)?.name ?? '',
+    [brands, brandId],
+  );
+  const [brandQuery, setBrandQuery] = useState(selectedName);
+
+  useEffect(() => {
+    setBrandQuery(selectedName);
+  }, [selectedName]);
+
+  const handleBrandInput = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const val = e.target.value;
+    setBrandQuery(val);
+    const trimmed = val.trim();
+    if (!trimmed) {
+      if (brandId) onBrandChange('');
+      return;
+    }
+    const match = brands.find((b) => b.name.toLowerCase() === trimmed.toLowerCase());
+    if (match) {
+      onBrandChange(match.id);
+      focusNextFormField(e.currentTarget);
+    }
+  };
+
   return (
-    <>
+    <div>
       <FormField
         id="p-brand"
         label="Brand"
@@ -325,20 +351,24 @@ function BrandFieldBlock({
         }
       >
         {(controlProps) => (
-          <select
-            {...controlProps}
-            disabled={disabled}
-            value={brandId}
-            onChange={(e) => onBrandChange(e.target.value)}
-            className={fieldInputClass(false)}
-          >
-            <option value="">No Brand</option>
-            {brands.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </select>
+          <>
+            <input
+              {...controlProps}
+              type="text"
+              list="p-brand-options"
+              disabled={disabled}
+              value={brandQuery}
+              onChange={handleBrandInput}
+              onBlur={() => setBrandQuery(selectedName)}
+              placeholder="Type or select brand..."
+              className={fieldInputClass(false)}
+            />
+            <datalist id="p-brand-options">
+              {brands.map((b) => (
+                <option key={b.id} value={b.name} />
+              ))}
+            </datalist>
+          </>
         )}
       </FormField>
       {addingBrand && onBrandCreated && (
@@ -352,7 +382,7 @@ function BrandFieldBlock({
           }}
         />
       )}
-    </>
+    </div>
   );
 }
 
@@ -445,7 +475,7 @@ export function ProductClassificationSection({
   const filteredRows = filterCategoryTreeRows(treeRows, catQuery, effectiveRelatedIds);
 
   return (
-    <div className="space-y-3">
+    <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
       <BrandFieldBlock
         brandId={brandId}
         brands={brands}

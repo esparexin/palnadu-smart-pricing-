@@ -5,7 +5,7 @@ import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { ErrorBoundary } from './error-boundary';
 import { WorkflowActivityContext, type WorkflowActivity } from './workflow-activity';
 
-export type WorkflowDialogSize = 'sm' | 'md' | 'lg' | 'full';
+export type WorkflowDialogSize = 'sm' | 'md' | 'lg' | 'xl' | 'full';
 
 export interface WorkflowDialogProps {
   title: string;
@@ -22,6 +22,7 @@ const DIALOG_SIZE_CLASS: Readonly<Record<WorkflowDialogSize, string>> = {
   sm: 'w-[calc(100%-1.5rem)] max-w-md h-auto max-h-[88dvh] rounded-xl border border-slate-200 shadow-xl sm:max-h-[90dvh]',
   md: 'w-[calc(100%-1.5rem)] max-w-xl h-auto max-h-[88dvh] rounded-xl border border-slate-200 shadow-xl sm:max-h-[90dvh]',
   lg: 'w-[calc(100%-1.5rem)] max-w-3xl h-auto max-h-[90dvh] rounded-xl border border-slate-200 shadow-xl sm:max-h-[92dvh]',
+  xl: 'w-[calc(100%-1.5rem)] max-w-5xl h-auto max-h-[90dvh] rounded-xl border border-slate-200 shadow-xl sm:max-h-[92dvh]',
   full: 'h-[100dvh] max-h-[100dvh] w-full max-w-none',
 };
 
@@ -29,6 +30,7 @@ const WRAPPER_SIZE_CLASS: Readonly<Record<WorkflowDialogSize, string>> = {
   sm: 'flex max-h-[88dvh] flex-col sm:max-h-[90dvh]',
   md: 'flex max-h-[88dvh] flex-col sm:max-h-[90dvh]',
   lg: 'flex max-h-[90dvh] flex-col sm:max-h-[92dvh]',
+  xl: 'flex max-h-[90dvh] flex-col sm:max-h-[92dvh]',
   full: 'flex h-full max-h-[100dvh] flex-col',
 };
 

@@ -244,7 +244,7 @@ function ProductWorkflowModal({
         : 'Create Product'
       : 'Product Details';
   return (
-    <WorkflowDialog size="lg" title={title} onClose={onClose}>
+    <WorkflowDialog size="xl" title={title} onClose={onClose}>
       {workflow.mode === 'new' ? (
         <ProductCreateWorkflow
           key={workflow.draft ? `dup-${workflow.draft.slug}` : 'new'}

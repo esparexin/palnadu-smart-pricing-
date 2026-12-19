@@ -242,23 +242,25 @@ function CoreOptionalPanels({ props }: { props: ProductCoreFieldsProps }) {
       </CollapsibleSection>
 
       <CollapsibleSection title="Unit, Model & Description (optional)" open={hasMoreDetails}>
-        <div className="space-y-3">
-          <MasterUnitModelFields
-            unit={unit}
-            unitId={unitId}
-            onUnitChange={onUnitChange}
-            model={model}
-            modelId={modelId}
-            onModelChange={onModelChange}
-            compatibleModelIds={compatibleModelIds}
-            onCompatibleToggle={onCompatibleToggle}
-            units={units}
-            models={models}
-            brandId={brandId}
-            primaryCategoryId={selectedCategoryIds[0]}
-            onMasterReload={onMasterReload}
-            disabled={isDisabled}
-          />
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+          <div className="lg:col-span-2">
+            <MasterUnitModelFields
+              unit={unit}
+              unitId={unitId}
+              onUnitChange={onUnitChange}
+              model={model}
+              modelId={modelId}
+              onModelChange={onModelChange}
+              compatibleModelIds={compatibleModelIds}
+              onCompatibleToggle={onCompatibleToggle}
+              units={units}
+              models={models}
+              brandId={brandId}
+              primaryCategoryId={selectedCategoryIds[0]}
+              onMasterReload={onMasterReload}
+              disabled={isDisabled}
+            />
+          </div>
           <FormField id="p-desc" label="Description">
             {(controlProps) => (
               <textarea
@@ -268,7 +270,7 @@ function CoreOptionalPanels({ props }: { props: ProductCoreFieldsProps }) {
                 value={description}
                 onChange={(e) => onDescriptionChange(e.target.value)}
                 placeholder="Optional product notes or technical overview..."
-                className={fieldInputClass(false, 'emerald', 'min-h-[72px]')}
+                className={fieldInputClass(false, 'emerald', 'min-h-[44px]')}
               />
             )}
           </FormField>
@@ -349,24 +351,38 @@ export function ProductCoreFields(props: ProductCoreFieldsProps) {
           />
         )}
 
-        <FormField id="p-name" label="Product Name" required>
-          {(controlProps) => (
-            <input
-              {...controlProps}
-              type="text"
-              required
-              disabled={isDisabled}
-              value={name}
-              onChange={(e) => onNameChange(e.target.value)}
-              placeholder="e.g. 4MP Fixed Dome Camera"
-              className={fieldInputClass(false)}
-            />
-          )}
-        </FormField>
+        <div
+          className={
+            onSlugChange ? 'grid grid-cols-1 gap-3 lg:grid-cols-3' : 'grid grid-cols-1 gap-3'
+          }
+        >
+          <div className={onSlugChange ? 'lg:col-span-2' : undefined}>
+            <FormField id="p-name" label="Product Name" required>
+              {(controlProps) => (
+                <input
+                  {...controlProps}
+                  type="text"
+                  required
+                  disabled={isDisabled}
+                  value={name}
+                  onChange={(e) => onNameChange(e.target.value)}
+                  placeholder="e.g. 4MP Fixed Dome Camera"
+                  className={fieldInputClass(false)}
+                />
+              )}
+            </FormField>
+          </div>
 
-        {onSlugChange && (
-          <SlugFieldToggle slug={slug ?? ''} onSlugChange={onSlugChange} disabled={isDisabled} />
-        )}
+          {onSlugChange && (
+            <div className="lg:self-end">
+              <SlugFieldToggle
+                slug={slug ?? ''}
+                onSlugChange={onSlugChange}
+                disabled={isDisabled}
+              />
+            </div>
+          )}
+        </div>
 
         <ProductClassificationSection
           brandId={brandId}

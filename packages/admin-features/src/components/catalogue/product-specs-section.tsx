@@ -255,7 +255,7 @@ export function ProductSpecsSection({
       ) : (
         <>
           {essentialFields.length > 0 && (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {essentialFields.map((field) => (
                 <DynamicSpecField
                   key={field.attributeId}
@@ -282,7 +282,7 @@ export function ProductSpecsSection({
                   ▾
                 </span>
               </summary>
-              <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {additionalFields.map((field) => (
                   <DynamicSpecField
                     key={field.attributeId}

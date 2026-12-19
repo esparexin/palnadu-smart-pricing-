@@ -15,6 +15,7 @@ import {
 import { CategoryAttributesModal } from './components/catalogue/category-attributes-modal';
 import { ProductClassificationSection } from './components/catalogue/product-classification-section';
 import { ProductRelationshipsSection } from './components/catalogue/product-relationships-section';
+import { VariantEditorFields } from './components/catalogue/variant-editor-fields';
 import { MasterDataFormModal } from './components/master-data/master-data-form-modal';
 
 const SAMPLE_ATTR: MasterAttributeDto = {
@@ -180,7 +181,23 @@ describe('WorkflowDialog and compact catalogue modals', () => {
       />,
     );
     expect(clsHtml).toContain('Select');
+    expect(clsHtml).toContain('p-brand-options');
+    expect(clsHtml).toContain('md:grid-cols-2');
     expect(clsHtml).toContain('text-sm font-medium text-slate-700');
+
+    const variantHtml = renderToStaticMarkup(
+      <VariantEditorFields
+        idPrefix="test-var"
+        sku=""
+        onSkuChange={vi.fn()}
+        model=""
+        onModelChange={vi.fn()}
+        options={{}}
+        onOptionsChange={vi.fn()}
+        variantOptionFields={[SAMPLE_ATTR]}
+      />,
+    );
+    expect(variantHtml).toContain('xl:grid-cols-4');
 
     const collapsedClsHtml = renderToStaticMarkup(
       <ProductClassificationSection

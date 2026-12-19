@@ -20,6 +20,7 @@ import {
   validateProductCore,
   type ProductFormDraft,
 } from '../../lib/dynamic-specs';
+import { focusFieldById } from '../../lib/form-auto-advance';
 import { uploadStagedImages } from '../../lib/upload-staged-images';
 import { NewProductImagesSection, type StagedImage } from '../catalogue/new-product-images-section';
 import { ProductCoreFields } from '../catalogue/product-core-fields';
@@ -251,7 +252,7 @@ export default function ProductCreateWorkflow({
 
   return (
     <div
-      className={`max-w-3xl space-y-4 ${!onClose && !keyboardOpen ? 'pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:pb-4' : ''}`}
+      className={`max-w-5xl space-y-4 ${!onClose && !keyboardOpen ? 'pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:pb-4' : ''}`}
     >
       {!onClose && (
         <div className="flex items-center justify-between gap-3">
@@ -300,13 +301,14 @@ export default function ProductCreateWorkflow({
           categories={categories}
           selectedCategoryIds={draft.selectedCategoryIds}
           onCategoryToggle={toggleCategory}
-          onQuickPreset={(categoryId, specDefaults) =>
+          onQuickPreset={(categoryId, specDefaults) => {
             setDraft((prev) => ({
               ...prev,
               selectedCategoryIds: [categoryId],
               specifications: { ...prev.specifications, ...specDefaults },
-            }))
-          }
+            }));
+            focusFieldById('p-name');
+          }}
           onCategoryCreated={addCategory}
           templates={templates}
           templateId={draft.templateId}

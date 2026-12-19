@@ -1,8 +1,9 @@
 'use client';
 
-import React from 'react';
+import React, { useRef } from 'react';
 import type { ResolvedProductFieldDto } from '@palnadu/contracts';
 import { fieldInputClass, FormField } from '@palnadu/ui/form-field';
+import { createSelectAutoAdvanceProps } from '../../lib/form-auto-advance';
 
 export function DynamicSpecField({
   field,
@@ -17,6 +18,7 @@ export function DynamicSpecField({
 }) {
   const fieldId = `spec-${field.slug}`;
   const label = field.unitSymbol ? `${field.name} (${field.unitSymbol})` : field.name;
+  const arrowNavRef = useRef(false);
 
   if (field.valueType === 'boolean') {
     return (
@@ -35,6 +37,7 @@ export function DynamicSpecField({
   }
 
   if (field.valueType === 'select') {
+    const selectProps = createSelectAutoAdvanceProps((next) => onChange(next), arrowNavRef);
     return (
       <FormField id={fieldId} label={label} required={field.isRequired}>
         {(controlProps) => (
@@ -42,7 +45,7 @@ export function DynamicSpecField({
             {...controlProps}
             disabled={disabled}
             value={typeof value === 'string' ? value : ''}
-            onChange={(e) => onChange(e.target.value)}
+            {...selectProps}
             className={fieldInputClass(false)}
           >
             <option value="">Select {field.name}...</option>

@@ -46,10 +46,17 @@ function pricingPreview(value: PricingState) {
 export function PricingFields({ value, onChange, disabled }: PricingFieldsProps) {
   const { netPriceRupees, savingsRupees, isOfferExceedingMrp, hasAnyPrice } = pricingPreview(value);
   const [showDiscount, setShowDiscount] = useState(value.discountType !== 'none');
+  const discountVisible = showDiscount || value.discountType !== 'none';
 
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div
+        className={
+          discountVisible
+            ? 'grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4'
+            : 'grid grid-cols-1 gap-3 sm:grid-cols-2'
+        }
+      >
         <FormField id="price-mrp" label="MRP (₹)">
           {(controlProps) => (
             <div className="relative">
@@ -97,9 +104,60 @@ export function PricingFields({ value, onChange, disabled }: PricingFieldsProps)
             </div>
           )}
         </FormField>
+
+        {discountVisible && (
+          <>
+            <FormField id="discount-type" label="Discount">
+              {(controlProps) => (
+                <select
+                  {...controlProps}
+                  disabled={disabled}
+                  value={value.discountType}
+                  onChange={(e) => {
+                    const nextType = e.target.value as PricingDiscountType;
+                    if (nextType === 'none') setShowDiscount(false);
+                    onChange({
+                      ...value,
+                      discountType: nextType,
+                      discountValueInput: nextType === 'none' ? '0' : value.discountValueInput,
+                    });
+                  }}
+                  className={fieldInputClass(false)}
+                >
+                  <option value="none">No Discount</option>
+                  <option value="fixed">Fixed Amount (₹ per unit)</option>
+                  <option value="percentage">Percentage (% off)</option>
+                </select>
+              )}
+            </FormField>
+
+            {value.discountType !== 'none' && (
+              <FormField
+                id="discount-val"
+                label={value.discountType === 'percentage' ? 'Discount (%)' : 'Discount Amount (₹)'}
+              >
+                {(controlProps) => (
+                  <input
+                    {...controlProps}
+                    type="number"
+                    inputMode="decimal"
+                    min="0"
+                    max={value.discountType === 'percentage' ? '100' : undefined}
+                    step={value.discountType === 'percentage' ? '0.1' : '0.01'}
+                    disabled={disabled}
+                    value={value.discountValueInput}
+                    onChange={(e) => onChange({ ...value, discountValueInput: e.target.value })}
+                    placeholder={value.discountType === 'percentage' ? 'e.g. 10' : 'e.g. 200'}
+                    className={fieldInputClass(false)}
+                  />
+                )}
+              </FormField>
+            )}
+          </>
+        )}
       </div>
 
-      {!showDiscount && value.discountType === 'none' ? (
+      {!discountVisible && (
         <button
           type="button"
           disabled={disabled}
@@ -108,55 +166,6 @@ export function PricingFields({ value, onChange, disabled }: PricingFieldsProps)
         >
           + Add discount
         </button>
-      ) : (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <FormField id="discount-type" label="Discount">
-            {(controlProps) => (
-              <select
-                {...controlProps}
-                disabled={disabled}
-                value={value.discountType}
-                onChange={(e) => {
-                  const nextType = e.target.value as PricingDiscountType;
-                  if (nextType === 'none') setShowDiscount(false);
-                  onChange({
-                    ...value,
-                    discountType: nextType,
-                    discountValueInput: nextType === 'none' ? '0' : value.discountValueInput,
-                  });
-                }}
-                className={fieldInputClass(false)}
-              >
-                <option value="none">No Discount</option>
-                <option value="fixed">Fixed Amount (₹ per unit)</option>
-                <option value="percentage">Percentage (% off)</option>
-              </select>
-            )}
-          </FormField>
-
-          {value.discountType !== 'none' && (
-            <FormField
-              id="discount-val"
-              label={value.discountType === 'percentage' ? 'Discount (%)' : 'Discount Amount (₹)'}
-            >
-              {(controlProps) => (
-                <input
-                  {...controlProps}
-                  type="number"
-                  inputMode="decimal"
-                  min="0"
-                  max={value.discountType === 'percentage' ? '100' : undefined}
-                  step={value.discountType === 'percentage' ? '0.1' : '0.01'}
-                  disabled={disabled}
-                  value={value.discountValueInput}
-                  onChange={(e) => onChange({ ...value, discountValueInput: e.target.value })}
-                  placeholder={value.discountType === 'percentage' ? 'e.g. 10' : 'e.g. 200'}
-                  className={fieldInputClass(false)}
-                />
-              )}
-            </FormField>
-          )}
-        </div>
       )}
 
       {hasAnyPrice && (

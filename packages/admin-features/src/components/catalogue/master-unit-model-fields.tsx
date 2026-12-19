@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import type { MasterModelDto, MasterUnitDto } from '@palnadu/contracts';
 import { fieldInputClass, FormField } from '@palnadu/ui/form-field';
+import { createSelectAutoAdvanceProps } from '../../lib/form-auto-advance';
 
 export interface MasterUnitModelFieldsProps {
   unit: string;
@@ -36,9 +37,19 @@ export function MasterUnitModelFields({
   disabled = false,
 }: MasterUnitModelFieldsProps) {
   const [showCustomModel, setShowCustomModel] = useState(Boolean(!modelId && model));
+  const arrowNavRef = useRef(false);
 
   const matchingModels = models.filter((m) => !brandId || !m.brandId || m.brandId === brandId);
   const hasSelectableModels = matchingModels.length > 0 || Boolean(modelId);
+  const unitSelectProps = createSelectAutoAdvanceProps((nextId) => {
+    const found = units.find((u) => u.id === nextId);
+    onUnitChange(found?.symbol ?? (unit || 'piece'), nextId);
+  }, arrowNavRef);
+  const modelSelectProps = createSelectAutoAdvanceProps((nextId) => {
+    const found = models.find((m) => m.id === nextId);
+    onModelChange(found ? (found.modelNumber ?? found.name) : '', nextId);
+    if (nextId) setShowCustomModel(false);
+  }, arrowNavRef);
 
   return (
     <div className="space-y-3">
@@ -49,10 +60,7 @@ export function MasterUnitModelFields({
               {...controlProps}
               disabled={disabled}
               value={unitId}
-              onChange={(e) => {
-                const found = units.find((u) => u.id === e.target.value);
-                onUnitChange(found?.symbol ?? (unit || 'piece'), e.target.value);
-              }}
+              {...unitSelectProps}
               className={fieldInputClass(false)}
             >
               <option value="">{unit ? `Default (${unit})` : 'Default (piece)'}</option>
@@ -104,11 +112,7 @@ export function MasterUnitModelFields({
                     {...controlProps}
                     disabled={disabled}
                     value={modelId}
-                    onChange={(e) => {
-                      const found = models.find((m) => m.id === e.target.value);
-                      onModelChange(found ? (found.modelNumber ?? found.name) : '', e.target.value);
-                      if (e.target.value) setShowCustomModel(false);
-                    }}
+                    {...modelSelectProps}
                     className={fieldInputClass(false)}
                   >
                     <option value="">None</option>
