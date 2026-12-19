@@ -37,4 +37,19 @@ describe('formatProductSpecifications', () => {
       { key: 'poe-budget-watts', label: 'PoE Budget', value: '120 W' },
     ]);
   });
+
+  it('formats split PVC Box and Rack accessory types cleanly', () => {
+    expect(
+      formatProductSpecifications({
+        'cctv-accessory-type': 'pvc-box',
+      }),
+    ).toEqual([{ key: 'cctv-accessory-type', label: 'Accessory Type', value: 'PVC Box' }]);
+    expect(
+      formatProductSpecifications({
+        'cctv-accessory-type': 'rack',
+      }),
+    ).toEqual([
+      { key: 'cctv-accessory-type', label: 'Accessory Type', value: 'DVR / Network Rack' },
+    ]);
+  });
 });

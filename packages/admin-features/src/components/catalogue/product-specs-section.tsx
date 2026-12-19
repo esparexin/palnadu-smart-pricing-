@@ -33,6 +33,8 @@ const CAMERA_PLACEMENT_MAP: Readonly<Record<string, string>> = {
 };
 
 const LEGACY_OUTDOOR_VALUES = new Set(['ip65', 'ip66', 'ip67', 'ip68', 'indoor-outdoor']);
+// Hidden in form inputs because Quick Setup sets these directly; kept in resolvedFields for conditional rules.
+const HIDDEN_QUICK_TYPE_SLUGS = new Set(['camera-shape', 'cctv-accessory-type']);
 
 function normalizeLegacySpecs(
   fields: readonly ResolvedProductFieldDto[],
@@ -190,7 +192,12 @@ export function ProductSpecsSection({
   const bySlug = useMemo(() => new Map(resolvedFields.map((f) => [f.slug, f])), [resolvedFields]);
 
   const visibleFields = useMemo(
-    () => resolvedFields.filter((f) => isFieldVisiblySatisfied(f, bySlug, specifications)),
+    () =>
+      resolvedFields.filter(
+        (f) =>
+          !HIDDEN_QUICK_TYPE_SLUGS.has(f.slug) &&
+          isFieldVisiblySatisfied(f, bySlug, specifications),
+      ),
     [resolvedFields, bySlug, specifications],
   );
   const essentialFields = visibleFields.filter((f) => f.section === 'essential');

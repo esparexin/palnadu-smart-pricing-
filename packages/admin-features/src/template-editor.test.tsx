@@ -335,8 +335,13 @@ describe('Form Template Editor and Preview components', () => {
     expect(cctvHtml).toContain('PTZ Camera');
     expect(cctvHtml).toContain('PoE Switch');
     expect(cctvHtml).toContain('SMPS Power');
+    expect(cctvHtml).toContain('DC Adapter');
     expect(cctvHtml).toContain('BNC Connector');
-    expect(cctvHtml).toContain('CCTV / Network Cable');
+    expect(cctvHtml).toContain('3+1 CCTV Cable');
+    expect(cctvHtml).toContain('Network / Cat6 Cable');
+    expect(cctvHtml).toContain('PVC Box');
+    expect(cctvHtml).toContain('DVR / Network Rack');
+    expect(cctvHtml).toContain('Video Balun');
     expect(cctvHtml).toContain('Surveillance HDD / SD');
 
     const relatedCctv = getRelatedCategoryIds('cctv', cats, []);

@@ -167,6 +167,17 @@ const SPEC_VALUE_LABELS: Readonly<Record<string, Readonly<Record<string, string>
     'smart-managed': 'Smart Managed',
     'l2-l3-managed': 'L2/L3 Managed',
   },
+  'cctv-accessory-type': {
+    smps: 'SMPS Power Supply',
+    'dc-adapter': 'DC Power Adapter',
+    'bnc-connector': 'BNC Connector',
+    'dc-pin': 'DC Pin',
+    'coaxial-cable': 'Coaxial Cable (3+1 / RG6)',
+    'cat6-cable': 'Network / Cat6 / LAN Cable',
+    'pvc-box': 'PVC Box',
+    rack: 'DVR / Network Rack',
+    balun: 'Video Balun',
+  },
 };
 
 const SPEC_UNIT_SUFFIX: Readonly<Record<string, string>> = {

@@ -183,6 +183,13 @@
       "when": 1797693584406,
       "tag": "0025_clean_legacy_cctv_product_specs",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797694800000,
+      "tag": "0026_split_pvc_rack_and_optional_type_selectors",
+      "breakpoints": true
     }
   ]
 }
