@@ -5,19 +5,44 @@ import {
   applyFieldDefaultValues,
   hasSpecValue,
   isFieldVisiblySatisfied,
-  mergeResolvedFieldLists,
-  toResolvedFieldFromCategoryAttribute,
   type AppliedTemplateSummary,
   type CategoryResponse,
   type FormTemplateDto,
-  type MasterAttributeDto,
   type MasterUnitDto,
   type ResolvedProductFieldDto,
 } from '@palnadu/contracts';
 import { apiClient } from '@palnadu/api-client';
 import { fieldInputClass } from '@palnadu/ui/form-field';
 import { DynamicSpecField } from './dynamic-spec-field';
-import { InlineAttributePicker } from './inline-attribute-picker';
+
+const CONNECTIVITY_RECORDER_MAP: Readonly<Record<string, string>> = {
+  bnc: 'dvr-xvr',
+  'ethernet-ip': 'nvr-ip',
+  'wi-fi-lan': 'nvr-ip',
+  'wi-fi': 'standalone-app',
+  'sim-4g-5g': 'standalone-app',
+  'wi-fi-sim': 'standalone-app',
+};
+
+function normalizeLegacySpecs(
+  fields: readonly ResolvedProductFieldDto[],
+  specs: Record<string, unknown>,
+): Record<string, unknown> {
+  const connField = fields.find((f) => f.slug === 'camera-connectivity');
+  const rawConn = specs['camera-connectivity'];
+  let next = specs;
+  if (connField?.valueType === 'select' && Array.isArray(rawConn)) {
+    const items = rawConn.map(String);
+    const mapped =
+      items.includes('wi-fi') && items.includes('ethernet-ip')
+        ? 'wi-fi-lan'
+        : items.includes('wi-fi') && items.includes('sim-4g-5g')
+          ? 'wi-fi-sim'
+          : (items[0] ?? '');
+    next = { ...next, 'camera-connectivity': mapped };
+  }
+  return applyFieldDefaultValues(fields, next);
+}
 
 function CustomSpecsDetails({
   entries,
@@ -74,11 +99,7 @@ function CustomSpecsDetails({
 
 export function ProductSpecsSection({
   selectedCategoryIds,
-  categories,
-  units,
-  templates = [],
   templateId = null,
-  onTemplateIdChange,
   specifications,
   onChange,
   onFieldsLoaded,
@@ -97,8 +118,7 @@ export function ProductSpecsSection({
 }) {
   const [resolvedFields, setResolvedFields] = useState<ResolvedProductFieldDto[]>([]);
   const [appliedTemplates, setAppliedTemplates] = useState<AppliedTemplateSummary[]>([]);
-  const [extraFields, setExtraFields] = useState<ResolvedProductFieldDto[]>([]);
-  const [pickerOpen, setPickerOpen] = useState(false);
+  const [isResolving, setIsResolving] = useState(false);
 
   const specsRef = useRef(specifications);
   specsRef.current = specifications;
@@ -112,8 +132,10 @@ export function ProductSpecsSection({
     if (selectedCategoryIds.length === 0 && !templateId) {
       setResolvedFields([]);
       setAppliedTemplates([]);
+      setIsResolving(false);
       return;
     }
+    setIsResolving(true);
     void apiClient.masterData.templates
       .resolveProductForm({ categoryIds: selectedCategoryIds, templateId })
       .then((res) => {
@@ -126,33 +148,30 @@ export function ProductSpecsSection({
           setResolvedFields([]);
           setAppliedTemplates([]);
         }
+      })
+      .finally(() => {
+        if (active) setIsResolving(false);
       });
     return () => {
       active = false;
     };
   }, [categoryKey, selectedCategoryIds, templateId]);
 
-  const mergedFields = useMemo(
-    () => mergeResolvedFieldLists([resolvedFields, extraFields]),
-    [resolvedFields, extraFields],
-  );
-
   useEffect(() => {
-    onFieldsLoaded?.(mergedFields);
-    if (mergedFields.length === 0) return;
-    const withDefaults = applyFieldDefaultValues(mergedFields, specsRef.current);
-    if (withDefaults !== specsRef.current) {
-      onChangeRef.current(withDefaults);
+    onFieldsLoaded?.(resolvedFields);
+    if (resolvedFields.length === 0) return;
+    const normalized = normalizeLegacySpecs(resolvedFields, specsRef.current);
+    if (normalized !== specsRef.current) {
+      onChangeRef.current(normalized);
     }
-  }, [mergedFields, onFieldsLoaded]);
+  }, [resolvedFields, onFieldsLoaded]);
 
-  const unitMap = useMemo(() => new Map(units.map((u) => [u.id, u.symbol])), [units]);
-  const fieldSlugs = useMemo(() => new Set(mergedFields.map((f) => f.slug)), [mergedFields]);
-  const bySlug = useMemo(() => new Map(mergedFields.map((f) => [f.slug, f])), [mergedFields]);
+  const fieldSlugs = useMemo(() => new Set(resolvedFields.map((f) => f.slug)), [resolvedFields]);
+  const bySlug = useMemo(() => new Map(resolvedFields.map((f) => [f.slug, f])), [resolvedFields]);
 
   const visibleFields = useMemo(
-    () => mergedFields.filter((f) => isFieldVisiblySatisfied(f, bySlug, specifications)),
-    [mergedFields, bySlug, specifications],
+    () => resolvedFields.filter((f) => isFieldVisiblySatisfied(f, bySlug, specifications)),
+    [resolvedFields, bySlug, specifications],
   );
   const essentialFields = visibleFields.filter((f) => f.section === 'essential');
   const additionalFields = visibleFields.filter((f) => f.section === 'additional');
@@ -160,96 +179,38 @@ export function ProductSpecsSection({
   const customEntries = Object.entries(specifications).filter(([k]) => !fieldSlugs.has(k));
 
   const handleSpecChange = (slug: string, nextVal: unknown) => {
-    const nextSpecs = { ...specifications, [slug]: nextVal };
-    onChange(applyFieldDefaultValues(mergedFields, nextSpecs));
-  };
-
-  const handleAttachAttribute = async (attr: MasterAttributeDto) => {
-    const primaryCat = categories.find(
-      (c) => selectedCategoryIds.includes(c.id) && c.scope !== 'global',
-    );
-    if (primaryCat) {
-      const res = await apiClient.masterData.getCategoryAttributes(primaryCat.id);
-      if (!res.items.some((e) => e.attributeId === attr.id)) {
-        await apiClient.masterData.setCategoryAttributes(primaryCat.id, [
-          ...res.items.map((e) => ({
-            attributeId: e.attributeId,
-            isRequired: e.isRequired,
-            sortOrder: e.sortOrder,
-          })),
-          { attributeId: attr.id, isRequired: false, sortOrder: res.items.length },
-        ]);
+    const nextSpecs: Record<string, unknown> = { ...specifications, [slug]: nextVal };
+    if (slug === 'camera-connectivity' && typeof nextVal === 'string') {
+      const mappedRecorder = CONNECTIVITY_RECORDER_MAP[nextVal];
+      if (mappedRecorder && bySlug.has('recorder-compatibility')) {
+        nextSpecs['recorder-compatibility'] = mappedRecorder;
       }
+    } else if (slug === 'camera-shape' && nextVal === 'ptz' && bySlug.has('camera-movement')) {
+      nextSpecs['camera-movement'] = 'pan-tilt-zoom-ptz';
     }
-    const added = toResolvedFieldFromCategoryAttribute(
-      { attributeId: attr.id, isRequired: false, sortOrder: 99, attribute: attr },
-      unitMap,
-      primaryCat?.id ?? '',
-      'essential',
-    );
-    setExtraFields((prev) =>
-      prev.some((f) => f.attributeId === attr.id) ? prev : [...prev, added],
-    );
+    onChange(applyFieldDefaultValues(resolvedFields, nextSpecs));
   };
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-medium text-slate-700">Specifications</span>
-          {appliedTemplates.map((tpl) => (
-            <span
-              key={`${tpl.id}-${tpl.categoryId ?? 'explicit'}`}
-              className="rounded bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700"
-            >
-              {tpl.name}
-            </span>
-          ))}
-        </div>
-
-        <div className="flex items-center gap-2">
-          {onTemplateIdChange && templates.length > 0 && (
-            <select
-              aria-label="Form template"
-              title="Optional: choose a different field layout"
-              disabled={disabled}
-              value={templateId ?? ''}
-              onChange={(e) => onTemplateIdChange(e.target.value || null)}
-              className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-700"
-            >
-              <option value="">Fields: Auto (by category)</option>
-              {templates.map((tpl) => (
-                <option key={tpl.id} value={tpl.id}>
-                  {tpl.name}
-                </option>
-              ))}
-            </select>
-          )}
-          <button
-            type="button"
-            disabled={disabled}
-            onClick={() => setPickerOpen((v) => !v)}
-            className="inline-flex min-h-[36px] items-center rounded-md px-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 disabled:opacity-50"
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-sm font-medium text-slate-700">Specifications</span>
+        {appliedTemplates.map((tpl) => (
+          <span
+            key={`${tpl.id}-${tpl.categoryId ?? 'explicit'}`}
+            className="rounded bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700"
           >
-            {pickerOpen ? 'Cancel' : '+ Add Field'}
-          </button>
-        </div>
+            {tpl.name}
+          </span>
+        ))}
       </div>
 
-      {pickerOpen && (
-        <InlineAttributePicker
-          existingSlugs={fieldSlugs}
-          units={units}
-          disabled={disabled}
-          onAttach={handleAttachAttribute}
-          onClose={() => setPickerOpen(false)}
-        />
-      )}
-
-      {visibleFields.length === 0 ? (
+      {isResolving && visibleFields.length === 0 ? (
+        <p className="text-xs text-slate-500">Loading specification fields...</p>
+      ) : visibleFields.length === 0 ? (
         <p className="text-xs text-slate-500">
           {selectedCategoryIds.length === 0 && !templateId
-            ? 'Select a category or template to load specification fields.'
+            ? 'Select a product type or category to load specification fields.'
             : 'No specification fields configured for this selection yet.'}
         </p>
       ) : (

@@ -39,14 +39,18 @@ const QUICK_PRODUCT_PRESETS: readonly QuickPreset[] = [
     group: 'cctv',
     label: 'PTZ Camera',
     categorySlugs: ['ptz-wifi-4g-cameras', 'cctv-cameras'],
-    specDefaults: { 'camera-movement': 'pan-tilt-zoom-ptz' },
+    specDefaults: { 'camera-shape': 'ptz', 'camera-movement': 'pan-tilt-zoom-ptz' },
   },
   {
     id: 'wifi-pt-camera',
     group: 'cctv',
     label: 'Wi-Fi / 4G Camera',
     categorySlugs: ['ptz-wifi-4g-cameras', 'cctv-cameras'],
-    specDefaults: { 'camera-movement': 'pan-tilt-pt', 'camera-connectivity': ['wi-fi'] },
+    specDefaults: {
+      'camera-movement': 'pan-tilt-pt',
+      'camera-connectivity': 'wi-fi',
+      'recorder-compatibility': 'standalone-app',
+    },
   },
   {
     id: 'dvr',

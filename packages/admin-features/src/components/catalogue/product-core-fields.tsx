@@ -73,10 +73,11 @@ function SlugFieldToggle({
   disabled,
 }: {
   slug: string;
-  onSlugChange: (val: string) => void;
+  onSlugChange?: (val: string) => void;
   disabled: boolean;
 }) {
   const [showSlug, setShowSlug] = useState(false);
+  if (!onSlugChange) return null;
   if (!showSlug) {
     return (
       <div className="flex items-center justify-between gap-2 rounded-md bg-slate-50 px-3 py-1.5 text-xs text-slate-600">
@@ -198,6 +199,21 @@ function ProductStatusRow({
   );
 }
 
+function hasConfiguredPricing(pricing: PricingState): boolean {
+  return (
+    Boolean(parseFloat(pricing.mrpRupees)) ||
+    Boolean(parseFloat(pricing.offerPriceRupees)) ||
+    pricing.discountType !== 'none'
+  );
+}
+
+function hasMoreProductDetails(props: ProductCoreFieldsProps): boolean {
+  return (
+    Boolean(props.model || props.modelId || props.unitId || props.description.trim()) ||
+    props.compatibleModelIds.length > 0
+  );
+}
+
 function CoreOptionalPanels({ props }: { props: ProductCoreFieldsProps }) {
   const {
     pricing,
@@ -217,6 +233,8 @@ function CoreOptionalPanels({ props }: { props: ProductCoreFieldsProps }) {
     onMasterReload,
     description,
     onDescriptionChange,
+    slug,
+    onSlugChange,
     variantsSlot,
     variantsCount,
     imagesSlot,
@@ -225,12 +243,8 @@ function CoreOptionalPanels({ props }: { props: ProductCoreFieldsProps }) {
     onStatusChange,
     disabled,
   } = props;
-  const hasPricing =
-    Boolean(parseFloat(pricing.mrpRupees)) ||
-    Boolean(parseFloat(pricing.offerPriceRupees)) ||
-    pricing.discountType !== 'none';
-  const hasMoreDetails =
-    Boolean(model || modelId || unitId || description.trim()) || compatibleModelIds.length > 0;
+  const hasPricing = hasConfiguredPricing(pricing);
+  const hasMoreDetails = hasMoreProductDetails(props);
   const safeVariantsCount = variantsCount ?? 0;
   const safeImagesCount = imagesCount ?? 0;
   const isDisabled = disabled ?? false;
@@ -275,6 +289,9 @@ function CoreOptionalPanels({ props }: { props: ProductCoreFieldsProps }) {
             )}
           </FormField>
         </div>
+        <div className="mt-3">
+          <SlugFieldToggle slug={slug ?? ''} onSlugChange={onSlugChange} disabled={isDisabled} />
+        </div>
       </CollapsibleSection>
 
       {variantsSlot && (
@@ -309,8 +326,6 @@ export function ProductCoreFields(props: ProductCoreFieldsProps) {
   const {
     name,
     onNameChange,
-    slug,
-    onSlugChange,
     brandId,
     onBrandChange,
     brands,
@@ -351,52 +366,38 @@ export function ProductCoreFields(props: ProductCoreFieldsProps) {
           />
         )}
 
-        <div
-          className={
-            onSlugChange ? 'grid grid-cols-1 gap-3 lg:grid-cols-3' : 'grid grid-cols-1 gap-3'
-          }
-        >
-          <div className={onSlugChange ? 'lg:col-span-2' : undefined}>
-            <FormField id="p-name" label="Product Name" required>
-              {(controlProps) => (
-                <input
-                  {...controlProps}
-                  type="text"
-                  required
-                  disabled={isDisabled}
-                  value={name}
-                  onChange={(e) => onNameChange(e.target.value)}
-                  placeholder="e.g. 4MP Fixed Dome Camera"
-                  className={fieldInputClass(false)}
-                />
-              )}
-            </FormField>
-          </div>
-
-          {onSlugChange && (
-            <div className="lg:self-end">
-              <SlugFieldToggle
-                slug={slug ?? ''}
-                onSlugChange={onSlugChange}
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+          <FormField id="p-name" label="Product Name" required>
+            {(controlProps) => (
+              <input
+                {...controlProps}
+                type="text"
+                required
                 disabled={isDisabled}
+                value={name}
+                onChange={(e) => onNameChange(e.target.value)}
+                placeholder="e.g. 4MP Fixed Dome Camera"
+                className={fieldInputClass(false)}
               />
-            </div>
-          )}
-        </div>
+            )}
+          </FormField>
 
-        <ProductClassificationSection
-          brandId={brandId}
-          onBrandChange={onBrandChange}
-          brands={brands}
-          onBrandCreated={onBrandCreated}
-          categories={categories}
-          selectedCategoryIds={selectedCategoryIds}
-          relatedCategoryIds={relatedCategoryIds}
-          deferEmptyList={Boolean(onQuickPreset && !selectedGroup)}
-          onCategoryToggle={onCategoryToggle}
-          onCategoryCreated={onCategoryCreated}
-          disabled={isDisabled}
-        />
+          <div className="lg:col-span-2">
+            <ProductClassificationSection
+              brandId={brandId}
+              onBrandChange={onBrandChange}
+              brands={brands}
+              onBrandCreated={onBrandCreated}
+              categories={categories}
+              selectedCategoryIds={selectedCategoryIds}
+              relatedCategoryIds={relatedCategoryIds}
+              deferEmptyList={Boolean(onQuickPreset && !selectedGroup)}
+              onCategoryToggle={onCategoryToggle}
+              onCategoryCreated={onCategoryCreated}
+              disabled={isDisabled}
+            />
+          </div>
+        </div>
 
         <div className="border-t border-slate-100 pt-3">
           <ProductSpecsSection

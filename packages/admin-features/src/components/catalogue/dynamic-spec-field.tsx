@@ -38,13 +38,15 @@ export function DynamicSpecField({
 
   if (field.valueType === 'select') {
     const selectProps = createSelectAutoAdvanceProps((next) => onChange(next), arrowNavRef);
+    const strVal =
+      typeof value === 'string' ? value : Array.isArray(value) ? String(value[0] ?? '') : '';
     return (
       <FormField id={fieldId} label={label} required={field.isRequired}>
         {(controlProps) => (
           <select
             {...controlProps}
             disabled={disabled}
-            value={typeof value === 'string' ? value : ''}
+            value={strVal}
             {...selectProps}
             className={fieldInputClass(false)}
           >

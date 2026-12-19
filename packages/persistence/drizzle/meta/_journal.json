@@ -148,6 +148,13 @@
       "when": 1797675387115,
       "tag": "0020_rename_camera_type",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797680507694,
+      "tag": "0021_simplify_cctv_camera_fields",
+      "breakpoints": true
     }
   ]
 }
