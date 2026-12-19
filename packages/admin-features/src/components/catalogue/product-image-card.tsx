@@ -27,7 +27,7 @@ export function ProductImageCard({
   onDelete,
 }: ProductImageCardProps) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  const isBroken = failedUrl === img.url;
+  const isBroken = failedUrl === img.url || img.url.startsWith('https://media.smartquote.example/');
   return (
     <div className="rounded-lg border border-slate-200 p-2.5 space-y-2 flex flex-col justify-between">
       <div className="space-y-2">

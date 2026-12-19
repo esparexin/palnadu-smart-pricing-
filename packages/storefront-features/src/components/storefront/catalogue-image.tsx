@@ -40,7 +40,9 @@ export function CatalogueImage({
 }: CatalogueImageProps) {
   const [failed, setFailed] = useState<string>();
   const [directFailed, setDirectFailed] = useState<string>();
-  const isOptimizable = failed !== src && LOCAL_UPLOAD_RE.test(src);
+  const isUnresolvable =
+    directFailed === src || src.startsWith('https://media.smartquote.example/');
+  const isOptimizable = !isUnresolvable && failed !== src && LOCAL_UPLOAD_RE.test(src);
 
   if (isOptimizable) {
     const { widths, fallbackWidth, quality } = selectWidthsAndQuality(sizes);
@@ -69,7 +71,7 @@ export function CatalogueImage({
     );
   }
 
-  if (directFailed === src) {
+  if (isUnresolvable) {
     return (
       <span
         role="img"
