@@ -25,14 +25,24 @@ const QUICK_PRODUCT_PRESETS: readonly QuickPreset[] = [
     group: 'cctv',
     label: 'Dome Camera',
     categorySlugs: ['dome-cameras', 'cctv-cameras'],
-    specDefaults: { 'camera-shape': 'dome' },
+    specDefaults: {
+      'camera-shape': 'dome',
+      'camera-connectivity': 'bnc',
+      'recorder-compatibility': 'dvr-xvr',
+      'weatherproof-rating': 'indoor',
+    },
   },
   {
     id: 'bullet-camera',
     group: 'cctv',
     label: 'Bullet Camera',
     categorySlugs: ['bullet-cameras', 'cctv-cameras'],
-    specDefaults: { 'camera-shape': 'bullet' },
+    specDefaults: {
+      'camera-shape': 'bullet',
+      'camera-connectivity': 'bnc',
+      'recorder-compatibility': 'dvr-xvr',
+      'weatherproof-rating': 'outdoor',
+    },
   },
   {
     id: 'ptz-camera',

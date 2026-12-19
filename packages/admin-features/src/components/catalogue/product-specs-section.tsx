@@ -24,6 +24,14 @@ const CONNECTIVITY_RECORDER_MAP: Readonly<Record<string, string>> = {
   'wi-fi-sim': 'standalone-app',
 };
 
+const CAMERA_PLACEMENT_MAP: Readonly<Record<string, string>> = {
+  dome: 'indoor',
+  turret: 'indoor',
+  cube: 'indoor',
+  bullet: 'outdoor',
+  ptz: 'outdoor',
+};
+
 const LEGACY_OUTDOOR_VALUES = new Set(['ip65', 'ip66', 'ip67', 'ip68', 'indoor-outdoor']);
 
 function normalizeLegacySpecs(
@@ -203,6 +211,11 @@ export function ProductSpecsSection({
       const mappedRecorder = CONNECTIVITY_RECORDER_MAP[nextVal];
       if (mappedRecorder && bySlug.has('recorder-compatibility')) {
         nextSpecs['recorder-compatibility'] = mappedRecorder;
+      }
+    } else if (slug === 'camera-shape' && typeof nextVal === 'string') {
+      const mappedPlacement = CAMERA_PLACEMENT_MAP[nextVal];
+      if (mappedPlacement && bySlug.has('weatherproof-rating')) {
+        nextSpecs['weatherproof-rating'] = mappedPlacement;
       }
     }
     onChange(applyFieldDefaultValues(resolvedFields, nextSpecs));
