@@ -123,6 +123,84 @@ function InlineQuickAddCategory({
   );
 }
 
+function CategorySelectionList({
+  categoriesCount,
+  filteredRows,
+  selectedCategoryIds,
+  catQuery,
+  disabled,
+  onQueryChange,
+  onToggle,
+}: {
+  categoriesCount: number;
+  filteredRows: ReturnType<typeof buildCategoryTreeRows>;
+  selectedCategoryIds: string[];
+  catQuery: string;
+  disabled: boolean;
+  onQueryChange: (q: string) => void;
+  onToggle: (id: string) => void;
+}) {
+  return (
+    <div className="mt-1.5 space-y-1.5 rounded-md border border-slate-200 bg-slate-50/70 p-2">
+      {categoriesCount > 6 && (
+        <input
+          type="search"
+          disabled={disabled}
+          value={catQuery}
+          onChange={(e) => onQueryChange(e.target.value)}
+          placeholder="Filter categories..."
+          aria-label="Filter categories"
+          className="w-full rounded border border-slate-300 bg-white px-2.5 py-1 text-xs focus:border-emerald-500 focus:outline-none"
+        />
+      )}
+      <div className="max-h-36 space-y-1 overflow-y-auto">
+        {filteredRows.length === 0 ? (
+          <p className="px-1 py-1 text-xs text-slate-500">No categories found.</p>
+        ) : (
+          filteredRows.map(({ category: c, depth }) => {
+            const isSelected = selectedCategoryIds.includes(c.id);
+            return (
+              <button
+                key={c.id}
+                type="button"
+                disabled={disabled}
+                onClick={() => onToggle(c.id)}
+                aria-pressed={isSelected}
+                style={depth > 0 ? { paddingLeft: `${depth * 14 + 10}px` } : undefined}
+                className={`flex min-h-[38px] w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium transition ${
+                  isSelected
+                    ? 'bg-emerald-50 text-emerald-950 ring-1 ring-emerald-400'
+                    : 'bg-white text-slate-700 ring-1 ring-slate-200/80 hover:bg-slate-100'
+                }`}
+              >
+                <span className="flex min-w-0 items-center gap-2">
+                  <span
+                    aria-hidden="true"
+                    className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[10px] font-bold ${
+                      isSelected
+                        ? 'border-emerald-600 bg-emerald-600 text-white'
+                        : 'border-slate-300 bg-white text-transparent'
+                    }`}
+                  >
+                    ✓
+                  </span>
+                  <span className="truncate">
+                    {depth > 0 ? '↳ ' : ''}
+                    {c.name}
+                  </span>
+                </span>
+                <span className="shrink-0 text-[11px] font-normal text-slate-400">
+                  {isSelected ? 'Selected' : 'Select'}
+                </span>
+              </button>
+            );
+          })
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function ProductClassificationSection({
   brandId,
   onBrandChange,
@@ -136,7 +214,9 @@ export function ProductClassificationSection({
 }: ProductClassificationSectionProps) {
   const [addingBrand, setAddingBrand] = useState(false);
   const [addingCategory, setAddingCategory] = useState(false);
+  const [showAllCategories, setShowAllCategories] = useState(false);
   const [catQuery, setCatQuery] = useState('');
+  const showCategoryList = selectedCategoryIds.length === 0 || showAllCategories;
 
   const treeRows = useMemo(() => buildCategoryTreeRows(categories), [categories]);
   const categoryNameMap = useMemo(
@@ -200,25 +280,37 @@ export function ProductClassificationSection({
       )}
 
       <div>
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-sm font-medium text-slate-700">
-            Category / Subcategory
-            {selectedCategoryIds.length > 0 && (
+            Category
+            {selectedCategoryIds.length > 1 && (
               <span className="ml-1.5 text-xs font-normal text-slate-500">
-                ({selectedCategoryIds.length} selected)
+                ({selectedCategoryIds.length})
               </span>
             )}
           </span>
-          {onCategoryCreated && !addingCategory && (
-            <button
-              type="button"
-              disabled={disabled}
-              onClick={() => setAddingCategory(true)}
-              className="inline-flex min-h-[36px] items-center rounded-md px-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
-            >
-              + Add Category
-            </button>
-          )}
+          <div className="flex items-center gap-1">
+            {selectedCategoryIds.length > 0 && (
+              <button
+                type="button"
+                disabled={disabled}
+                onClick={() => setShowAllCategories((v) => !v)}
+                className="inline-flex min-h-[36px] items-center rounded-md px-2 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+              >
+                {showAllCategories ? 'Done' : 'Change'}
+              </button>
+            )}
+            {onCategoryCreated && !addingCategory && (
+              <button
+                type="button"
+                disabled={disabled}
+                onClick={() => setAddingCategory(true)}
+                className="inline-flex min-h-[36px] items-center rounded-md px-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
+              >
+                + Add Category
+              </button>
+            )}
+          </div>
         </div>
 
         {selectedCategoryIds.length > 0 && (
@@ -252,63 +344,17 @@ export function ProductClassificationSection({
           />
         )}
 
-        <div className="mt-1.5 rounded-md border border-slate-200 bg-slate-50/70 p-2 space-y-1.5">
-          {categories.length > 6 && (
-            <input
-              type="search"
-              disabled={disabled}
-              value={catQuery}
-              onChange={(e) => setCatQuery(e.target.value)}
-              placeholder="Filter categories..."
-              aria-label="Filter categories"
-              className="w-full rounded border border-slate-300 bg-white px-2.5 py-1 text-xs focus:border-emerald-500 focus:outline-none"
-            />
-          )}
-          <div className="max-h-36 space-y-1 overflow-y-auto">
-            {filteredRows.length === 0 ? (
-              <p className="px-1 py-1 text-xs text-slate-500">No categories found.</p>
-            ) : (
-              filteredRows.map(({ category: c, depth }) => {
-                const isSelected = selectedCategoryIds.includes(c.id);
-                return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    disabled={disabled}
-                    onClick={() => onCategoryToggle(c.id)}
-                    aria-pressed={isSelected}
-                    style={depth > 0 ? { paddingLeft: `${depth * 14 + 10}px` } : undefined}
-                    className={`flex min-h-[38px] w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium transition ${
-                      isSelected
-                        ? 'bg-emerald-50 text-emerald-950 ring-1 ring-emerald-400'
-                        : 'bg-white text-slate-700 ring-1 ring-slate-200/80 hover:bg-slate-100'
-                    }`}
-                  >
-                    <span className="flex min-w-0 items-center gap-2">
-                      <span
-                        aria-hidden="true"
-                        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border text-[10px] font-bold ${
-                          isSelected
-                            ? 'border-emerald-600 bg-emerald-600 text-white'
-                            : 'border-slate-300 bg-white text-transparent'
-                        }`}
-                      >
-                        ✓
-                      </span>
-                      <span className="truncate">
-                        {depth > 0 ? '↳ ' : ''}
-                        {c.name}
-                      </span>
-                    </span>
-                    <span className="shrink-0 text-[11px] font-normal text-slate-400">
-                      {isSelected ? 'Selected' : 'Select'}
-                    </span>
-                  </button>
-                );
-              })
-            )}
-          </div>
-        </div>
+        {showCategoryList && (
+          <CategorySelectionList
+            categoriesCount={categories.length}
+            filteredRows={filteredRows}
+            selectedCategoryIds={selectedCategoryIds}
+            catQuery={catQuery}
+            disabled={disabled}
+            onQueryChange={setCatQuery}
+            onToggle={onCategoryToggle}
+          />
+        )}
       </div>
     </div>
   );

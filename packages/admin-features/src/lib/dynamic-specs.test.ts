@@ -327,7 +327,7 @@ describe('dynamic-specs helpers', () => {
       {
         attributeId: 'attr-shape',
         slug: 'camera-shape',
-        name: 'Camera Shape',
+        name: 'Camera Type',
         valueType: 'select',
         unitId: null,
         unitSymbol: null,

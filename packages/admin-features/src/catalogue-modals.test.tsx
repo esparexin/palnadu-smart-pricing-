@@ -182,6 +182,29 @@ describe('WorkflowDialog and compact catalogue modals', () => {
     expect(clsHtml).toContain('Select');
     expect(clsHtml).toContain('text-sm font-medium text-slate-700');
 
+    const collapsedClsHtml = renderToStaticMarkup(
+      <ProductClassificationSection
+        brandId=""
+        onBrandChange={vi.fn()}
+        brands={[]}
+        categories={[
+          {
+            id: '00000000-0000-4000-8000-000000000020',
+            name: 'Dome Cameras',
+            slug: 'dome-cameras',
+            parentId: null,
+            createdAt: '2026-01-01T00:00:00.000Z',
+            updatedAt: '2026-01-01T00:00:00.000Z',
+          },
+        ]}
+        selectedCategoryIds={['00000000-0000-4000-8000-000000000020']}
+        onCategoryToggle={vi.fn()}
+      />,
+    );
+    expect(collapsedClsHtml).toContain('Dome Cameras');
+    expect(collapsedClsHtml).toContain('Change');
+    expect(collapsedClsHtml).not.toContain('selected)');
+
     const relHtml = renderToStaticMarkup(
       <NotificationProvider>
         <ProductRelationshipsSection
