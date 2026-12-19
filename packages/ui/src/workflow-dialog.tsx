@@ -19,10 +19,10 @@ export interface WorkflowDialogProps {
 }
 
 const DIALOG_SIZE_CLASS: Readonly<Record<WorkflowDialogSize, string>> = {
-  sm: 'w-[calc(100%-1.5rem)] max-w-md h-auto max-h-[88dvh] rounded-xl border border-slate-200 shadow-xl sm:max-h-[90dvh]',
-  md: 'w-[calc(100%-1.5rem)] max-w-xl h-auto max-h-[88dvh] rounded-xl border border-slate-200 shadow-xl sm:max-h-[90dvh]',
-  lg: 'w-[calc(100%-1.5rem)] max-w-3xl h-auto max-h-[90dvh] rounded-xl border border-slate-200 shadow-xl sm:max-h-[92dvh]',
-  xl: 'w-[calc(100%-1.5rem)] max-w-6xl h-auto max-h-[90dvh] rounded-xl border border-slate-200 shadow-xl sm:max-h-[92dvh]',
+  sm: 'w-[calc(100%-1.5rem)] max-w-md h-fit max-h-[88dvh] rounded-xl border border-slate-200 shadow-xl sm:max-h-[90dvh]',
+  md: 'w-[calc(100%-1.5rem)] max-w-xl h-fit max-h-[88dvh] rounded-xl border border-slate-200 shadow-xl sm:max-h-[90dvh]',
+  lg: 'w-[calc(100%-1.5rem)] max-w-3xl h-fit max-h-[90dvh] rounded-xl border border-slate-200 shadow-xl sm:max-h-[92dvh]',
+  xl: 'w-[calc(100%-1.5rem)] max-w-6xl h-fit max-h-[90dvh] rounded-xl border border-slate-200 shadow-xl sm:max-h-[92dvh]',
   full: 'h-[100dvh] max-h-[100dvh] w-full max-w-none',
 };
 
