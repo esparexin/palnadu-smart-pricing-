@@ -391,7 +391,7 @@ export function ProductCoreFields(props: ProductCoreFieldsProps) {
               categories={categories}
               selectedCategoryIds={selectedCategoryIds}
               relatedCategoryIds={relatedCategoryIds}
-              deferEmptyList={Boolean(onQuickPreset && !selectedGroup)}
+              deferEmptyList={Boolean(onQuickPreset)}
               onCategoryToggle={onCategoryToggle}
               onCategoryCreated={onCategoryCreated}
               disabled={isDisabled}

@@ -25,21 +25,21 @@ const QUICK_PRODUCT_PRESETS: readonly QuickPreset[] = [
     group: 'cctv',
     label: 'Dome Camera',
     categorySlugs: ['dome-cameras', 'cctv-cameras'],
-    specDefaults: { 'camera-shape': 'dome', 'camera-movement': 'fixed' },
+    specDefaults: { 'camera-shape': 'dome' },
   },
   {
     id: 'bullet-camera',
     group: 'cctv',
     label: 'Bullet Camera',
     categorySlugs: ['bullet-cameras', 'cctv-cameras'],
-    specDefaults: { 'camera-shape': 'bullet', 'camera-movement': 'fixed' },
+    specDefaults: { 'camera-shape': 'bullet' },
   },
   {
     id: 'ptz-camera',
     group: 'cctv',
     label: 'PTZ Camera',
     categorySlugs: ['ptz-wifi-4g-cameras', 'cctv-cameras'],
-    specDefaults: { 'camera-shape': 'ptz', 'camera-movement': 'pan-tilt-zoom-ptz' },
+    specDefaults: { 'camera-shape': 'ptz' },
   },
   {
     id: 'wifi-pt-camera',
@@ -47,7 +47,6 @@ const QUICK_PRODUCT_PRESETS: readonly QuickPreset[] = [
     label: 'Wi-Fi / 4G Camera',
     categorySlugs: ['ptz-wifi-4g-cameras', 'cctv-cameras'],
     specDefaults: {
-      'camera-movement': 'pan-tilt-pt',
       'camera-connectivity': 'wi-fi',
       'recorder-compatibility': 'standalone-app',
     },

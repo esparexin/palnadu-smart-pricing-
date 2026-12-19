@@ -180,7 +180,10 @@ export function ProductSpecsSection({
       hasSpecValue(specifications[f.slug]) &&
       JSON.stringify(specifications[f.slug]) !== JSON.stringify(f.defaultValue),
   );
-  const customEntries = Object.entries(specifications).filter(([k]) => !fieldSlugs.has(k));
+  const customEntries =
+    resolvedFields.length > 0
+      ? Object.entries(specifications).filter(([k]) => !fieldSlugs.has(k))
+      : [];
 
   const handleSpecChange = (slug: string, nextVal: unknown) => {
     const nextSpecs: Record<string, unknown> = { ...specifications, [slug]: nextVal };
@@ -189,8 +192,6 @@ export function ProductSpecsSection({
       if (mappedRecorder && bySlug.has('recorder-compatibility')) {
         nextSpecs['recorder-compatibility'] = mappedRecorder;
       }
-    } else if (slug === 'camera-shape' && nextVal === 'ptz' && bySlug.has('camera-movement')) {
-      nextSpecs['camera-movement'] = 'pan-tilt-zoom-ptz';
     }
     onChange(applyFieldDefaultValues(resolvedFields, nextSpecs));
   };
