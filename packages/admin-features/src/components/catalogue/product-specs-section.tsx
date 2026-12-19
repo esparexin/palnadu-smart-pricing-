@@ -24,6 +24,8 @@ const CONNECTIVITY_RECORDER_MAP: Readonly<Record<string, string>> = {
   'wi-fi-sim': 'standalone-app',
 };
 
+const LEGACY_OUTDOOR_VALUES = new Set(['ip65', 'ip66', 'ip67', 'ip68', 'indoor-outdoor']);
+
 function normalizeLegacySpecs(
   fields: readonly ResolvedProductFieldDto[],
   specs: Record<string, unknown>,
@@ -41,6 +43,16 @@ function normalizeLegacySpecs(
           : (items[0] ?? '');
     next = { ...next, 'camera-connectivity': mapped };
   }
+  const wpField = fields.find((f) => f.slug === 'weatherproof-rating');
+  const rawWp = next['weatherproof-rating'];
+  if (
+    wpField &&
+    typeof rawWp === 'string' &&
+    LEGACY_OUTDOOR_VALUES.has(rawWp) &&
+    !wpField.options.some((o) => o.value === rawWp)
+  ) {
+    next = { ...next, 'weatherproof-rating': 'outdoor' };
+  }
   return applyFieldDefaultValues(fields, next);
 }
 
@@ -57,7 +69,7 @@ function CustomSpecsDetails({
 }) {
   if (entries.length === 0) return null;
   return (
-    <details open className="group rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2.5">
+    <details className="group rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2.5">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-2 select-none text-xs font-medium text-slate-700 [&::-webkit-details-marker]:hidden">
         <span>Other Saved Specs ({entries.length})</span>
         <span
