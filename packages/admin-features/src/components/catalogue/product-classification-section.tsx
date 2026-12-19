@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { BrandResponse, CategoryResponse } from '@palnadu/contracts';
 import { fieldInputClass, FormField } from '@palnadu/ui/form-field';
 import { buildCategoryTreeRows } from '../../lib/category-hierarchy';
@@ -179,6 +179,67 @@ function SelectedCategoryChips({
   );
 }
 
+function BrandDropdownList({
+  brands,
+  selectedBrandId,
+  onSelect,
+  onClear,
+}: {
+  brands: readonly BrandResponse[];
+  selectedBrandId: string;
+  onSelect: (brand: BrandResponse) => void;
+  onClear: () => void;
+}) {
+  return (
+    <ul
+      id="p-brand-listbox"
+      role="listbox"
+      className="absolute left-0 right-0 top-full z-30 mt-1 max-h-56 overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 shadow-lg"
+    >
+      {selectedBrandId && (
+        <li role="option" aria-selected={false}>
+          <button
+            type="button"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              onClear();
+            }}
+            className="flex w-full items-center px-3 py-2 text-left text-xs font-medium text-slate-500 hover:bg-slate-50"
+          >
+            Clear brand (No Brand)
+          </button>
+        </li>
+      )}
+      {brands.length === 0 ? (
+        <li className="px-3 py-2 text-xs text-slate-500">No matching brands.</li>
+      ) : (
+        brands.map((b) => {
+          const active = b.id === selectedBrandId;
+          return (
+            <li key={b.id} role="option" aria-selected={active}>
+              <button
+                type="button"
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  onSelect(b);
+                }}
+                className={`flex w-full items-center justify-between px-3 py-2 text-left text-sm ${
+                  active
+                    ? 'bg-emerald-50 font-semibold text-emerald-800'
+                    : 'text-slate-800 hover:bg-slate-50'
+                }`}
+              >
+                <span className="truncate">{b.name}</span>
+                {active && <span className="text-xs text-emerald-600">✓</span>}
+              </button>
+            </li>
+          );
+        })
+      )}
+    </ul>
+  );
+}
+
 function BrandFieldBlock({
   brandId,
   brands,
@@ -195,47 +256,116 @@ function BrandFieldBlock({
     [brands, brandId],
   );
   const [brandQuery, setBrandQuery] = useState(selectedName);
+  const [isOpen, setIsOpen] = useState(false);
+  const [isFiltering, setIsFiltering] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setBrandQuery(selectedName);
+    setIsFiltering(false);
   }, [selectedName]);
 
-  const handleBrandInput = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const visibleBrands = useMemo(() => {
+    const q = brandQuery.trim().toLowerCase();
+    if (!isFiltering || !q) return brands;
+    return brands.filter((b) => b.name.toLowerCase().includes(q));
+  }, [brands, brandQuery, isFiltering]);
+
+  const selectBrand = (brand: BrandResponse) => {
+    setBrandQuery(brand.name);
+    setIsFiltering(false);
+    setIsOpen(false);
+    onBrandChange(brand.id);
+    focusNextFormField(inputRef.current);
+  };
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
     setBrandQuery(val);
-    const trimmed = val.trim();
-    if (!trimmed) {
-      if (brandId) onBrandChange('');
+    setIsFiltering(true);
+    setIsOpen(true);
+    if (!val.trim() && brandId) onBrandChange('');
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Escape') {
+      setIsOpen(false);
+      setBrandQuery(selectedName);
+      setIsFiltering(false);
       return;
     }
-    const match = brands.find((b) => b.name.toLowerCase() === trimmed.toLowerCase());
-    if (match) {
-      onBrandChange(match.id);
-      focusNextFormField(e.currentTarget);
+    if (e.key === 'ArrowDown') {
+      setIsOpen(true);
+      return;
+    }
+    if (e.key === 'Enter' && isOpen && visibleBrands[0]) {
+      e.preventDefault();
+      selectBrand(visibleBrands[0]);
     }
   };
 
   return (
     <FormField id="p-brand" label="Brand">
       {(controlProps) => (
-        <>
+        <div className="relative">
           <input
             {...controlProps}
+            ref={inputRef}
             type="text"
-            list="p-brand-options"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded={isOpen}
+            aria-controls="p-brand-listbox"
             disabled={disabled}
             value={brandQuery}
-            onChange={handleBrandInput}
-            onBlur={() => setBrandQuery(selectedName)}
-            placeholder="Type or select brand..."
-            className={fieldInputClass(false)}
+            onFocus={() => {
+              setIsOpen(true);
+              setIsFiltering(false);
+            }}
+            onClick={() => {
+              setIsOpen(true);
+              setIsFiltering(false);
+            }}
+            onChange={handleInputChange}
+            onKeyDown={handleKeyDown}
+            onBlur={() => {
+              setIsOpen(false);
+              setIsFiltering(false);
+              setBrandQuery(selectedName);
+            }}
+            placeholder="Select or type brand..."
+            className={fieldInputClass(false, 'emerald', 'pr-9')}
           />
-          <datalist id="p-brand-options">
-            {brands.map((b) => (
-              <option key={b.id} value={b.name} />
-            ))}
-          </datalist>
-        </>
+          <button
+            type="button"
+            tabIndex={-1}
+            disabled={disabled}
+            aria-label="Show brands"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              if (disabled) return;
+              setIsOpen((prev) => !prev);
+              setIsFiltering(false);
+              inputRef.current?.focus();
+            }}
+            className="absolute inset-y-0 right-0 flex w-9 items-center justify-center text-slate-400 hover:text-slate-700"
+          >
+            ▾
+          </button>
+          {isOpen && !disabled && (
+            <BrandDropdownList
+              brands={visibleBrands}
+              selectedBrandId={brandId}
+              onSelect={selectBrand}
+              onClear={() => {
+                setBrandQuery('');
+                setIsFiltering(false);
+                setIsOpen(false);
+                onBrandChange('');
+              }}
+            />
+          )}
+        </div>
       )}
     </FormField>
   );

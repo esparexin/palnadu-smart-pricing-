@@ -175,7 +175,11 @@ export function ProductSpecsSection({
   );
   const essentialFields = visibleFields.filter((f) => f.section === 'essential');
   const additionalFields = visibleFields.filter((f) => f.section === 'additional');
-  const hasAdditionalValue = additionalFields.some((f) => hasSpecValue(specifications[f.slug]));
+  const hasAdditionalValue = additionalFields.some(
+    (f) =>
+      hasSpecValue(specifications[f.slug]) &&
+      JSON.stringify(specifications[f.slug]) !== JSON.stringify(f.defaultValue),
+  );
   const customEntries = Object.entries(specifications).filter(([k]) => !fieldSlugs.has(k));
 
   const handleSpecChange = (slug: string, nextVal: unknown) => {

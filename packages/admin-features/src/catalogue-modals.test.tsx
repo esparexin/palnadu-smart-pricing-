@@ -181,7 +181,8 @@ describe('WorkflowDialog and compact catalogue modals', () => {
       />,
     );
     expect(clsHtml).toContain('Select');
-    expect(clsHtml).toContain('p-brand-options');
+    expect(clsHtml).toContain('role="combobox"');
+    expect(clsHtml).toContain('Show brands');
     expect(clsHtml).toContain('md:grid-cols-2');
     expect(clsHtml).toContain('text-sm font-medium text-slate-700');
 

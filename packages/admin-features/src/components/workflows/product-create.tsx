@@ -305,7 +305,7 @@ export default function ProductCreateWorkflow({
             setDraft((prev) => ({
               ...prev,
               selectedCategoryIds: [categoryId],
-              specifications: { ...prev.specifications, ...specDefaults },
+              specifications: { ...specDefaults },
             }));
             focusFieldById('p-name');
           }}
