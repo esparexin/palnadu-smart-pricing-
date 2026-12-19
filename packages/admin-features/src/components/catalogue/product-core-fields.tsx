@@ -3,7 +3,6 @@
 import React, { useState } from 'react';
 import {
   PRODUCT_IMAGE_LIMITS,
-  slugify,
   type BrandResponse,
   type CategoryResponse,
   type FormTemplateDto,
@@ -14,7 +13,6 @@ import {
 } from '@palnadu/contracts';
 import { fieldInputClass, FormField } from '@palnadu/ui/form-field';
 import { PricingFields, type PricingState } from '@palnadu/ui/pricing-fields';
-import { MasterUnitModelFields } from './master-unit-model-fields';
 import { ProductClassificationSection } from './product-classification-section';
 import { ProductSpecsSection } from './product-specs-section';
 import {
@@ -65,67 +63,6 @@ export interface ProductCoreFieldsProps {
   imagesSlot?: React.ReactNode;
   imagesCount?: number;
   disabled?: boolean;
-}
-
-function SlugFieldToggle({
-  slug,
-  onSlugChange,
-  disabled,
-}: {
-  slug: string;
-  onSlugChange?: (val: string) => void;
-  disabled: boolean;
-}) {
-  const [showSlug, setShowSlug] = useState(false);
-  if (!onSlugChange) return null;
-  if (!showSlug) {
-    return (
-      <div className="flex items-center justify-between gap-2 rounded-md bg-slate-50 px-3 py-1.5 text-xs text-slate-600">
-        <span className="truncate font-mono">URL: /{slug || 'auto-generated'}</span>
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={() => setShowSlug(true)}
-          className="inline-flex min-h-[32px] shrink-0 items-center rounded px-2 font-medium text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
-        >
-          Edit URL
-        </button>
-      </div>
-    );
-  }
-  return (
-    <FormField
-      id="p-slug"
-      label="URL Slug"
-      required
-      rightAction={
-        <button
-          type="button"
-          onClick={() => setShowSlug(false)}
-          className="inline-flex min-h-[32px] items-center rounded px-2 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-700"
-        >
-          Hide
-        </button>
-      }
-    >
-      {(controlProps) => (
-        <input
-          {...controlProps}
-          type="text"
-          required
-          autoCorrect="off"
-          autoCapitalize="none"
-          spellCheck={false}
-          disabled={disabled}
-          value={slug}
-          onChange={(e) => onSlugChange(e.target.value.toLowerCase())}
-          onBlur={() => onSlugChange(slugify(slug))}
-          placeholder="e.g. 4mp-fixed-dome-camera"
-          className={fieldInputClass(false, 'emerald', 'font-mono')}
-        />
-      )}
-    </FormField>
-  );
 }
 
 function CollapsibleSection({
@@ -207,34 +144,10 @@ function hasConfiguredPricing(pricing: PricingState): boolean {
   );
 }
 
-function hasMoreProductDetails(props: ProductCoreFieldsProps): boolean {
-  return (
-    Boolean(props.modelId || props.unitId || props.description.trim()) ||
-    props.compatibleModelIds.length > 0
-  );
-}
-
 function CoreOptionalPanels({ props }: { props: ProductCoreFieldsProps }) {
   const {
     pricing,
     onPricingChange,
-    model,
-    modelId,
-    unit,
-    unitId,
-    onUnitChange,
-    onModelChange,
-    compatibleModelIds,
-    onCompatibleToggle,
-    units,
-    models,
-    brandId,
-    selectedCategoryIds,
-    onMasterReload,
-    description,
-    onDescriptionChange,
-    slug,
-    onSlugChange,
     variantsSlot,
     variantsCount,
     imagesSlot,
@@ -244,7 +157,6 @@ function CoreOptionalPanels({ props }: { props: ProductCoreFieldsProps }) {
     disabled,
   } = props;
   const hasPricing = hasConfiguredPricing(pricing);
-  const hasMoreDetails = hasMoreProductDetails(props);
   const safeVariantsCount = variantsCount ?? 0;
   const safeImagesCount = imagesCount ?? 0;
   const isDisabled = disabled ?? false;
@@ -253,45 +165,6 @@ function CoreOptionalPanels({ props }: { props: ProductCoreFieldsProps }) {
     <>
       <CollapsibleSection title="Pricing & Discounts (optional)" open={hasPricing}>
         <PricingFields disabled={isDisabled} value={pricing} onChange={onPricingChange} />
-      </CollapsibleSection>
-
-      <CollapsibleSection title="Unit & Description (optional)" open={hasMoreDetails}>
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
-          <div className="lg:col-span-2">
-            <MasterUnitModelFields
-              unit={unit}
-              unitId={unitId}
-              onUnitChange={onUnitChange}
-              model={model}
-              modelId={modelId}
-              onModelChange={onModelChange}
-              compatibleModelIds={compatibleModelIds}
-              onCompatibleToggle={onCompatibleToggle}
-              units={units}
-              models={models}
-              brandId={brandId}
-              primaryCategoryId={selectedCategoryIds[0]}
-              onMasterReload={onMasterReload}
-              disabled={isDisabled}
-            />
-          </div>
-          <FormField id="p-desc" label="Description">
-            {(controlProps) => (
-              <textarea
-                {...controlProps}
-                rows={2}
-                disabled={isDisabled}
-                value={description}
-                onChange={(e) => onDescriptionChange(e.target.value)}
-                placeholder="Optional product notes or technical overview..."
-                className={fieldInputClass(false, 'emerald', 'min-h-[44px]')}
-              />
-            )}
-          </FormField>
-        </div>
-        <div className="mt-3">
-          <SlugFieldToggle slug={slug ?? ''} onSlugChange={onSlugChange} disabled={isDisabled} />
-        </div>
       </CollapsibleSection>
 
       {variantsSlot && (
