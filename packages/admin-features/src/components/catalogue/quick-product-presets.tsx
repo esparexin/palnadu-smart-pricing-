@@ -366,9 +366,11 @@ export function QuickProductTypePicker({
     : [];
 
   return (
-    <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50/70 p-3">
+    <div className="space-y-1.5 rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-slate-800">What kind of product is this?</span>
+        <span className="text-[11px] font-semibold text-slate-700">
+          What kind of product is this?
+        </span>
         <div className="flex items-center gap-3">
           {selectedCategoryIds.length > 0 && onClearPreset && (
             <button
@@ -387,7 +389,7 @@ export function QuickProductTypePicker({
               onClick={() => updateGroup(null)}
               className="text-[11px] font-medium text-slate-500 hover:text-slate-800"
             >
-              Hide quick setup
+              Hide
             </button>
           )}
         </div>
@@ -403,7 +405,7 @@ export function QuickProductTypePicker({
               disabled={disabled}
               aria-pressed={active}
               onClick={() => updateGroup(grp.id)}
-              className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
+              className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
                 active
                   ? 'bg-slate-800 text-white'
                   : 'border border-slate-300 bg-white text-slate-700 hover:border-slate-400 hover:bg-slate-100'
@@ -416,40 +418,32 @@ export function QuickProductTypePicker({
       </div>
 
       {selectedGroup && groupPresets.length > 0 && (
-        <div className="border-t border-slate-200 pt-2">
-          <p className="mb-1.5 text-[11px] font-medium text-slate-600">Select item type:</p>
-          <div className="flex flex-wrap gap-1.5">
-            {groupPresets.map(({ preset, categoryId }) => {
-              const active = isPresetActive(
-                preset,
-                categoryId,
-                selectedCategoryIds,
-                specifications,
-              );
-              return (
-                <button
-                  key={preset.id}
-                  type="button"
-                  disabled={disabled}
-                  onClick={() => {
-                    if (active && onClearPreset) {
-                      onClearPreset();
-                    } else {
-                      onSelectPreset(categoryId, preset.specDefaults);
-                    }
-                  }}
-                  title={active && onClearPreset ? 'Click again to deselect' : undefined}
-                  className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
-                    active
-                      ? 'border border-emerald-600 bg-emerald-600 text-white'
-                      : 'border border-slate-300 bg-white text-slate-700 hover:border-emerald-500 hover:bg-emerald-50'
-                  }`}
-                >
-                  {preset.label}
-                </button>
-              );
-            })}
-          </div>
+        <div className="flex flex-wrap gap-1.5 border-t border-slate-200 pt-1.5">
+          {groupPresets.map(({ preset, categoryId }) => {
+            const active = isPresetActive(preset, categoryId, selectedCategoryIds, specifications);
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                disabled={disabled}
+                onClick={() => {
+                  if (active && onClearPreset) {
+                    onClearPreset();
+                  } else {
+                    onSelectPreset(categoryId, preset.specDefaults);
+                  }
+                }}
+                title={active && onClearPreset ? 'Click again to deselect' : undefined}
+                className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
+                  active
+                    ? 'border border-emerald-600 bg-emerald-600 text-white'
+                    : 'border border-slate-300 bg-white text-slate-700 hover:border-emerald-500 hover:bg-emerald-50'
+                }`}
+              >
+                {preset.label}
+              </button>
+            );
+          })}
         </div>
       )}
     </div>

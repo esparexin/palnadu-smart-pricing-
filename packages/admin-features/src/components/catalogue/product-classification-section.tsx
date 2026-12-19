@@ -169,10 +169,12 @@ function SelectedCategoryChips({
           type="button"
           disabled={disabled}
           onClick={() => onRemove(id)}
-          className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-emerald-700"
+          className="inline-flex max-w-full items-center gap-1 rounded-md bg-emerald-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-emerald-700"
         >
-          <span>{categoryNameMap.get(id) ?? 'Category'}</span>
-          <span aria-hidden="true">×</span>
+          <span className="truncate">{categoryNameMap.get(id) ?? 'Category'}</span>
+          <span aria-hidden="true" className="shrink-0">
+            ×
+          </span>
         </button>
       ))}
     </div>
@@ -399,7 +401,7 @@ function CategorySectionHeader({
           type="button"
           disabled={disabled}
           onClick={onToggleList}
-          className="inline-flex min-h-[32px] items-center rounded-md px-2 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+          className="text-xs font-medium text-emerald-700 hover:underline"
         >
           {toggleLabel}
         </button>

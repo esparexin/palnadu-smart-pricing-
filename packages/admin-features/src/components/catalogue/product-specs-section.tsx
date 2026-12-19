@@ -193,11 +193,11 @@ export function ProductSpecsSection({
 
   const visibleFields = useMemo(
     () =>
-      resolvedFields.filter(
-        (f) =>
-          !HIDDEN_QUICK_TYPE_SLUGS.has(f.slug) &&
-          isFieldVisiblySatisfied(f, bySlug, specifications),
-      ),
+      resolvedFields.filter((f) => {
+        if (HIDDEN_QUICK_TYPE_SLUGS.has(f.slug)) return false;
+        if (f.slug === 'recorder-type' && specifications['recorder-type'] === 'nvr') return false;
+        return isFieldVisiblySatisfied(f, bySlug, specifications);
+      }),
     [resolvedFields, bySlug, specifications],
   );
   const essentialFields = visibleFields.filter((f) => f.section === 'essential');
@@ -239,9 +239,9 @@ export function ProductSpecsSection({
       : 'grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-4';
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm font-medium text-slate-700">Specifications</span>
+        <span className="text-xs font-semibold text-slate-700">Specifications</span>
         {appliedTemplates.map((tpl) => (
           <span
             key={`${tpl.id}-${tpl.categoryId ?? 'explicit'}`}

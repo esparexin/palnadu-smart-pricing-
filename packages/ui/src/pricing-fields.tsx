@@ -15,6 +15,7 @@ export interface PricingFieldsProps {
   value: PricingState;
   onChange: (updated: PricingState) => void;
   disabled?: boolean;
+  rightSlot?: React.ReactNode;
 }
 
 function parseAmount(input: string) {
@@ -43,20 +44,14 @@ function pricingPreview(value: PricingState) {
   return { netPriceRupees, savingsRupees, isOfferExceedingMrp, hasAnyPrice };
 }
 
-export function PricingFields({ value, onChange, disabled }: PricingFieldsProps) {
+export function PricingFields({ value, onChange, disabled, rightSlot }: PricingFieldsProps) {
   const { netPriceRupees, savingsRupees, isOfferExceedingMrp, hasAnyPrice } = pricingPreview(value);
   const [showDiscount, setShowDiscount] = useState(value.discountType !== 'none');
   const discountVisible = showDiscount || value.discountType !== 'none';
 
   return (
-    <div className="space-y-2.5">
-      <div
-        className={
-          discountVisible
-            ? 'grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4'
-            : 'grid grid-cols-1 gap-2.5 sm:grid-cols-3 lg:grid-cols-4'
-        }
-      >
+    <div className="space-y-2">
+      <div className="grid grid-cols-1 items-end gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
         <FormField id="price-mrp" label="MRP (₹)">
           {(controlProps) => (
             <div className="relative">
@@ -106,17 +101,19 @@ export function PricingFields({ value, onChange, disabled }: PricingFieldsProps)
         </FormField>
 
         {!discountVisible && (
-          <div className="flex items-end pb-1.5">
+          <div className="flex items-end">
             <button
               type="button"
               disabled={disabled}
               onClick={() => setShowDiscount(true)}
-              className="touch-target rounded-lg border border-dashed border-emerald-300 bg-emerald-50/40 px-3 py-2 text-xs font-medium text-emerald-700 hover:bg-emerald-50 disabled:opacity-50"
+              className="touch-target w-full rounded-lg border border-dashed border-emerald-300 bg-emerald-50/40 px-3 py-2 text-xs font-medium text-emerald-700 hover:bg-emerald-50 disabled:opacity-50"
             >
               + Add discount
             </button>
           </div>
         )}
+
+        {rightSlot}
 
         {discountVisible && (
           <>

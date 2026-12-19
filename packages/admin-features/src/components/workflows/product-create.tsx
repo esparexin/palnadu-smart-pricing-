@@ -323,7 +323,7 @@ export default function ProductCreateWorkflow({
 
   return (
     <div
-      className={`max-w-5xl space-y-4 ${!onClose && !keyboardOpen ? 'pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:pb-4' : ''}`}
+      className={`${onClose ? 'w-full' : 'max-w-6xl'} space-y-3 ${!onClose && !keyboardOpen ? 'pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:pb-4' : ''}`}
     >
       {!onClose && (
         <div className="flex items-center justify-between gap-3">

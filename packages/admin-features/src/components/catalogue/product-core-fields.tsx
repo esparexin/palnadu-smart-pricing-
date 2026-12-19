@@ -94,83 +94,48 @@ function CollapsibleSection({
   );
 }
 
-function ProductStatusRow({
+function ProductStatusField({
   status,
-  imagesCount,
   disabled,
   onChange,
 }: {
   status: ProductStatus;
-  imagesCount: number;
   disabled: boolean;
   onChange: (next: ProductStatus) => void;
 }) {
-  const missingImages = PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED - imagesCount;
   return (
-    <div className="space-y-2 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <label htmlFor="p-status" className="text-sm font-medium text-slate-700">
-          Status
-        </label>
+    <FormField id="p-status" label="Status">
+      {(controlProps) => (
         <select
-          id="p-status"
+          {...controlProps}
           disabled={disabled}
           value={status}
           onChange={(e) => onChange(e.target.value as ProductStatus)}
-          className={fieldInputClass(false, 'emerald', 'w-full sm:w-auto')}
+          className={fieldInputClass(false)}
         >
-          <option value="draft">Draft (incomplete fields allowed)</option>
+          <option value="draft">Draft (incomplete allowed)</option>
           <option value="published">
-            Published (requires {PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED}+ images &amp; required
-            specs)
+            Published ({PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED}+ image &amp; specs)
           </option>
           <option value="archived">Archived</option>
         </select>
-      </div>
-      {status === 'published' && missingImages > 0 && (
-        <p className="text-xs text-amber-800">
-          Add at least {missingImages} more image{missingImages === 1 ? '' : 's'} before publishing
-          (currently {imagesCount}).
-        </p>
       )}
-    </div>
+    </FormField>
   );
 }
 
 function CoreOptionalPanels({ props }: { props: ProductCoreFieldsProps }) {
-  const { variantsSlot, variantsCount, imagesSlot, imagesCount, status, onStatusChange, disabled } =
-    props;
+  const { variantsSlot, variantsCount } = props;
   const safeVariantsCount = variantsCount ?? 0;
-  const safeImagesCount = imagesCount ?? 0;
-  const isDisabled = disabled ?? false;
 
+  if (!variantsSlot) return null;
   return (
-    <>
-      {variantsSlot && (
-        <CollapsibleSection
-          title={`Variants${safeVariantsCount > 0 ? ` (${safeVariantsCount})` : ' (optional)'}`}
-          open={safeVariantsCount > 0}
-        >
-          {variantsSlot}
-        </CollapsibleSection>
-      )}
-
-      {imagesSlot && (
-        <CollapsibleSection
-          title={`Images${safeImagesCount > 0 ? ` (${safeImagesCount})` : ' (optional for draft)'}`}
-          open={safeImagesCount > 0 || status === 'published'}
-        >
-          {imagesSlot}
-        </CollapsibleSection>
-      )}
-
-      <ProductStatusRow
-        status={status}
-        imagesCount={safeImagesCount}
-        disabled={isDisabled}
-        onChange={onStatusChange}
-      />
-    </>
+    <CollapsibleSection
+      title={`Variants${safeVariantsCount > 0 ? ` (${safeVariantsCount})` : ' (optional)'}`}
+      open={safeVariantsCount > 0}
+    >
+      {variantsSlot}
+    </CollapsibleSection>
   );
 }
 
@@ -206,9 +171,14 @@ export function ProductCoreFields(props: ProductCoreFieldsProps) {
     [selectedGroup, categories, selectedCategoryIds],
   );
 
+  const missingImages =
+    props.status === 'published'
+      ? Math.max(0, PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED - (props.imagesCount ?? 0))
+      : 0;
+
   return (
-    <div className="space-y-4">
-      <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+    <div className="space-y-3">
+      <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm sm:p-4">
         {onQuickPreset && (
           <QuickProductTypePicker
             categories={categories}
@@ -284,13 +254,30 @@ export function ProductCoreFields(props: ProductCoreFieldsProps) {
           />
         </div>
 
-        <div className="border-t border-slate-100 pt-3">
+        <div className="border-t border-slate-100 pt-2.5">
           <PricingFields
             disabled={isDisabled}
             value={props.pricing}
             onChange={props.onPricingChange}
+            rightSlot={
+              <ProductStatusField
+                status={props.status}
+                disabled={isDisabled}
+                onChange={props.onStatusChange}
+              />
+            }
           />
+          {missingImages > 0 && (
+            <p className="mt-1.5 text-xs text-amber-800">
+              Add at least {missingImages} more image{missingImages === 1 ? '' : 's'} before
+              publishing (currently {props.imagesCount ?? 0}).
+            </p>
+          )}
         </div>
+
+        {props.imagesSlot && (
+          <div className="border-t border-slate-100 pt-2.5">{props.imagesSlot}</div>
+        )}
       </div>
 
       <CoreOptionalPanels props={props} />
