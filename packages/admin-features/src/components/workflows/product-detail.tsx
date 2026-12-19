@@ -139,12 +139,14 @@ export default function ProductDetailWorkflow({
         onFieldsChange={setResolvedFields}
       />
 
-      <ProductVariantsSection
-        productId={product.id}
-        variants={product.variants}
-        variantOptionFields={resolvedFields.filter((f) => f.isVariantOption)}
-        onRefresh={refreshAfterSave}
-      />
+      {product.variants.length > 0 && (
+        <ProductVariantsSection
+          productId={product.id}
+          variants={product.variants}
+          variantOptionFields={resolvedFields.filter((f) => f.isVariantOption)}
+          onRefresh={refreshAfterSave}
+        />
+      )}
 
       <ProductImagesSection
         productId={product.id}

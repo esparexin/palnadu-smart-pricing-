@@ -24,7 +24,6 @@ import { focusFieldById } from '../../lib/form-auto-advance';
 import { uploadStagedImages } from '../../lib/upload-staged-images';
 import { NewProductImagesSection, type StagedImage } from '../catalogue/new-product-images-section';
 import { ProductCoreFields } from '../catalogue/product-core-fields';
-import { StagedVariantsSection } from '../catalogue/staged-variants-section';
 
 function submitLabel(busy: boolean, progress: string | null, createdId: string | null): string {
   if (busy) return progress || 'Saving...';
@@ -333,15 +332,6 @@ export default function ProductCreateWorkflow({
           onPricingChange={(v) => setField('pricing', v)}
           status={status}
           onStatusChange={setStatus}
-          variantsCount={draft.variants.length}
-          variantsSlot={
-            <StagedVariantsSection
-              variants={draft.variants}
-              variantOptionFields={resolvedFields.filter((f) => f.isVariantOption)}
-              disabled={fieldsLocked}
-              onChange={(v) => setField('variants', v)}
-            />
-          }
           imagesCount={stagedImages.length}
           imagesSlot={
             <NewProductImagesSection
