@@ -282,6 +282,7 @@ export default function ProductCreateWorkflow({
 
     submitLock.current = true;
     setIsSubmitting(true);
+    setUploadProgress('Creating product...');
     try {
       const targetId = await createOrReuseDraft(createdProductId, draft, resolvedFields, prices);
       setCreatedProductId(targetId);
@@ -296,6 +297,7 @@ export default function ProductCreateWorkflow({
         return setError('Draft saved, but some images failed to upload. Review errors and retry.');
       }
       if (status === 'published') {
+        setUploadProgress('Publishing product...');
         await apiClient.catalogue.updateProduct(targetId, { status: 'published' });
       }
       if (keepSimilar) {
@@ -304,7 +306,7 @@ export default function ProductCreateWorkflow({
       }
       activity.markSaved();
       if (onCreated) onCreated(targetId);
-      else router.push(`/admin/products/${targetId}`);
+      else router.push('/admin/products');
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Operation failed');
     } finally {

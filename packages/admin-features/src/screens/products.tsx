@@ -540,8 +540,9 @@ export default function ProductsPage() {
       <ProductWorkflowModal
         workflow={workflow}
         onClose={() => setWorkflow(null)}
-        onCreated={(id) => {
-          setWorkflow({ mode: 'edit', productId: id });
+        onCreated={() => {
+          setWorkflow(null);
+          notify({ type: 'success', message: 'Product created.' });
           void loadData(true);
         }}
         onSaved={() => {
