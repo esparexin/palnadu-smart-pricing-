@@ -30,24 +30,11 @@ function CustomSpecsDetails({
   disabled: boolean;
   onChange: (next: Record<string, unknown>) => void;
 }) {
-  const [customKey, setCustomKey] = useState('');
-  const [customVal, setCustomVal] = useState('');
-
-  const addCustomSpec = () => {
-    const k = customKey.trim();
-    if (!k) return;
-    onChange({ ...specifications, [k]: customVal.trim() });
-    setCustomKey('');
-    setCustomVal('');
-  };
-
+  if (entries.length === 0) return null;
   return (
-    <details
-      open={entries.length > 0}
-      className="group rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2.5"
-    >
+    <details open className="group rounded-lg border border-slate-200 bg-slate-50/50 px-3 py-2.5">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-2 select-none text-xs font-medium text-slate-700 [&::-webkit-details-marker]:hidden">
-        <span>Custom Specs{entries.length > 0 ? ` (${entries.length})` : ' (optional)'}</span>
+        <span>Other Saved Specs ({entries.length})</span>
         <span
           aria-hidden="true"
           className="text-slate-400 transition-transform group-open:rotate-180"
@@ -80,32 +67,6 @@ function CustomSpecsDetails({
             </button>
           </div>
         ))}
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <input
-            type="text"
-            disabled={disabled}
-            value={customKey}
-            onChange={(e) => setCustomKey(e.target.value)}
-            placeholder="Spec name (e.g. Warranty)"
-            className={fieldInputClass(false, 'emerald', 'flex-1')}
-          />
-          <input
-            type="text"
-            disabled={disabled}
-            value={customVal}
-            onChange={(e) => setCustomVal(e.target.value)}
-            placeholder="Value (e.g. 2 Years)"
-            className={fieldInputClass(false, 'emerald', 'flex-1')}
-          />
-          <button
-            type="button"
-            disabled={disabled || !customKey.trim()}
-            onClick={addCustomSpec}
-            className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-          >
-            + Add
-          </button>
-        </div>
       </div>
     </details>
   );
