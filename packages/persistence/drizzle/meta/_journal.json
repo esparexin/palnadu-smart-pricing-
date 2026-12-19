@@ -190,6 +190,13 @@
       "when": 1797694800000,
       "tag": "0026_split_pvc_rack_and_optional_type_selectors",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797695600000,
+      "tag": "0027_add_hdmi_wall_mount_accessory_options",
+      "breakpoints": true
     }
   ]
 }

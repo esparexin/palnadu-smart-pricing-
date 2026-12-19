@@ -174,8 +174,10 @@ const SPEC_VALUE_LABELS: Readonly<Record<string, Readonly<Record<string, string>
     'dc-pin': 'DC Pin',
     'coaxial-cable': 'Coaxial Cable (3+1 / RG6)',
     'cat6-cable': 'Network / Cat6 / LAN Cable',
+    'hdmi-cable': 'HDMI / Display Cable',
     'pvc-box': 'PVC Box',
     rack: 'DVR / Network Rack',
+    'wall-mount': 'Wall Mount / Bracket',
     balun: 'Video Balun',
   },
 };

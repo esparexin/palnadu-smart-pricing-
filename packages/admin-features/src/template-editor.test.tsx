@@ -319,11 +319,26 @@ describe('Form Template Editor and Preview components', () => {
       />,
     );
     expect(unselectedHtml).toContain('What kind of product is this?');
-    expect(unselectedHtml).toContain('CCTV &amp; Surveillance');
+    expect(unselectedHtml).toContain('CCTV Cameras &amp; Recorders');
+    expect(unselectedHtml).toContain('CCTV Accessories &amp; Power');
     expect(unselectedHtml).toContain('Computers, Mobiles &amp; Printers');
     expect(unselectedHtml).not.toContain('PTZ Camera');
 
-    const cctvHtml = renderToStaticMarkup(
+    const camerasHtml = renderToStaticMarkup(
+      <QuickProductTypePicker
+        categories={cats}
+        selectedCategoryIds={[SAMPLE_CATEGORY.id]}
+        specifications={{ 'camera-shape': 'dome' }}
+        onSelectPreset={vi.fn()}
+      />,
+    );
+    expect(camerasHtml).toContain('Dome Camera');
+    expect(camerasHtml).toContain('Bullet Camera');
+    expect(camerasHtml).toContain('PTZ Camera');
+    expect(camerasHtml).toContain('DVR / XVR');
+    expect(camerasHtml).not.toContain('SMPS Power');
+
+    const accessoriesHtml = renderToStaticMarkup(
       <QuickProductTypePicker
         categories={cats}
         selectedCategoryIds={['c3']}
@@ -331,23 +346,29 @@ describe('Form Template Editor and Preview components', () => {
         onSelectPreset={vi.fn()}
       />,
     );
-    expect(cctvHtml).toContain('Dome Camera');
-    expect(cctvHtml).toContain('PTZ Camera');
-    expect(cctvHtml).toContain('PoE Switch');
-    expect(cctvHtml).toContain('SMPS Power');
-    expect(cctvHtml).toContain('DC Adapter');
-    expect(cctvHtml).toContain('BNC Connector');
-    expect(cctvHtml).toContain('3+1 CCTV Cable');
-    expect(cctvHtml).toContain('Network / Cat6 Cable');
-    expect(cctvHtml).toContain('PVC Box');
-    expect(cctvHtml).toContain('DVR / Network Rack');
-    expect(cctvHtml).toContain('Video Balun');
-    expect(cctvHtml).toContain('Surveillance HDD / SD');
+    expect(accessoriesHtml).toContain('PoE Switch');
+    expect(accessoriesHtml).toContain('SMPS Power');
+    expect(accessoriesHtml).toContain('DC Adapter');
+    expect(accessoriesHtml).toContain('BNC Connector');
+    expect(accessoriesHtml).toContain('3+1 CCTV Cable');
+    expect(accessoriesHtml).toContain('Network / Cat6 Cable');
+    expect(accessoriesHtml).toContain('HDMI Cable');
+    expect(accessoriesHtml).toContain('PVC Box');
+    expect(accessoriesHtml).toContain('DVR / Network Rack');
+    expect(accessoriesHtml).toContain('Wall Mount');
+    expect(accessoriesHtml).toContain('Video Balun');
+    expect(accessoriesHtml).toContain('Monitor');
+    expect(accessoriesHtml).toContain('Surveillance HDD / SD');
+    expect(accessoriesHtml).not.toContain('Dome Camera');
 
-    const relatedCctv = getRelatedCategoryIds('cctv', cats, []);
-    expect(relatedCctv?.has(SAMPLE_CATEGORY.id)).toBe(true);
-    expect(relatedCctv?.has('c2')).toBe(true);
-    expect(relatedCctv?.has('c4')).toBe(true);
-    expect(relatedCctv?.has('c6')).toBe(false);
+    const relatedCameras = getRelatedCategoryIds('cctv-cameras', cats, []);
+    expect(relatedCameras?.has(SAMPLE_CATEGORY.id)).toBe(true);
+    expect(relatedCameras?.has('c2')).toBe(true);
+    expect(relatedCameras?.has('c3')).toBe(false);
+
+    const relatedAccessories = getRelatedCategoryIds('cctv-accessories', cats, []);
+    expect(relatedAccessories?.has('c3')).toBe(true);
+    expect(relatedAccessories?.has('c4')).toBe(true);
+    expect(relatedAccessories?.has('c6')).toBe(false);
   });
 });
