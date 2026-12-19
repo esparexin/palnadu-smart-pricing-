@@ -201,6 +201,45 @@ function CategorySelectionList({
   );
 }
 
+function filterCategoryTreeRows(rows: ReturnType<typeof buildCategoryTreeRows>, rawQuery: string) {
+  const query = rawQuery.trim().toLowerCase();
+  if (!query) return rows;
+  return rows.filter(
+    ({ category }) =>
+      category.name.toLowerCase().includes(query) || category.slug.toLowerCase().includes(query),
+  );
+}
+
+function SelectedCategoryChips({
+  selectedCategoryIds,
+  categoryNameMap,
+  disabled,
+  onRemove,
+}: {
+  selectedCategoryIds: readonly string[];
+  categoryNameMap: ReadonlyMap<string, string>;
+  disabled: boolean;
+  onRemove: (id: string) => void;
+}) {
+  if (selectedCategoryIds.length === 0) return null;
+  return (
+    <div className="mt-1.5 flex flex-wrap gap-1.5">
+      {selectedCategoryIds.map((id) => (
+        <button
+          key={id}
+          type="button"
+          disabled={disabled}
+          onClick={() => onRemove(id)}
+          className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-emerald-700"
+        >
+          <span>{categoryNameMap.get(id) ?? 'Category'}</span>
+          <span aria-hidden="true">×</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function ProductClassificationSection({
   brandId,
   onBrandChange,
@@ -223,13 +262,7 @@ export function ProductClassificationSection({
     () => new Map(categories.map((c) => [c.id, c.name])),
     [categories],
   );
-  const query = catQuery.trim().toLowerCase();
-  const filteredRows = treeRows.filter(
-    ({ category }) =>
-      !query ||
-      category.name.toLowerCase().includes(query) ||
-      category.slug.toLowerCase().includes(query),
-  );
+  const filteredRows = filterCategoryTreeRows(treeRows, catQuery);
 
   return (
     <div className="space-y-3">
@@ -313,22 +346,12 @@ export function ProductClassificationSection({
           </div>
         </div>
 
-        {selectedCategoryIds.length > 0 && (
-          <div className="mt-1.5 flex flex-wrap gap-1.5">
-            {selectedCategoryIds.map((id) => (
-              <button
-                key={id}
-                type="button"
-                disabled={disabled}
-                onClick={() => onCategoryToggle(id)}
-                className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-emerald-700"
-              >
-                <span>{categoryNameMap.get(id) ?? 'Category'}</span>
-                <span aria-hidden="true">×</span>
-              </button>
-            ))}
-          </div>
-        )}
+        <SelectedCategoryChips
+          selectedCategoryIds={selectedCategoryIds}
+          categoryNameMap={categoryNameMap}
+          disabled={disabled}
+          onRemove={onCategoryToggle}
+        />
 
         {addingCategory && onCategoryCreated && (
           <InlineQuickAddCategory
