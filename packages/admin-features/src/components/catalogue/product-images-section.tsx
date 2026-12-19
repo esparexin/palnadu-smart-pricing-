@@ -8,7 +8,6 @@ import { PRODUCT_IMAGE_LIMITS, type ImageResponse, type ProductStatus } from '@p
 import { apiClient } from '@palnadu/api-client';
 import { extractClipboardImageFiles, filterValidImageFiles } from '../../lib/image-clipboard';
 import { AddImageForm } from './add-image-form';
-import { ImageDiscoveryModal } from './image-discovery-modal';
 import { ProductImageCard } from './product-image-card';
 
 export interface ProductImagesSectionProps {
@@ -40,7 +39,6 @@ export function ProductImagesSection({
   const [isAdding, setIsAdding] = useState(false);
   const [replacingImageId, setReplacingImageId] = useState<string | null>(null);
   const [replacingAltText, setReplacingAltText] = useState('');
-  const [isDiscoveryOpen, setIsDiscoveryOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
 
@@ -158,15 +156,6 @@ export function ProductImagesSection({
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            disabled={addDisabled}
-            onClick={() => setIsDiscoveryOpen(true)}
-            title={limitTitle}
-            className="touch-target rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-medium text-xs text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-          >
-            Auto-Discover
-          </button>
           {!editingImage && (
             <button
               type="button"
@@ -237,12 +226,6 @@ export function ProductImagesSection({
         </div>
       )}
 
-      <ImageDiscoveryModal
-        productId={productId}
-        isOpen={isDiscoveryOpen}
-        onClose={() => setIsDiscoveryOpen(false)}
-        onImageApproved={onRefresh}
-      />
       <ConfirmDialog
         isOpen={Boolean(pendingDeleteImageId)}
         title="Remove Image"
