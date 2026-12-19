@@ -101,7 +101,7 @@ export function ProductActionBar({ product }: ProductActionBarProps) {
           onClick={handleGetQuote}
           className="min-h-[44px] flex-1 rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700"
         >
-          {isAlreadyInBasket ? 'View Basket' : 'Get Quote'}
+          {isAlreadyInBasket ? 'View Quote Cart' : 'Get Quote'}
         </button>
         <button
           type="button"
@@ -109,7 +109,7 @@ export function ProductActionBar({ product }: ProductActionBarProps) {
           aria-live="polite"
           className="min-h-[44px] flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50"
         >
-          {justAdded ? 'Added' : isAlreadyInBasket ? 'Add More' : 'Add to Basket'}
+          {justAdded ? 'Added' : isAlreadyInBasket ? 'Add More' : 'Add to Quote Cart'}
           {!justAdded && quantity > 1 ? ` (${quantity})` : ''}
         </button>
       </div>

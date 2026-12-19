@@ -98,6 +98,27 @@ export function StorefrontHeader({ catalogue = false }: { catalogue?: boolean })
             )}
 
             <Link
+              href={href('/quotations#guest-profile')}
+              className="hidden min-h-[44px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700 transition hover:border-blue-400 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 sm:inline-flex sm:text-sm"
+            >
+              <svg
+                className="h-4 w-4 text-slate-500"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                aria-hidden="true"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+                />
+              </svg>
+              <span>Profile (Guest)</span>
+            </Link>
+
+            <Link
               href={basketPath}
               aria-current={isBasket ? 'page' : undefined}
               className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
@@ -106,7 +127,21 @@ export function StorefrontHeader({ catalogue = false }: { catalogue?: boolean })
                   : 'border-slate-200 bg-slate-50 text-slate-800 hover:border-blue-400 hover:bg-blue-50/50'
               }`}
             >
-              <span>Basket</span>
+              <svg
+                className="h-4 w-4 text-slate-600"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                aria-hidden="true"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 100 4 2 2 0 000-4z"
+                />
+              </svg>
+              <span>Quote Cart</span>
               {isMounted && itemCount > 0 && (
                 <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-blue-600 px-1.5 text-xs font-bold text-white">
                   {itemCount}
@@ -167,6 +202,13 @@ export function StorefrontHeader({ catalogue = false }: { catalogue?: boolean })
               </Link>
             );
           })}
+          <Link
+            href={href('/quotations#guest-profile')}
+            onClick={() => setMenuOpen(false)}
+            className="flex min-h-[44px] items-center rounded-lg px-3 py-2 text-sm font-medium text-slate-800 transition hover:bg-slate-100"
+          >
+            Profile (Guest)
+          </Link>
         </nav>
       </MobileNavDrawer>
     </>

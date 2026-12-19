@@ -11,7 +11,7 @@ export function CatalogueSearch({ search, setSearch, submitSearch, busy }: Searc
   return (
     <form
       role="search"
-      className="w-full sm:max-w-xl"
+      className="w-full sm:flex-1"
       onSubmit={(e) => {
         e.preventDefault();
         submitSearch();

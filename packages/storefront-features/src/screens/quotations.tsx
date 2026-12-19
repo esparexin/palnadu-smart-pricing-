@@ -109,8 +109,8 @@ export default function GuestQuotationsPage() {
             <EmptyState
               variant="blue"
               title="No quotations yet"
-              description="Submit a quote request from your basket to track it here."
-              action={{ label: 'Open Basket', href: href('/basket') }}
+              description="Submit a quote request from your quote cart to track it here."
+              action={{ label: 'Open Quote Cart', href: href('/basket') }}
             />
           ) : (
             <>

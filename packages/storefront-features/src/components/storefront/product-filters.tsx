@@ -22,10 +22,10 @@ export function ProductFilters({
 }: ProductFiltersProps) {
   const filtered = Boolean(selectedBrand || (categories.length > 1 && selectedCategory));
   const control =
-    'min-h-[44px] min-w-0 flex-1 truncate rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-800 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600';
+    'min-h-[44px] min-w-0 flex-1 truncate rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-800 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600 sm:w-44 sm:flex-none';
 
   return (
-    <div className="flex flex-wrap items-center gap-2 sm:max-w-xl">
+    <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
       {categories.length > 1 && (
         <select
           aria-label="Category"

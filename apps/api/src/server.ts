@@ -79,12 +79,16 @@ export async function buildServer({
     config.storageDriver === 'memory' && config.nodeEnv === 'development'
       ? 'disk'
       : config.storageDriver;
+  const mediaOrigin =
+    config.nodeEnv === 'development' && !process.env.PUBLIC_APP_URL
+      ? `http://127.0.0.1:${config.port}`
+      : config.publicAppUrl;
   const effectiveStorage =
     storage ??
     createStorageAdapter({
       type: effectiveStorageDriver,
       baseDir: uploadBaseDir,
-      baseUrl: `${config.publicAppUrl}/api/v1/media/files`,
+      baseUrl: `${mediaOrigin}/api/v1/media/files`,
       cloudinary: config.cloudinary,
     });
   const effectiveEmail = email ?? createEmailDeliveryAdapter(config.email);

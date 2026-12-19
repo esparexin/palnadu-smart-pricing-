@@ -74,6 +74,8 @@ describe('Simplified storefront UI components', () => {
   it('renders single-row header and footer from shared STOREFRONT_NAV_ITEMS with 44px footer links', () => {
     const html = renderToStaticMarkup(wrap(<StorefrontHeader />));
     expect(html).toContain('aria-current="page"');
+    expect(html).toContain('Quote Cart');
+    expect(html).toContain('Profile (Guest)');
     for (const item of STOREFRONT_NAV_ITEMS) {
       expect(html).toContain(item.label);
     }
@@ -150,7 +152,7 @@ describe('Simplified storefront UI components', () => {
       ),
     );
     expect(html).not.toContain('pb-20');
-    expect(html).not.toContain('Review basket');
+    expect(html).not.toContain('Review Quote Cart');
   });
 
   it('renders product specifications inside the summary column before quantity and actions', () => {

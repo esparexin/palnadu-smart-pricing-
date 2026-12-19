@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import type { GuestProfileDto } from '@palnadu/contracts';
 import { fieldInputClass, FormField } from '@palnadu/ui/form-field';
 import { InlineAlert } from '@palnadu/ui/inline-alert';
@@ -197,6 +197,12 @@ export function GuestProfileCard({ profile, onProfileChange }: GuestProfileCardP
   const [saving, setSaving] = useState(false);
   const [expanded, setExpanded] = useState(false);
 
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.location.hash === '#guest-profile') {
+      setExpanded(true);
+    }
+  }, []);
+
   const values = resolveProfileValues(edits, profile);
   const summary = [values.customerName, values.customerEmail, values.customerPhone]
     .filter(Boolean)
@@ -226,10 +232,13 @@ export function GuestProfileCard({ profile, onProfileChange }: GuestProfileCardP
   }
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm sm:p-4">
+    <section
+      id="guest-profile"
+      className="scroll-mt-20 rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm sm:p-4"
+    >
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-sm font-bold text-slate-900">Contact Details</h2>
+          <h2 className="text-sm font-bold text-slate-900">Profile (Guest)</h2>
           <p className="truncate text-xs text-slate-500">
             {summary || 'Save your name, email, or phone for faster quote requests.'}
           </p>
