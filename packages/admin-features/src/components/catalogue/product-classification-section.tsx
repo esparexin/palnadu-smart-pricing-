@@ -284,6 +284,133 @@ function SelectedCategoryChips({
   );
 }
 
+function BrandFieldBlock({
+  brandId,
+  brands,
+  disabled,
+  canCreate,
+  addingBrand,
+  onStartAdd,
+  onCancelAdd,
+  onBrandChange,
+  onBrandCreated,
+}: {
+  brandId: string;
+  brands: BrandResponse[];
+  disabled: boolean;
+  canCreate: boolean;
+  addingBrand: boolean;
+  onStartAdd: () => void;
+  onCancelAdd: () => void;
+  onBrandChange: (id: string) => void;
+  onBrandCreated?: (b: BrandResponse) => void;
+}) {
+  return (
+    <>
+      <FormField
+        id="p-brand"
+        label="Brand"
+        rightAction={
+          canCreate &&
+          !addingBrand && (
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={onStartAdd}
+              className="inline-flex min-h-[36px] items-center rounded-md px-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
+            >
+              + Add Brand
+            </button>
+          )
+        }
+      >
+        {(controlProps) => (
+          <select
+            {...controlProps}
+            disabled={disabled}
+            value={brandId}
+            onChange={(e) => onBrandChange(e.target.value)}
+            className={fieldInputClass(false)}
+          >
+            <option value="">No Brand</option>
+            {brands.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+              </option>
+            ))}
+          </select>
+        )}
+      </FormField>
+      {addingBrand && onBrandCreated && (
+        <InlineQuickAddBrand
+          disabled={disabled}
+          onCancel={onCancelAdd}
+          onCreated={(saved) => {
+            onBrandCreated(saved);
+            onBrandChange(saved.id);
+            onCancelAdd();
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+interface CategorySectionHeaderProps {
+  selectedCount: number;
+  showToggle: boolean;
+  toggleLabel: string;
+  canCreate: boolean;
+  addingCategory: boolean;
+  disabled: boolean;
+  onToggleList: () => void;
+  onStartAdd: () => void;
+}
+
+function CategorySectionHeader({
+  selectedCount,
+  showToggle,
+  toggleLabel,
+  canCreate,
+  addingCategory,
+  disabled,
+  onToggleList,
+  onStartAdd,
+}: CategorySectionHeaderProps) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <span className="text-sm font-medium text-slate-700">
+        Category
+        {selectedCount > 1 && (
+          <span className="ml-1.5 text-xs font-normal text-slate-500">({selectedCount})</span>
+        )}
+      </span>
+      <div className="flex items-center gap-1">
+        {showToggle && (
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={onToggleList}
+            className="inline-flex min-h-[36px] items-center rounded-md px-2 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+          >
+            {toggleLabel}
+          </button>
+        )}
+        {canCreate && !addingCategory && (
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={onStartAdd}
+            className="inline-flex min-h-[36px] items-center rounded-md px-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
+          >
+            + Add Category
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function ProductClassificationSection({
   brandId,
   onBrandChange,
@@ -319,85 +446,29 @@ export function ProductClassificationSection({
 
   return (
     <div className="space-y-3">
-      <FormField
-        id="p-brand"
-        label="Brand"
-        rightAction={
-          onBrandCreated &&
-          !addingBrand && (
-            <button
-              type="button"
-              disabled={disabled}
-              onClick={() => setAddingBrand(true)}
-              className="inline-flex min-h-[36px] items-center rounded-md px-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
-            >
-              + Add Brand
-            </button>
-          )
-        }
-      >
-        {(controlProps) => (
-          <select
-            {...controlProps}
-            disabled={disabled}
-            value={brandId}
-            onChange={(e) => onBrandChange(e.target.value)}
-            className={fieldInputClass(false)}
-          >
-            <option value="">No Brand</option>
-            {brands.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </select>
-        )}
-      </FormField>
-      {addingBrand && onBrandCreated && (
-        <InlineQuickAddBrand
-          disabled={disabled}
-          onCancel={() => setAddingBrand(false)}
-          onCreated={(saved) => {
-            onBrandCreated(saved);
-            onBrandChange(saved.id);
-            setAddingBrand(false);
-          }}
-        />
-      )}
+      <BrandFieldBlock
+        brandId={brandId}
+        brands={brands}
+        disabled={disabled}
+        canCreate={Boolean(onBrandCreated)}
+        addingBrand={addingBrand}
+        onStartAdd={() => setAddingBrand(true)}
+        onCancelAdd={() => setAddingBrand(false)}
+        onBrandChange={onBrandChange}
+        onBrandCreated={onBrandCreated}
+      />
 
       <div>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-sm font-medium text-slate-700">
-            Category
-            {selectedCategoryIds.length > 1 && (
-              <span className="ml-1.5 text-xs font-normal text-slate-500">
-                ({selectedCategoryIds.length})
-              </span>
-            )}
-          </span>
-          <div className="flex items-center gap-1">
-            {(selectedCategoryIds.length > 0 || deferEmptyList) && (
-              <button
-                type="button"
-                disabled={disabled}
-                onClick={() => setShowAllCategories((v) => !v)}
-                className="inline-flex min-h-[36px] items-center rounded-md px-2 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-              >
-                {toggleLabel}
-              </button>
-            )}
-            {onCategoryCreated && !addingCategory && (
-              <button
-                type="button"
-                disabled={disabled}
-                onClick={() => setAddingCategory(true)}
-                className="inline-flex min-h-[36px] items-center rounded-md px-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
-              >
-                + Add Category
-              </button>
-            )}
-          </div>
-        </div>
+        <CategorySectionHeader
+          selectedCount={selectedCategoryIds.length}
+          showToggle={selectedCategoryIds.length > 0 || deferEmptyList}
+          toggleLabel={toggleLabel}
+          canCreate={Boolean(onCategoryCreated)}
+          addingCategory={addingCategory}
+          disabled={disabled}
+          onToggleList={() => setShowAllCategories((v) => !v)}
+          onStartAdd={() => setAddingCategory(true)}
+        />
 
         <SelectedCategoryChips
           selectedCategoryIds={selectedCategoryIds}
