@@ -164,7 +164,10 @@ describe('Admin mobile CTA centralization and visibility', () => {
         onStatusChange={vi.fn()}
       />,
     );
-    expect(html).toContain('Pricing &amp; Discounts (optional)');
+    expect(html).toContain('MRP (₹)');
+    expect(html).toContain('Offer Price (₹)');
+    expect(html).toContain('+ Add discount');
+    expect(html).not.toContain('Pricing &amp; Discounts (optional)');
     expect(html).not.toContain('Unit &amp; Description (optional)');
     expect(html).not.toContain('Edit URL');
     expect(html).not.toContain('+ Add Brand');

@@ -228,6 +228,16 @@ export function ProductSpecsSection({
     onChange(applyFieldDefaultValues(resolvedFields, nextSpecs));
   };
 
+  const showInlineAdditional = visibleFields.length <= 12;
+  const inlineFields = showInlineAdditional
+    ? [...essentialFields, ...additionalFields]
+    : essentialFields;
+  const overflowAdditional = showInlineAdditional ? [] : additionalFields;
+  const specGridClass =
+    inlineFields.length > 8
+      ? 'grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6'
+      : 'grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4';
+
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -252,9 +262,9 @@ export function ProductSpecsSection({
         </p>
       ) : (
         <>
-          {essentialFields.length > 0 && (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {essentialFields.map((field) => (
+          {inlineFields.length > 0 && (
+            <div className={specGridClass}>
+              {inlineFields.map((field) => (
                 <DynamicSpecField
                   key={field.attributeId}
                   field={field}
@@ -266,13 +276,13 @@ export function ProductSpecsSection({
             </div>
           )}
 
-          {additionalFields.length > 0 && (
+          {overflowAdditional.length > 0 && (
             <details
               open={hasAdditionalValue || essentialFields.length === 0}
               className="group rounded-lg border border-slate-200 bg-slate-50/40 px-3 py-2.5"
             >
               <summary className="flex cursor-pointer list-none items-center justify-between gap-2 select-none text-xs font-medium text-slate-700 [&::-webkit-details-marker]:hidden">
-                <span>Additional Specifications ({additionalFields.length})</span>
+                <span>Additional Specifications ({overflowAdditional.length})</span>
                 <span
                   aria-hidden="true"
                   className="text-slate-400 transition-transform group-open:rotate-180"
@@ -280,8 +290,8 @@ export function ProductSpecsSection({
                   ▾
                 </span>
               </summary>
-              <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {additionalFields.map((field) => (
+              <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6">
+                {overflowAdditional.map((field) => (
                   <DynamicSpecField
                     key={field.attributeId}
                     field={field}

@@ -49,12 +49,12 @@ export function PricingFields({ value, onChange, disabled }: PricingFieldsProps)
   const discountVisible = showDiscount || value.discountType !== 'none';
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       <div
         className={
           discountVisible
-            ? 'grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4'
-            : 'grid grid-cols-1 gap-3 sm:grid-cols-2'
+            ? 'grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4'
+            : 'grid grid-cols-1 gap-2.5 sm:grid-cols-3 lg:grid-cols-4'
         }
       >
         <FormField id="price-mrp" label="MRP (₹)">
@@ -104,6 +104,19 @@ export function PricingFields({ value, onChange, disabled }: PricingFieldsProps)
             </div>
           )}
         </FormField>
+
+        {!discountVisible && (
+          <div className="flex items-end pb-1.5">
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => setShowDiscount(true)}
+              className="touch-target rounded-lg border border-dashed border-emerald-300 bg-emerald-50/40 px-3 py-2 text-xs font-medium text-emerald-700 hover:bg-emerald-50 disabled:opacity-50"
+            >
+              + Add discount
+            </button>
+          </div>
+        )}
 
         {discountVisible && (
           <>
@@ -156,17 +169,6 @@ export function PricingFields({ value, onChange, disabled }: PricingFieldsProps)
           </>
         )}
       </div>
-
-      {!discountVisible && (
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={() => setShowDiscount(true)}
-          className="text-xs font-medium text-emerald-700 hover:text-emerald-800 disabled:opacity-50"
-        >
-          + Add discount
-        </button>
-      )}
 
       {hasAnyPrice && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-emerald-50/70 px-3 py-2 text-xs">

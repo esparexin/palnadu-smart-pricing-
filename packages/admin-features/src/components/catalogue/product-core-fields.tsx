@@ -136,37 +136,15 @@ function ProductStatusRow({
   );
 }
 
-function hasConfiguredPricing(pricing: PricingState): boolean {
-  return (
-    Boolean(parseFloat(pricing.mrpRupees)) ||
-    Boolean(parseFloat(pricing.offerPriceRupees)) ||
-    pricing.discountType !== 'none'
-  );
-}
-
 function CoreOptionalPanels({ props }: { props: ProductCoreFieldsProps }) {
-  const {
-    pricing,
-    onPricingChange,
-    variantsSlot,
-    variantsCount,
-    imagesSlot,
-    imagesCount,
-    status,
-    onStatusChange,
-    disabled,
-  } = props;
-  const hasPricing = hasConfiguredPricing(pricing);
+  const { variantsSlot, variantsCount, imagesSlot, imagesCount, status, onStatusChange, disabled } =
+    props;
   const safeVariantsCount = variantsCount ?? 0;
   const safeImagesCount = imagesCount ?? 0;
   const isDisabled = disabled ?? false;
 
   return (
     <>
-      <CollapsibleSection title="Pricing & Discounts (optional)" open={hasPricing}>
-        <PricingFields disabled={isDisabled} value={pricing} onChange={onPricingChange} />
-      </CollapsibleSection>
-
       {variantsSlot && (
         <CollapsibleSection
           title={`Variants${safeVariantsCount > 0 ? ` (${safeVariantsCount})` : ' (optional)'}`}
@@ -300,6 +278,14 @@ export function ProductCoreFields(props: ProductCoreFieldsProps) {
             onChange={onSpecificationsChange}
             onFieldsLoaded={onFieldsLoaded}
             disabled={isDisabled}
+          />
+        </div>
+
+        <div className="border-t border-slate-100 pt-3">
+          <PricingFields
+            disabled={isDisabled}
+            value={props.pricing}
+            onChange={props.onPricingChange}
           />
         </div>
       </div>
