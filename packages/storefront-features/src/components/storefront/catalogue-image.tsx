@@ -92,7 +92,7 @@ export function CatalogueImage({
       alt={alt}
       referrerPolicy="no-referrer"
       onError={() => setDirectFailed(src)}
-      className={className}
+      className={`absolute inset-0 ${className}`}
       loading={priority ? 'eager' : 'lazy'}
       fetchPriority={priority ? 'high' : 'auto'}
       decoding={priority ? 'sync' : 'async'}

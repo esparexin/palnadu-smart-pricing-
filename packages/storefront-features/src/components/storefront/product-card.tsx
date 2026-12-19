@@ -9,9 +9,9 @@ import { CatalogueImage } from './catalogue-image';
 
 // Product grid columns minus page gutters, gaps, borders and image padding.
 const cardImageSizes = [
-  '(min-width: 1280px) 266px',
-  '(min-width: 1024px) calc(33.34vw - 58px)',
-  '(min-width: 640px) calc(50vw - 58px)',
+  '(min-width: 1280px) 224px',
+  '(min-width: 1024px) calc(25vw - 44px)',
+  '(min-width: 640px) calc(33.34vw - 40px)',
   'calc(50vw - 24px)',
 ].join(', ');
 
@@ -34,18 +34,18 @@ export const ProductCard = React.memo(function ProductCard({
 
   return (
     <article className="sq-card group relative flex flex-col justify-between overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm hover:border-slate-300 hover:shadow-md focus-within:ring-2 focus-within:ring-blue-500">
-      <div className="relative flex aspect-[4/3] w-full items-center justify-center bg-slate-50/70">
+      <div className="relative flex h-32 w-full items-center justify-center overflow-hidden border-b border-slate-100 bg-white sm:h-36">
         {primaryImage ? (
           <CatalogueImage
             sizes={cardImageSizes}
             priority={priority}
             src={primaryImage.url}
             alt={primaryImage.altText || product.name}
-            className="h-full w-full object-contain p-2 sm:p-3"
+            className="h-full w-full object-contain p-2.5"
           />
         ) : (
           <svg
-            className="h-10 w-10 text-slate-300 sm:h-11 sm:w-11"
+            className="h-9 w-9 text-slate-300"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -61,10 +61,10 @@ export const ProductCard = React.memo(function ProductCard({
         )}
       </div>
 
-      <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 p-2.5 sm:p-3.5">
+      <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 p-2.5">
         <div className="min-w-0">
-          {metaLine && <p className="truncate text-[11px] text-slate-500 sm:text-xs">{metaLine}</p>}
-          <h2 className="mt-0.5 line-clamp-2 break-words text-sm font-semibold text-slate-900 group-hover:text-blue-600 sm:text-base">
+          {metaLine && <p className="truncate text-[11px] text-slate-500">{metaLine}</p>}
+          <h2 className="mt-0.5 line-clamp-2 break-words text-xs font-semibold leading-snug text-slate-900 group-hover:text-blue-600 sm:text-sm">
             <Link
               href={productUrl}
               className="after:absolute after:inset-0 focus:outline-none focus:underline"
@@ -73,17 +73,15 @@ export const ProductCard = React.memo(function ProductCard({
             </Link>
           </h2>
           {product.model && !product.name.includes(product.model) && (
-            <p className="mt-0.5 truncate font-mono text-[11px] text-slate-500 sm:text-xs">
-              {product.model}
-            </p>
+            <p className="mt-0.5 truncate font-mono text-[11px] text-slate-500">{product.model}</p>
           )}
         </div>
 
-        <div className="relative z-10 pt-1">
+        <div className="relative z-10 pt-0.5">
           {hasVariants ? (
             <Link
               href={productUrl}
-              className="flex min-h-[44px] w-full items-center justify-center rounded-lg border border-blue-600 bg-white px-2.5 py-2 text-xs font-semibold text-blue-700 transition hover:bg-blue-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              className="flex min-h-[44px] w-full items-center justify-center rounded-lg border border-blue-600 bg-white px-2.5 py-1.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:min-h-[36px]"
             >
               Choose Option ({product.variants.length})
             </Link>
@@ -92,7 +90,7 @@ export const ProductCard = React.memo(function ProductCard({
               type="button"
               onClick={() => add()}
               aria-live="polite"
-              className="flex min-h-[44px] w-full items-center justify-center rounded-lg bg-blue-600 px-2.5 py-2 text-xs font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              className="flex min-h-[44px] w-full items-center justify-center rounded-lg bg-blue-600 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:min-h-[36px]"
             >
               {added ? 'Added' : isInBasket ? '+ Add More' : 'Add to Quote'}
             </button>
