@@ -182,14 +182,14 @@ describe('import-export service', () => {
     });
 
     expect(preview.totalRows).toBe(4);
-    expect(preview.validRows).toBe(1); // Only SKU-PUB-2 is valid
-    expect(preview.invalidRows).toBe(3);
+    expect(preview.validRows).toBe(2); // SKU-PUB-1 and SKU-PUB-2 are valid
+    expect(preview.invalidRows).toBe(2);
 
     const pub0Error = preview.errors.find((e) => e.rowNumber === 2);
-    expect(pub0Error?.reason).toContain('Published products must have between 2 and 8 images');
+    expect(pub0Error?.reason).toContain('Published products must have between 1 and 8 images');
 
     const pub1Error = preview.errors.find((e) => e.rowNumber === 3);
-    expect(pub1Error?.reason).toContain('Published products must have between 2 and 8 images');
+    expect(pub1Error).toBeUndefined();
 
     const dft9Error = preview.errors.find((e) => e.rowNumber === 5);
     expect(dft9Error?.reason).toContain('Product cannot have more than 8 images');

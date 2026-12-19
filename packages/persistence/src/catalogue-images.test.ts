@@ -128,22 +128,22 @@ describe('Catalogue Images Persistence & Concurrency Invariant', () => {
               limit: vi.fn().mockResolvedValue([{ image: { id: image1Id, isPrimary: false } }]),
             })),
           })),
-          where: vi.fn(() => Promise.resolve([{ count: 2 }])),
+          where: vi.fn(() => Promise.resolve([{ count: 1 }])),
         })),
       })),
     } as unknown as DbExecutor;
 
-    // Both attempt deletion on a 2-image published product
+    // Both attempt deletion on a 1-image published product
     const results = await Promise.allSettled([
       deleteProductImage(mockDb, DEFAULT_SHOP_ID, productId, image1Id),
       deleteProductImage(mockDb, DEFAULT_SHOP_ID, productId, image2Id),
     ]);
 
-    // Both must be rejected to protect the 2-image minimum!
+    // Both must be rejected to protect the 1-image minimum!
     expect(results[0].status).toBe('rejected');
-    expect((results[0] as PromiseRejectedResult).reason.message).toContain('at least 2 images');
+    expect((results[0] as PromiseRejectedResult).reason.message).toContain('at least 1 images');
     expect(results[1].status).toBe('rejected');
-    expect((results[1] as PromiseRejectedResult).reason.message).toContain('at least 2 images');
+    expect((results[1] as PromiseRejectedResult).reason.message).toContain('at least 1 images');
   });
 
   it('allows replacement of an image in-place keeping count intact', async () => {

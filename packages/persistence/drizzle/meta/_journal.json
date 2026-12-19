@@ -169,6 +169,13 @@
       "when": 1797690783593,
       "tag": "0023_simplify_indoor_outdoor_only",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797693047458,
+      "tag": "0024_dvr_2_4mp",
+      "breakpoints": true
     }
   ]
 }

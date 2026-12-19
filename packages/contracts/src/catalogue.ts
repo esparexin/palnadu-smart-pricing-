@@ -87,7 +87,7 @@ export const ProductVariantInputSchema = z
   .strict();
 
 export const PRODUCT_IMAGE_LIMITS = {
-  MIN_FOR_PUBLISHED: 2,
+  MIN_FOR_PUBLISHED: 1,
   MAX_PER_PRODUCT: 8,
 } as const;
 
