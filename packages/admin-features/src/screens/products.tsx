@@ -251,6 +251,7 @@ function ProductWorkflowModal({
           initialDraft={workflow.draft}
           onClose={onClose}
           onCreated={onCreated}
+          onSavedSimilar={onSaved}
         />
       ) : (
         <ProductDetailWorkflow

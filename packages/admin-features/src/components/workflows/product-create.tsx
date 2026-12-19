@@ -21,6 +21,7 @@ import {
   type ProductFormDraft,
 } from '../../lib/dynamic-specs';
 import { focusFieldById } from '../../lib/form-auto-advance';
+import { extractClipboardImageFiles, filterValidImageFiles } from '../../lib/image-clipboard';
 import { uploadStagedImages } from '../../lib/upload-staged-images';
 import { NewProductImagesSection, type StagedImage } from '../catalogue/new-product-images-section';
 import { ProductCoreFields } from '../catalogue/product-core-fields';
@@ -58,9 +59,29 @@ async function createOrReuseDraft(
   return created.id;
 }
 
+function buildSimilarProductDraft(prev: ProductFormDraft): ProductFormDraft {
+  return {
+    ...prev,
+    name: '',
+    slug: '',
+    isManualSlug: false,
+    model: '',
+    modelId: '',
+    description: '',
+    variants: [],
+    pricing: {
+      mrpRupees: '',
+      offerPriceRupees: '',
+      discountType: 'none',
+      discountValueInput: '0',
+    },
+  };
+}
+
 function CreateActionsBar({
   onClose,
   onCreated,
+  onSaveAndAddSimilar,
   createdProductId,
   isSubmitting,
   uploadProgress,
@@ -69,6 +90,7 @@ function CreateActionsBar({
 }: {
   onClose?: () => void;
   onCreated?: (id: string) => void;
+  onSaveAndAddSimilar: () => void;
   createdProductId: string | null;
   isSubmitting: boolean;
   uploadProgress: string | null;
@@ -110,12 +132,22 @@ function CreateActionsBar({
         ) : (
           <Link
             href="/admin/products"
-            className="min-h-11 inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-center text-sm font-medium text-slate-700 hover:bg-slate-50"
+            className="min-h-11 rounded-lg border border-slate-300 bg-white px-4 py-2 text-center text-sm font-medium text-slate-700 hover:bg-slate-50"
           >
             Cancel
           </Link>
         )
       ) : null}
+      {!createdProductId && (
+        <button
+          type="button"
+          disabled={isSubmitting}
+          onClick={onSaveAndAddSimilar}
+          className="min-h-11 rounded-lg border border-emerald-600 bg-white px-4 py-2 text-sm font-semibold text-emerald-700 hover:bg-emerald-50 disabled:opacity-50"
+        >
+          Save &amp; Add Similar
+        </button>
+      )}
       <button
         type="submit"
         form={mobileBar ? 'product-create-form' : undefined}
@@ -133,11 +165,13 @@ export default function ProductCreateWorkflow({
   duplicateFromId,
   onClose,
   onCreated,
+  onSavedSimilar,
 }: {
   initialDraft?: ProductFormDraft | null;
   duplicateFromId?: string | null;
   onClose?: () => void;
   onCreated?: (id: string) => void;
+  onSavedSimilar?: () => void;
 }) {
   const router = useRouter();
   const {
@@ -168,6 +202,7 @@ export default function ProductCreateWorkflow({
   const activity = useWorkflowActivity(isSubmitting);
   const submitLock = useRef(false);
   const [uploadProgress, setUploadProgress] = useState<string | null>(null);
+  const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const keyboardOpen = useMobileKeyboardOpen(!onClose);
   const fieldsLocked = isSubmitting || Boolean(createdProductId);
@@ -201,10 +236,36 @@ export default function ProductCreateWorkflow({
     });
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleFormPaste = (e: React.ClipboardEvent<HTMLFormElement>) => {
+    if (fieldsLocked) return;
+    const rawFiles = extractClipboardImageFiles(e.clipboardData);
+    if (rawFiles.length === 0) return;
     e.preventDefault();
+    const { validFiles, notice } = filterValidImageFiles(rawFiles, stagedImages.length);
+    if (notice) setError(notice);
+    if (validFiles.length > 0) {
+      handleAddImages(validFiles);
+      setStatusNotice(`Added ${validFiles.length} image(s) from clipboard.`);
+    }
+  };
+
+  const resetForSimilar = (savedName: string) => {
+    stagedImages.forEach((img) => {
+      if (img.previewUrl) URL.revokeObjectURL(img.previewUrl);
+    });
+    setStagedImages([]);
+    setCreatedProductId(null);
+    setDraft(buildSimilarProductDraft);
+    activity.markSaved();
+    setStatusNotice(`Saved "${savedName}". Ready for next similar product.`);
+    onSavedSimilar?.();
+    focusFieldById('p-name');
+  };
+
+  const submitProduct = async (keepSimilar: boolean) => {
     if (submitLock.current) return;
     setError(null);
+    setStatusNotice(null);
     const prices = productPricing(draft.pricing);
     const validationErr = validateProductCore({
       name: draft.name,
@@ -237,6 +298,10 @@ export default function ProductCreateWorkflow({
       if (status === 'published') {
         await apiClient.catalogue.updateProduct(targetId, { status: 'published' });
       }
+      if (keepSimilar) {
+        resetForSimilar(draft.name.trim());
+        return;
+      }
       activity.markSaved();
       if (onCreated) onCreated(targetId);
       else router.push(`/admin/products/${targetId}`);
@@ -247,6 +312,11 @@ export default function ProductCreateWorkflow({
       setIsSubmitting(false);
       setUploadProgress(null);
     }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    void submitProduct(false);
   };
 
   return (
@@ -280,11 +350,19 @@ export default function ProductCreateWorkflow({
         />
       )}
       {error && <InlineAlert tone="error" message={error} onDismiss={() => setError(null)} />}
+      {statusNotice && (
+        <InlineAlert
+          tone="success"
+          message={statusNotice}
+          onDismiss={() => setStatusNotice(null)}
+        />
+      )}
       {uploadProgress && <InlineAlert tone="info" message={uploadProgress} />}
 
       <form
         id="product-create-form"
         onSubmit={handleSubmit}
+        onPaste={handleFormPaste}
         onChangeCapture={activity.markDirty}
         className="space-y-4"
       >
@@ -355,6 +433,7 @@ export default function ProductCreateWorkflow({
         <CreateActionsBar
           onClose={onClose}
           onCreated={onCreated}
+          onSaveAndAddSimilar={() => void submitProduct(true)}
           createdProductId={createdProductId}
           isSubmitting={isSubmitting}
           uploadProgress={uploadProgress}
@@ -365,6 +444,7 @@ export default function ProductCreateWorkflow({
       <MobileActionBar ariaLabel="Create product actions" visible={!onClose} hideOnKeyboard>
         <CreateActionsBar
           onCreated={onCreated}
+          onSaveAndAddSimilar={() => void submitProduct(true)}
           createdProductId={createdProductId}
           isSubmitting={isSubmitting}
           uploadProgress={uploadProgress}

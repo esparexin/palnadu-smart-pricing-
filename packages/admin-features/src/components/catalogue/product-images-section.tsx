@@ -6,6 +6,7 @@ import { InlineAlert } from '@palnadu/ui/inline-alert';
 import React, { useState } from 'react';
 import { PRODUCT_IMAGE_LIMITS, type ImageResponse, type ProductStatus } from '@palnadu/contracts';
 import { apiClient } from '@palnadu/api-client';
+import { extractClipboardImageFiles, filterValidImageFiles } from '../../lib/image-clipboard';
 import { AddImageForm } from './add-image-form';
 import { ImageDiscoveryModal } from './image-discovery-modal';
 import { ProductImageCard } from './product-image-card';
@@ -113,8 +114,35 @@ export function ProductImagesSection({
     }
   };
 
+  const handlePaste = async (e: React.ClipboardEvent<HTMLDivElement>) => {
+    if (addDisabled) return;
+    const rawFiles = extractClipboardImageFiles(e.clipboardData);
+    if (rawFiles.length === 0) return;
+    e.preventDefault();
+    const { validFiles, notice } = filterValidImageFiles(rawFiles, images.length);
+    if (notice) setActionError(notice);
+    if (validFiles.length === 0) return;
+    setIsBusy(true);
+    try {
+      for (let i = 0; i < validFiles.length; i += 1) {
+        await apiClient.media.uploadProductImage(productId, validFiles[i], {
+          altText: '',
+          isPrimary: images.length === 0 && i === 0,
+        });
+      }
+      onRefresh();
+    } catch (err: unknown) {
+      setActionError(err instanceof Error ? err.message : 'Failed to upload pasted image');
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
+    <div
+      onPaste={(e) => void handlePaste(e)}
+      className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-4"
+    >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
         <div>
           <div className="flex items-center gap-2">
@@ -125,8 +153,8 @@ export function ProductImagesSection({
           </div>
           <p className="text-xs text-slate-500 mt-0.5">
             {productStatus === 'draft'
-              ? `Add at least ${PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED} images before publishing (max ${PRODUCT_IMAGE_LIMITS.MAX_PER_PRODUCT}).`
-              : `Accepted: ${PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED}–${PRODUCT_IMAGE_LIMITS.MAX_PER_PRODUCT} images.`}
+              ? `Add at least ${PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED} image${PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED === 1 ? '' : 's'} to publish (or press Cmd/Ctrl+V here to paste).`
+              : `Accepted: ${PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED}–${PRODUCT_IMAGE_LIMITS.MAX_PER_PRODUCT} images (press Cmd/Ctrl+V here to paste).`}
           </p>
         </div>
         <div className="flex items-center gap-2">

@@ -301,13 +301,13 @@ describe('dynamic-specs helpers', () => {
       validateProductCore({
         name: 'Dome Camera',
         status: 'published',
-        imageCount: 1,
+        imageCount: 0,
         mrpPaise: 0,
         offerPricePaise: 0,
         dynamicAttrs: [],
         specifications: {},
       }),
-    ).toContain('at least 2 images');
+    ).toContain('at least 1');
 
     expect(
       validateProductCore({

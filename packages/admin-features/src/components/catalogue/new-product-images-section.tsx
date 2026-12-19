@@ -3,6 +3,7 @@
 import React, { useRef, useState } from 'react';
 import { PRODUCT_IMAGE_LIMITS } from '@palnadu/contracts';
 import { InlineAlert } from '@palnadu/ui/inline-alert';
+import { filterValidImageFiles } from '../../lib/image-clipboard';
 
 export interface StagedImage {
   id: string;
@@ -23,9 +24,6 @@ export interface NewProductImagesSectionProps {
   disabled?: boolean;
 }
 
-const MAX_IMAGE_SIZE_BYTES = 10 * 1024 * 1024; // 10MB
-const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif']);
-
 export function NewProductImagesSection({
   stagedImages,
   onAddImages,
@@ -36,46 +34,45 @@ export function NewProductImagesSection({
 }: NewProductImagesSectionProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [selectionNotice, setSelectionNotice] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
   const atMax = stagedImages.length >= PRODUCT_IMAGE_LIMITS.MAX_PER_PRODUCT;
+
+  const processFiles = (files: readonly File[]) => {
+    if (files.length === 0) return;
+    const { validFiles, notice } = filterValidImageFiles(files, stagedImages.length);
+    setSelectionNotice(notice);
+    if (validFiles.length > 0) onAddImages(validFiles);
+  };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files || e.target.files.length === 0) return;
-    const validFiles: File[] = [];
-    const rejected: string[] = [];
-    for (const f of Array.from(e.target.files)) {
-      if (!ALLOWED_MIME_TYPES.has(f.type)) {
-        rejected.push(`${f.name} (unsupported format)`);
-        continue;
-      }
-      if (f.size > MAX_IMAGE_SIZE_BYTES) {
-        rejected.push(`${f.name} (exceeds 10 MB)`);
-        continue;
-      }
-      validFiles.push(f);
-    }
-    const remainingSlots = Math.max(0, PRODUCT_IMAGE_LIMITS.MAX_PER_PRODUCT - stagedImages.length);
-    if (validFiles.length > remainingSlots) {
-      rejected.push(
-        `${validFiles.length - remainingSlots} file(s) over max ${PRODUCT_IMAGE_LIMITS.MAX_PER_PRODUCT}`,
-      );
-    }
-    setSelectionNotice(
-      rejected.length > 0
-        ? `Skipped: ${rejected.join(', ')}. Allowed: JPEG, PNG, WebP, AVIF up to 10 MB.`
-        : null,
-    );
-    if (validFiles.length > 0 && remainingSlots > 0) {
-      onAddImages(validFiles.slice(0, remainingSlots));
-    }
+    processFiles(Array.from(e.target.files));
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
   return (
-    <div className="space-y-3">
+    <div
+      onDragOver={(e) => {
+        if (disabled || atMax) return;
+        e.preventDefault();
+        setIsDragging(true);
+      }}
+      onDragLeave={() => setIsDragging(false)}
+      onDrop={(e) => {
+        e.preventDefault();
+        setIsDragging(false);
+        if (disabled || atMax) return;
+        processFiles(Array.from(e.dataTransfer.files));
+      }}
+      className={`space-y-3 rounded-lg transition ${
+        isDragging ? 'bg-emerald-50/60 p-2 ring-2 ring-emerald-500 ring-dashed' : ''
+      }`}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-slate-500">
-          {stagedImages.length}/{PRODUCT_IMAGE_LIMITS.MAX_PER_PRODUCT} selected (2–8 required to
-          publish; JPEG, PNG, WebP, AVIF up to 10 MB).
+          {stagedImages.length}/{PRODUCT_IMAGE_LIMITS.MAX_PER_PRODUCT} selected (
+          {PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED}–{PRODUCT_IMAGE_LIMITS.MAX_PER_PRODUCT} required
+          to publish; drop files or press Cmd/Ctrl+V to paste).
         </p>
         <input
           ref={fileInputRef}

@@ -166,7 +166,7 @@ describe('Admin mobile CTA centralization and visibility', () => {
     );
     expect(html).toContain('URL: /4mp-dome-camera');
     expect(html).toContain('Pricing &amp; Discounts (optional)');
-    expect(html).toContain('Unit, Model &amp; Description (optional)');
+    expect(html).toContain('Unit &amp; Description (optional)');
     expect(html).not.toContain('+ Add Brand');
     expect(html).not.toContain('+ Add Category');
     expect(html).not.toContain('+ Add Field');

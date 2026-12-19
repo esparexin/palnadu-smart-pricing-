@@ -66,6 +66,13 @@ const QUICK_PRODUCT_PRESETS: readonly QuickPreset[] = [
     specDefaults: { 'recorder-type': 'nvr' },
   },
   {
+    id: 'cctv-poe-switch',
+    group: 'cctv',
+    label: 'PoE Switch',
+    categorySlugs: ['networking-equipment'],
+    specDefaults: { 'network-device-type': 'switch', 'port-speed': '100m' },
+  },
+  {
     id: 'smps',
     group: 'cctv',
     label: 'SMPS Power',

@@ -209,7 +209,7 @@ function hasConfiguredPricing(pricing: PricingState): boolean {
 
 function hasMoreProductDetails(props: ProductCoreFieldsProps): boolean {
   return (
-    Boolean(props.model || props.modelId || props.unitId || props.description.trim()) ||
+    Boolean(props.modelId || props.unitId || props.description.trim()) ||
     props.compatibleModelIds.length > 0
   );
 }
@@ -255,7 +255,7 @@ function CoreOptionalPanels({ props }: { props: ProductCoreFieldsProps }) {
         <PricingFields disabled={isDisabled} value={pricing} onChange={onPricingChange} />
       </CollapsibleSection>
 
-      <CollapsibleSection title="Unit, Model & Description (optional)" open={hasMoreDetails}>
+      <CollapsibleSection title="Unit & Description (optional)" open={hasMoreDetails}>
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
           <div className="lg:col-span-2">
             <MasterUnitModelFields
@@ -326,6 +326,8 @@ export function ProductCoreFields(props: ProductCoreFieldsProps) {
   const {
     name,
     onNameChange,
+    model,
+    onModelChange,
     brandId,
     onBrandChange,
     brands,
@@ -366,7 +368,7 @@ export function ProductCoreFields(props: ProductCoreFieldsProps) {
           />
         )}
 
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
           <FormField id="p-name" label="Product Name" required>
             {(controlProps) => (
               <input
@@ -382,7 +384,21 @@ export function ProductCoreFields(props: ProductCoreFieldsProps) {
             )}
           </FormField>
 
-          <div className="lg:col-span-2">
+          <FormField id="p-model" label="Model No">
+            {(controlProps) => (
+              <input
+                {...controlProps}
+                type="text"
+                disabled={isDisabled}
+                value={model}
+                onChange={(e) => onModelChange(e.target.value, '')}
+                placeholder="e.g. CP-URC-DC24PL2"
+                className={fieldInputClass(false)}
+              />
+            )}
+          </FormField>
+
+          <div className="md:col-span-2">
             <ProductClassificationSection
               brandId={brandId}
               onBrandChange={onBrandChange}

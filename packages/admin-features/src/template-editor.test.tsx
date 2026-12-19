@@ -303,6 +303,12 @@ describe('Form Template Editor and Preview components', () => {
         name: 'Other / Custom Products',
         slug: 'other-custom-products',
       },
+      {
+        ...SAMPLE_CATEGORY,
+        id: 'c6',
+        name: 'Laptops and Desktops',
+        slug: 'laptops-desktops',
+      },
     ];
     const unselectedHtml = renderToStaticMarkup(
       <QuickProductTypePicker
@@ -327,6 +333,7 @@ describe('Form Template Editor and Preview components', () => {
     );
     expect(cctvHtml).toContain('Dome Camera');
     expect(cctvHtml).toContain('PTZ Camera');
+    expect(cctvHtml).toContain('PoE Switch');
     expect(cctvHtml).toContain('SMPS Power');
     expect(cctvHtml).toContain('BNC Connector');
     expect(cctvHtml).toContain('CCTV / Network Cable');
@@ -335,6 +342,7 @@ describe('Form Template Editor and Preview components', () => {
     const relatedCctv = getRelatedCategoryIds('cctv', cats, []);
     expect(relatedCctv?.has(SAMPLE_CATEGORY.id)).toBe(true);
     expect(relatedCctv?.has('c2')).toBe(true);
-    expect(relatedCctv?.has('c4')).toBe(false);
+    expect(relatedCctv?.has('c4')).toBe(true);
+    expect(relatedCctv?.has('c6')).toBe(false);
   });
 });

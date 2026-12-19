@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import type { ImageResponse } from '@palnadu/contracts';
+import { PRODUCT_IMAGE_LIMITS, type ImageResponse } from '@palnadu/contracts';
 
 export interface ProductImageCardProps {
   img: ImageResponse;
@@ -103,7 +103,11 @@ export function ProductImageCard({
             type="button"
             disabled={isDeleteBlocked || isBusy}
             onClick={() => onDelete(img.id)}
-            title={isDeleteBlocked ? 'Published products require at least 2 images' : undefined}
+            title={
+              isDeleteBlocked
+                ? `Published products require at least ${PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED} image${PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED === 1 ? '' : 's'}`
+                : undefined
+            }
             className="touch-target text-red-600 hover:text-red-800 font-medium px-1.5 py-0.5 text-xs disabled:opacity-30"
           >
             Delete

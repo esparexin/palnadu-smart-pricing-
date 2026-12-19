@@ -73,72 +73,56 @@ export function MasterUnitModelFields({
           )}
         </FormField>
 
-        <div>
-          {!hasSelectableModels ? (
-            <FormField id="p-model" label="Model Number (optional)">
+        {hasSelectableModels && (
+          <div>
+            <FormField
+              id="p-model-select"
+              label="Master Model (optional)"
+              rightAction={
+                !modelId &&
+                !showCustomModel && (
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => setShowCustomModel(true)}
+                    className="inline-flex min-h-[32px] items-center rounded px-2 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-800"
+                  >
+                    Custom
+                  </button>
+                )
+              }
+            >
               {(controlProps) => (
-                <input
+                <select
                   {...controlProps}
-                  type="text"
                   disabled={disabled}
-                  value={model}
-                  onChange={(e) => onModelChange(e.target.value, '')}
-                  placeholder="e.g. DS-2CD2143"
+                  value={modelId}
+                  {...modelSelectProps}
                   className={fieldInputClass(false)}
-                />
+                >
+                  <option value="">None</option>
+                  {matchingModels.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.name}
+                      {m.modelNumber ? ` (${m.modelNumber})` : ''}
+                    </option>
+                  ))}
+                </select>
               )}
             </FormField>
-          ) : (
-            <>
-              <FormField
-                id="p-model-select"
-                label="Model (optional)"
-                rightAction={
-                  !modelId &&
-                  !showCustomModel && (
-                    <button
-                      type="button"
-                      disabled={disabled}
-                      onClick={() => setShowCustomModel(true)}
-                      className="inline-flex min-h-[32px] items-center rounded px-2 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-800"
-                    >
-                      Custom
-                    </button>
-                  )
-                }
-              >
-                {(controlProps) => (
-                  <select
-                    {...controlProps}
-                    disabled={disabled}
-                    value={modelId}
-                    {...modelSelectProps}
-                    className={fieldInputClass(false)}
-                  >
-                    <option value="">None</option>
-                    {matchingModels.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.name}
-                        {m.modelNumber ? ` (${m.modelNumber})` : ''}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </FormField>
-              {!modelId && showCustomModel && (
-                <input
-                  id="p-model"
-                  type="text"
-                  disabled={disabled}
-                  value={model}
-                  onChange={(e) => onModelChange(e.target.value, '')}
-                  placeholder="Custom model code (e.g. DS-2CD2143)"
-                  className={fieldInputClass(false, 'emerald', 'mt-2')}
-                />
-              )}
-            </>
-          )}
-        </div>
+            {!modelId && showCustomModel && (
+              <input
+                id="p-model-custom"
+                type="text"
+                disabled={disabled}
+                value={model}
+                onChange={(e) => onModelChange(e.target.value, '')}
+                placeholder="Custom model code (e.g. DS-2CD2143)"
+                className={fieldInputClass(false, 'emerald', 'mt-2')}
+              />
+            )}
+          </div>
+        )}
       </div>
 
       {compatibleModelIds.length > 0 && models.length > 0 && (
