@@ -235,8 +235,8 @@ export function ProductSpecsSection({
   const overflowAdditional = showInlineAdditional ? [] : additionalFields;
   const specGridClass =
     inlineFields.length > 8
-      ? 'grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6'
-      : 'grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4';
+      ? 'grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5'
+      : 'grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-4';
 
   return (
     <div className="space-y-3">
@@ -290,7 +290,7 @@ export function ProductSpecsSection({
                   ▾
                 </span>
               </summary>
-              <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6">
+              <div className="mt-3 grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
                 {overflowAdditional.map((field) => (
                   <DynamicSpecField
                     key={field.attributeId}

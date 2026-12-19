@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { getCategoryAncestorChain, type CategoryResponse } from '@palnadu/contracts';
 
 export type ProductGroupId = 'cctv-cameras' | 'cctv-accessories' | 'it-mobile' | 'network-other';
@@ -310,6 +310,7 @@ export function QuickProductTypePicker({
   onGroupChange,
   disabled = false,
   onSelectPreset,
+  onClearPreset,
 }: {
   categories: readonly CategoryResponse[];
   selectedCategoryIds: readonly string[];
@@ -318,6 +319,7 @@ export function QuickProductTypePicker({
   onGroupChange?: (group: ProductGroupId | null) => void;
   disabled?: boolean;
   onSelectPreset: (categoryId: string, specDefaults: Record<string, unknown>) => void;
+  onClearPreset?: () => void;
 }) {
   const matchedPresets = useMemo(
     () =>
@@ -330,21 +332,32 @@ export function QuickProductTypePicker({
     [categories],
   );
 
+  const selectionSignature = `${selectedCategoryIds.join(',')}|${JSON.stringify(specifications)}`;
   const [uncontrolledGroup, setUncontrolledGroup] = useState<ProductGroupId | null>(() =>
     inferGroupFromSelection(matchedPresets, selectedCategoryIds, categories, specifications),
   );
   const selectedGroup = controlledGroup !== undefined ? controlledGroup : uncontrolledGroup;
   const updateGroup = onGroupChange ?? setUncontrolledGroup;
+  const lastSignatureRef = useRef<string | null>(null);
 
   useEffect(() => {
+    if (lastSignatureRef.current === selectionSignature) return;
+    lastSignatureRef.current = selectionSignature;
     const inferred = inferGroupFromSelection(
       matchedPresets,
       selectedCategoryIds,
       categories,
       specifications,
     );
-    if (inferred && inferred !== selectedGroup) updateGroup(inferred);
-  }, [matchedPresets, selectedCategoryIds, categories, specifications, selectedGroup, updateGroup]);
+    if (inferred) updateGroup(inferred);
+  }, [
+    selectionSignature,
+    matchedPresets,
+    selectedCategoryIds,
+    categories,
+    specifications,
+    updateGroup,
+  ]);
 
   if (matchedPresets.length === 0) return null;
 
@@ -354,18 +367,30 @@ export function QuickProductTypePicker({
 
   return (
     <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50/70 p-3">
-      <div className="flex flex-wrap items-center justify-between gap-1">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs font-semibold text-slate-800">What kind of product is this?</span>
-        {selectedGroup && (
-          <button
-            type="button"
-            disabled={disabled}
-            onClick={() => updateGroup(null)}
-            className="text-[11px] font-medium text-slate-500 hover:text-slate-800"
-          >
-            Hide quick setup
-          </button>
-        )}
+        <div className="flex items-center gap-3">
+          {selectedCategoryIds.length > 0 && onClearPreset && (
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={onClearPreset}
+              className="text-[11px] font-medium text-red-600 hover:text-red-700"
+            >
+              Clear selection
+            </button>
+          )}
+          {selectedGroup && (
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => updateGroup(null)}
+              className="text-[11px] font-medium text-slate-500 hover:text-slate-800"
+            >
+              Hide quick setup
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="flex flex-wrap gap-1.5">
@@ -377,7 +402,7 @@ export function QuickProductTypePicker({
               type="button"
               disabled={disabled}
               aria-pressed={active}
-              onClick={() => updateGroup(active ? null : grp.id)}
+              onClick={() => updateGroup(grp.id)}
               className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
                 active
                   ? 'bg-slate-800 text-white'
@@ -406,7 +431,14 @@ export function QuickProductTypePicker({
                   key={preset.id}
                   type="button"
                   disabled={disabled}
-                  onClick={() => onSelectPreset(categoryId, preset.specDefaults)}
+                  onClick={() => {
+                    if (active && onClearPreset) {
+                      onClearPreset();
+                    } else {
+                      onSelectPreset(categoryId, preset.specDefaults);
+                    }
+                  }}
+                  title={active && onClearPreset ? 'Click again to deselect' : undefined}
                   className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
                     active
                       ? 'border border-emerald-600 bg-emerald-600 text-white'

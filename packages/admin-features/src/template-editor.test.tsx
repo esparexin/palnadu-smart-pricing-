@@ -344,8 +344,10 @@ describe('Form Template Editor and Preview components', () => {
         selectedCategoryIds={['c3']}
         specifications={{ 'cctv-accessory-type': 'bnc-connector' }}
         onSelectPreset={vi.fn()}
+        onClearPreset={vi.fn()}
       />,
     );
+    expect(accessoriesHtml).toContain('Clear selection');
     expect(accessoriesHtml).toContain('PoE Switch');
     expect(accessoriesHtml).toContain('SMPS Power');
     expect(accessoriesHtml).toContain('DC Adapter');

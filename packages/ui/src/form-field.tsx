@@ -77,7 +77,7 @@ export function FormField({
   const describedBy = buildFieldDescribedBy(id, Boolean(helperText), hasError);
 
   return (
-    <div>
+    <div className="min-w-0">
       <div className="flex items-center justify-between gap-2">
         <label htmlFor={id} className="block text-sm font-medium text-slate-700">
           {label}

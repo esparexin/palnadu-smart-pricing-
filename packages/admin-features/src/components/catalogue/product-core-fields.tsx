@@ -34,6 +34,7 @@ export interface ProductCoreFieldsProps {
   selectedCategoryIds: string[];
   onCategoryToggle: (id: string) => void;
   onQuickPreset?: (categoryId: string, specDefaults: Record<string, unknown>) => void;
+  onClearPreset?: () => void;
   onCategoryCreated: (cat: CategoryResponse) => void;
   templates?: FormTemplateDto[];
   templateId?: string | null;
@@ -187,6 +188,7 @@ export function ProductCoreFields(props: ProductCoreFieldsProps) {
     selectedCategoryIds,
     onCategoryToggle,
     onQuickPreset,
+    onClearPreset,
     onCategoryCreated,
     templates,
     templateId,
@@ -216,6 +218,7 @@ export function ProductCoreFields(props: ProductCoreFieldsProps) {
             onGroupChange={setSelectedGroup}
             disabled={isDisabled}
             onSelectPreset={onQuickPreset}
+            onClearPreset={onClearPreset}
           />
         )}
 

@@ -388,6 +388,13 @@ export default function ProductCreateWorkflow({
             }));
             focusFieldById('p-name');
           }}
+          onClearPreset={() => {
+            setDraft((prev) => ({
+              ...prev,
+              selectedCategoryIds: [],
+              specifications: {},
+            }));
+          }}
           onCategoryCreated={addCategory}
           templates={templates}
           templateId={draft.templateId}
