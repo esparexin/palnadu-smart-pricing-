@@ -92,6 +92,8 @@ function ProductDetailContent({
                 {product.description}
               </p>
             )}
+
+            <ProductSpecificationsTable product={product} sections="specs-only" compact />
           </div>
 
           <div className="space-y-3">
@@ -101,7 +103,7 @@ function ProductDetailContent({
         </div>
       </div>
 
-      <ProductSpecificationsTable product={product} />
+      <ProductSpecificationsTable product={product} sections="variants-only" />
       <ProductRecommendationsList productId={product.id} />
     </div>
   );

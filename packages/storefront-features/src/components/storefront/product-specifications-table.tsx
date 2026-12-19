@@ -3,26 +3,75 @@ import { formatProductSpecifications, type PublicProductDto } from '@palnadu/con
 
 export interface ProductSpecificationsTableProps {
   product: PublicProductDto;
+  sections?: 'all' | 'specs-only' | 'variants-only';
+  compact?: boolean;
 }
 
-export function ProductSpecificationsTable({ product }: ProductSpecificationsTableProps) {
-  const specs = formatProductSpecifications(product.specifications);
-  if (specs.length === 0 && product.variants.length === 0) {
+export function ProductSpecificationsTable({
+  product,
+  sections = 'all',
+  compact = false,
+}: ProductSpecificationsTableProps) {
+  const showSpecs = sections !== 'variants-only';
+  const showVariants = sections !== 'specs-only';
+  const specs = showSpecs ? formatProductSpecifications(product.specifications) : [];
+  const hasVariants = showVariants && product.variants.length > 0;
+
+  if (specs.length === 0 && !hasVariants) {
     return null;
   }
 
   return (
     <div className="space-y-4">
       {specs.length > 0 && (
-        <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-          <h2 className="text-base font-bold text-slate-900">Specifications</h2>
-          <dl className="mt-3 divide-y divide-slate-100 border-t border-slate-100">
+        <section
+          className={
+            compact
+              ? 'rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 sm:px-4 sm:py-3'
+              : 'rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5'
+          }
+        >
+          <h2
+            className={
+              compact
+                ? 'text-sm font-semibold text-slate-900'
+                : 'text-base font-bold text-slate-900'
+            }
+          >
+            Specifications
+          </h2>
+          <dl
+            className={
+              compact
+                ? 'mt-2 divide-y divide-slate-100 border-t border-slate-100'
+                : 'mt-3 divide-y divide-slate-100 border-t border-slate-100'
+            }
+          >
             {specs.map((row) => (
-              <div key={row.key} className="grid grid-cols-2 gap-2 py-2 sm:grid-cols-3 sm:gap-4">
-                <dt className="break-words text-xs font-medium text-slate-500 sm:text-sm">
+              <div
+                key={row.key}
+                className={
+                  compact
+                    ? 'grid grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] gap-3 py-1.5 text-xs sm:text-sm'
+                    : 'grid grid-cols-2 gap-2 py-2 sm:grid-cols-3 sm:gap-4'
+                }
+              >
+                <dt
+                  className={
+                    compact
+                      ? 'break-words font-medium text-slate-500'
+                      : 'break-words text-xs font-medium text-slate-500 sm:text-sm'
+                  }
+                >
                   {row.label}
                 </dt>
-                <dd className="break-words text-xs font-medium text-slate-900 sm:col-span-2 sm:text-sm">
+                <dd
+                  className={
+                    compact
+                      ? 'break-words font-medium text-slate-900'
+                      : 'break-words text-xs font-medium text-slate-900 sm:col-span-2 sm:text-sm'
+                  }
+                >
                   {row.value}
                 </dd>
               </div>
@@ -31,7 +80,7 @@ export function ProductSpecificationsTable({ product }: ProductSpecificationsTab
         </section>
       )}
 
-      {product.variants.length > 0 && (
+      {hasVariants && (
         <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
           <h2 className="text-base font-bold text-slate-900">Options</h2>
           <div className="mt-3 overflow-x-auto">
