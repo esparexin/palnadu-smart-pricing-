@@ -300,6 +300,13 @@ export default function ProductCreateWorkflow({
           categories={categories}
           selectedCategoryIds={draft.selectedCategoryIds}
           onCategoryToggle={toggleCategory}
+          onQuickPreset={(categoryId, specDefaults) =>
+            setDraft((prev) => ({
+              ...prev,
+              selectedCategoryIds: [categoryId],
+              specifications: { ...prev.specifications, ...specDefaults },
+            }))
+          }
           onCategoryCreated={addCategory}
           templates={templates}
           templateId={draft.templateId}

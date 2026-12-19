@@ -250,12 +250,13 @@ export function ProductSpecsSection({
           {onTemplateIdChange && templates.length > 0 && (
             <select
               aria-label="Form template"
+              title="Optional: choose a different field layout"
               disabled={disabled}
               value={templateId ?? ''}
               onChange={(e) => onTemplateIdChange(e.target.value || null)}
               className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-700"
             >
-              <option value="">Auto template</option>
+              <option value="">Fields: Auto (by category)</option>
               {templates.map((tpl) => (
                 <option key={tpl.id} value={tpl.id}>
                   {tpl.name}

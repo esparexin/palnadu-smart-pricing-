@@ -134,6 +134,13 @@
       "when": 1797523894629,
       "tag": "0018_product_form_templates",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797674639962,
+      "tag": "0019_accessory_conditionals",
+      "breakpoints": true
     }
   ]
 }

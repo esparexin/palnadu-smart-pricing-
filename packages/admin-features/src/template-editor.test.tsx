@@ -11,6 +11,7 @@ import { NotificationProvider } from '@palnadu/ui/notification-context';
 import { ConditionalRuleEditor } from './components/catalogue/conditional-rule-editor';
 import { toMasterAttributePayload } from './components/catalogue/attribute-form-fields';
 import { StagedVariantsSection } from './components/catalogue/staged-variants-section';
+import { QuickProductTypePicker } from './components/catalogue/quick-product-presets';
 import { VariantEditorFields } from './components/catalogue/variant-editor-fields';
 import { TemplatesTabPanel } from './components/master-data/templates-tab-panel';
 import {
@@ -280,5 +281,40 @@ describe('Form Template Editor and Preview components', () => {
     );
     expect(stagedHtml).toContain('CAM-4MP-28');
     expect(stagedHtml).toContain('lens-size: 2.8mm');
+  });
+
+  it('renders QuickProductTypePicker chips for camera, accessories, cable, storage, and other items', () => {
+    const cats: CategoryResponse[] = [
+      SAMPLE_CATEGORY,
+      { ...SAMPLE_CATEGORY, id: 'c2', name: 'DVR, NVR and XVR', slug: 'dvr-nvr-xvr' },
+      {
+        ...SAMPLE_CATEGORY,
+        id: 'c3',
+        name: 'CCTV Accessories, Power Supplies and Connectors',
+        slug: 'cctv-accessories-power-connectors',
+      },
+      { ...SAMPLE_CATEGORY, id: 'c4', name: 'Networking Equipment', slug: 'networking-equipment' },
+      {
+        ...SAMPLE_CATEGORY,
+        id: 'c5',
+        name: 'Other / Custom Products',
+        slug: 'other-custom-products',
+      },
+    ];
+    const html = renderToStaticMarkup(
+      <QuickProductTypePicker
+        categories={cats}
+        selectedCategoryIds={['c3']}
+        specifications={{ 'cctv-accessory-type': 'bnc-connector' }}
+        onSelectPreset={vi.fn()}
+      />,
+    );
+    expect(html).toContain('Quick Item Setup');
+    expect(html).toContain('Dome Camera');
+    expect(html).toContain('SMPS Power');
+    expect(html).toContain('BNC Connector');
+    expect(html).toContain('CCTV / Network Cable');
+    expect(html).toContain('Storage (HDD / SD)');
+    expect(html).toContain('Other Item');
   });
 });

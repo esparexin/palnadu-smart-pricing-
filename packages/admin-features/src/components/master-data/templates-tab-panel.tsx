@@ -29,6 +29,11 @@ export function TemplatesTabPanel({
 
   return (
     <div className="space-y-2.5">
+      <p className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs text-slate-600">
+        Templates automatically show the right specification fields in <strong>Add Product</strong>{' '}
+        when you select a category. Customize a copy only if your shop needs extra or different
+        fields.
+      </p>
       {templates.map((tpl) => {
         const essentialCount = tpl.fields.filter((f) => f.section === 'essential').length;
         const additionalCount = tpl.fields.length - essentialCount;

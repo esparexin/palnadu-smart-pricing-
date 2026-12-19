@@ -17,6 +17,7 @@ import { PricingFields, type PricingState } from '@palnadu/ui/pricing-fields';
 import { MasterUnitModelFields } from './master-unit-model-fields';
 import { ProductClassificationSection } from './product-classification-section';
 import { ProductSpecsSection } from './product-specs-section';
+import { QuickProductTypePicker } from './quick-product-presets';
 
 export interface ProductCoreFieldsProps {
   name: string;
@@ -30,6 +31,7 @@ export interface ProductCoreFieldsProps {
   categories: CategoryResponse[];
   selectedCategoryIds: string[];
   onCategoryToggle: (id: string) => void;
+  onQuickPreset?: (categoryId: string, specDefaults: Record<string, unknown>) => void;
   onCategoryCreated: (cat: CategoryResponse) => void;
   templates?: FormTemplateDto[];
   templateId?: string | null;
@@ -310,6 +312,7 @@ export function ProductCoreFields(props: ProductCoreFieldsProps) {
     categories,
     selectedCategoryIds,
     onCategoryToggle,
+    onQuickPreset,
     onCategoryCreated,
     templates,
     templateId,
@@ -325,6 +328,16 @@ export function ProductCoreFields(props: ProductCoreFieldsProps) {
   return (
     <div className="space-y-4">
       <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        {onQuickPreset && (
+          <QuickProductTypePicker
+            categories={categories}
+            selectedCategoryIds={selectedCategoryIds}
+            specifications={specifications}
+            disabled={isDisabled}
+            onSelectPreset={onQuickPreset}
+          />
+        )}
+
         <FormField id="p-name" label="Product Name" required>
           {(controlProps) => (
             <input
