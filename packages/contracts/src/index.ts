@@ -29,6 +29,7 @@ export * from './master-data-helpers.js';
 export * from './form-templates.js';
 export * from './form-template-resolution.js';
 export * from './form-template-validation.js';
+export * from './specification-labels.js';
 export * from './quotations.js';
 export * from './guest-quotations.js';
 export * from './company-settings.js';
