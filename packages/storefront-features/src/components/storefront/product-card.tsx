@@ -24,7 +24,7 @@ export const ProductCard = React.memo(function ProductCard({
   product,
   priority,
 }: ProductCardProps) {
-  const { added, inBasket: isInBasket, add } = useQuoteItem(product);
+  const { added, inBasket: isInBasket, cartQuantity, add, setCartQuantity } = useQuoteItem(product);
   const { href } = useShop();
   const productUrl = href(`/products/${product.slug}`);
 
@@ -85,6 +85,26 @@ export const ProductCard = React.memo(function ProductCard({
             >
               Choose Option ({product.variants.length})
             </Link>
+          ) : isInBasket ? (
+            <div className="flex min-h-[44px] items-center justify-between rounded-lg border border-blue-600 bg-blue-50 text-xs font-semibold text-blue-700 sm:min-h-[36px]">
+              <button
+                type="button"
+                onClick={() => setCartQuantity(cartQuantity - 1)}
+                aria-label={`Decrease quantity for ${product.name}`}
+                className="flex h-full min-h-[44px] min-w-[38px] items-center justify-center rounded-l-lg hover:bg-blue-100 sm:min-h-[36px]"
+              >
+                -
+              </button>
+              <span className="truncate px-1">{cartQuantity} in Cart</span>
+              <button
+                type="button"
+                onClick={() => setCartQuantity(cartQuantity + 1)}
+                aria-label={`Increase quantity for ${product.name}`}
+                className="flex h-full min-h-[44px] min-w-[38px] items-center justify-center rounded-r-lg hover:bg-blue-100 sm:min-h-[36px]"
+              >
+                +
+              </button>
+            </div>
           ) : (
             <button
               type="button"
@@ -92,7 +112,7 @@ export const ProductCard = React.memo(function ProductCard({
               aria-live="polite"
               className="flex min-h-[44px] w-full items-center justify-center rounded-lg bg-blue-600 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:min-h-[36px]"
             >
-              {added ? 'Added' : isInBasket ? '+ Add More' : 'Add to Quote'}
+              {added ? 'Added' : 'Add to Quote'}
             </button>
           )}
         </div>
