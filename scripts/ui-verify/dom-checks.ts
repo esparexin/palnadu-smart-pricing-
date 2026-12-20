@@ -58,6 +58,7 @@ export interface DomAuditResult {
   h1Count: number;
   hasSkipLink: boolean;
   unlabeledButtons: string[];
+  unlabeledInputs: string[];
   brokenImages: number;
   clippedControls: string[];
   overlaps: string[];
@@ -81,9 +82,16 @@ export const DOM_AUDIT_EXPRESSION = `(() => {
   const hasSkipLink = Boolean(document.querySelector('a.skip-link, a[href="#main-content"]'));
 
   const unlabeledButtons = [];
+  const unlabeledInputs = [];
   const clippedControls = [];
   const smallTouchTargets = [];
   const interactiveBoxes = [];
+
+  const hasAccessibleName = (el) => {
+    if (el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || el.getAttribute('title')) return true;
+    if (el.closest('label')) return true;
+    return Boolean(el.id && document.querySelector('label[for="' + CSS.escape(el.id) + '"]'));
+  };
 
   for (const el of document.querySelectorAll('button, a, input, select, textarea')) {
     if (!isVisible(el)) continue;
@@ -91,6 +99,9 @@ export const DOM_AUDIT_EXPRESSION = `(() => {
     const tag = el.tagName.toLowerCase();
     const label = (el.getAttribute('aria-label') || el.getAttribute('title') || el.textContent || '').trim();
     if (tag === 'button' && !label) unlabeledButtons.push(el.outerHTML.slice(0, 80));
+    if ((tag === 'input' || tag === 'select' || tag === 'textarea') && el.getAttribute('type') !== 'hidden' && !hasAccessibleName(el)) {
+      unlabeledInputs.push(el.outerHTML.slice(0, 80));
+    }
 
     if (r.right > vw + 2 || r.left < -2) {
       clippedControls.push(tag + ':' + label.slice(0, 30) + ' (x=' + Math.round(r.left) + '..' + Math.round(r.right) + ', vw=' + vw + ')');
@@ -136,6 +147,7 @@ export const DOM_AUDIT_EXPRESSION = `(() => {
     h1Count,
     hasSkipLink,
     unlabeledButtons,
+    unlabeledInputs,
     brokenImages,
     clippedControls,
     overlaps,
@@ -151,9 +163,12 @@ export function assertDomAuditClean(
   const issues: string[] = [];
   if (res.overflowPx > 0) issues.push(`${context}: horizontal overflow ${res.overflowPx}px`);
   if (!res.hasMain) issues.push(`${context}: missing <main> landmark`);
+  if (!res.hasSkipLink) issues.push(`${context}: missing skip-navigation link`);
   if (strictH1 && res.h1Count < 1) issues.push(`${context}: missing visible <h1>`);
   if (res.unlabeledButtons.length > 0)
     issues.push(`${context}: unlabeled buttons ${res.unlabeledButtons.join('; ')}`);
+  if (res.unlabeledInputs.length > 0)
+    issues.push(`${context}: unlabeled form controls ${res.unlabeledInputs.join('; ')}`);
   if (res.brokenImages > 0) issues.push(`${context}: ${res.brokenImages} broken visible images`);
   if (res.clippedControls.length > 0)
     issues.push(`${context}: clipped controls ${res.clippedControls.slice(0, 3).join('; ')}`);

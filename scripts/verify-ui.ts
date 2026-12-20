@@ -1,6 +1,7 @@
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
-import { dirname, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launchHeadlessBrowser, type CdpSession } from './ui-verify/cdp-client.js';
 import {
@@ -132,6 +133,13 @@ async function verifyAppViewports(
       const audit = await page.eval<DomAuditResult>(DOM_AUDIT_EXPRESSION);
       checks++;
       issues.push(...assertDomAuditClean(`${app} ${route} @${vp.name}`, audit));
+      if (process.env.UI_VERIFY_SCREENSHOT_DIR) {
+        const slug = `${app}-${route.replaceAll('/', '_').replace(/^_/, '') || 'root'}-${vp.name}.png`;
+        writeFileSync(
+          join(process.env.UI_VERIFY_SCREENSHOT_DIR, slug),
+          await page.captureScreenshot(),
+        );
+      }
       if (page.errors.length > 0) {
         issues.push(`${app} ${route} @${vp.name}: ${page.errors.join(' | ')}`);
       }
@@ -144,11 +152,14 @@ async function runVerification(): Promise<void> {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
   const apiServer = await startFixtureApiServer();
   const servers: Array<{ app: string; url: string; close: () => void }> = [];
-  const browser = await launchHeadlessBrowser();
+  let browser: Awaited<ReturnType<typeof launchHeadlessBrowser>> | undefined;
   const issues: string[] = [];
   let checks = 0;
 
   try {
+    if (process.env.UI_VERIFY_SCREENSHOT_DIR) {
+      mkdirSync(process.env.UI_VERIFY_SCREENSHOT_DIR, { recursive: true });
+    }
     execFileSync(
       'pnpm',
       [
@@ -166,6 +177,7 @@ async function runVerification(): Promise<void> {
         stdio: 'inherit',
       },
     );
+    browser = await launchHeadlessBrowser();
     for (const entry of APP_ROUTE_MATRIX) {
       const srv = await startNextApp(root, entry.dir, apiServer.url);
       servers.push({ app: entry.app, ...srv });
@@ -185,7 +197,7 @@ async function runVerification(): Promise<void> {
       await page.close();
     }
   } finally {
-    await browser.close();
+    await browser?.close();
     for (const srv of servers) srv.close();
     await apiServer.close();
   }

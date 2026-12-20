@@ -3,24 +3,33 @@ import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+const PLAYWRIGHT_SUBPATHS = [
+  'chrome-headless-shell-mac-arm64/chrome-headless-shell',
+  'chrome-headless-shell-linux-x64/chrome-headless-shell',
+  'chrome-headless-shell-linux-arm64/chrome-headless-shell',
+  'chrome-linux/chrome',
+  'chrome-linux64/chrome',
+  'chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing',
+  'chrome-mac/Chromium.app/Contents/MacOS/Chromium',
+] as const;
+
 export function resolveChromeBinary(): string {
   if (process.env.CHROME_PATH && existsSync(process.env.CHROME_PATH))
     return process.env.CHROME_PATH;
-  const cacheDir = join(homedir(), 'Library/Caches/ms-playwright');
-  if (existsSync(cacheDir)) {
-    const shells = readdirSync(cacheDir)
-      .filter((d) => d.startsWith('chromium_headless_shell-'))
+  const cacheDirs = [
+    process.env.PLAYWRIGHT_BROWSERS_PATH,
+    join(homedir(), '.cache/ms-playwright'),
+    join(homedir(), 'Library/Caches/ms-playwright'),
+  ];
+  for (const cacheDir of cacheDirs) {
+    if (!cacheDir || !existsSync(cacheDir)) continue;
+    const dirs = readdirSync(cacheDir)
+      .filter((d) => d.startsWith('chromium_headless_shell-') || d.startsWith('chromium-'))
       .sort()
       .reverse();
-    for (const dir of shells) {
-      for (const sub of [
-        'chrome-headless-shell-mac-arm64/chrome-headless-shell',
-        'chrome-headless-shell-linux-x64/chrome-headless-shell',
-      ]) {
-        const candidate = join(cacheDir, dir, sub);
-        if (existsSync(candidate)) return candidate;
-      }
-    }
+    for (const dir of dirs)
+      for (const sub of PLAYWRIGHT_SUBPATHS)
+        if (existsSync(join(cacheDir, dir, sub))) return join(cacheDir, dir, sub);
   }
   const macChrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
   if (existsSync(macChrome)) return macChrome;
@@ -71,6 +80,12 @@ export class CdpSession {
         if (entry.level === 'error') this.errors.push(`Console error: ${entry.text ?? 'unknown'}`);
       }
     });
+    const rejectPending = (reason: string) => {
+      for (const p of this.pending.values()) p.reject(new Error(reason));
+      this.pending.clear();
+    };
+    ws.addEventListener('close', () => rejectPending('CDP socket closed'));
+    ws.addEventListener('error', () => rejectPending('CDP socket error'));
   }
 
   public static async connect(wsUrl: string): Promise<CdpSession> {
@@ -91,9 +106,27 @@ export class CdpSession {
   public send(method: string, params: Record<string, unknown> = {}): Promise<unknown> {
     const id = this.nextId++;
     return new Promise((resolve, reject) => {
-      this.pending.set(id, { resolve, reject });
+      const timer = setTimeout(() => {
+        this.pending.delete(id);
+        reject(new Error(`CDP command timed out: ${method}`));
+      }, 30_000);
+      this.pending.set(id, {
+        resolve: (v) => {
+          clearTimeout(timer);
+          resolve(v);
+        },
+        reject: (e) => {
+          clearTimeout(timer);
+          reject(e);
+        },
+      });
       this.ws.send(JSON.stringify({ id, method, params }));
     });
+  }
+
+  public async captureScreenshot(): Promise<Buffer> {
+    const res = (await this.send('Page.captureScreenshot', { format: 'png' })) as { data: string };
+    return Buffer.from(res.data, 'base64');
   }
 
   public async setViewport(width: number, height: number): Promise<void> {
@@ -107,18 +140,20 @@ export class CdpSession {
 
   public async navigate(url: string): Promise<void> {
     this.errors.length = 0;
+    const expected = new URL(url).origin + new URL(url).pathname;
     await this.send('Page.navigate', { url });
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 80; i++) {
       const settled = await this.eval<boolean>(`(() => {
+        if (location.origin + location.pathname !== ${JSON.stringify(expected)}) return false;
         if (document.readyState !== 'complete') return false;
-        const txt = document.body?.innerText || '';
-        if (txt.includes('Authenticating session...')) return false;
-        if (!document.querySelector('main')) return false;
-        const busy = document.querySelector('[aria-busy="true"]');
-        return !busy;
+        if ((document.body?.innerText || '').includes('Authenticating session...')) return false;
+        const main = document.querySelector('main');
+        if (!main || main.closest('[hidden]')) return false;
+        const r = main.getBoundingClientRect();
+        return r.width > 0 && r.height > 0 && !document.querySelector('[aria-busy="true"]');
       })()`);
       if (settled) break;
-      await new Promise((r) => setTimeout(r, 120));
+      await new Promise((r) => setTimeout(r, 100));
     }
     await new Promise((r) => setTimeout(r, 150));
   }
@@ -151,19 +186,16 @@ export async function launchHeadlessBrowser(): Promise<{
 }> {
   const binary = resolveChromeBinary();
   const userDataDir = mkdtempSync(join(tmpdir(), 'palnadu-cdp-'));
-  const proc: ChildProcess = spawn(
-    binary,
-    [
-      '--headless=new',
-      '--disable-gpu',
-      '--no-sandbox',
-      '--disable-dev-shm-usage',
-      '--remote-debugging-port=0',
-      `--user-data-dir=${userDataDir}`,
-      'about:blank',
-    ],
-    { stdio: ['ignore', 'ignore', 'pipe'] },
-  );
+  const args = [
+    '--headless=new',
+    '--disable-gpu',
+    '--no-sandbox',
+    '--disable-dev-shm-usage',
+    '--remote-debugging-port=0',
+    `--user-data-dir=${userDataDir}`,
+    'about:blank',
+  ];
+  const proc: ChildProcess = spawn(binary, args, { stdio: ['ignore', 'ignore', 'pipe'] });
 
   const wsBase = await new Promise<string>((resolve, reject) => {
     const timer = setTimeout(

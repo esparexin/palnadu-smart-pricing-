@@ -53,11 +53,12 @@ describe('UI verification suite contracts', () => {
       h1Count: 0,
       hasSkipLink: false,
       unlabeledButtons: ['<button></button>'],
+      unlabeledInputs: ['<input type="text">'],
       brokenImages: 1,
       clippedControls: ['button:Submit'],
       overlaps: ['a:Cart <-> button:Menu'],
       smallTouchTargets: ['button:Add (40x32)'],
     });
-    expect(issues).toHaveLength(8);
+    expect(issues).toHaveLength(10);
   });
 });
