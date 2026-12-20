@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type {
   BrandResponse,
   CategoryResponse,
+  FormTemplateDto,
   MasterModelDto,
   MasterUnitDto,
 } from '@palnadu/contracts';
@@ -15,6 +16,7 @@ export function useCatalogueMasters() {
   const [categories, setCategories] = useState<CategoryResponse[]>([]);
   const [units, setUnits] = useState<MasterUnitDto[]>([]);
   const [models, setModels] = useState<MasterModelDto[]>([]);
+  const [templates, setTemplates] = useState<FormTemplateDto[]>([]);
   const [isLoadingMasters, setIsLoadingMasters] = useState(true);
   const [mastersError, setMastersError] = useState<string | null>(null);
 
@@ -22,7 +24,7 @@ export function useCatalogueMasters() {
     setIsLoadingMasters(true);
     setMastersError(null);
     try {
-      const [allBrands, allCategories, allUnits, allModels] = await Promise.all([
+      const [allBrands, allCategories, allUnits, allModels, allTemplates] = await Promise.all([
         fetchAllPaginated<BrandResponse>((offset, limit) =>
           apiClient.catalogue.listBrands({ limit, offset }),
         ),
@@ -35,11 +37,15 @@ export function useCatalogueMasters() {
         fetchAllPaginated<MasterModelDto>((offset, limit) =>
           apiClient.masterData.listModels({ limit, offset }),
         ),
+        fetchAllPaginated<FormTemplateDto>((offset, limit) =>
+          apiClient.masterData.templates.list({ limit, offset }),
+        ),
       ]);
       setBrands(allBrands);
       setCategories(allCategories);
       setUnits(allUnits);
       setModels(allModels);
+      setTemplates(allTemplates);
     } catch (err: unknown) {
       setMastersError(err instanceof Error ? err.message : 'Failed to load brands and categories');
     } finally {
@@ -64,6 +70,7 @@ export function useCatalogueMasters() {
     categories,
     units,
     models,
+    templates,
     isLoadingMasters,
     mastersError,
     reloadMasters,

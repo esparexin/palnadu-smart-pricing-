@@ -144,6 +144,7 @@ export const AdminProductUpdateSchema = z
   .object({
     brandId: z.string().uuid().nullable().optional(),
     categoryIds: z.array(z.string().uuid()).optional(),
+    templateId: z.string().uuid().nullable().optional(),
     name: z.string().trim().min(1).max(255).optional(),
     slug: SlugSchema.optional(),
     model: z.string().trim().max(100).nullable().optional(),
@@ -171,6 +172,7 @@ export const AdminProductListItemSchema = z
   .object({
     id: z.string().uuid(),
     brandId: z.string().uuid().nullable(),
+    templateId: z.string().uuid().nullable().optional(),
     name: z.string(),
     slug: z.string(),
     model: z.string().nullable(),
@@ -196,6 +198,7 @@ export const AdminProductDetailResponseSchema = z
   .object({
     id: z.string().uuid(),
     brandId: z.string().uuid().nullable(),
+    templateId: z.string().uuid().nullable().optional(),
     name: z.string(),
     slug: z.string(),
     model: z.string().nullable(),

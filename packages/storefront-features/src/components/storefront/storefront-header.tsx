@@ -3,29 +3,11 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { MobileNavDrawer } from '@palnadu/ui/mobile-nav-drawer';
 import { useBasket } from '../../context/basket-context';
 import { useShop } from '../../context/shop-context';
+import { StorefrontHeaderActions } from './storefront-header-actions';
+import { ShopMark, StorefrontMobileMenu } from './storefront-header-parts';
 import { isStorefrontNavActive, STOREFRONT_NAV_ITEMS } from './storefront-nav';
-
-function ShopMark({ logoUrl, displayName }: { logoUrl?: string | null; displayName: string }) {
-  if (logoUrl) {
-    return (
-      <img
-        src={logoUrl}
-        alt={`${displayName} logo`}
-        width={32}
-        height={32}
-        className="h-8 w-8 shrink-0 rounded-lg border border-slate-200 bg-white object-contain"
-      />
-    );
-  }
-  return (
-    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-sm font-bold text-white">
-      {displayName.charAt(0).toUpperCase()}
-    </span>
-  );
-}
 
 export function StorefrontHeader({ catalogue = false }: { catalogue?: boolean }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -72,103 +54,29 @@ export function StorefrontHeader({ catalogue = false }: { catalogue?: boolean })
             })}
           </nav>
 
-          <div className="flex shrink-0 items-center gap-2">
-            {!catalogue && (
-              <button
-                type="button"
-                onClick={() => router.push(href('/?focus=search'))}
-                aria-label="Search products"
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 md:hidden"
-              >
-                <svg
-                  className="h-5 w-5"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  aria-hidden="true"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                  />
-                </svg>
-              </button>
-            )}
-
-            <Link
-              href={basketPath}
-              aria-current={isBasket ? 'page' : undefined}
-              className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
-                isBasket
-                  ? 'border-blue-600 bg-blue-50 text-blue-700'
-                  : 'border-slate-200 bg-slate-50 text-slate-800 hover:border-blue-400 hover:bg-blue-50/50'
-              }`}
-            >
-              <span>Basket</span>
-              {isMounted && itemCount > 0 && (
-                <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-blue-600 px-1.5 text-xs font-bold text-white">
-                  {itemCount}
-                </span>
-              )}
-            </Link>
-
-            <button
-              type="button"
-              onClick={() => setMenuOpen(true)}
-              aria-expanded={menuOpen}
-              aria-label="Open navigation menu"
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 md:hidden"
-            >
-              <svg
-                className="h-5 w-5"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                aria-hidden="true"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M4 6h16M4 12h16M4 18h16"
-                />
-              </svg>
-            </button>
-          </div>
+          <StorefrontHeaderActions
+            catalogue={catalogue}
+            basketPath={basketPath}
+            isBasket={isBasket}
+            isMounted={isMounted}
+            itemCount={itemCount}
+            menuOpen={menuOpen}
+            href={href}
+            onSearch={() => router.push(href('/?focus=search'))}
+            onOpenMenu={() => setMenuOpen(true)}
+          />
         </div>
       </header>
 
-      <MobileNavDrawer open={menuOpen} title={displayName} onClose={() => setMenuOpen(false)}>
-        <nav aria-label="Mobile" className="flex flex-col gap-1">
-          {STOREFRONT_NAV_ITEMS.map((item) => {
-            const targetPath = href(item.subPath);
-            const active = isStorefrontNavActive(pathname, targetPath, item.exact);
-            const isBasketItem = item.subPath === '/basket';
-            return (
-              <Link
-                key={item.subPath}
-                href={targetPath}
-                aria-current={active ? 'page' : undefined}
-                onClick={() => setMenuOpen(false)}
-                className={`flex min-h-[44px] items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition ${
-                  active
-                    ? 'bg-blue-50 font-semibold text-blue-700'
-                    : 'text-slate-800 hover:bg-slate-100'
-                }`}
-              >
-                <span>{item.mobileLabel ?? item.label}</span>
-                {isBasketItem && isMounted && itemCount > 0 && (
-                  <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-blue-600 px-1.5 text-xs font-bold text-white">
-                    {itemCount}
-                  </span>
-                )}
-              </Link>
-            );
-          })}
-        </nav>
-      </MobileNavDrawer>
+      <StorefrontMobileMenu
+        open={menuOpen}
+        displayName={displayName}
+        pathname={pathname}
+        itemCount={itemCount}
+        isMounted={isMounted}
+        href={href}
+        onClose={() => setMenuOpen(false)}
+      />
     </>
   );
 }

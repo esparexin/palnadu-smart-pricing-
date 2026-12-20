@@ -3,7 +3,7 @@ import {
   extractServerFieldErrors,
   validateAllFields,
   validateSingleField,
-} from './use-form-validation.js';
+} from './form-validation-helpers.js';
 
 describe('useFormValidation helpers', () => {
   const validators = {

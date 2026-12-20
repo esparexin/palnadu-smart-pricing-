@@ -1,12 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
-import { WorkflowDialog } from '@palnadu/ui/workflow-dialog';
-import ProductDetailWorkflow from '../components/workflows/product-detail';
-import ProductCreateWorkflow from '../components/workflows/product-create';
-import { buildDuplicateDraft, type ProductFormDraft } from '../lib/dynamic-specs';
-
+import { useRouter } from 'next/navigation';
 import {
   PERMISSION_GROUPS,
   type AdminProductListItem,
@@ -14,299 +9,22 @@ import {
   type ProductStatus,
 } from '@palnadu/contracts';
 import { apiClient } from '@palnadu/api-client';
-import { EmptyState } from '@palnadu/ui/empty-state';
-import { ErrorState } from '@palnadu/ui/error-state';
-import { LoadingState } from '@palnadu/ui/loading-state';
 import { ConfirmDialog } from '@palnadu/ui/confirm-dialog';
 import { MobileActionBar } from '@palnadu/ui/mobile-action-bar';
 import { useNotification } from '@palnadu/ui/notification-context';
-import { useAuth } from '../context/auth-context';
 import { ProductFiltersBar } from '../components/catalogue/product-filters-bar';
+import { ProductMobileCard, ProductTableRow } from '../components/catalogue/product-list-items';
+import {
+  CreateProductLink,
+  ProductsFeedbackState,
+} from '../components/catalogue/products-list-feedback';
+import { useAuth } from '../context/auth-context';
 import { fetchAllPaginated } from '../lib/catalogue-pagination';
 
-function statusBadgeClass(status: AdminProductListItem['status']): string {
-  if (status === 'published') return 'bg-emerald-50 text-emerald-700';
-  if (status === 'draft') return 'bg-slate-100 text-slate-700';
-  return 'bg-amber-50 text-amber-800';
-}
-
-function ProductMobileCard({
-  product: p,
-  brandName,
-  onOpen,
-  onDuplicate,
-  onDelete,
-}: {
-  product: AdminProductListItem;
-  brandName?: string;
-  onOpen: (id: string) => void;
-  onDuplicate: (id: string) => void;
-  onDelete: (product: AdminProductListItem) => void;
-}) {
-  return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-3">
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0 flex-1">
-          <button
-            type="button"
-            onClick={() => onOpen(p.id)}
-            className="text-left font-semibold text-sm text-slate-900 hover:text-emerald-700 focus:outline-none focus-visible:underline break-words"
-          >
-            {p.name}
-          </button>
-          <div className="mt-0.5 font-mono text-xs text-slate-500 break-all">
-            {p.model ? `${p.model} · ` : ''}
-            {p.slug}
-          </div>
-        </div>
-        <span
-          className={`shrink-0 inline-flex items-center rounded-full px-2.5 py-0.5 font-medium text-xs capitalize ${statusBadgeClass(p.status)}`}
-        >
-          {p.status}
-        </span>
-      </div>
-      <div className="flex items-center justify-between text-xs border-t border-slate-100 pt-2.5">
-        <span className="text-slate-600">{brandName ?? 'No brand'}</span>
-        <span className="font-mono font-semibold text-slate-900">
-          ₹{(p.offerPricePaise / 100).toFixed(2)}
-        </span>
-      </div>
-      <div className="flex items-center justify-end gap-2" onClick={(e) => e.stopPropagation()}>
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onDuplicate(p.id);
-          }}
-          className="touch-target inline-flex items-center rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-        >
-          Duplicate
-        </button>
-        <Link
-          href={`/admin/products/${p.id}`}
-          onClick={(e) => {
-            e.stopPropagation();
-            if (!e.metaKey && !e.ctrlKey && !e.shiftKey) {
-              e.preventDefault();
-              onOpen(p.id);
-            }
-          }}
-          className="touch-target inline-flex items-center rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-50"
-        >
-          Edit
-        </Link>
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onDelete(p);
-          }}
-          className="touch-target inline-flex items-center rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50"
-        >
-          Delete
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function ProductTableRow({
-  product: p,
-  brandName,
-  onOpen,
-  onDuplicate,
-  onDelete,
-}: {
-  product: AdminProductListItem;
-  brandName?: string;
-  onOpen: (id: string) => void;
-  onDuplicate: (id: string) => void;
-  onDelete: (product: AdminProductListItem) => void;
-}) {
-  return (
-    <tr onClick={() => onOpen(p.id)} className="hover:bg-slate-50/80 cursor-pointer transition">
-      <td className="px-6 py-4">
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onOpen(p.id);
-          }}
-          className="text-left font-semibold text-slate-900 hover:text-emerald-700 transition focus:outline-none focus-visible:underline break-words"
-        >
-          {p.name}
-        </button>
-        <div className="font-mono text-xs text-slate-400 break-all">
-          {p.model ? `Model: ${p.model} | ` : ''}slug: {p.slug}
-        </div>
-      </td>
-      <td className="px-6 py-4 text-xs text-slate-600">
-        {brandName ? (
-          <span className="font-medium text-slate-800">{brandName}</span>
-        ) : (
-          <span className="text-slate-400 italic">—</span>
-        )}
-      </td>
-      <td className="px-6 py-4">
-        <span
-          className={`inline-flex items-center rounded-full px-2.5 py-0.5 font-medium text-xs capitalize ${statusBadgeClass(p.status)}`}
-        >
-          {p.status}
-        </span>
-      </td>
-      <td className="px-6 py-4 font-mono text-xs">
-        <div className="font-semibold text-slate-900">₹{(p.offerPricePaise / 100).toFixed(2)}</div>
-        {p.mrpPaise > 0 && (
-          <div className="text-[11px] text-slate-400 line-through">
-            MRP ₹{(p.mrpPaise / 100).toFixed(2)}
-          </div>
-        )}
-      </td>
-      <td className="px-6 py-4 text-right" onClick={(e) => e.stopPropagation()}>
-        <div className="inline-flex items-center gap-2">
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onDuplicate(p.id);
-            }}
-            className="touch-target rounded px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
-          >
-            Duplicate
-          </button>
-          <Link
-            href={`/admin/products/${p.id}`}
-            onClick={(e) => {
-              e.stopPropagation();
-              if (!e.metaKey && !e.ctrlKey && !e.shiftKey) {
-                e.preventDefault();
-                onOpen(p.id);
-              }
-            }}
-            className="touch-target rounded px-2.5 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-50"
-          >
-            Edit
-          </Link>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onDelete(p);
-            }}
-            className="touch-target rounded px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-50"
-          >
-            Delete
-          </button>
-        </div>
-      </td>
-    </tr>
-  );
-}
-
-function CreateProductLink({ className, onOpen }: { className: string; onOpen: () => void }) {
-  return (
-    <Link
-      href="/admin/products/new"
-      onClick={(event) => {
-        if (!event.metaKey && !event.ctrlKey && !event.shiftKey) {
-          event.preventDefault();
-          onOpen();
-        }
-      }}
-      className={className}
-    >
-      + Create Product
-    </Link>
-  );
-}
-
-type ProductWorkflowState =
-  null | { mode: 'new'; draft?: ProductFormDraft } | { mode: 'edit'; productId: string };
-
-function ProductWorkflowModal({
-  workflow,
-  onClose,
-  onCreated,
-  onSaved,
-  onDuplicateDraft,
-}: {
-  workflow: ProductWorkflowState;
-  onClose: () => void;
-  onCreated: (id: string) => void;
-  onSaved: () => void;
-  onDuplicateDraft: (draft: ProductFormDraft) => void;
-}) {
-  if (!workflow) return null;
-  const title =
-    workflow.mode === 'new'
-      ? workflow.draft
-        ? 'Duplicate Product'
-        : 'Create Product'
-      : 'Product Details';
-  return (
-    <WorkflowDialog size="lg" title={title} onClose={onClose}>
-      {workflow.mode === 'new' ? (
-        <ProductCreateWorkflow
-          key={workflow.draft ? `dup-${workflow.draft.slug}` : 'new'}
-          initialDraft={workflow.draft}
-          onClose={onClose}
-          onCreated={onCreated}
-        />
-      ) : (
-        <ProductDetailWorkflow
-          key={workflow.productId}
-          productId={workflow.productId}
-          onClose={onClose}
-          onSaved={onSaved}
-          onDuplicate={(prod) => onDuplicateDraft(buildDuplicateDraft(prod))}
-        />
-      )}
-    </WorkflowDialog>
-  );
-}
-
-function ProductsFeedbackState({
-  isLoading,
-  error,
-  hasProducts,
-  onRetry,
-  onCreate,
-}: {
-  isLoading: boolean;
-  error: string | null;
-  hasProducts: boolean;
-  onRetry: () => void;
-  onCreate?: () => void;
-}) {
-  if (isLoading && !hasProducts) {
-    return <LoadingState variant="table" label="Loading catalogue products..." />;
-  }
-  if (isLoading && hasProducts) {
-    return (
-      <p role="status" aria-live="polite" className="text-xs font-medium text-slate-500">
-        Refreshing product list...
-      </p>
-    );
-  }
-  if (error) {
-    return <ErrorState title="Could not load products" message={error} retry={onRetry} />;
-  }
-  if (!hasProducts) {
-    return (
-      <EmptyState
-        title="No products found"
-        description="Try adjusting your search criteria or create a new product."
-        action={onCreate ? { label: '+ Create First Product', onClick: onCreate } : undefined}
-      />
-    );
-  }
-  return null;
-}
-
 export default function ProductsPage() {
+  const router = useRouter();
   const { hasAnyPermission } = useAuth();
   const canManage = hasAnyPermission(PERMISSION_GROUPS.CATALOGUE_MANAGE);
-  const [workflow, setWorkflow] = useState<ProductWorkflowState>(null);
   const [products, setProducts] = useState<AdminProductListItem[]>([]);
   const [brands, setBrands] = useState<BrandResponse[]>([]);
   const [total, setTotal] = useState(0);
@@ -374,22 +92,9 @@ export default function ProductsPage() {
     }
   };
 
-  const handleDuplicate = async (productId: string) => {
-    try {
-      const detail = await apiClient.catalogue.getProduct(productId);
-      setWorkflow({ mode: 'new', draft: buildDuplicateDraft(detail) });
-    } catch (err: unknown) {
-      notify({
-        type: 'error',
-        message: err instanceof Error ? err.message : 'Failed to load product for duplication',
-      });
-    }
-  };
-
   const brandMap = new Map(brands.map((b) => [b.id, b.name]));
   const totalPages = Math.ceil(total / limit);
-  const showMobileBar =
-    canManage && !workflow && !pendingDelete && !isLoading && !error && products.length > 0;
+  const showMobileBar = canManage && !pendingDelete && !isLoading && !error && products.length > 0;
 
   return (
     <div
@@ -405,10 +110,7 @@ export default function ProductsPage() {
           </p>
         </div>
         {canManage && (
-          <CreateProductLink
-            onOpen={() => setWorkflow({ mode: 'new' })}
-            className="hidden md:inline-flex touch-target items-center justify-center rounded-lg bg-emerald-600 px-4 py-2 font-medium text-sm text-white hover:bg-emerald-700"
-          />
+          <CreateProductLink className="hidden md:inline-flex touch-target items-center justify-center rounded-lg bg-emerald-600 px-4 py-2 font-medium text-sm text-white hover:bg-emerald-700" />
         )}
       </div>
 
@@ -436,7 +138,7 @@ export default function ProductsPage() {
         error={error}
         hasProducts={products.length > 0}
         onRetry={() => void loadData()}
-        onCreate={canManage ? () => setWorkflow({ mode: 'new' }) : undefined}
+        onCreate={canManage ? () => router.push('/admin/products/new') : undefined}
       />
 
       {!error && products.length > 0 && (
@@ -447,8 +149,6 @@ export default function ProductsPage() {
                 key={p.id}
                 product={p}
                 brandName={p.brandId ? brandMap.get(p.brandId) : undefined}
-                onOpen={(id) => setWorkflow({ mode: 'edit', productId: id })}
-                onDuplicate={(id) => void handleDuplicate(id)}
                 onDelete={setPendingDelete}
               />
             ))}
@@ -482,8 +182,7 @@ export default function ProductsPage() {
                       key={p.id}
                       product={p}
                       brandName={p.brandId ? brandMap.get(p.brandId) : undefined}
-                      onOpen={(id) => setWorkflow({ mode: 'edit', productId: id })}
-                      onDuplicate={(id) => void handleDuplicate(id)}
+                      onOpen={(id) => router.push(`/admin/products/${id}`)}
                       onDelete={setPendingDelete}
                     />
                   ))}
@@ -520,10 +219,7 @@ export default function ProductsPage() {
         </div>
       )}
       <MobileActionBar ariaLabel="Product actions" visible={showMobileBar}>
-        <CreateProductLink
-          onOpen={() => setWorkflow({ mode: 'new' })}
-          className="touch-target flex w-full items-center justify-center rounded-lg bg-emerald-600 px-4 py-2.5 font-semibold text-sm text-white shadow-sm hover:bg-emerald-700"
-        />
+        <CreateProductLink className="touch-target flex w-full items-center justify-center rounded-lg bg-emerald-600 px-4 py-2.5 font-semibold text-sm text-white shadow-sm hover:bg-emerald-700" />
       </MobileActionBar>
       <ConfirmDialog
         isOpen={Boolean(pendingDelete)}
@@ -535,18 +231,6 @@ export default function ProductsPage() {
         busy={isDeleting}
         onConfirm={handleDelete}
         onCancel={() => setPendingDelete(null)}
-      />
-      <ProductWorkflowModal
-        workflow={workflow}
-        onClose={() => setWorkflow(null)}
-        onCreated={(id) => {
-          setWorkflow({ mode: 'edit', productId: id });
-          void loadData(true);
-        }}
-        onSaved={() => {
-          void loadData(true);
-        }}
-        onDuplicateDraft={(draft) => setWorkflow({ mode: 'new', draft })}
       />
     </div>
   );

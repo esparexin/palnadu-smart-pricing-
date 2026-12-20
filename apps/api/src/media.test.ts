@@ -1,7 +1,15 @@
+import { mkdtemp, rm } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseServerConfig } from '@palnadu/server-config';
-import { DEFAULT_SHOP_ID, MemoryStorageAdapter, type DatabaseClient } from '@palnadu/persistence';
+import {
+  DEFAULT_SHOP_ID,
+  DiskStorageAdapter,
+  MemoryStorageAdapter,
+  type DatabaseClient,
+} from '@palnadu/persistence';
 import { buildServer, SESSION_COOKIE_NAME } from './server.js';
 
 const config = parseServerConfig({
@@ -261,5 +269,51 @@ describe('Media Upload API', () => {
     expect(body.productId).toBe(productId);
     expect(body.isPrimary).toBe(true);
     expect(body.altText).toBe('Sample camera photo');
+  });
+
+  it('serves uploaded disk images with cross-origin headers and blocks traversal', async () => {
+    const tmpDir = await mkdtemp(path.join(os.tmpdir(), 'palnadu-media-'));
+    try {
+      const storage = new DiskStorageAdapter(tmpDir, 'http://127.0.0.1:3000/api/v1/media/files');
+      const uploaded = await storage.upload(
+        'shops/s1/products/p1/cam.webp',
+        SAMPLE_PNG_BUFFER,
+        'image/webp',
+      );
+      expect(uploaded.url).toBe(
+        'http://127.0.0.1:3000/api/v1/media/files/shops/s1/products/p1/cam.webp',
+      );
+
+      const server = await buildServer({
+        config,
+        database: createMockDatabase(),
+        storage,
+      });
+      servers.push(server);
+
+      const okRes = await server.inject({
+        method: 'GET',
+        url: '/api/v1/media/files/shops/s1/products/p1/cam.webp',
+      });
+      expect(okRes.statusCode).toBe(200);
+      expect(okRes.headers['content-type']).toBe('image/webp');
+      expect(okRes.headers['cross-origin-resource-policy']).toBe('cross-origin');
+      expect(okRes.headers['access-control-allow-origin']).toBe('*');
+      expect(okRes.rawPayload).toEqual(SAMPLE_PNG_BUFFER);
+
+      const badTraversal = await server.inject({
+        method: 'GET',
+        url: '/api/v1/media/files/..%2Fpackage.json',
+      });
+      expect(badTraversal.statusCode).toBe(404);
+
+      const badExt = await server.inject({
+        method: 'GET',
+        url: '/api/v1/media/files/shops/s1/secret.txt',
+      });
+      expect(badExt.statusCode).toBe(404);
+    } finally {
+      await rm(tmpDir, { recursive: true, force: true });
+    }
   });
 });

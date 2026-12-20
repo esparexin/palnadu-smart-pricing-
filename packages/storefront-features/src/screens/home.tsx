@@ -42,30 +42,32 @@ export default function StorefrontHomePage({
     >
       <StorefrontHeader catalogue />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 space-y-3 px-3 py-3 sm:px-6 sm:py-4 lg:px-8">
+      <main className="mx-auto w-full max-w-7xl flex-1 space-y-4 px-3 py-3 sm:px-6 sm:py-5 lg:px-8">
         <h1 className="sr-only">Product catalogue</h1>
-        <CatalogueSearch
-          search={search}
-          setSearch={setSearch}
-          submitSearch={submitSearch}
-          busy={loading}
-        />
-        <ProductFilters
-          categories={catalogue.categories}
-          brands={catalogue.availableBrands}
-          selectedCategory={selectedCategory}
-          selectedBrand={selectedBrand}
-          onCategoryChange={(slug) => {
-            catalogue.setSelectedCategory(slug);
-            setSelectedBrand('');
-            setPage(1);
-          }}
-          onBrandChange={(slug) => {
-            setSelectedBrand(slug);
-            setPage(1);
-          }}
-          onReset={catalogue.handleResetFilters}
-        />
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+          <CatalogueSearch
+            search={search}
+            setSearch={setSearch}
+            submitSearch={submitSearch}
+            busy={loading}
+          />
+          <ProductFilters
+            categories={catalogue.categories}
+            brands={catalogue.availableBrands}
+            selectedCategory={selectedCategory}
+            selectedBrand={selectedBrand}
+            onCategoryChange={(slug) => {
+              catalogue.setSelectedCategory(slug);
+              setSelectedBrand('');
+              setPage(1);
+            }}
+            onBrandChange={(slug) => {
+              setSelectedBrand(slug);
+              setPage(1);
+            }}
+            onReset={catalogue.handleResetFilters}
+          />
+        </div>
         <section
           id="catalogue-results"
           aria-label="Products"
@@ -91,12 +93,12 @@ export default function StorefrontHomePage({
 
       <StorefrontFooter address={address} />
 
-      <MobileActionBar ariaLabel="Basket shortcut" visible={isMounted && itemCount > 0}>
+      <MobileActionBar ariaLabel="Quote Cart shortcut" visible={isMounted && itemCount > 0}>
         <Link
           href={href('/basket')}
           className="flex min-h-[44px] items-center justify-center rounded-lg bg-blue-600 px-3 text-sm font-semibold text-white hover:bg-blue-700"
         >
-          Review basket ({itemCount})
+          Review Quote Cart ({itemCount})
         </Link>
       </MobileActionBar>
     </div>

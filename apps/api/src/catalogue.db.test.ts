@@ -466,8 +466,16 @@ describe('Admin Catalogue API (PostgreSQL Integration)', () => {
       expect(body.effectivePricing).toBeDefined();
     });
 
-    it('enforces 2-8 image limits during status updates and deletes, and changes category association', async () => {
-      // 1. Attempting to publish with only 1 image must be rejected
+    it('enforces 1-8 image limits during status updates and deletes, and changes category association', async () => {
+      // 1. Delete existing draft image so product has 0 images
+      const delDraftImgRes = await req(
+        'DELETE',
+        `/api/v1/admin/products/${productId}/images/${imageId}`,
+        managerCookie,
+      );
+      expect(delDraftImgRes.statusCode).toBe(200);
+
+      // 2. Attempting to publish with 0 images must be rejected
       const rejectPubRes = await req(
         'PATCH',
         `/api/v1/admin/products/${productId}`,
@@ -479,7 +487,7 @@ describe('Admin Catalogue API (PostgreSQL Integration)', () => {
       expect(rejectPubRes.statusCode).toBe(400);
       expect(rejectPubRes.json().error.code).toBe('INSUFFICIENT_IMAGES');
 
-      // 2. Add second image to satisfy 2-8 requirement
+      // 3. Add 1 image to satisfy 1-8 requirement
       const img2Res = await req(
         'POST',
         `/api/v1/admin/products/${productId}/images`,
@@ -490,9 +498,9 @@ describe('Admin Catalogue API (PostgreSQL Integration)', () => {
         },
       );
       expect(img2Res.statusCode).toBe(201);
-      const secondImageId = img2Res.json().id;
+      const publishedImageId = img2Res.json().id;
 
-      // 3. Now publishing succeeds
+      // 4. Now publishing succeeds
       const res = await req('PATCH', `/api/v1/admin/products/${productId}`, managerCookie, {
         name: 'Renamed Product X',
         categoryIds: [otherCatId],
@@ -505,10 +513,10 @@ describe('Admin Catalogue API (PostgreSQL Integration)', () => {
       expect(body.categories).toHaveLength(1);
       expect(body.categories[0].id).toBe(otherCatId);
 
-      // 4. Deletion of an image when published with only 2 images must be rejected
+      // 5. Deletion of the only remaining image when published must be rejected
       const rejectDelRes = await req(
         'DELETE',
-        `/api/v1/admin/products/${productId}/images/${secondImageId}`,
+        `/api/v1/admin/products/${productId}/images/${publishedImageId}`,
         managerCookie,
       );
       expect(rejectDelRes.statusCode).toBe(400);

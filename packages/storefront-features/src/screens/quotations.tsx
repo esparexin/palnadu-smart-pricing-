@@ -9,14 +9,11 @@ import { shareOrDownloadPdf, type PdfShareOutcome } from '@palnadu/ui/pdf-share'
 import { TableSkeleton } from '@palnadu/ui/skeleton';
 import { GuestProfileCard } from '../components/storefront/guest-profile-card';
 import { GuestQuotationModal } from '../components/storefront/guest-quotation-modal';
+import { GuestQuotationsList } from '../components/storefront/guest-quotations-list';
 import { StorefrontFooter } from '../components/storefront/storefront-footer';
 import { StorefrontHeader } from '../components/storefront/storefront-header';
-import { useStorefront } from '../provider';
 import { useShop } from '../context/shop-context';
-
-function formatStatus(status: string): string {
-  return status.replace(/_/g, ' ').replace(/\b\w/g, (char) => char.toUpperCase());
-}
+import { useStorefront } from '../provider';
 
 export default function GuestQuotationsPage() {
   const storefront = useStorefront();
@@ -56,10 +53,7 @@ export default function GuestQuotationsPage() {
           message: 'PDF downloaded. Direct sharing is not supported in this browser.',
         });
       } else if (outcome === 'error') {
-        notify({
-          type: 'error',
-          message: errorMessage || 'Could not prepare PDF for sharing.',
-        });
+        notify({ type: 'error', message: errorMessage || 'Could not prepare PDF for sharing.' });
       }
     },
     [notify],
@@ -109,138 +103,17 @@ export default function GuestQuotationsPage() {
             <EmptyState
               variant="blue"
               title="No quotations yet"
-              description="Submit a quote request from your basket to track it here."
-              action={{ label: 'Open Basket', href: href('/basket') }}
+              description="Submit a quote request from your quote cart to track it here."
+              action={{ label: 'Open Quote Cart', href: href('/basket') }}
             />
           ) : (
-            <>
-              <div className="space-y-2.5 md:hidden">
-                {quotations.map((q) => (
-                  <div
-                    key={q.id}
-                    className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <div className="font-mono text-sm font-bold text-blue-600">
-                          {q.referenceNumber}
-                        </div>
-                        <div className="text-xs text-slate-500">
-                          {new Date(q.createdAt).toLocaleDateString()} · {q.requestedItems.length}{' '}
-                          {q.requestedItems.length === 1 ? 'item' : 'items'}
-                        </div>
-                      </div>
-                      <span className="text-xs font-semibold text-slate-700">
-                        {formatStatus(q.status)}
-                      </span>
-                    </div>
-
-                    <div className="flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setSelected(q)}
-                        className="min-h-[44px] flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50"
-                      >
-                        {q.issuedDocument ? 'View / Print' : 'Details'}
-                      </button>
-                      {q.issuedDocument && (
-                        <>
-                          <a
-                            href={storefront.getGuestQuotationPdfUrl(q.id)}
-                            download={`Quotation-${q.referenceNumber}.pdf`}
-                            className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700"
-                          >
-                            PDF
-                          </a>
-                          <button
-                            type="button"
-                            disabled={sharingId === q.id}
-                            onClick={() => handleShareRowPdf(q)}
-                            className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50"
-                          >
-                            {sharingId === q.id ? 'Sharing...' : 'Share'}
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm md:block">
-                <table className="w-full text-left text-sm text-slate-700">
-                  <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-800">
-                    <tr>
-                      <th scope="col" className="px-4 py-2.5">
-                        Reference
-                      </th>
-                      <th scope="col" className="px-4 py-2.5">
-                        Date
-                      </th>
-                      <th scope="col" className="px-4 py-2.5">
-                        Items
-                      </th>
-                      <th scope="col" className="px-4 py-2.5">
-                        Status
-                      </th>
-                      <th scope="col" className="px-4 py-2.5">
-                        Email
-                      </th>
-                      <th scope="col" className="px-4 py-2.5 text-right">
-                        Actions
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-200">
-                    {quotations.map((q) => (
-                      <tr key={q.id} className="hover:bg-slate-50">
-                        <td className="px-4 py-2.5 font-mono font-bold text-blue-600">
-                          {q.referenceNumber}
-                        </td>
-                        <td className="px-4 py-2.5 text-xs text-slate-500">
-                          {new Date(q.createdAt).toLocaleDateString()}
-                        </td>
-                        <td className="px-4 py-2.5">{q.requestedItems.length}</td>
-                        <td className="px-4 py-2.5 text-xs font-semibold text-slate-700">
-                          {formatStatus(q.status)}
-                        </td>
-                        <td className="px-4 py-2.5 text-xs text-slate-600">
-                          {q.customerEmail || '—'}
-                        </td>
-                        <td className="space-x-2 px-4 py-2.5 text-right">
-                          <button
-                            type="button"
-                            onClick={() => setSelected(q)}
-                            className="inline-flex min-h-[44px] items-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50"
-                          >
-                            {q.issuedDocument ? 'View / Print' : 'Details'}
-                          </button>
-                          {q.issuedDocument && (
-                            <>
-                              <a
-                                href={storefront.getGuestQuotationPdfUrl(q.id)}
-                                download={`Quotation-${q.referenceNumber}.pdf`}
-                                className="inline-flex min-h-[44px] items-center rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
-                              >
-                                PDF
-                              </a>
-                              <button
-                                type="button"
-                                disabled={sharingId === q.id}
-                                onClick={() => handleShareRowPdf(q)}
-                                className="inline-flex min-h-[44px] items-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50"
-                              >
-                                {sharingId === q.id ? 'Sharing...' : 'Share'}
-                              </button>
-                            </>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </>
+            <GuestQuotationsList
+              quotations={quotations}
+              sharingId={sharingId}
+              getPdfUrl={(id) => storefront.getGuestQuotationPdfUrl(id)}
+              onSelect={setSelected}
+              onShare={(q) => void handleShareRowPdf(q)}
+            />
           )}
         </section>
       </main>

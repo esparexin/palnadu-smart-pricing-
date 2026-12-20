@@ -12,10 +12,12 @@ import { StorefrontFooter } from './storefront-footer';
 import { StorefrontHeader } from './storefront-header';
 import { STOREFRONT_NAV_ITEMS } from './storefront-nav';
 import StorefrontHomePage from '../../screens/home';
+import ProductDetailPage from '../../screens/product';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
   usePathname: () => '/s/laptop-world',
+  useParams: () => ({ slug: 'thinkpad-e14' }),
 }));
 
 const shopFixture: PublicShopProfile = {
@@ -72,6 +74,8 @@ describe('Simplified storefront UI components', () => {
   it('renders single-row header and footer from shared STOREFRONT_NAV_ITEMS with 44px footer links', () => {
     const html = renderToStaticMarkup(wrap(<StorefrontHeader />));
     expect(html).toContain('aria-current="page"');
+    expect(html).toContain('Quote Cart');
+    expect(html).toContain('Profile (Guest)');
     for (const item of STOREFRONT_NAV_ITEMS) {
       expect(html).toContain(item.label);
     }
@@ -148,6 +152,28 @@ describe('Simplified storefront UI components', () => {
       ),
     );
     expect(html).not.toContain('pb-20');
-    expect(html).not.toContain('Review basket');
+    expect(html).not.toContain('Review Quote Cart');
+  });
+
+  it('renders product specifications inside the summary column before quantity and actions', () => {
+    const html = renderToStaticMarkup(
+      wrap(
+        <ProductDetailPage
+          initial={{
+            ...sampleProduct,
+            specifications: {
+              'camera-shape': 'dome',
+              'camera-connectivity': 'bnc',
+            },
+          }}
+        />,
+      ),
+    );
+    const specsIndex = html.indexOf('Specifications');
+    const qtyIndex = html.indexOf('Quantity (piece)');
+    expect(specsIndex).toBeGreaterThan(-1);
+    expect(qtyIndex).toBeGreaterThan(specsIndex);
+    expect(html).toContain('Camera Type');
+    expect(html).toContain('Wired (BNC)');
   });
 });

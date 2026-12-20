@@ -150,7 +150,7 @@ describe('Admin mobile CTA centralization and visibility', () => {
         onMasterReload={vi.fn().mockResolvedValue(undefined)}
         specifications={{}}
         onSpecificationsChange={vi.fn()}
-        onAttributesLoaded={vi.fn()}
+        onFieldsLoaded={vi.fn()}
         description=""
         onDescriptionChange={vi.fn()}
         pricing={{
@@ -164,9 +164,16 @@ describe('Admin mobile CTA centralization and visibility', () => {
         onStatusChange={vi.fn()}
       />,
     );
-    expect(html).toContain('URL: /4mp-dome-camera');
-    expect(html).toContain('Pricing &amp; Discounts (optional)');
-    expect(html).toContain('Unit, Model &amp; Description (optional)');
+    expect(html).toContain('MRP (₹)');
+    expect(html).toContain('Offer Price (₹)');
+    expect(html).toContain('+ Add discount');
+    expect(html).not.toContain('Pricing &amp; Discounts (optional)');
+    expect(html).not.toContain('Unit &amp; Description (optional)');
+    expect(html).not.toContain('Edit URL');
+    expect(html).not.toContain('+ Add Brand');
+    expect(html).not.toContain('+ Add Category');
+    expect(html).not.toContain('+ Add Field');
+    expect(html).not.toContain('Fields: Auto');
     expect(html).not.toContain('<dialog');
   });
 

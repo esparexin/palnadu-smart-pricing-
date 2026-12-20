@@ -36,7 +36,7 @@ async function scan(current: string, root: string, acc: string[]): Promise<void>
       if (!relative(root, full).startsWith('packages/persistence/drizzle')) {
         await scan(full, root, acc);
       }
-    } else if (e.isFile() && /\.(ts|js|mjs)$/.test(e.name)) {
+    } else if (e.isFile() && /\.(ts|tsx|js|mjs)$/.test(e.name)) {
       acc.push(relative(root, full));
     }
   }
@@ -45,6 +45,7 @@ async function scan(current: string, root: string, acc: string[]): Promise<void>
 function isExempt(rel: string): boolean {
   return (
     rel.endsWith('.test.ts') ||
+    rel.endsWith('.test.tsx') ||
     rel.endsWith('.db.test.ts') ||
     rel.endsWith('.d.ts') ||
     rel === 'scripts/check-governance.ts' ||
@@ -74,7 +75,7 @@ export async function checkFileLimits(
 
 export function checkNaming(files: string[]): GovernanceViolation[] {
   const violations: GovernanceViolation[] = [];
-  const pattern = /^[a-z0-9]+([.-][a-z0-9]+)*\.(ts|js|mjs)$/;
+  const pattern = /^[a-z0-9]+([.-][a-z0-9]+)*\.(ts|tsx|js|mjs)$/;
   for (const rel of files) {
     const name = rel.split('/').pop() ?? '';
     if (!pattern.test(name)) {
@@ -157,6 +158,7 @@ export async function checkCircularDependencies(
   files: string[],
 ): Promise<GovernanceViolation[]> {
   const violations: GovernanceViolation[] = [];
+  const fileSet = new Set(files);
   const graph = new Map<string, string[]>();
 
   for (const rel of files) {
@@ -167,9 +169,15 @@ export async function checkCircularDependencies(
 
     while ((match = importRegex.exec(content)) !== null) {
       const dir = dirname(join(root, rel));
-      let resolved = relative(root, resolve(dir, match[1])).replace(/\.js$/, '.ts');
-      if (!resolved.endsWith('.ts')) resolved = `${resolved}.ts`;
-      deps.push(resolved);
+      const base = relative(root, resolve(dir, match[1])).replace(/\.jsx?$/, '');
+      const matchCandidate = [
+        `${base}.ts`,
+        `${base}.tsx`,
+        `${base}/index.ts`,
+        `${base}/index.tsx`,
+        base,
+      ].find((c) => fileSet.has(c));
+      deps.push(matchCandidate ?? `${base}.ts`);
     }
     graph.set(rel, deps);
   }
@@ -180,20 +188,23 @@ export async function checkCircularDependencies(
   function dfs(node: string, path: string[]): boolean {
     visited.add(node);
     inStack.add(node);
-    for (const dep of graph.get(node) ?? []) {
-      if (!visited.has(dep)) {
-        if (dfs(dep, [...path, dep])) return true;
-      } else if (inStack.has(dep)) {
-        violations.push({
-          file: node,
-          rule: 'circular-dependency',
-          message: `Circular dependency detected: ${[...path, dep].join(' -> ')}`,
-        });
-        return true;
+    try {
+      for (const dep of graph.get(node) ?? []) {
+        if (!visited.has(dep)) {
+          if (dfs(dep, [...path, dep])) return true;
+        } else if (inStack.has(dep)) {
+          violations.push({
+            file: node,
+            rule: 'circular-dependency',
+            message: `Circular dependency detected: ${[...path, dep].join(' -> ')}`,
+          });
+          return true;
+        }
       }
+      return false;
+    } finally {
+      inStack.delete(node);
     }
-    inStack.delete(node);
-    return false;
   }
 
   for (const file of files) {

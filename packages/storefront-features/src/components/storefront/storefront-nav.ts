@@ -13,7 +13,7 @@ export const STOREFRONT_NAV_ITEMS: readonly StorefrontNavItem[] = [
   { label: 'Products', subPath: '/', exact: true },
   { label: 'Categories', subPath: '/categories' },
   { label: 'Quotations', subPath: '/quotations' },
-  { label: 'Basket', mobileLabel: 'Quote Basket', subPath: '/basket' },
+  { label: 'Quote Cart', mobileLabel: 'Quote Cart', subPath: '/basket' },
 ];
 
 export function isStorefrontNavActive(pathname: string, target: string, exact = false): boolean {

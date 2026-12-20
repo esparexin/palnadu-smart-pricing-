@@ -268,9 +268,29 @@ describe('Product Image Limits (2–8) Lifecycle API', () => {
     expect(res.statusCode).toBe(400);
   });
 
-  it('rejects completed/published product creation with 1 image', async () => {
+  it('accepts completed/published product creation with 1 image', async () => {
     const mockDb = createMockDatabase();
-    mockSessionAndQueries(mockDb);
+    mockSessionAndQueries(mockDb, { isNewProduct: true });
+    const newId = randomUUID();
+    (mockDb.db.transaction as ReturnType<typeof vi.fn>).mockImplementation(async () => ({
+      id: newId,
+      name: 'Published Product 1 Image',
+      slug: 'pub-1-image',
+      unit: 'piece',
+      status: 'published',
+      mrpPaise: 100000,
+      offerPricePaise: 90000,
+      discountType: 'none',
+      discountValue: 0,
+      brandId: null,
+      description: null,
+      model: null,
+      specifications: {},
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    }));
+    vi.spyOn(mockDb.db, 'execute').mockResolvedValue([] as never);
+
     const server = await buildServer({ config, database: mockDb });
     servers.push(server);
 
@@ -293,7 +313,7 @@ describe('Product Image Limits (2–8) Lifecycle API', () => {
       },
     });
 
-    expect(res.statusCode).toBe(400);
+    expect(res.statusCode).toBe(201);
   });
 
   it('accepts completed/published product creation with 2 images', async () => {
@@ -414,7 +434,7 @@ describe('Product Image Limits (2–8) Lifecycle API', () => {
     expect(res.json().error.code).toBe('IMAGE_LIMIT_EXCEEDED');
   });
 
-  it('rejects deleting image from a 2-image published product', async () => {
+  it('rejects deleting image from a 1-image published product', async () => {
     const productId = randomUUID();
     const imageId = randomUUID();
     const mockDb = createMockDatabase();
@@ -436,7 +456,7 @@ describe('Product Image Limits (2–8) Lifecycle API', () => {
           })
           .mockReturnValueOnce({
             from: vi.fn().mockReturnValue({
-              where: vi.fn().mockResolvedValue([{ count: 2 }]),
+              where: vi.fn().mockResolvedValue([{ count: 1 }]),
             }),
           }),
       };

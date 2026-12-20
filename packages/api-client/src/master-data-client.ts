@@ -22,6 +22,7 @@ import type {
   SuperAdminReviewResult,
 } from '@palnadu/contracts';
 import type { ApiTransport } from '@palnadu/api-client/transport';
+import { FormTemplatesClient } from '@palnadu/api-client/form-templates-client';
 
 function toQuery(params?: Record<string, string | number | undefined>): string {
   if (!params) return '';
@@ -35,9 +36,11 @@ function toQuery(params?: Record<string, string | number | undefined>): string {
 
 export class MasterDataClient {
   private readonly api: ApiTransport;
+  public readonly templates: FormTemplatesClient;
 
   constructor(api: ApiTransport) {
     this.api = api;
+    this.templates = new FormTemplatesClient(api);
   }
 
   public listUnits(params?: {

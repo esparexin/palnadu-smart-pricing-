@@ -1,55 +1,31 @@
 'use client';
 
 import React, { useState } from 'react';
-import { calculatePricing, PricingInputSchema, type PricingDiscountType } from '@palnadu/contracts';
 import { fieldInputClass, FormField } from './form-field';
+import {
+  PricingDiscountFields,
+  pricingPreview,
+  productPricing,
+  type PricingState,
+} from './pricing-fields-parts';
 
-export interface PricingState {
-  mrpRupees: string;
-  offerPriceRupees: string;
-  discountType: PricingDiscountType;
-  discountValueInput: string;
-}
+export { productPricing, type PricingState };
 
 export interface PricingFieldsProps {
   value: PricingState;
   onChange: (updated: PricingState) => void;
   disabled?: boolean;
+  rightSlot?: React.ReactNode;
 }
 
-function parseAmount(input: string) {
-  return parseFloat(input) || 0;
-}
-
-export function productPricing(value: PricingState) {
-  return {
-    mrpPaise: Math.round(parseAmount(value.mrpRupees) * 100),
-    offerPricePaise: Math.round(parseAmount(value.offerPriceRupees) * 100),
-    discountType: value.discountType,
-    discountValue:
-      value.discountType === 'none' ? 0 : Math.round(parseAmount(value.discountValueInput) * 100),
-  };
-}
-
-function pricingPreview(value: PricingState) {
-  const parsed = PricingInputSchema.safeParse({ ...productPricing(value), quantity: 1 });
-  const result = parsed.success ? calculatePricing(parsed.data) : null;
-  const mrp = parseAmount(value.mrpRupees);
-  const offer = parseAmount(value.offerPriceRupees);
-  const hasAnyPrice = mrp > 0 || offer > 0;
-  const netPriceRupees = result ? (result.finalUnitPricePaise / 100).toFixed(2) : '—';
-  const savingsRupees = result ? (result.savingsAgainstMrpPaise / 100).toFixed(2) : '—';
-  const isOfferExceedingMrp = mrp > 0 && offer > mrp;
-  return { netPriceRupees, savingsRupees, isOfferExceedingMrp, hasAnyPrice };
-}
-
-export function PricingFields({ value, onChange, disabled }: PricingFieldsProps) {
+export function PricingFields({ value, onChange, disabled, rightSlot }: PricingFieldsProps) {
   const { netPriceRupees, savingsRupees, isOfferExceedingMrp, hasAnyPrice } = pricingPreview(value);
   const [showDiscount, setShowDiscount] = useState(value.discountType !== 'none');
+  const discountVisible = showDiscount || value.discountType !== 'none';
 
   return (
-    <div className="space-y-3">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+    <div className="space-y-2">
+      <div className="grid grid-cols-1 items-end gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
         <FormField id="price-mrp" label="MRP (₹)">
           {(controlProps) => (
             <div className="relative">
@@ -97,67 +73,31 @@ export function PricingFields({ value, onChange, disabled }: PricingFieldsProps)
             </div>
           )}
         </FormField>
-      </div>
 
-      {!showDiscount && value.discountType === 'none' ? (
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={() => setShowDiscount(true)}
-          className="text-xs font-medium text-emerald-700 hover:text-emerald-800 disabled:opacity-50"
-        >
-          + Add discount
-        </button>
-      ) : (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <FormField id="discount-type" label="Discount">
-            {(controlProps) => (
-              <select
-                {...controlProps}
-                disabled={disabled}
-                value={value.discountType}
-                onChange={(e) => {
-                  const nextType = e.target.value as PricingDiscountType;
-                  if (nextType === 'none') setShowDiscount(false);
-                  onChange({
-                    ...value,
-                    discountType: nextType,
-                    discountValueInput: nextType === 'none' ? '0' : value.discountValueInput,
-                  });
-                }}
-                className={fieldInputClass(false)}
-              >
-                <option value="none">No Discount</option>
-                <option value="fixed">Fixed Amount (₹ per unit)</option>
-                <option value="percentage">Percentage (% off)</option>
-              </select>
-            )}
-          </FormField>
-
-          {value.discountType !== 'none' && (
-            <FormField
-              id="discount-val"
-              label={value.discountType === 'percentage' ? 'Discount (%)' : 'Discount Amount (₹)'}
+        {!discountVisible && (
+          <div className="flex items-end">
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => setShowDiscount(true)}
+              className="touch-target w-full rounded-lg border border-dashed border-emerald-300 bg-emerald-50/40 px-3 py-2 text-xs font-medium text-emerald-700 hover:bg-emerald-50 disabled:opacity-50"
             >
-              {(controlProps) => (
-                <input
-                  {...controlProps}
-                  type="number"
-                  inputMode="decimal"
-                  min="0"
-                  max={value.discountType === 'percentage' ? '100' : undefined}
-                  step={value.discountType === 'percentage' ? '0.1' : '0.01'}
-                  disabled={disabled}
-                  value={value.discountValueInput}
-                  onChange={(e) => onChange({ ...value, discountValueInput: e.target.value })}
-                  placeholder={value.discountType === 'percentage' ? 'e.g. 10' : 'e.g. 200'}
-                  className={fieldInputClass(false)}
-                />
-              )}
-            </FormField>
-          )}
-        </div>
-      )}
+              + Add discount
+            </button>
+          </div>
+        )}
+
+        {rightSlot}
+
+        {discountVisible && (
+          <PricingDiscountFields
+            value={value}
+            disabled={disabled}
+            onChange={onChange}
+            onHideDiscount={() => setShowDiscount(false)}
+          />
+        )}
+      </div>
 
       {hasAnyPrice && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-emerald-50/70 px-3 py-2 text-xs">

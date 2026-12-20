@@ -1,19 +1,17 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
-import { useWorkflowActivity } from '@palnadu/ui/workflow-activity';
-import { useNotification } from '@palnadu/ui/notification-context';
-import type { AdminQuotationDetail, CompanyProfile, QuotationStatus } from '@palnadu/contracts';
-import { apiClient } from '@palnadu/api-client';
-import { LoadingState } from '@palnadu/ui/loading-state';
+import type { AdminQuotationDetail } from '@palnadu/contracts';
 import { ErrorState } from '@palnadu/ui/error-state';
+import { LoadingState } from '@palnadu/ui/loading-state';
 import { QuotationDocument } from '../admin/quotation-document';
-import { QuotationStatusBar } from '../admin/quotation-status-bar';
 import { QuotationItemsTable } from '../admin/quotation-items-table';
 import { QuotationOverviewCard } from '../admin/quotation-overview-card';
 import { QuotationPendingPanel } from '../admin/quotation-pending-panel';
 import { QuotationRevisionsList } from '../admin/quotation-revisions-list';
+import { QuotationStatusBar } from '../admin/quotation-status-bar';
+import { useQuotationDetailState } from './quotation-detail-state';
 
 export default function QuotationDetailWorkflow({
   id,
@@ -24,92 +22,24 @@ export default function QuotationDetailWorkflow({
   onClose?: () => void;
   onSaved?: (quotation: AdminQuotationDetail) => void;
 }) {
-  const [quotation, setQuotation] = useState<AdminQuotationDetail | null>(null);
-  const [companyProfile, setCompanyProfile] = useState<CompanyProfile | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [actionLoading, setActionLoading] = useState(false);
-  const { notify } = useNotification();
-  useWorkflowActivity(actionLoading);
-  const actionLock = useRef(false);
   const [activeTab, setActiveTab] = useState<'review' | 'document'>('review');
+  const state = useQuotationDetailState(id, onSaved);
 
-  const fetchData = () => {
-    if (!id) return;
-    setLoading(true);
-    setError(null);
-
-    Promise.all([
-      apiClient.quotations.getQuotationById(id),
-      apiClient.settings.getCompanyProfile().catch(() => null),
-    ])
-      .then(([q, cp]) => {
-        setQuotation(q);
-        setCompanyProfile(cp);
-        setLoading(false);
-      })
-      .catch((err) => {
-        setError(err instanceof Error ? err.message : 'Failed to load quotation');
-        setLoading(false);
-      });
-  };
-
-  useEffect(() => {
-    fetchData();
-  }, [id]);
-
-  const handleStatusChange = async (newStatus: QuotationStatus) => {
-    if (!id || actionLock.current) return;
-    actionLock.current = true;
-    setActionLoading(true);
-    try {
-      const updated = await apiClient.quotations.updateQuotationStatus(id, newStatus);
-      setQuotation(updated);
-      onSaved?.(updated);
-    } catch (err) {
-      notify({
-        type: 'error',
-        message: err instanceof Error ? err.message : 'Failed to update quotation status',
-      });
-    } finally {
-      actionLock.current = false;
-      setActionLoading(false);
-    }
-  };
-
-  const handleRetryDelivery = async () => {
-    if (!id || actionLock.current) return;
-    actionLock.current = true;
-    setActionLoading(true);
-    try {
-      const updated = await apiClient.quotations.retryDelivery(id);
-      setQuotation(updated);
-      onSaved?.(updated);
-    } catch (err) {
-      notify({
-        type: 'error',
-        message: err instanceof Error ? err.message : 'Failed to retry WhatsApp delivery',
-      });
-    } finally {
-      actionLock.current = false;
-      setActionLoading(false);
-    }
-  };
-
-  if (loading) return <LoadingState label="Loading quotation details..." />;
-  if (error || !quotation) {
+  if (state.loading) return <LoadingState label="Loading quotation details..." />;
+  if (state.error || !state.quotation) {
     return (
       <ErrorState
         title="Error Loading Quotation"
-        message={error || 'Quotation not found'}
-        retry={fetchData}
+        message={state.error || 'Quotation not found'}
+        retry={state.fetchData}
       />
     );
   }
 
+  const { quotation } = state;
+
   return (
     <div className="space-y-6">
-      {/* Header and Breadcrumbs */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <nav className="flex items-center gap-2 text-xs text-slate-500 mb-1">
@@ -130,7 +60,6 @@ export default function QuotationDetailWorkflow({
           </h1>
         </div>
 
-        {/* View Tabs */}
         <div className="flex rounded-lg border border-slate-200 bg-white p-1 shadow-sm">
           <button
             type="button"
@@ -158,20 +87,20 @@ export default function QuotationDetailWorkflow({
       </div>
 
       {activeTab === 'document' ? (
-        <QuotationDocument quotation={quotation} companyProfile={companyProfile} />
+        <QuotationDocument quotation={quotation} companyProfile={state.companyProfile} />
       ) : (
         <div className="space-y-6">
           <QuotationStatusBar
             quotation={quotation}
-            actionLoading={actionLoading}
-            onStatusChange={handleStatusChange}
-            onRetryDelivery={handleRetryDelivery}
+            actionLoading={state.actionLoading}
+            onStatusChange={state.handleStatusChange}
+            onRetryDelivery={state.handleRetryDelivery}
           />
           <QuotationOverviewCard quotation={quotation} />
           <QuotationPendingPanel
             quotation={quotation}
             onUpdated={(updated) => {
-              setQuotation(updated);
+              state.setQuotation(updated);
               onSaved?.(updated);
             }}
           />

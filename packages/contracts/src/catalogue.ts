@@ -87,7 +87,7 @@ export const ProductVariantInputSchema = z
   .strict();
 
 export const PRODUCT_IMAGE_LIMITS = {
-  MIN_FOR_PUBLISHED: 2,
+  MIN_FOR_PUBLISHED: 1,
   MAX_PER_PRODUCT: 8,
 } as const;
 
@@ -107,6 +107,7 @@ export const AdminProductCreateSchema = z
   .object({
     brandId: z.string().uuid().nullable().optional(),
     categoryIds: z.array(z.string().uuid()).default([]),
+    templateId: z.string().uuid().nullable().optional(),
     name: z.string().trim().min(1).max(255),
     slug: SlugSchema,
     model: z.string().trim().max(100).nullable().optional(),

@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { CompanyTaxLogoFields } from './company-tax-logo-fields';
 
 export interface CompanyIdentityFieldsProps {
   companyName: string;
@@ -21,24 +22,10 @@ export interface CompanyIdentityFieldsProps {
   setLogoUrl: (v: string) => void;
 }
 
-export function CompanyIdentityFields({
-  companyName,
-  setCompanyName,
-  tradingName,
-  setTradingName,
-  registeredAddress,
-  setRegisteredAddress,
-  contactPhone,
-  setContactPhone,
-  contactEmail,
-  setContactEmail,
-  websiteUrl,
-  setWebsiteUrl,
-  gstin,
-  setGstin,
-  logoUrl,
-  setLogoUrl,
-}: CompanyIdentityFieldsProps) {
+const INPUT_CLASS =
+  'mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 min-h-[44px]';
+
+export function CompanyIdentityFields(props: CompanyIdentityFieldsProps) {
   return (
     <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
       <h2 className="text-base font-bold text-slate-900">Organization Identity</h2>
@@ -50,10 +37,10 @@ export function CompanyIdentityFields({
           <input
             id="companyName"
             type="text"
-            value={companyName}
-            onChange={(e) => setCompanyName(e.target.value)}
+            value={props.companyName}
+            onChange={(e) => props.setCompanyName(e.target.value)}
             required
-            className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 min-h-[44px]"
+            className={INPUT_CLASS}
           />
         </div>
 
@@ -64,9 +51,9 @@ export function CompanyIdentityFields({
           <input
             id="tradingName"
             type="text"
-            value={tradingName}
-            onChange={(e) => setTradingName(e.target.value)}
-            className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 min-h-[44px]"
+            value={props.tradingName}
+            onChange={(e) => props.setTradingName(e.target.value)}
+            className={INPUT_CLASS}
           />
         </div>
       </div>
@@ -78,8 +65,8 @@ export function CompanyIdentityFields({
         <textarea
           id="registeredAddress"
           rows={2}
-          value={registeredAddress}
-          onChange={(e) => setRegisteredAddress(e.target.value)}
+          value={props.registeredAddress}
+          onChange={(e) => props.setRegisteredAddress(e.target.value)}
           className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
         />
       </div>
@@ -92,9 +79,9 @@ export function CompanyIdentityFields({
           <input
             id="contactPhone"
             type="tel"
-            value={contactPhone}
-            onChange={(e) => setContactPhone(e.target.value)}
-            className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 min-h-[44px]"
+            value={props.contactPhone}
+            onChange={(e) => props.setContactPhone(e.target.value)}
+            className={INPUT_CLASS}
           />
         </div>
 
@@ -105,9 +92,9 @@ export function CompanyIdentityFields({
           <input
             id="contactEmail"
             type="email"
-            value={contactEmail}
-            onChange={(e) => setContactEmail(e.target.value)}
-            className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 min-h-[44px]"
+            value={props.contactEmail}
+            onChange={(e) => props.setContactEmail(e.target.value)}
+            className={INPUT_CLASS}
           />
         </div>
 
@@ -118,54 +105,19 @@ export function CompanyIdentityFields({
           <input
             id="websiteUrl"
             type="url"
-            value={websiteUrl}
-            onChange={(e) => setWebsiteUrl(e.target.value)}
-            className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 min-h-[44px]"
+            value={props.websiteUrl}
+            onChange={(e) => props.setWebsiteUrl(e.target.value)}
+            className={INPUT_CLASS}
           />
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div>
-          <label htmlFor="gstin" className="block text-xs font-semibold text-slate-700">
-            GSTIN / Tax ID
-          </label>
-          <input
-            id="gstin"
-            type="text"
-            value={gstin}
-            onChange={(e) => setGstin(e.target.value)}
-            placeholder="e.g. 37AAAAA0000A1Z5"
-            className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 min-h-[44px]"
-          />
-        </div>
-
-        <div>
-          <label htmlFor="logoUrl" className="block text-xs font-semibold text-slate-700">
-            Logo URL (Optional)
-          </label>
-          <input
-            id="logoUrl"
-            type="url"
-            value={logoUrl}
-            onChange={(e) => setLogoUrl(e.target.value)}
-            placeholder="https://example.com/logo.png"
-            className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 min-h-[44px]"
-          />
-          {/^(\/[^/]|https?:\/\/)/i.test(logoUrl.trim()) && (
-            <div className="mt-2 flex items-center gap-2">
-              <img
-                src={logoUrl.trim()}
-                alt="Shop logo preview"
-                width={36}
-                height={36}
-                className="h-9 w-9 rounded border border-slate-200 bg-white object-contain"
-              />
-              <span className="text-xs text-slate-500">Live storefront logo preview</span>
-            </div>
-          )}
-        </div>
-      </div>
+      <CompanyTaxLogoFields
+        gstin={props.gstin}
+        setGstin={props.setGstin}
+        logoUrl={props.logoUrl}
+        setLogoUrl={props.setLogoUrl}
+      />
     </section>
   );
 }

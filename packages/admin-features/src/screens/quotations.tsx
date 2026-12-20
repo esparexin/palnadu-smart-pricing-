@@ -1,47 +1,20 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { WorkflowDialog } from '@palnadu/ui/workflow-dialog';
-import QuotationDetailWorkflow from '../components/workflows/quotation-detail';
-
-import {
-  formatCurrencyFromPaise,
-  type AdminQuotationDetail,
-  type QuotationStatus,
-} from '@palnadu/contracts';
+import type { AdminQuotationDetail, QuotationStatus } from '@palnadu/contracts';
 import { apiClient } from '@palnadu/api-client';
-import { LoadingState } from '@palnadu/ui/loading-state';
 import { ErrorState } from '@palnadu/ui/error-state';
-
-const STATUS_FILTERS: { label: string; value: QuotationStatus | 'all' }[] = [
-  { label: 'All Requests', value: 'all' },
-  { label: 'Submitted', value: 'submitted' },
-  { label: 'Draft', value: 'draft' },
-  { label: 'Issued', value: 'issued' },
-  { label: 'Delivered', value: 'delivered' },
-  { label: 'Rejected', value: 'rejected' },
-];
-
-const formatCurrency = (paise: number) =>
-  formatCurrencyFromPaise(paise, { maximumFractionDigits: 0 });
-
-function getStatusBadge(status: QuotationStatus) {
-  switch (status) {
-    case 'submitted':
-      return 'bg-amber-100 text-amber-800 border-amber-200';
-    case 'draft':
-      return 'bg-blue-100 text-blue-800 border-blue-200';
-    case 'issued':
-      return 'bg-indigo-100 text-indigo-800 border-indigo-200';
-    case 'delivered':
-      return 'bg-emerald-100 text-emerald-800 border-emerald-200';
-    case 'rejected':
-      return 'bg-rose-100 text-rose-800 border-rose-200';
-    default:
-      return 'bg-slate-100 text-slate-800 border-slate-200';
-  }
-}
+import { LoadingState } from '@palnadu/ui/loading-state';
+import { WorkflowDialog } from '@palnadu/ui/workflow-dialog';
+import {
+  QuotationMobileCard,
+  QuotationTableRow,
+} from '../components/quotations/quotation-list-items';
+import {
+  QuotationsFiltersBar,
+  QuotationsPaginationBar,
+} from '../components/quotations/quotations-filters-bar';
+import QuotationDetailWorkflow from '../components/workflows/quotation-detail';
 
 export default function AdminQuotationsPage() {
   const [workflow, setWorkflow] = useState<string | null>(null);
@@ -57,17 +30,12 @@ export default function AdminQuotationsPage() {
   const fetchQuotations = (targetPage = page) => {
     setLoading(true);
     setError(null);
-
     const query: { status?: QuotationStatus; q?: string; limit: number; offset: number } = {
       limit,
       offset: targetPage * limit,
     };
-    if (selectedStatus !== 'all') {
-      query.status = selectedStatus;
-    }
-    if (searchQuery.trim()) {
-      query.q = searchQuery.trim();
-    }
+    if (selectedStatus !== 'all') query.status = selectedStatus;
+    if (searchQuery.trim()) query.q = searchQuery.trim();
 
     apiClient.quotations
       .listQuotations(query)
@@ -106,48 +74,17 @@ export default function AdminQuotationsPage() {
         </div>
       </div>
 
-      {/* Filters and Search Bar */}
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        {/* Status Filters */}
-        <div className="flex flex-wrap gap-1.5 overflow-x-auto pb-1">
-          {STATUS_FILTERS.map((filter) => (
-            <button
-              key={filter.value}
-              type="button"
-              onClick={() => {
-                setSelectedStatus(filter.value);
-                setPage(0);
-              }}
-              className={`touch-target rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                selectedStatus === filter.value
-                  ? 'bg-blue-600 text-white shadow-sm'
-                  : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50'
-              }`}
-            >
-              {filter.label}
-            </button>
-          ))}
-        </div>
+      <QuotationsFiltersBar
+        selectedStatus={selectedStatus}
+        searchQuery={searchQuery}
+        onStatusChange={(val) => {
+          setSelectedStatus(val);
+          setPage(0);
+        }}
+        onSearchQueryChange={setSearchQuery}
+        onSearchSubmit={handleSearchSubmit}
+      />
 
-        {/* Search */}
-        <form onSubmit={handleSearchSubmit} className="flex gap-2 min-w-[280px]">
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search reference or customer..."
-            className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 min-h-[44px]"
-          />
-          <button
-            type="submit"
-            className="touch-target inline-flex items-center justify-center rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-slate-800"
-          >
-            Search
-          </button>
-        </form>
-      </div>
-
-      {/* Content */}
       {loading ? (
         <LoadingState label="Loading quotation requests..." />
       ) : error ? (
@@ -169,59 +106,7 @@ export default function AdminQuotationsPage() {
         <div className="space-y-4">
           <div className="md:hidden space-y-3">
             {quotations.map((q) => (
-              <div
-                key={q.id}
-                onClick={() => setWorkflow(q.id)}
-                onKeyDown={(e) => {
-                  if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
-                    e.preventDefault();
-                    setWorkflow(q.id);
-                  }
-                }}
-                tabIndex={0}
-                role="button"
-                aria-label={`Review quotation ${q.referenceNumber}`}
-                className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-2.5"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="font-mono text-sm font-bold text-blue-600">
-                      {q.referenceNumber}
-                    </div>
-                    <div className="font-medium text-sm text-slate-900 break-words">
-                      {q.customerName}
-                    </div>
-                  </div>
-                  <span
-                    className={`shrink-0 inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider ${getStatusBadge(q.status)}`}
-                  >
-                    {q.status}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between text-xs text-slate-500 border-t border-slate-100 pt-2">
-                  <span>
-                    {q.items.length} items · {new Date(q.createdAt).toLocaleDateString()}
-                  </span>
-                  <span className="font-mono font-bold text-slate-900">
-                    {formatCurrency(q.grandTotalPaise)}
-                  </span>
-                </div>
-                <div className="flex justify-end" onClick={(e) => e.stopPropagation()}>
-                  <Link
-                    href={`/admin/quotations/${q.id}`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      if (!e.metaKey && !e.ctrlKey && !e.shiftKey) {
-                        e.preventDefault();
-                        setWorkflow(q.id);
-                      }
-                    }}
-                    className="touch-target inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
-                  >
-                    Review
-                  </Link>
-                </div>
-              </div>
+              <QuotationMobileCard key={q.id} quotation={q} onSelect={() => setWorkflow(q.id)} />
             ))}
           </div>
 
@@ -258,105 +143,26 @@ export default function AdminQuotationsPage() {
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {quotations.map((q) => (
-                    <tr
+                    <QuotationTableRow
                       key={q.id}
-                      onClick={() => setWorkflow(q.id)}
-                      onKeyDown={(e) => {
-                        if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
-                          e.preventDefault();
-                          setWorkflow(q.id);
-                        }
-                      }}
-                      tabIndex={0}
-                      role="button"
-                      aria-label={`Review quotation ${q.referenceNumber}`}
-                      className="hover:bg-slate-50 transition cursor-pointer focus-visible:outline-none focus-visible:bg-slate-100 focus-visible:ring-2 focus-visible:ring-blue-500"
-                    >
-                      <td className="px-4 py-3 font-mono font-bold text-blue-600">
-                        <Link
-                          href={`/admin/quotations/${q.id}`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (!e.metaKey && !e.ctrlKey && !e.shiftKey) {
-                              e.preventDefault();
-                              setWorkflow(q.id);
-                            }
-                          }}
-                          className="hover:underline"
-                        >
-                          {q.referenceNumber}
-                        </Link>
-                      </td>
-                      <td className="px-4 py-3 font-medium text-slate-900 break-words">
-                        {q.customerName}
-                      </td>
-                      <td className="px-4 py-3 text-xs text-slate-500 break-all">
-                        {q.customerPhone || q.customerEmail || '—'}
-                      </td>
-                      <td className="px-4 py-3">
-                        <span
-                          className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider ${getStatusBadge(q.status)}`}
-                        >
-                          {q.status}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-xs text-slate-600 whitespace-nowrap">
-                        {q.items.length} items
-                      </td>
-                      <td className="px-4 py-3 text-right font-mono font-semibold text-slate-900 whitespace-nowrap">
-                        {formatCurrency(q.grandTotalPaise)}
-                      </td>
-                      <td className="px-4 py-3 text-right text-xs text-slate-500 whitespace-nowrap">
-                        {new Date(q.createdAt).toLocaleDateString()}
-                      </td>
-                      <td className="px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
-                        <Link
-                          href={`/admin/quotations/${q.id}`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (!e.metaKey && !e.ctrlKey && !e.shiftKey) {
-                              e.preventDefault();
-                              setWorkflow(q.id);
-                            }
-                          }}
-                          className="touch-target inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
-                        >
-                          Review
-                        </Link>
-                      </td>
-                    </tr>
+                      quotation={q}
+                      onSelect={() => setWorkflow(q.id)}
+                    />
                   ))}
                 </tbody>
               </table>
             </div>
-            <div className="flex flex-col gap-3 border-t border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
-              <span>
-                Page {page + 1} of {Math.max(1, totalPages)} ({total} quotation requests)
-              </span>
-              {totalPages > 1 && (
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    disabled={page === 0}
-                    onClick={() => setPage((p) => Math.max(0, p - 1))}
-                    className="touch-target rounded border border-slate-200 bg-white px-3 py-1.5 font-medium text-slate-700 disabled:opacity-40"
-                  >
-                    Previous
-                  </button>
-                  <button
-                    type="button"
-                    disabled={page + 1 >= totalPages}
-                    onClick={() => setPage((p) => p + 1)}
-                    className="touch-target rounded border border-slate-200 bg-white px-3 py-1.5 font-medium text-slate-700 disabled:opacity-40"
-                  >
-                    Next
-                  </button>
-                </div>
-              )}
-            </div>
+            <QuotationsPaginationBar
+              page={page}
+              total={total}
+              totalPages={totalPages}
+              onPrev={() => setPage((p) => Math.max(0, p - 1))}
+              onNext={() => setPage((p) => p + 1)}
+            />
           </div>
         </div>
       )}
+
       {workflow && (
         <WorkflowDialog fullScreen title="Quotation Review" onClose={() => setWorkflow(null)}>
           <QuotationDetailWorkflow

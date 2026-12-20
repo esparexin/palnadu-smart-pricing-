@@ -84,6 +84,10 @@ export class DiskStorageAdapter implements StoragePort {
   public getUrl(key: string): string {
     return `${this.publicBaseUrl}/${encodeURI(key)}`;
   }
+
+  public getBaseDir(): string {
+    return this.baseDir;
+  }
 }
 
 export interface CloudinaryStorageOptions {

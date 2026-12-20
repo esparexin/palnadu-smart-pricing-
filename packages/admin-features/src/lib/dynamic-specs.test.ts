@@ -3,8 +3,10 @@ import type {
   AdminProductDetailResponse,
   CategoryAttributeDto,
   CategoryResponse,
+  ResolvedProductFieldDto,
 } from '@palnadu/contracts';
 import {
+  applyFieldDefaultValues,
   buildDuplicateDraft,
   cleanSpecificationsForSave,
   isConditionalRuleSatisfied,
@@ -299,13 +301,13 @@ describe('dynamic-specs helpers', () => {
       validateProductCore({
         name: 'Dome Camera',
         status: 'published',
-        imageCount: 1,
+        imageCount: 0,
         mrpPaise: 0,
         offerPricePaise: 0,
         dynamicAttrs: [],
         specifications: {},
       }),
-    ).toContain('at least 2 images');
+    ).toContain('at least 1');
 
     expect(
       validateProductCore({
@@ -318,5 +320,147 @@ describe('dynamic-specs helpers', () => {
         specifications: {},
       }),
     ).toBe('Offer price cannot exceed MRP.');
+  });
+
+  it('allows incomplete drafts, enforces required visible fields on publish, and applies defaults without overwriting', () => {
+    const resolvedFields: ResolvedProductFieldDto[] = [
+      {
+        attributeId: 'attr-shape',
+        slug: 'camera-shape',
+        name: 'Camera Type',
+        valueType: 'select',
+        unitId: null,
+        unitSymbol: null,
+        options: [
+          { value: 'dome', label: 'Dome' },
+          { value: 'bullet', label: 'Bullet' },
+        ],
+        conditionalRule: null,
+        isRequired: true,
+        section: 'essential',
+        sortOrder: 1,
+        defaultValue: null,
+        isVariantOption: false,
+        source: 'template',
+        sourceTemplateId: null,
+        sourceCategoryId: null,
+      },
+      {
+        attributeId: 'attr-conn',
+        slug: 'camera-connectivity',
+        name: 'Connectivity',
+        valueType: 'multi_select',
+        unitId: null,
+        unitSymbol: null,
+        options: [
+          { value: 'bnc', label: 'BNC' },
+          { value: 'ethernet-ip', label: 'Ethernet / IP' },
+          { value: 'wi-fi', label: 'Wi-Fi' },
+        ],
+        conditionalRule: null,
+        isRequired: true,
+        section: 'essential',
+        sortOrder: 2,
+        defaultValue: null,
+        isVariantOption: false,
+        source: 'template',
+        sourceTemplateId: null,
+        sourceCategoryId: null,
+      },
+      {
+        attributeId: 'attr-wifi',
+        slug: 'wifi-band',
+        name: 'Wi-Fi Band',
+        valueType: 'select',
+        unitId: null,
+        unitSymbol: null,
+        options: [{ value: 'dual-band', label: 'Dual-Band' }],
+        conditionalRule: {
+          dependsOnAttributeSlug: 'camera-connectivity',
+          operator: 'eq',
+          value: 'wi-fi',
+        },
+        isRequired: true,
+        section: 'essential',
+        sortOrder: 3,
+        defaultValue: 'dual-band',
+        isVariantOption: false,
+        source: 'template',
+        sourceTemplateId: null,
+        sourceCategoryId: null,
+      },
+      {
+        attributeId: 'attr-ir',
+        slug: 'ir-range',
+        name: 'Night Vision Range',
+        valueType: 'number',
+        unitId: null,
+        unitSymbol: 'm',
+        options: [],
+        conditionalRule: null,
+        isRequired: false,
+        section: 'additional',
+        sortOrder: 4,
+        defaultValue: 30,
+        isVariantOption: false,
+        source: 'template',
+        sourceTemplateId: null,
+        sourceCategoryId: null,
+      },
+    ];
+
+    // Incomplete draft is permitted cleanly
+    expect(
+      validateProductCore({
+        name: 'Smart Hybrid Camera',
+        slug: 'smart-hybrid-camera',
+        requireSlug: true,
+        status: 'draft',
+        imageCount: 0,
+        mrpPaise: 0,
+        offerPricePaise: 0,
+        fields: resolvedFields,
+        specifications: {},
+      }),
+    ).toBeNull();
+
+    // Draft still blocks invalid supplied option
+    expect(
+      validateProductCore({
+        name: 'Smart Hybrid Camera',
+        status: 'draft',
+        imageCount: 0,
+        mrpPaise: 0,
+        offerPricePaise: 0,
+        fields: resolvedFields,
+        specifications: { 'camera-shape': 'invalid-shape' },
+      }),
+    ).toContain('invalid option');
+
+    // Published enforces conditional child field when hybrid connectivity includes Wi-Fi
+    expect(
+      validateProductCore({
+        name: 'Smart Hybrid Camera',
+        status: 'published',
+        imageCount: 2,
+        mrpPaise: 0,
+        offerPricePaise: 0,
+        fields: resolvedFields,
+        specifications: {
+          'camera-shape': 'dome',
+          'camera-connectivity': ['ethernet-ip', 'wi-fi'],
+        },
+      }),
+    ).toContain('Wi-Fi Band');
+
+    // Defaults apply only for visible empty fields without overwriting saved values
+    const withDefaults = applyFieldDefaultValues(resolvedFields, {
+      'ir-range': 50,
+      'legacy-warranty': '2 Years',
+    });
+    expect(withDefaults).toEqual({
+      'ir-range': 50,
+      'legacy-warranty': '2 Years',
+    });
   });
 });

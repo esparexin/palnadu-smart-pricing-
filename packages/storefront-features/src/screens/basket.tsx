@@ -108,7 +108,7 @@ export default function BasketPage() {
             Products
           </Link>
           <span aria-hidden="true">/</span>
-          <span className="font-medium text-slate-800">Basket</span>
+          <span className="font-medium text-slate-800">Quote Cart</span>
         </nav>
 
         {submittedResult ? (
@@ -124,12 +124,12 @@ export default function BasketPage() {
             }}
           />
         ) : !isMounted ? (
-          <DetailSkeleton label="Loading basket..." />
+          <DetailSkeleton label="Loading quote cart..." />
         ) : items.length === 0 ? (
           <div className="mx-auto max-w-lg">
             <EmptyState
               variant="blue"
-              title="Your basket is empty"
+              title="Your quote cart is empty"
               description="Add products from the catalogue or request an unlisted item."
               action={{ label: 'Browse Products', href: href('/') }}
             >
@@ -141,7 +141,7 @@ export default function BasketPage() {
             <div className="space-y-3 lg:col-span-7">
               <div className="flex items-center justify-between border-b border-slate-200 pb-2">
                 <h1 className="text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
-                  Quote Basket ({itemCount} {itemCount === 1 ? 'item' : 'items'})
+                  Quote Cart ({itemCount} {itemCount === 1 ? 'item' : 'items'})
                 </h1>
                 <button
                   type="button"

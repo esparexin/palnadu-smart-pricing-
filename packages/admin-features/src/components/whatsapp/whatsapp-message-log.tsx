@@ -7,65 +7,34 @@ export interface WhatsAppMessageLogProps {
   messages: WhatsAppMessageListItem[];
 }
 
+const STATUS_BADGE_MAP: Readonly<
+  Record<WhatsAppMessageListItem['status'], { label: string; tone: string }>
+> = {
+  read: { label: 'Read', tone: 'bg-sky-100 text-sky-800' },
+  delivered: { label: 'Delivered', tone: 'bg-blue-100 text-blue-800' },
+  sent: { label: 'Sent', tone: 'bg-slate-100 text-slate-800' },
+  received: { label: 'Received', tone: 'bg-emerald-100 text-emerald-800' },
+  failed: { label: 'Failed', tone: 'bg-red-100 text-red-800' },
+  pending: { label: 'Pending', tone: 'bg-amber-100 text-amber-800' },
+};
+
 export function WhatsAppMessageLog({ messages }: WhatsAppMessageLogProps) {
   const [search, setSearch] = useState('');
   const [directionFilter, setDirectionFilter] = useState<'all' | 'inbound' | 'outbound'>('all');
 
   const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
     return messages.filter((m) => {
       const matchesDir = directionFilter === 'all' || m.direction === directionFilter;
       const matchesSearch =
-        !search.trim() ||
+        !q ||
         m.fromNumber.includes(search) ||
         m.toNumber.includes(search) ||
-        m.contentSummary.toLowerCase().includes(search.toLowerCase()) ||
-        m.wamid.toLowerCase().includes(search.toLowerCase());
+        m.contentSummary.toLowerCase().includes(q) ||
+        m.wamid.toLowerCase().includes(q);
       return matchesDir && matchesSearch;
     });
   }, [messages, search, directionFilter]);
-
-  const getStatusBadge = (status: WhatsAppMessageListItem['status']) => {
-    switch (status) {
-      case 'read':
-        return (
-          <span className="rounded bg-sky-100 px-2 py-0.5 text-xs font-medium text-sky-800">
-            Read
-          </span>
-        );
-      case 'delivered':
-        return (
-          <span className="rounded bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-800">
-            Delivered
-          </span>
-        );
-      case 'sent':
-        return (
-          <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-800">
-            Sent
-          </span>
-        );
-      case 'received':
-        return (
-          <span className="rounded bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800">
-            Received
-          </span>
-        );
-      case 'failed':
-        return (
-          <span className="rounded bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800">
-            Failed
-          </span>
-        );
-      case 'pending':
-        return (
-          <span className="rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
-            Pending
-          </span>
-        );
-      default:
-        return null;
-    }
-  };
 
   return (
     <div className="rounded-lg border border-slate-200 bg-white shadow-sm">
@@ -115,37 +84,48 @@ export function WhatsAppMessageLog({ messages }: WhatsAppMessageLogProps) {
                 </td>
               </tr>
             ) : (
-              filtered.map((item) => (
-                <tr key={item.id} className="hover:bg-slate-50/50">
-                  <td className="px-4 py-3">
-                    <span
-                      className={`inline-flex rounded px-2 py-0.5 font-medium text-xs ${
-                        item.direction === 'inbound'
-                          ? 'bg-purple-100 text-purple-800'
-                          : 'bg-emerald-100 text-emerald-800'
-                      }`}
-                    >
-                      {item.direction === 'inbound' ? 'Inbound' : 'Outbound'}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="font-mono text-xs text-slate-900">From: {item.fromNumber}</div>
-                    <div className="font-mono text-xs text-slate-500">To: {item.toNumber}</div>
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="max-w-md truncate text-xs text-slate-900">
-                      {item.contentSummary}
-                    </div>
-                    {item.errorMessage && (
-                      <div className="text-[11px] text-red-600">{item.errorMessage}</div>
-                    )}
-                  </td>
-                  <td className="px-4 py-3">{getStatusBadge(item.status)}</td>
-                  <td className="px-4 py-3 text-xs text-slate-500 whitespace-nowrap">
-                    {new Date(item.createdAt).toLocaleString()}
-                  </td>
-                </tr>
-              ))
+              filtered.map((item) => {
+                const badge = STATUS_BADGE_MAP[item.status];
+                return (
+                  <tr key={item.id} className="hover:bg-slate-50/50">
+                    <td className="px-4 py-3">
+                      <span
+                        className={`inline-flex rounded px-2 py-0.5 font-medium text-xs ${
+                          item.direction === 'inbound'
+                            ? 'bg-purple-100 text-purple-800'
+                            : 'bg-emerald-100 text-emerald-800'
+                        }`}
+                      >
+                        {item.direction === 'inbound' ? 'Inbound' : 'Outbound'}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="font-mono text-xs text-slate-900">
+                        From: {item.fromNumber}
+                      </div>
+                      <div className="font-mono text-xs text-slate-500">To: {item.toNumber}</div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="max-w-md truncate text-xs text-slate-900">
+                        {item.contentSummary}
+                      </div>
+                      {item.errorMessage && (
+                        <div className="text-[11px] text-red-600">{item.errorMessage}</div>
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      {badge && (
+                        <span className={`rounded px-2 py-0.5 text-xs font-medium ${badge.tone}`}>
+                          {badge.label}
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-xs text-slate-500 whitespace-nowrap">
+                      {new Date(item.createdAt).toLocaleString()}
+                    </td>
+                  </tr>
+                );
+              })
             )}
           </tbody>
         </table>

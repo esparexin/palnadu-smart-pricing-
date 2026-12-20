@@ -1,7 +1,7 @@
 'use client';
 
-import React from 'react';
-import type { ImageResponse } from '@palnadu/contracts';
+import React, { useState } from 'react';
+import { PRODUCT_IMAGE_LIMITS, type ImageResponse } from '@palnadu/contracts';
 
 export interface ProductImageCardProps {
   img: ImageResponse;
@@ -26,15 +26,25 @@ export function ProductImageCard({
   onReplace,
   onDelete,
 }: ProductImageCardProps) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const isBroken = failedUrl === img.url || img.url.startsWith('https://media.smartquote.example/');
   return (
     <div className="rounded-lg border border-slate-200 p-2.5 space-y-2 flex flex-col justify-between">
       <div className="space-y-2">
         <div className="h-32 w-full bg-slate-100 rounded flex items-center justify-center overflow-hidden relative">
-          <img
-            src={img.url}
-            alt={img.altText || `Product image ${idx + 1}`}
-            className="h-full w-full object-contain"
-          />
+          {isBroken ? (
+            <div className="px-3 text-center text-[11px] font-medium text-amber-800">
+              Image could not load. Click Replace to upload.
+            </div>
+          ) : (
+            <img
+              src={img.url}
+              alt={img.altText || `Product image ${idx + 1}`}
+              referrerPolicy="no-referrer"
+              onError={() => setFailedUrl(img.url)}
+              className="h-full w-full object-contain"
+            />
+          )}
           <span className="absolute top-1 left-1 bg-black/60 text-white rounded px-1.5 py-0.5 text-[10px] font-mono">
             #{idx + 1}
           </span>
@@ -93,7 +103,11 @@ export function ProductImageCard({
             type="button"
             disabled={isDeleteBlocked || isBusy}
             onClick={() => onDelete(img.id)}
-            title={isDeleteBlocked ? 'Published products require at least 2 images' : undefined}
+            title={
+              isDeleteBlocked
+                ? `Published products require at least ${PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED} image${PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED === 1 ? '' : 's'}`
+                : undefined
+            }
             className="touch-target text-red-600 hover:text-red-800 font-medium px-1.5 py-0.5 text-xs disabled:opacity-30"
           >
             Delete

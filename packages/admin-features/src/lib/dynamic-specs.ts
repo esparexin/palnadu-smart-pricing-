@@ -1,12 +1,29 @@
 import {
+  applyFieldDefaultValues,
+  cleanSpecificationsForSave as cleanSpecsContract,
+  hasSpecValue,
+  isConditionalRuleSatisfied,
+  isFieldVisiblySatisfied,
   PRODUCT_IMAGE_LIMITS,
   slugify,
+  toResolvedFieldFromCategoryAttribute,
+  validateSpecificationsAgainstFields,
   type AdminProductDetailResponse,
   type CategoryAttributeDto,
-  type MasterConditionalRule,
   type PricingDiscountType,
   type ProductStatus,
+  type ProductVariantInput,
+  type ResolvedProductFieldDto,
 } from '@palnadu/contracts';
+
+export {
+  applyFieldDefaultValues,
+  hasSpecValue,
+  isConditionalRuleSatisfied,
+  isFieldVisiblySatisfied,
+  toResolvedFieldFromCategoryAttribute,
+  validateSpecificationsAgainstFields,
+};
 
 export interface ProductPricingDraft {
   mrpRupees: string;
@@ -24,10 +41,12 @@ export interface ProductFormDraft {
   unit: string;
   unitId: string;
   brandId: string;
+  templateId: string | null;
   selectedCategoryIds: string[];
   compatibleModelIds: string[];
   description: string;
   specifications: Record<string, unknown>;
+  variants: ProductVariantInput[];
   pricing: ProductPricingDraft;
 }
 
@@ -42,10 +61,12 @@ export function buildDuplicateDraft(product: AdminProductDetailResponse): Produc
     unit: product.unit,
     unitId: product.unitId ?? '',
     brandId: product.brandId ?? '',
+    templateId: product.templateId ?? null,
     selectedCategoryIds: product.categories.map((c) => c.id),
     compatibleModelIds: [...(product.compatibleModelIds ?? [])],
     description: product.description ?? '',
     specifications: { ...(product.specifications ?? {}) },
+    variants: [],
     pricing: {
       mrpRupees: (product.mrpPaise / 100).toFixed(2),
       offerPriceRupees: (product.offerPricePaise / 100).toFixed(2),
@@ -58,57 +79,37 @@ export function buildDuplicateDraft(product: AdminProductDetailResponse): Produc
   };
 }
 
-export function isConditionalRuleSatisfied(
-  rule: MasterConditionalRule | null | undefined,
-  specs: Record<string, unknown>,
-): boolean {
-  if (!rule) return true;
-  const raw = specs[rule.dependsOnAttributeSlug];
-  if (raw === undefined || raw === null || raw === '') return false;
-  const values = Array.isArray(raw) ? raw.map(String) : [String(raw)];
-  const expected = Array.isArray(rule.value) ? rule.value.map(String) : [String(rule.value)];
+const EMPTY_UNITS = new Map<string, string>();
 
-  if (rule.operator === 'eq') return values.includes(expected[0] ?? '');
-  if (rule.operator === 'neq') return !values.includes(expected[0] ?? '');
-  return values.some((v) => expected.includes(v));
+function isResolvedField(
+  item: ResolvedProductFieldDto | CategoryAttributeDto,
+): item is ResolvedProductFieldDto {
+  return 'slug' in item && !('attribute' in item);
 }
 
-export function hasSpecValue(value: unknown): boolean {
-  if (value === undefined || value === null) return false;
-  if (typeof value === 'string') return value.trim().length > 0;
-  if (Array.isArray(value)) return value.length > 0;
-  return true;
+export function normalizeToResolvedFields(
+  fields: readonly (ResolvedProductFieldDto | CategoryAttributeDto)[],
+): ResolvedProductFieldDto[] {
+  return fields.map((item) =>
+    isResolvedField(item) ? item : toResolvedFieldFromCategoryAttribute(item, EMPTY_UNITS, ''),
+  );
 }
 
 export function validateDynamicRequiredSpecs(
-  attrs: CategoryAttributeDto[],
+  fields: readonly (ResolvedProductFieldDto | CategoryAttributeDto)[],
   specs: Record<string, unknown>,
+  enforceRequired = true,
 ): string | null {
-  for (const entry of attrs) {
-    if (!isConditionalRuleSatisfied(entry.attribute.conditionalRule, specs)) continue;
-    if (entry.isRequired && !hasSpecValue(specs[entry.attribute.slug])) {
-      return `"${entry.attribute.name}" is required for the selected category.`;
-    }
-  }
-  return null;
+  return validateSpecificationsAgainstFields(normalizeToResolvedFields(fields), specs, {
+    enforceRequired,
+  });
 }
 
 export function cleanSpecificationsForSave(
   specs: Record<string, unknown>,
-  visibleAttrs: CategoryAttributeDto[],
+  fields: readonly (ResolvedProductFieldDto | CategoryAttributeDto)[],
 ): Record<string, unknown> {
-  const hiddenSlugs = new Set(
-    visibleAttrs
-      .filter((a) => !isConditionalRuleSatisfied(a.attribute.conditionalRule, specs))
-      .map((a) => a.attribute.slug),
-  );
-  const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(specs)) {
-    const key = k.trim();
-    if (!key || hiddenSlugs.has(key) || !hasSpecValue(v)) continue;
-    out[key] = typeof v === 'string' ? v.trim() : v;
-  }
-  return out;
+  return cleanSpecsContract(specs, normalizeToResolvedFields(fields));
 }
 
 export function validateProductCore(params: {
@@ -119,12 +120,16 @@ export function validateProductCore(params: {
   imageCount: number;
   mrpPaise: number;
   offerPricePaise: number;
-  dynamicAttrs: CategoryAttributeDto[];
+  dynamicAttrs?: readonly (ResolvedProductFieldDto | CategoryAttributeDto)[];
+  fields?: readonly ResolvedProductFieldDto[];
   specifications: Record<string, unknown>;
 }): string | null {
   if (!params.name.trim()) return 'Product name is required.';
   if (params.requireSlug && !params.slug?.trim()) return 'URL slug is required.';
-  const specError = validateDynamicRequiredSpecs(params.dynamicAttrs, params.specifications);
+  const activeFields = params.fields ?? normalizeToResolvedFields(params.dynamicAttrs ?? []);
+  const specError = validateSpecificationsAgainstFields(activeFields, params.specifications, {
+    enforceRequired: params.status === 'published',
+  });
   if (specError) return specError;
   if (params.mrpPaise > 0 && params.offerPricePaise > params.mrpPaise) {
     return 'Offer price cannot exceed MRP.';

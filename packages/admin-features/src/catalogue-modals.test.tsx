@@ -13,8 +13,10 @@ import {
   validateAttributeDraft,
 } from './components/catalogue/attribute-form-fields';
 import { CategoryAttributesModal } from './components/catalogue/category-attributes-modal';
+import { DynamicSpecField } from './components/catalogue/dynamic-spec-field';
 import { ProductClassificationSection } from './components/catalogue/product-classification-section';
 import { ProductRelationshipsSection } from './components/catalogue/product-relationships-section';
+import { VariantEditorFields } from './components/catalogue/variant-editor-fields';
 import { MasterDataFormModal } from './components/master-data/master-data-form-modal';
 
 const SAMPLE_ATTR: MasterAttributeDto = {
@@ -180,7 +182,47 @@ describe('WorkflowDialog and compact catalogue modals', () => {
       />,
     );
     expect(clsHtml).toContain('Select');
+    expect(clsHtml).toContain('role="combobox"');
+    expect(clsHtml).toContain('Show brands');
+    expect(clsHtml).toContain('md:grid-cols-2');
     expect(clsHtml).toContain('text-sm font-medium text-slate-700');
+
+    const variantHtml = renderToStaticMarkup(
+      <VariantEditorFields
+        idPrefix="test-var"
+        sku=""
+        onSkuChange={vi.fn()}
+        model=""
+        onModelChange={vi.fn()}
+        options={{}}
+        onOptionsChange={vi.fn()}
+        variantOptionFields={[SAMPLE_ATTR]}
+      />,
+    );
+    expect(variantHtml).toContain('xl:grid-cols-4');
+
+    const collapsedClsHtml = renderToStaticMarkup(
+      <ProductClassificationSection
+        brandId=""
+        onBrandChange={vi.fn()}
+        brands={[]}
+        categories={[
+          {
+            id: '00000000-0000-4000-8000-000000000020',
+            name: 'Dome Cameras',
+            slug: 'dome-cameras',
+            parentId: null,
+            createdAt: '2026-01-01T00:00:00.000Z',
+            updatedAt: '2026-01-01T00:00:00.000Z',
+          },
+        ]}
+        selectedCategoryIds={['00000000-0000-4000-8000-000000000020']}
+        onCategoryToggle={vi.fn()}
+      />,
+    );
+    expect(collapsedClsHtml).toContain('Dome Cameras');
+    expect(collapsedClsHtml).toContain('Change');
+    expect(collapsedClsHtml).not.toContain('selected)');
 
     const relHtml = renderToStaticMarkup(
       <NotificationProvider>
@@ -193,5 +235,39 @@ describe('WorkflowDialog and compact catalogue modals', () => {
     );
     expect(relHtml).not.toContain('Target Product UUID');
     expect(relHtml).toContain('+ Add Link');
+
+    const resField = {
+      attributeId: SAMPLE_ATTR.id,
+      name: 'Resolution',
+      slug: 'resolution',
+      valueType: 'text' as const,
+      unitId: null,
+      unitSymbol: null,
+      allowMultiple: false,
+      options: [
+        { value: '2-4mp', label: '2.4MP' },
+        { value: '3-2mp', label: '3.2MP' },
+      ],
+      conditionalRule: null,
+      section: 'essential' as const,
+      isRequired: true,
+      sortOrder: 4,
+      defaultValue: null,
+      isVariantOption: true,
+      sourceTemplateIds: [],
+      sourceCategoryIds: [],
+    };
+    const selectResHtml = renderToStaticMarkup(
+      <DynamicSpecField field={resField} value="" onChange={vi.fn()} />,
+    );
+    expect(selectResHtml).toContain('2.4MP');
+    expect(selectResHtml).toContain('3.2MP');
+    expect(selectResHtml).toContain('Custom...');
+
+    const customResHtml = renderToStaticMarkup(
+      <DynamicSpecField field={resField} value="2.4MP custom" onChange={vi.fn()} />,
+    );
+    expect(customResHtml).toContain('value="2.4MP custom"');
+    expect(customResHtml).toContain('List');
   });
 });

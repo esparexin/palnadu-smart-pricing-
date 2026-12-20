@@ -2,6 +2,7 @@ export * from './auth.schema.js';
 export * from './shops.schema.js';
 export * from './catalogue-classification.schema.js';
 export * from './master-data.schema.js';
+export * from './form-templates.schema.js';
 export * from './catalogue.schema.js';
 export * from './catalogue-relations.schema.js';
 export * from './guest.schema.js';

@@ -1,6 +1,5 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
-import { z } from 'zod';
 import {
   ApiErrorResponseSchema,
   GuestProfileDtoSchema,
@@ -8,14 +7,11 @@ import {
   GuestQuotationDetailSchema,
   GuestQuotationEmailUpdateSchema,
   GuestQuotationListResponseSchema,
-  SlugSchema,
 } from '@palnadu/contracts';
 import {
   findGuestQuotationById,
-  isQuotationIssued,
   listGuestQuotations,
   refreshGuestSessionExpiry,
-  renderQuotationPdf,
   toGuestProfileDto,
   updateGuestProfile,
   updateGuestQuotationEmail,
@@ -24,6 +20,11 @@ import {
 import type { ServerConfig } from '@palnadu/server-config';
 import { errorResponse } from '../auth/auth.guards.js';
 import { resolvePublicShopContext } from '../auth/shop-context.guards.js';
+import {
+  GuestIdParamSchema,
+  guestQuotationPdfRoutes,
+  PublicShopQuerySchema,
+} from './guest-quotations-pdf.routes.js';
 import {
   computeGuestExpiry,
   createGuestCsrfProtection,
@@ -38,9 +39,6 @@ export interface GuestQuotationsRouteOptions {
   config: ServerConfig;
   database: DatabaseClient;
 }
-
-const IdParamSchema = z.object({ id: z.string().uuid() }).strict();
-const PublicShopQuerySchema = z.object({ shopSlug: SlugSchema.optional() }).strict();
 
 export const guestQuotationsRoutes: FastifyPluginAsync<GuestQuotationsRouteOptions> = async (
   rawApp,
@@ -121,7 +119,7 @@ export const guestQuotationsRoutes: FastifyPluginAsync<GuestQuotationsRouteOptio
     '/guest/quotations/:id',
     {
       schema: {
-        params: IdParamSchema,
+        params: GuestIdParamSchema,
         querystring: PublicShopQuerySchema,
         response: {
           200: GuestQuotationDetailSchema,
@@ -156,7 +154,7 @@ export const guestQuotationsRoutes: FastifyPluginAsync<GuestQuotationsRouteOptio
       preHandler: csrfCheck,
       config: { rateLimit: { max: 15, timeWindow: '1 minute' } },
       schema: {
-        params: IdParamSchema,
+        params: GuestIdParamSchema,
         querystring: PublicShopQuerySchema,
         body: GuestQuotationEmailUpdateSchema,
         response: {
@@ -189,56 +187,5 @@ export const guestQuotationsRoutes: FastifyPluginAsync<GuestQuotationsRouteOptio
     },
   );
 
-  rawApp.get('/guest/quotations/:id/pdf', async (request, reply) => {
-    setPrivateGuestHeaders(reply);
-    const parsedParams = IdParamSchema.safeParse(request.params);
-    if (!parsedParams.success) {
-      return reply
-        .status(400)
-        .send(errorResponse('VALIDATION_ERROR', 'Invalid quotation ID', request.id));
-    }
-    const parsedQuery = PublicShopQuerySchema.safeParse(request.query ?? {});
-    if (!parsedQuery.success) {
-      return reply
-        .status(400)
-        .send(errorResponse('INVALID_SHOP_SLUG', 'Invalid shop slug parameter', request.id));
-    }
-    const ctx = await requirePublicGuestContext(
-      request,
-      reply,
-      database,
-      parsedQuery.data.shopSlug,
-    );
-    if (!ctx) return;
-    const detail = await findGuestQuotationById(
-      database.db,
-      ctx.shop.id,
-      ctx.session,
-      parsedParams.data.id,
-    );
-    if (!detail) {
-      return reply
-        .status(404)
-        .send(errorResponse('QUOTATION_NOT_FOUND', 'Quotation not found', request.id));
-    }
-    if (!isQuotationIssued(detail.status) || !detail.issuedDocument) {
-      return reply
-        .status(409)
-        .send(
-          errorResponse(
-            'QUOTATION_NOT_ISSUED',
-            'Official PDF is available only after quotation issuance',
-            request.id,
-          ),
-        );
-    }
-
-    const pdfBuffer = renderQuotationPdf(detail.issuedDocument);
-    const safeRef = detail.referenceNumber.replace(/[^A-Za-z0-9_-]/g, '');
-    return reply
-      .header('Content-Type', 'application/pdf')
-      .header('Content-Disposition', `attachment; filename="Quotation-${safeRef}.pdf"`)
-      .header('Cache-Control', 'private, no-store')
-      .send(pdfBuffer);
-  });
+  await rawApp.register(guestQuotationPdfRoutes, { database });
 };

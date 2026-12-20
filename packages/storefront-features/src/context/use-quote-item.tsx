@@ -9,12 +9,14 @@ export function useQuoteItem(
   product: PublicProductDto,
   variant?: PublicProductDto['variants'][number],
 ) {
-  const { items, addItem } = useBasket();
+  const { items, addItem, updateQuantity } = useBasket();
   const [added, setAdded] = useState(false);
   const line = quoteItem(product, variant);
-  const inBasket = items.some(
+  const existing = items.find(
     (item) => item.productId === line.productId && item.variantId === line.variantId,
   );
+  const cartQuantity = existing?.quantity ?? 0;
+  const inBasket = cartQuantity > 0;
   useEffect(() => {
     setAdded(false);
   }, [line.variantId]);
@@ -27,5 +29,8 @@ export function useQuoteItem(
     addItem(line, quantity);
     setAdded(true);
   }
-  return { added, inBasket, add };
+  function setCartQuantity(quantity: number) {
+    updateQuantity(line.productId, line.variantId, quantity);
+  }
+  return { added, inBasket, cartQuantity, add, setCartQuantity };
 }

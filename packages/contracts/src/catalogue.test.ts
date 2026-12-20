@@ -204,17 +204,17 @@ describe('Catalogue Contracts (packages/contracts)', () => {
           status: 'published',
           images: [],
         }),
-      ).toThrow(/between 2 and 8 images/);
+      ).toThrow(/between 1 and 8 images/);
     });
 
-    it('rejects published product with 1 image', () => {
-      expect(() =>
-        AdminProductCreateSchema.parse({
-          ...baseProduct,
-          status: 'published',
-          images: makeImages(1),
-        }),
-      ).toThrow(/between 2 and 8 images/);
+    it('accepts published product with 1 image', () => {
+      const parsed = AdminProductCreateSchema.parse({
+        ...baseProduct,
+        status: 'published',
+        images: makeImages(1),
+      });
+      expect(parsed.images).toHaveLength(1);
+      expect(parsed.status).toBe('published');
     });
 
     it('accepts published product with 2 images', () => {

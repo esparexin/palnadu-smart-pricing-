@@ -1,20 +1,30 @@
 import { z } from 'zod';
 import {
-  AdminProductDetailResponseSchema,
-  AdminProductListItemSchema,
   calculatePricing,
-  omitUndefined,
-  type AdminProductDetailResponse,
-  type AdminProductListItem,
   type AdminProductUpdate,
   type PricingDiscountType,
 } from '@palnadu/contracts';
+import {
+  findBrandById,
+  findCategoryById,
+  findFormTemplateById,
+  findMasterModelById,
+  findMasterUnitById,
+  listVariantsByProductId,
+  resolveEffectivePricing,
+  type DatabaseClient,
+  type findProductById,
+  type VariantPricingOverride,
+} from '@palnadu/persistence';
+import { errorResponse } from '../auth/auth.guards.js';
 import {
   formatAdminBrand,
   formatAdminCategory,
   formatBrand,
   formatCategory,
   toImageDto,
+  toProductDetailDto,
+  toProductListItemDto,
   toVariantDto,
 } from './catalogue-formatters.js';
 
@@ -24,21 +34,10 @@ export {
   formatBrand,
   formatCategory,
   toImageDto,
+  toProductDetailDto,
+  toProductListItemDto,
   toVariantDto,
 };
-import {
-  findBrandById,
-  findCategoryById,
-  findMasterModelById,
-  findMasterUnitById,
-  listVariantsByProductId,
-  resolveEffectivePricing,
-  type DatabaseClient,
-  type fetchProductDetail,
-  type findProductById,
-  type VariantPricingOverride,
-} from '@palnadu/persistence';
-import { errorResponse } from '../auth/auth.guards.js';
 
 export async function missingProductReference(
   db: DatabaseClient['db'],
@@ -46,12 +45,13 @@ export async function missingProductReference(
   {
     brandId,
     categoryIds,
+    templateId,
     modelId,
     unitId,
     compatibleModelIds,
   }: Pick<
     AdminProductUpdate,
-    'brandId' | 'categoryIds' | 'modelId' | 'unitId' | 'compatibleModelIds'
+    'brandId' | 'categoryIds' | 'templateId' | 'modelId' | 'unitId' | 'compatibleModelIds'
   >,
   requestId: string,
 ) {
@@ -62,6 +62,9 @@ export async function missingProductReference(
     if (!(await findCategoryById(db, shopId, id))) {
       return errorResponse('CATEGORY_NOT_FOUND', `Category ${id} not found`, requestId);
     }
+  }
+  if (templateId && !(await findFormTemplateById(db, shopId, templateId))) {
+    return errorResponse('TEMPLATE_NOT_FOUND', 'Form template not found', requestId);
   }
   if (modelId && !(await findMasterModelById(db, shopId, modelId))) {
     return errorResponse('MODEL_NOT_FOUND', 'Model not found', requestId);
@@ -134,64 +137,3 @@ export const ProductIdParamSchema = z.object({ productId: z.string().uuid() }).s
 export const VariantIdParamSchema = z
   .object({ productId: z.string().uuid(), id: z.string().uuid() })
   .strict();
-
-export function toProductListItemDto(
-  p: NonNullable<Awaited<ReturnType<typeof findProductById>>>,
-): AdminProductListItem {
-  return AdminProductListItemSchema.parse({
-    id: p.id,
-    brandId: p.brandId,
-    name: p.name,
-    slug: p.slug,
-    model: p.model,
-    unit: p.unit,
-    status: p.status,
-    mrpPaise: p.mrpPaise,
-    offerPricePaise: p.offerPricePaise,
-    discountType: p.discountType,
-    discountValue: p.discountValue,
-    createdAt: p.createdAt.toISOString(),
-    updatedAt: p.updatedAt.toISOString(),
-  });
-}
-
-export function toProductDetailDto(
-  p: NonNullable<Awaited<ReturnType<typeof fetchProductDetail>>>,
-): AdminProductDetailResponse {
-  return AdminProductDetailResponseSchema.parse(
-    omitUndefined({
-      id: p.id,
-      brandId: p.brandId,
-      name: p.name,
-      slug: p.slug,
-      model: p.model,
-      modelId: p.modelId,
-      compatibleModelIds: p.compatibleModelIds,
-      description: p.description,
-      unit: p.unit,
-      unitId: p.unitId,
-      specifications: p.specifications,
-      status: p.status,
-      mrpPaise: p.mrpPaise,
-      offerPricePaise: p.offerPricePaise,
-      discountType: p.discountType,
-      discountValue: p.discountValue,
-      brand: p.brand ? formatBrand(p.brand) : null,
-      categories: p.categories.map(formatCategory),
-      variants: p.variants.map(toVariantDto),
-      images: p.images.map(toImageDto),
-      relationships: p.relationships.map((r) => ({
-        id: r.id,
-        sourceProductId: r.sourceProductId,
-        targetProductId: r.targetProductId,
-        relationshipType: r.relationshipType,
-        confirmedByAdmin: r.confirmedByAdmin,
-        notes: r.notes,
-        createdAt: r.createdAt.toISOString(),
-      })),
-      effectivePricing: p.effectivePricing,
-      createdAt: p.createdAt.toISOString(),
-      updatedAt: p.updatedAt.toISOString(),
-    }),
-  );
-}

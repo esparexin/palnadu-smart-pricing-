@@ -1,21 +1,18 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { validateNewPassword, validateNewPin } from '@palnadu/contracts';
 import { ApiClientError, apiClient } from '@palnadu/api-client';
 import { InlineAlert } from '@palnadu/ui/inline-alert';
 import { useNotification } from '@palnadu/ui/notification-context';
 import { useFormValidation } from '@palnadu/ui/use-form-validation';
 import { useAuth } from '../../context/auth-context';
+import {
+  buildChangeCredentialValidators,
+  CREDENTIAL_FIELD_IDS,
+  type CredentialValues,
+} from './change-password-helpers';
 import { PASSWORD_UI, PIN_UI } from './credential-form-config';
 import { CredentialPinInput } from './credential-pin-input';
-
-type CredentialValues = { currentPassword: string; newPassword: string; confirmPassword: string };
-const FIELD_IDS = {
-  currentPassword: 'current-password',
-  newPassword: 'new-password',
-  confirmPassword: 'confirm-password',
-} as const;
 
 export function ChangePasswordCard() {
   const { user } = useAuth();
@@ -27,34 +24,16 @@ export function ChangePasswordCard() {
 
   const isPinOwner = user?.accountType !== 'platform_admin';
   const ui = isPinOwner ? PIN_UI : PASSWORD_UI;
-  const kind = isPinOwner ? 'PIN' : 'password';
 
   const validators = useMemo(
-    () => ({
-      currentPassword: (v: CredentialValues) =>
-        v.currentPassword
-          ? null
-          : isPinOwner
-            ? 'Current 6-digit PIN is required.'
-            : 'Current password is required.',
-      newPassword: (v: CredentialValues) => {
-        if (v.newPassword === v.currentPassword && v.currentPassword) {
-          return `New ${kind} must be different from your current ${kind}.`;
-        }
-        return isPinOwner
-          ? validateNewPin(v.newPassword)
-          : validateNewPassword(v.newPassword, { email: user?.email, name: user?.name });
-      },
-      confirmPassword: (v: CredentialValues) =>
-        v.newPassword === v.confirmPassword ? null : `New ${kind} and confirmation do not match.`,
-    }),
-    [isPinOwner, kind, user?.email, user?.name],
+    () => buildChangeCredentialValidators(isPinOwner, user?.email, user?.name),
+    [isPinOwner, user?.email, user?.name],
   );
 
   const validation = useFormValidation<
     CredentialValues,
     'currentPassword' | 'newPassword' | 'confirmPassword'
-  >({ validators, fieldIds: FIELD_IDS });
+  >({ validators, fieldIds: CREDENTIAL_FIELD_IDS });
 
   const values: CredentialValues = { currentPassword, newPassword, confirmPassword };
 

@@ -39,7 +39,10 @@ export function CatalogueImage({
   priority = false,
 }: CatalogueImageProps) {
   const [failed, setFailed] = useState<string>();
-  const isOptimizable = failed !== src && LOCAL_UPLOAD_RE.test(src);
+  const [directFailed, setDirectFailed] = useState<string>();
+  const isUnresolvable =
+    directFailed === src || src.startsWith('https://media.smartquote.example/');
+  const isOptimizable = !isUnresolvable && failed !== src && LOCAL_UPLOAD_RE.test(src);
 
   if (isOptimizable) {
     const { widths, fallbackWidth, quality } = selectWidthsAndQuality(sizes);
@@ -68,6 +71,18 @@ export function CatalogueImage({
     );
   }
 
+  if (isUnresolvable) {
+    return (
+      <span
+        role="img"
+        aria-label={alt}
+        className="flex h-full w-full items-center justify-center bg-slate-100 text-xs text-slate-400"
+      >
+        No image
+      </span>
+    );
+  }
+
   if (priority) {
     preload(src, { as: 'image', fetchPriority: 'high' });
   }
@@ -75,7 +90,9 @@ export function CatalogueImage({
     <img
       src={src}
       alt={alt}
-      className={className}
+      referrerPolicy="no-referrer"
+      onError={() => setDirectFailed(src)}
+      className={`absolute inset-0 ${className}`}
       loading={priority ? 'eager' : 'lazy'}
       fetchPriority={priority ? 'high' : 'auto'}
       decoding={priority ? 'sync' : 'async'}

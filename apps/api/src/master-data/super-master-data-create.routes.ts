@@ -7,33 +7,22 @@ import {
   BrandResponseSchema,
   CANONICAL_PERMISSIONS,
   CategoryResponseSchema,
-  MasterAttributeCreateSchema,
-  MasterAttributeDtoSchema,
-  MasterModelCreateSchema,
-  MasterModelDtoSchema,
   MasterUnitCreateSchema,
   MasterUnitDtoSchema,
 } from '@palnadu/contracts';
 import {
   createBrand,
   createCategory,
-  createMasterAttribute,
-  createMasterModel,
   createMasterUnit,
   findBrandByNormalizedNameOrSlug,
   findCategoryByNormalizedNameOrSlug,
-  findMasterAttributeConflict,
-  findMasterModelBySlug,
   findMasterUnitBySlug,
   type DatabaseClient,
 } from '@palnadu/persistence';
 import { errorResponse, requireAdminAuth, requireAdminPermission } from '../auth/auth.guards.js';
 import { formatBrand, formatCategory } from '../catalogue/catalogue.helpers.js';
-import {
-  formatMasterAttribute,
-  formatMasterModel,
-  formatMasterUnit,
-} from './master-data.helpers.js';
+import { formatMasterUnit } from './master-data.helpers.js';
+import { superMasterDataCatalogCreateRoutes } from './super-master-data-catalog-create.routes.js';
 
 export const superMasterDataCreateRoutes: FastifyPluginAsync<{
   database: DatabaseClient;
@@ -134,79 +123,5 @@ export const superMasterDataCreateRoutes: FastifyPluginAsync<{
     },
   );
 
-  app.post(
-    '/models',
-    {
-      preHandler: superOnly,
-      schema: {
-        body: MasterModelCreateSchema,
-        response: {
-          201: MasterModelDtoSchema,
-          404: ApiErrorResponseSchema,
-          409: ApiErrorResponseSchema,
-        },
-      },
-    },
-    async (request, reply) => {
-      if (await findMasterModelBySlug(database.db, null, request.body.slug)) {
-        return reply
-          .status(409)
-          .send(errorResponse('DUPLICATE_MODEL', 'Global model already exists', request.id));
-      }
-      try {
-        return reply
-          .status(201)
-          .send(formatMasterModel(await createMasterModel(database.db, null, request.body)));
-      } catch (err: unknown) {
-        const ec = (err as { code?: string }).code;
-        if (ec === 'BRAND_NOT_FOUND' || ec === 'CATEGORY_NOT_FOUND') {
-          return reply.status(404).send(errorResponse(ec, (err as Error).message, request.id));
-        }
-        throw err;
-      }
-    },
-  );
-
-  app.post(
-    '/attributes',
-    {
-      preHandler: superOnly,
-      schema: {
-        body: MasterAttributeCreateSchema,
-        response: {
-          201: MasterAttributeDtoSchema,
-          404: ApiErrorResponseSchema,
-          409: ApiErrorResponseSchema,
-        },
-      },
-    },
-    async (request, reply) => {
-      if (
-        await findMasterAttributeConflict(database.db, null, {
-          name: request.body.name,
-          slug: request.body.slug,
-        })
-      ) {
-        return reply
-          .status(409)
-          .send(
-            errorResponse('DUPLICATE_ATTRIBUTE', 'Global attribute already exists', request.id),
-          );
-      }
-      try {
-        return reply
-          .status(201)
-          .send(
-            formatMasterAttribute(await createMasterAttribute(database.db, null, request.body)),
-          );
-      } catch (err: unknown) {
-        if ((err as { code?: string }).code === 'UNIT_NOT_FOUND') {
-          return reply
-            .status(404)
-            .send(errorResponse('UNIT_NOT_FOUND', (err as Error).message, request.id));
-        }
-        throw err;
-      }
-    },
-  );
+  await rawApp.register(superMasterDataCatalogCreateRoutes, { database });
 };

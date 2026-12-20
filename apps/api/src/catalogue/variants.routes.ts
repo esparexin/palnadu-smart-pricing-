@@ -1,11 +1,9 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
-import { z } from 'zod';
 import {
   AdminVariantCreateSchema,
   AdminVariantUpdateSchema,
   ApiErrorResponseSchema,
-  PERMISSION_GROUPS,
   SuccessResponseSchema,
   VariantResponseSchema,
   type PricingDiscountType,
@@ -16,15 +14,15 @@ import {
   findProductById,
   findVariantById,
   findVariantByNormalizedSku,
-  listVariantsByProductId,
   resolveEffectivePricing,
   updateVariant,
   type DatabaseClient,
 } from '@palnadu/persistence';
-import { errorResponse, requireAdminAuth, requireAdminPermission } from '../auth/auth.guards.js';
-import { requireShopContext } from '../auth/shop-context.guards.js';
+import { errorResponse } from '../auth/auth.guards.js';
+import { buildCatalogueGuards } from './catalogue-guards.js';
 import { bumpCatalogueRevision } from './catalogue-revision.js';
 import { ProductIdParamSchema, toVariantDto, VariantIdParamSchema } from './catalogue.helpers.js';
+import { variantReadRoutes } from './variants-read.routes.js';
 
 export interface CatalogueRouteOptions {
   database: DatabaseClient;
@@ -36,18 +34,8 @@ export const variantsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (
 ) => {
   const { database } = options;
   const app = rawApp.withTypeProvider<ZodTypeProvider>();
-  const adminManage = [
-    requireAdminAuth(database),
-    requireAdminPermission(...PERMISSION_GROUPS.CATALOGUE_MANAGE),
-    requireShopContext(database),
-  ];
-  const adminRead = [
-    requireAdminAuth(database),
-    requireAdminPermission(...PERMISSION_GROUPS.CATALOGUE_READ),
-    requireShopContext(database),
-  ];
+  const { adminManage } = buildCatalogueGuards(database);
 
-  // POST /api/v1/admin/products/:productId/variants
   app.post(
     '/products/:productId/variants',
     {
@@ -100,51 +88,6 @@ export const variantsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (
     },
   );
 
-  // GET /api/v1/admin/products/:productId/variants
-  app.get(
-    '/products/:productId/variants',
-    {
-      preHandler: adminRead,
-      schema: {
-        params: ProductIdParamSchema,
-        response: { 200: z.array(VariantResponseSchema), 404: ApiErrorResponseSchema },
-      },
-    },
-    async (request, reply) => {
-      const shopId = request.shop!.id;
-      const { productId } = request.params;
-      if (!(await findProductById(database.db, shopId, productId))) {
-        return reply
-          .status(404)
-          .send(errorResponse('PRODUCT_NOT_FOUND', 'Product not found', request.id));
-      }
-      const items = await listVariantsByProductId(database.db, shopId, productId);
-      return items.map(toVariantDto);
-    },
-  );
-
-  // GET /api/v1/admin/products/:productId/variants/:id
-  app.get(
-    '/products/:productId/variants/:id',
-    {
-      preHandler: adminRead,
-      schema: {
-        params: VariantIdParamSchema,
-        response: { 200: VariantResponseSchema, 404: ApiErrorResponseSchema },
-      },
-    },
-    async (request, reply) => {
-      const { productId, id } = request.params;
-      const v = await findVariantById(database.db, request.shop!.id, productId, id);
-      if (!v)
-        return reply
-          .status(404)
-          .send(errorResponse('VARIANT_NOT_FOUND', 'Variant not found', request.id));
-      return toVariantDto(v);
-    },
-  );
-
-  // PATCH /api/v1/admin/products/:productId/variants/:id
   app.patch(
     '/products/:productId/variants/:id',
     {
@@ -215,7 +158,6 @@ export const variantsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (
     },
   );
 
-  // DELETE /api/v1/admin/products/:productId/variants/:id
   app.delete(
     '/products/:productId/variants/:id',
     {
@@ -239,4 +181,6 @@ export const variantsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (
       return { success: true as const };
     },
   );
+
+  await rawApp.register(variantReadRoutes, { database });
 };

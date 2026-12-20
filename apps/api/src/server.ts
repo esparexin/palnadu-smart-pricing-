@@ -1,3 +1,4 @@
+import path from 'node:path';
 import Fastify, { LogController } from 'fastify';
 import swagger from '@fastify/swagger';
 import cors from '@fastify/cors';
@@ -8,7 +9,6 @@ import {
   ZodTypeProvider,
 } from 'fastify-type-provider-zod';
 import {
-  API_ERROR_CODES,
   ApiErrorResponseSchema,
   HealthResponseSchema,
   ReadinessResponseSchema,
@@ -19,7 +19,6 @@ import rateLimit from '@fastify/rate-limit';
 import type { ServerConfig } from '@palnadu/server-config';
 import {
   createEmailDeliveryAdapter,
-  createStorageAdapter,
   type DatabaseClient,
   type EmailDeliveryPort,
   type HybridImageDiscoveryService,
@@ -44,17 +43,16 @@ import { importExportPlugin } from './import-export/import-export.plugin.js';
 import { whatsappPlugin } from './whatsapp/whatsapp.plugin.js';
 import { registerPerformanceHooks } from './performance.js';
 import {
-  extractRetryAfterSeconds,
-  extractSafeFieldErrors,
   getErrorCode,
   getRequestId,
-  isValidationError,
   LOGGER_REDACT_PATHS,
-  resolveHttpErrorCode,
-  resolveHttpErrorMessage,
-  resolveHttpErrorStatus,
   serverErrorResponse as errorResponse,
 } from './server-helpers.js';
+import {
+  buildCorsOriginChecker,
+  registerServerErrorHandlers,
+  resolveServerStorage,
+} from './server-setup.js';
 
 export { LOGGER_REDACT_PATHS };
 
@@ -73,8 +71,8 @@ export async function buildServer({
   email,
   discoveryService,
 }: ApiDependencies) {
-  const effectiveStorage =
-    storage ?? createStorageAdapter({ type: config.storageDriver, cloudinary: config.cloudinary });
+  const uploadBaseDir = path.resolve(process.cwd(), 'uploads');
+  const effectiveStorage = resolveServerStorage(config, uploadBaseDir, storage);
   const effectiveEmail = email ?? createEmailDeliveryAdapter(config.email);
 
   const app = Fastify({
@@ -95,20 +93,8 @@ export async function buildServer({
   app.addHook('onClose', () => database.close());
 
   if (config.allowedOrigins && config.allowedOrigins.length > 0) {
-    const originSet = new Set(
-      config.allowedOrigins.map((o) => o.replace(/:(80|443)$/, '').toLowerCase()),
-    );
     await app.register(cors, {
-      origin: (origin, cb) => {
-        if (!origin) return cb(null, true);
-        try {
-          const normalized = new URL(origin).origin.replace(/:(80|443)$/, '').toLowerCase();
-          if (originSet.has(normalized)) return cb(null, true);
-        } catch {
-          /* reject */
-        }
-        return cb(null, false);
-      },
+      origin: buildCorsOriginChecker(config.allowedOrigins),
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'Origin'],
@@ -123,43 +109,7 @@ export async function buildServer({
   await app.register(cookie, { secret: config.sessionSecret, hook: 'onRequest' });
   await app.register(rateLimit, { global: false, hook: 'preHandler' });
   await registerPerformanceHooks(app);
-
-  app.setErrorHandler((error: unknown, request, reply) => {
-    const validationError = isValidationError(error);
-    const statusCode = resolveHttpErrorStatus(error, validationError);
-
-    if (statusCode >= 500) {
-      request.log.error({ errorCode: getErrorCode(error) }, 'Request failed');
-    }
-
-    if (statusCode === 429 || getErrorCode(error) === 'FST_ERR_RATE_LIMIT_EXCEEDED') {
-      const retryAfterSeconds = extractRetryAfterSeconds(error);
-      if (retryAfterSeconds !== undefined) {
-        reply.header('Retry-After', String(retryAfterSeconds));
-      }
-      return reply
-        .status(429)
-        .send(
-          errorResponse(
-            API_ERROR_CODES.RATE_LIMIT_EXCEEDED,
-            'Too many requests.',
-            request.id,
-            retryAfterSeconds !== undefined ? { retryAfterSeconds } : undefined,
-          ),
-        );
-    }
-
-    const fieldErrors = validationError ? extractSafeFieldErrors(error) : undefined;
-    const code = resolveHttpErrorCode(statusCode, validationError);
-    const message = resolveHttpErrorMessage(statusCode);
-    return reply
-      .status(statusCode)
-      .send(errorResponse(code, message, request.id, fieldErrors ? { fieldErrors } : undefined));
-  });
-
-  app.setNotFoundHandler((request, reply) =>
-    reply.status(404).send(errorResponse(API_ERROR_CODES.NOT_FOUND, 'Route not found', request.id)),
-  );
+  registerServerErrorHandlers(app);
 
   app.get('/api/v1/health', { schema: { response: { 200: HealthResponseSchema } } }, async () => ({
     status: 'ok' as const,
@@ -193,6 +143,7 @@ export async function buildServer({
     config,
     database,
     storage: effectiveStorage,
+    uploadBaseDir,
     discoveryService,
   });
   await app.register(importExportPlugin, { config, database });

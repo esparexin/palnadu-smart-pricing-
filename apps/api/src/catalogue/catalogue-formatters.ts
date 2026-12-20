@@ -1,16 +1,26 @@
 import {
+  AdminProductDetailResponseSchema,
+  AdminProductListItemSchema,
   BrandResponseSchema,
   CategoryResponseSchema,
   ImageResponseSchema,
   nullToUndefined,
   omitUndefined,
   VariantResponseSchema,
+  type AdminProductDetailResponse,
+  type AdminProductListItem,
   type BrandResponse,
   type CategoryResponse,
   type ImageResponse,
   type VariantResponse,
 } from '@palnadu/contracts';
-import type { findCategoryById, findProductImageById, findVariantById } from '@palnadu/persistence';
+import type {
+  fetchProductDetail,
+  findCategoryById,
+  findProductById,
+  findProductImageById,
+  findVariantById,
+} from '@palnadu/persistence';
 
 export function formatCategory(
   c: NonNullable<Awaited<ReturnType<typeof findCategoryById>>>,
@@ -106,4 +116,66 @@ export function toImageDto(
     rightsStatus: img.rightsStatus,
     createdAt: img.createdAt.toISOString(),
   });
+}
+
+export function toProductListItemDto(
+  p: NonNullable<Awaited<ReturnType<typeof findProductById>>>,
+): AdminProductListItem {
+  return AdminProductListItemSchema.parse({
+    id: p.id,
+    brandId: p.brandId,
+    name: p.name,
+    slug: p.slug,
+    model: p.model,
+    unit: p.unit,
+    status: p.status,
+    mrpPaise: p.mrpPaise,
+    offerPricePaise: p.offerPricePaise,
+    discountType: p.discountType,
+    discountValue: p.discountValue,
+    createdAt: p.createdAt.toISOString(),
+    updatedAt: p.updatedAt.toISOString(),
+  });
+}
+
+export function toProductDetailDto(
+  p: NonNullable<Awaited<ReturnType<typeof fetchProductDetail>>>,
+): AdminProductDetailResponse {
+  return AdminProductDetailResponseSchema.parse(
+    omitUndefined({
+      id: p.id,
+      brandId: p.brandId,
+      templateId: p.templateId,
+      name: p.name,
+      slug: p.slug,
+      model: p.model,
+      modelId: p.modelId,
+      compatibleModelIds: p.compatibleModelIds,
+      description: p.description,
+      unit: p.unit,
+      unitId: p.unitId,
+      specifications: p.specifications,
+      status: p.status,
+      mrpPaise: p.mrpPaise,
+      offerPricePaise: p.offerPricePaise,
+      discountType: p.discountType,
+      discountValue: p.discountValue,
+      brand: p.brand ? formatBrand(p.brand) : null,
+      categories: p.categories.map(formatCategory),
+      variants: p.variants.map(toVariantDto),
+      images: p.images.map(toImageDto),
+      relationships: p.relationships.map((r) => ({
+        id: r.id,
+        sourceProductId: r.sourceProductId,
+        targetProductId: r.targetProductId,
+        relationshipType: r.relationshipType,
+        confirmedByAdmin: r.confirmedByAdmin,
+        notes: r.notes,
+        createdAt: r.createdAt.toISOString(),
+      })),
+      effectivePricing: p.effectivePricing,
+      createdAt: p.createdAt.toISOString(),
+      updatedAt: p.updatedAt.toISOString(),
+    }),
+  );
 }

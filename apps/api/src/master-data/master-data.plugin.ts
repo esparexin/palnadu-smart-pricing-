@@ -6,6 +6,8 @@ import { masterUnitsRoutes } from './master-units.routes.js';
 import { masterModelsRoutes } from './master-models.routes.js';
 import { masterAttributesRoutes } from './master-attributes.routes.js';
 import { categoryAttributesRoutes } from './category-attributes.routes.js';
+import { formTemplatesRoutes } from './form-templates.routes.js';
+import { formTemplateActionsRoutes } from './form-template-actions.routes.js';
 import { superMasterDataRoutes } from './super-master-data.routes.js';
 import { superMasterDataCreateRoutes } from './super-master-data-create.routes.js';
 
@@ -25,6 +27,14 @@ export const masterDataPlugin: FastifyPluginAsync<MasterDataPluginOptions> = asy
   await rawApp.register(masterModelsRoutes, { database, prefix: '/api/v1/admin/master-data' });
   await rawApp.register(masterAttributesRoutes, { database, prefix: '/api/v1/admin/master-data' });
   await rawApp.register(categoryAttributesRoutes, {
+    database,
+    prefix: '/api/v1/admin/master-data',
+  });
+  await rawApp.register(formTemplatesRoutes, {
+    database,
+    prefix: '/api/v1/admin/master-data',
+  });
+  await rawApp.register(formTemplateActionsRoutes, {
     database,
     prefix: '/api/v1/admin/master-data',
   });

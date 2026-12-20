@@ -3,34 +3,22 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import {
   AdminProductCreateSchema,
   AdminProductDetailResponseSchema,
-  AdminProductListResponseSchema,
   AdminProductUpdateSchema,
   ApiErrorResponseSchema,
-  PERMISSION_GROUPS,
-  ProductListQuerySchema,
-  SuccessResponseSchema,
 } from '@palnadu/contracts';
 import {
   createProduct,
-  deleteProduct,
   fetchProductDetail,
   findProductById,
-  findProductByNormalizedSlug,
-  listProducts,
   updateProduct,
   type DatabaseClient,
 } from '@palnadu/persistence';
-import { errorResponse, requireAdminAuth, requireAdminPermission } from '../auth/auth.guards.js';
-import { requireShopContext } from '../auth/shop-context.guards.js';
+import { errorResponse } from '../auth/auth.guards.js';
+import { buildCatalogueGuards } from './catalogue-guards.js';
 import { bumpCatalogueRevision } from './catalogue-revision.js';
-import {
-  IdParamSchema,
-  missingProductReference,
-  toProductDetailDto,
-  toProductListItemDto,
-  validateProductAndVariantsPricing,
-  validateProductPatchPricing,
-} from './catalogue.helpers.js';
+import { prepareProductCreate, prepareProductPatch } from './catalogue-specs.helpers.js';
+import { IdParamSchema, toProductDetailDto } from './catalogue.helpers.js';
+import { productReadDeleteRoutes } from './products-read.routes.js';
 
 export interface CatalogueRouteOptions {
   database: DatabaseClient;
@@ -42,16 +30,7 @@ export const productsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (
 ) => {
   const { database } = options;
   const app = rawApp.withTypeProvider<ZodTypeProvider>();
-  const adminManage = [
-    requireAdminAuth(database),
-    requireAdminPermission(...PERMISSION_GROUPS.CATALOGUE_MANAGE),
-    requireShopContext(database),
-  ];
-  const adminRead = [
-    requireAdminAuth(database),
-    requireAdminPermission(...PERMISSION_GROUPS.CATALOGUE_READ),
-    requireShopContext(database),
-  ];
+  const { adminManage } = buildCatalogueGuards(database);
 
   // POST /api/v1/admin/products
   app.post(
@@ -70,31 +49,12 @@ export const productsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (
     },
     async (request, reply) => {
       const shopId = request.shop!.id;
-      const { brandId, categoryIds, ...data } = request.body;
-      const missing = await missingProductReference(database.db, shopId, request.body, request.id);
-      if (missing) return reply.status(404).send(missing);
-      if (await findProductByNormalizedSlug(database.db, shopId, data.slug)) {
-        return reply
-          .status(409)
-          .send(errorResponse('DUPLICATE_PRODUCT', 'Product slug already exists', request.id));
-      }
-
-      const pricingError = validateProductAndVariantsPricing(
-        {
-          mrpPaise: data.mrpPaise,
-          offerPricePaise: data.offerPricePaise,
-          discountType: data.discountType,
-          discountValue: data.discountValue,
-        },
-        data.variants,
-      );
-      if (pricingError) {
-        return reply.status(400).send(errorResponse('INVALID_PRICING', pricingError, request.id));
-      }
+      const prep = await prepareProductCreate(database.db, shopId, request.body, request.id);
+      if (prep.status !== 200) return reply.status(prep.status).send(prep.error);
 
       try {
         const created = await database.db.transaction((tx) =>
-          createProduct(tx, shopId, { ...data, brandId, categoryIds }),
+          createProduct(tx, shopId, { ...request.body, specifications: prep.cleanedSpecs }),
         );
         bumpCatalogueRevision(shopId, request.log);
         const detail = await fetchProductDetail(database.db, shopId, created.id);
@@ -106,45 +66,6 @@ export const productsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (
         }
         throw err;
       }
-    },
-  );
-
-  // GET /api/v1/admin/products
-  app.get(
-    '/products',
-    {
-      preHandler: adminRead,
-      schema: {
-        querystring: ProductListQuerySchema,
-        response: { 200: AdminProductListResponseSchema },
-      },
-    },
-    async (request) => {
-      const { items, total } = await listProducts(database.db, request.shop!.id, request.query);
-      return AdminProductListResponseSchema.parse({
-        items: items.map(toProductListItemDto),
-        total,
-      });
-    },
-  );
-
-  // GET /api/v1/admin/products/:id
-  app.get(
-    '/products/:id',
-    {
-      preHandler: adminRead,
-      schema: {
-        params: IdParamSchema,
-        response: { 200: AdminProductDetailResponseSchema, 404: ApiErrorResponseSchema },
-      },
-    },
-    async (request, reply) => {
-      const detail = await fetchProductDetail(database.db, request.shop!.id, request.params.id);
-      if (!detail)
-        return reply
-          .status(404)
-          .send(errorResponse('PRODUCT_NOT_FOUND', 'Product not found', request.id));
-      return toProductDetailDto(detail);
     },
   );
 
@@ -167,35 +88,33 @@ export const productsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (
     async (request, reply) => {
       const shopId = request.shop!.id;
       const { id } = request.params;
-      const { brandId, categoryIds, slug, ...data } = request.body;
       const existing = await findProductById(database.db, shopId, id);
-      if (!existing)
+      if (!existing) {
         return reply
           .status(404)
           .send(errorResponse('PRODUCT_NOT_FOUND', 'Product not found', request.id));
-
-      const missing = await missingProductReference(database.db, shopId, request.body, request.id);
-      if (missing) return reply.status(404).send(missing);
-      if (slug && (await findProductByNormalizedSlug(database.db, shopId, slug, id))) {
-        return reply
-          .status(409)
-          .send(errorResponse('DUPLICATE_PRODUCT', 'Product slug already exists', request.id));
       }
 
-      const pricingError = await validateProductPatchPricing(
+      const prep = await prepareProductPatch(
         database.db,
         shopId,
         id,
         existing,
-        data,
+        request.body,
+        request.id,
       );
-      if (pricingError) {
-        return reply.status(400).send(errorResponse('INVALID_PRICING', pricingError, request.id));
-      }
+      if (prep.status !== 200) return reply.status(prep.status).send(prep.error);
 
       try {
         await database.db.transaction((tx) =>
-          updateProduct(tx, shopId, id, { ...data, brandId, categoryIds, slug }),
+          updateProduct(tx, shopId, id, {
+            ...request.body,
+            ...(request.body.specifications !== undefined ||
+            request.body.categoryIds !== undefined ||
+            request.body.templateId !== undefined
+              ? { specifications: prep.cleanedSpecs }
+              : {}),
+          }),
         );
         bumpCatalogueRevision(shopId, request.log);
         const detail = await fetchProductDetail(database.db, shopId, id);
@@ -210,26 +129,5 @@ export const productsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (
     },
   );
 
-  // DELETE /api/v1/admin/products/:id
-  app.delete(
-    '/products/:id',
-    {
-      preHandler: adminManage,
-      schema: {
-        params: IdParamSchema,
-        response: { 200: SuccessResponseSchema, 404: ApiErrorResponseSchema },
-      },
-    },
-    async (request, reply) => {
-      const shopId = request.shop!.id;
-      const existing = await findProductById(database.db, shopId, request.params.id);
-      if (!existing)
-        return reply
-          .status(404)
-          .send(errorResponse('PRODUCT_NOT_FOUND', 'Product not found', request.id));
-      await database.db.transaction((tx) => deleteProduct(tx, shopId, request.params.id));
-      bumpCatalogueRevision(shopId, request.log);
-      return { success: true as const };
-    },
-  );
+  await rawApp.register(productReadDeleteRoutes, { database });
 };

@@ -36,12 +36,18 @@ export function ProductActionBar({ product }: ProductActionBarProps) {
   const {
     added: justAdded,
     inBasket: isAlreadyInBasket,
+    cartQuantity,
     add,
+    setCartQuantity,
   } = useQuoteItem(product, selectedVariant);
 
-  const handleAddToBasket = () => add(quantity);
+  const displayQty = isAlreadyInBasket ? cartQuantity : quantity;
+  const handleDecrease = () =>
+    isAlreadyInBasket ? setCartQuantity(cartQuantity - 1) : setQuantity((q) => Math.max(1, q - 1));
+  const handleIncrease = () =>
+    isAlreadyInBasket ? setCartQuantity(cartQuantity + 1) : setQuantity((q) => q + 1);
   const handleGetQuote = () => {
-    if (!isAlreadyInBasket) handleAddToBasket();
+    if (!isAlreadyInBasket) add(quantity);
     router.push(href('/basket'));
   };
 
@@ -71,21 +77,25 @@ export function ProductActionBar({ product }: ProductActionBarProps) {
       )}
 
       <div className="flex items-center justify-between gap-3">
-        <span className="text-xs font-semibold text-slate-700">Quantity ({product.unit})</span>
+        <span className="text-xs font-semibold text-slate-700">
+          {isAlreadyInBasket ? `In Quote Cart (${product.unit})` : `Quantity (${product.unit})`}
+        </span>
         <div className="flex items-center rounded-lg border border-slate-300 bg-white">
           <button
             type="button"
-            onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-            aria-label="Decrease quantity"
+            onClick={handleDecrease}
+            aria-label={isAlreadyInBasket ? 'Decrease cart quantity' : 'Decrease quantity'}
             className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-l-lg text-slate-700 hover:bg-slate-100"
           >
             -
           </button>
-          <span className="w-10 text-center text-sm font-semibold text-slate-900">{quantity}</span>
+          <span className="w-10 text-center text-sm font-semibold text-slate-900">
+            {displayQty}
+          </span>
           <button
             type="button"
-            onClick={() => setQuantity((q) => q + 1)}
-            aria-label="Increase quantity"
+            onClick={handleIncrease}
+            aria-label={isAlreadyInBasket ? 'Increase cart quantity' : 'Increase quantity'}
             className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-r-lg text-slate-700 hover:bg-slate-100"
           >
             +
@@ -101,17 +111,19 @@ export function ProductActionBar({ product }: ProductActionBarProps) {
           onClick={handleGetQuote}
           className="min-h-[44px] flex-1 rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700"
         >
-          {isAlreadyInBasket ? 'View Basket' : 'Get Quote'}
+          {isAlreadyInBasket ? `View Quote Cart (${cartQuantity})` : 'Get Quote'}
         </button>
-        <button
-          type="button"
-          onClick={handleAddToBasket}
-          aria-live="polite"
-          className="min-h-[44px] flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50"
-        >
-          {justAdded ? 'Added' : isAlreadyInBasket ? 'Add More' : 'Add to Basket'}
-          {!justAdded && quantity > 1 ? ` (${quantity})` : ''}
-        </button>
+        {!isAlreadyInBasket && (
+          <button
+            type="button"
+            onClick={() => add(quantity)}
+            aria-live="polite"
+            className="min-h-[44px] flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50"
+          >
+            {justAdded ? 'Added' : 'Add to Quote Cart'}
+            {!justAdded && quantity > 1 ? ` (${quantity})` : ''}
+          </button>
+        )}
       </div>
     </aside>
   );

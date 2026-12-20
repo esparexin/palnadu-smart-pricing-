@@ -15,10 +15,12 @@ export function emptyProductDraft(): ProductFormDraft {
     unit: 'piece',
     unitId: '',
     brandId: '',
+    templateId: null,
     selectedCategoryIds: [],
     compatibleModelIds: [],
     description: '',
     specifications: {},
+    variants: [],
     pricing: {
       mrpRupees: '',
       offerPriceRupees: '',

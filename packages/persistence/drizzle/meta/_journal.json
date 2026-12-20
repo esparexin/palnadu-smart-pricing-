@@ -127,6 +127,76 @@
       "when": 1797445434537,
       "tag": "0017_productive_deadpool",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797523894629,
+      "tag": "0018_product_form_templates",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797674639962,
+      "tag": "0019_accessory_conditionals",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797675387115,
+      "tag": "0020_rename_camera_type",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797680507694,
+      "tag": "0021_simplify_cctv_camera_fields",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797690403860,
+      "tag": "0022_trim_cctv_additional_and_custom_resolution",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797690783593,
+      "tag": "0023_simplify_indoor_outdoor_only",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797693047458,
+      "tag": "0024_dvr_2_4mp",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797693584406,
+      "tag": "0025_clean_legacy_cctv_product_specs",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797694800000,
+      "tag": "0026_split_pvc_rack_and_optional_type_selectors",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797695600000,
+      "tag": "0027_add_hdmi_wall_mount_accessory_options",
+      "breakpoints": true
     }
   ]
 }

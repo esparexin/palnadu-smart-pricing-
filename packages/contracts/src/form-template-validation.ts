@@ -1,0 +1,133 @@
+import type { ResolvedProductFieldDto } from './form-templates.js';
+import type { MasterConditionalRule } from './master-data.js';
+
+export function isConditionalRuleSatisfied(
+  rule: MasterConditionalRule | null | undefined,
+  specs: Record<string, unknown>,
+): boolean {
+  if (!rule) return true;
+  const raw = specs[rule.dependsOnAttributeSlug];
+  if (raw === undefined || raw === null || raw === '') return false;
+  if (Array.isArray(raw) && raw.length === 0) return false;
+  const values = Array.isArray(raw) ? raw.map(String) : [String(raw)];
+  const expected = Array.isArray(rule.value) ? rule.value.map(String) : [String(rule.value)];
+
+  if (rule.operator === 'eq') return values.includes(expected[0] ?? '');
+  if (rule.operator === 'neq') return !values.includes(expected[0] ?? '');
+  return values.some((v) => expected.includes(v));
+}
+
+export function hasSpecValue(value: unknown): boolean {
+  if (value === undefined || value === null) return false;
+  if (typeof value === 'string') return value.trim().length > 0;
+  if (Array.isArray(value)) return value.length > 0;
+  return true;
+}
+
+export function isFieldVisiblySatisfied(
+  field: Pick<ResolvedProductFieldDto, 'slug' | 'conditionalRule'>,
+  fieldsBySlug: ReadonlyMap<string, Pick<ResolvedProductFieldDto, 'slug' | 'conditionalRule'>>,
+  specs: Record<string, unknown>,
+  visited: Set<string> = new Set(),
+): boolean {
+  if (!field.conditionalRule) return true;
+  if (visited.has(field.slug)) return false;
+  visited.add(field.slug);
+  const parent = fieldsBySlug.get(field.conditionalRule.dependsOnAttributeSlug);
+  if (
+    parent &&
+    parent.slug !== field.slug &&
+    !isFieldVisiblySatisfied(parent, fieldsBySlug, specs, visited)
+  ) {
+    return false;
+  }
+  return isConditionalRuleSatisfied(field.conditionalRule, specs);
+}
+
+export function applyFieldDefaultValues(
+  fields: readonly ResolvedProductFieldDto[],
+  specs: Record<string, unknown>,
+): Record<string, unknown> {
+  const bySlug = new Map(fields.map((f) => [f.slug, f]));
+  let changed = false;
+  const next = { ...specs };
+  for (const field of fields) {
+    if (!hasSpecValue(field.defaultValue)) continue;
+    if (hasSpecValue(next[field.slug])) continue;
+    if (!isFieldVisiblySatisfied(field, bySlug, next)) continue;
+    next[field.slug] = field.defaultValue;
+    changed = true;
+  }
+  return changed ? next : specs;
+}
+
+function validateSelectSpecValue(
+  field: Pick<ResolvedProductFieldDto, 'name' | 'valueType' | 'options'>,
+  value: unknown,
+): string | null {
+  if (field.valueType === 'select') {
+    if (typeof value !== 'string') return `"${field.name}" must be a text option.`;
+    const invalid = field.options.length > 0 && !field.options.some((o) => o.value === value);
+    return invalid ? `"${field.name}" has an invalid option.` : null;
+  }
+  if (!Array.isArray(value)) return `"${field.name}" must be a list of options.`;
+  const hasInvalid =
+    field.options.length > 0 &&
+    value.some((v) => typeof v !== 'string' || !field.options.some((o) => o.value === v));
+  return hasInvalid ? `"${field.name}" contains an invalid option.` : null;
+}
+
+export function validateSpecValueType(
+  field: Pick<ResolvedProductFieldDto, 'name' | 'valueType' | 'options'>,
+  value: unknown,
+): string | null {
+  if (!hasSpecValue(value)) return null;
+  if (field.valueType === 'boolean') {
+    return typeof value === 'boolean' ? null : `"${field.name}" must be true or false.`;
+  }
+  if (field.valueType === 'number') {
+    return typeof value === 'number' && Number.isFinite(value)
+      ? null
+      : `"${field.name}" must be a valid number.`;
+  }
+  if (field.valueType === 'select' || field.valueType === 'multi_select') {
+    return validateSelectSpecValue(field, value);
+  }
+  return typeof value === 'string' ? null : `"${field.name}" must be text.`;
+}
+
+/** Validates supplied field types always; enforces required fields only when enforceRequired is true. */
+export function validateSpecificationsAgainstFields(
+  fields: readonly ResolvedProductFieldDto[],
+  specs: Record<string, unknown>,
+  options: { enforceRequired: boolean },
+): string | null {
+  const bySlug = new Map(fields.map((f) => [f.slug, f]));
+  for (const field of fields) {
+    if (!isFieldVisiblySatisfied(field, bySlug, specs)) continue;
+    const raw = specs[field.slug];
+    const typeError = validateSpecValueType(field, raw);
+    if (typeError) return typeError;
+    if (options.enforceRequired && field.isRequired && !hasSpecValue(raw)) {
+      return `"${field.name}" is required before publishing.`;
+    }
+  }
+  return null;
+}
+
+export function cleanSpecificationsForSave(
+  specs: Record<string, unknown>,
+  fields: readonly Pick<ResolvedProductFieldDto, 'slug' | 'conditionalRule'>[],
+): Record<string, unknown> {
+  const bySlug = new Map(fields.map((f) => [f.slug, f]));
+  const hiddenSlugs = new Set(
+    fields.filter((f) => !isFieldVisiblySatisfied(f, bySlug, specs)).map((f) => f.slug),
+  );
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(specs)) {
+    const key = k.trim();
+    if (!key || hiddenSlugs.has(key) || !hasSpecValue(v)) continue;
+    out[key] = typeof v === 'string' ? v.trim() : v;
+  }
+  return out;
+}
