@@ -12,18 +12,11 @@
 /.github/ @esparexin
 /scripts/ @esparexin
 
-# Contracts, schemas, and pricing calculations
-/packages/contracts/ @esparexin
+# Shared workspace packages
+/packages/ @esparexin
 
-# Server configuration and environment validation
-/packages/server-config/ @esparexin
-
-# Database persistence, migrations, and ORM
-/packages/persistence/ @esparexin
-
-# Application APIs and controllers
+# Applications
 /apps/api/ @esparexin
-
-# Presentation and background jobs
+/apps/admin/ @esparexin
+/apps/storefront/ @esparexin
 /apps/web/ @esparexin
-/apps/worker/ @esparexin

@@ -48,8 +48,7 @@ function isExempt(rel: string): boolean {
     rel.endsWith('.test.tsx') ||
     rel.endsWith('.db.test.ts') ||
     rel.endsWith('.d.ts') ||
-    rel === 'scripts/check-governance.ts' ||
-    rel === 'scripts/check-governance.mjs'
+    rel === 'scripts/check-governance.ts'
   );
 }
 

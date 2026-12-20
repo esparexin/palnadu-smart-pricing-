@@ -40,13 +40,13 @@ This document defines the mandatory smoke test protocol to verify system integri
 ### Journey 6: Quotation Calculation & Document Generation
 
 - **6.1 Quotation Listing**: Navigate to `/admin/quotations`. Verify newly submitted enquiry appears as a quotation draft.
-- **6.2 Calculation & Pricing**: Apply unit pricing, tax, and discount. Confirm total matches formula ($Total = Subtotal + Tax - Discount$).
+- **6.2 Calculation & Pricing**: Apply unit pricing, tax, and discount. Confirm total matches formula (`Total = Subtotal + Tax - Discount`).
 - **6.3 Document Snapshot**: Issue quotation. Verify snapshot locks pricing and company branding. Generate PDF/printable view.
 - **6.4 Non-Sales Metric Integrity**: Verify admin dashboard metrics display only "Total Quotations/Estimates Issued" and "Total Quotation Value", with clear non-sales disclaimer.
 
 ### Journey 7: Responsive & Accessibility Validation
 
-- **7.1 Touch Targets**: Verify all buttons, inputs, and interactive elements have minimum $44 \times 44$px touch targets.
+- **7.1 Touch Targets**: Verify all buttons, inputs, and interactive elements have minimum `44 × 44px` touch targets.
 - **7.2 Viewport Reflow**: Test at 320px, 360px, 375px, 390px, and 430px. Confirm zero horizontal overflow and readable text.
 - **7.3 Keyboard Navigation**: Navigate through enquiry form and product filters using `Tab` and `Enter`. Confirm visible focus rings.
 

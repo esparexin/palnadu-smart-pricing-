@@ -23,7 +23,7 @@ Palnadu Smart Pricing is architected as an independent, modular monorepo deploye
 - **`apps/storefront`**: Next.js 15 customer presentation layer deployed to **Vercel**. Provides the public product catalogue with hidden prices/discounts, responsive Quote Cart, and quotation request submission.
 - **`apps/admin`**: Next.js 15 administrative application deployed to **Vercel**. Provides catalogue management, price/discount rule configuration, quotation review & WhatsApp delivery tracking, and system integration settings.
 - **`apps/api`**: Fastify 5 REST API deployed to **Render**. Handles authentication, RBAC, pricing calculations, quotation persistence, and automated Meta WhatsApp Cloud API messaging.
-- **`apps/web`**: Consolidated legacy application retained during migration verification until standalone applications pass acceptance.
+- **`apps/web`**: Combined Next.js 15 application serving both public storefront (`/s/<shopSlug>`) and admin (`/admin`) routes.
 - **`packages/persistence`**: Data access layer built with Drizzle ORM and `postgres.js` driver. Single source of truth for database schemas and migrations.
 - **`packages/contracts`**: Shared Zod schemas and TypeScript contracts consumed by all applications.
 - **`packages/server-config`**: Centralized, validated environment configuration schema.
@@ -72,7 +72,7 @@ All sensitive secrets must be configured via cloud environment variables (e.g., 
 | `DATABASE_DIRECT_URL`   | String | _Optional_    | PostgreSQL direct connection URL (for migrations)             |
 | `DB_POOL_MAX`           | Number | `5`           | Maximum pooled database connections                           |
 | `DB_SSL`                | String | `require`     | SSL mode (`require`, `prefer`, `disable`)                     |
-| `SESSION_SECRET`        | String | _Required_    | High-entropy session secret ($\ge 32$ characters)             |
+| `SESSION_SECRET`        | String | _Required_    | High-entropy session secret (`>= 32` characters)              |
 | `SESSION_TTL_HOURS`     | Number | `12`          | Admin session cookie lifespan                                 |
 | `ALLOWED_ORIGINS`       | String | _Optional_    | Comma-separated allowed frontend origins for CORS/CSRF        |
 | `STORAGE_DRIVER`        | String | `cloudinary`  | Media storage driver (`memory`, `disk`, or `cloudinary`)      |
