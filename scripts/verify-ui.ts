@@ -41,6 +41,7 @@ async function startNextApp(
     env: {
       ...process.env,
       NODE_ENV: 'production',
+      NEXT_DIST_DIR: '.next-verify',
       PORT: String(port),
       API_INTERNAL_URL: apiUrl,
       NEXT_PUBLIC_API_URL: apiUrl,
@@ -112,7 +113,7 @@ async function runVerification(): Promise<void> {
     if (process.env.UI_VERIFY_SCREENSHOT_DIR) {
       mkdirSync(process.env.UI_VERIFY_SCREENSHOT_DIR, { recursive: true });
     }
-    execFileSync('pnpm', ['--filter', '@palnadu/contracts', 'build'], {
+    execFileSync('pnpm', ['build:packages'], {
       cwd: root,
       env: process.env,
       stdio: 'inherit',
@@ -120,7 +121,13 @@ async function runVerification(): Promise<void> {
     for (const filter of ['@palnadu/web', '@palnadu/storefront', '@palnadu/admin']) {
       execFileSync('pnpm', ['--filter', filter, 'build'], {
         cwd: root,
-        env: { ...process.env, API_INTERNAL_URL: apiServer.url, NEXT_PUBLIC_API_URL: '' },
+        env: {
+          ...process.env,
+          PALNADU_CONTRACTS_BUILT: '1',
+          NEXT_DIST_DIR: '.next-verify',
+          API_INTERNAL_URL: apiServer.url,
+          NEXT_PUBLIC_API_URL: '',
+        },
         stdio: 'inherit',
       });
     }

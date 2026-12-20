@@ -95,13 +95,17 @@ All sensitive secrets must be configured via cloud environment variables (e.g., 
 
 ### 4.1 Running Migrations
 
-To execute pending Drizzle migrations:
+To verify database readiness and execute pending Drizzle migrations (without rebuilding Next.js frontends):
 
 ```bash
-# Build TypeScript artifacts and run Drizzle migrations
-pnpm build
-pnpm --filter @palnadu/persistence db:migrate
+# Verify DB connectivity and migration state
+pnpm db:ready
+
+# Build compiled backend/shared packages and run Drizzle migrations
+pnpm db:migrate
 ```
+
+For pooled databases (e.g., `pooled.db.prisma.io`), configure `DATABASE_DIRECT_URL` in `.env` / deployment secrets so `drizzle-kit` runs DDL migrations over a direct non-pooled connection.
 
 ### 4.2 Verifying Migration Status
 

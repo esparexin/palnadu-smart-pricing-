@@ -12,6 +12,49 @@ export interface NextConfigOptions {
   includeImageOptimization?: boolean;
 }
 
+const PHASE_DEVELOPMENT_SERVER = 'phase-development-server';
+
+export function resolveNextDistDir(phase?: string): string {
+  const explicit = process.env.NEXT_DIST_DIR?.trim();
+  if (explicit) {
+    return explicit;
+  }
+  if (phase === PHASE_DEVELOPMENT_SERVER) {
+    return '.next-dev';
+  }
+  return '.next';
+}
+
+function ensureIsolatedTsConfig(distDir: string): string {
+  const distPath = path.resolve(process.cwd(), distDir);
+  const tsConfigPath = path.join(distPath, 'tsconfig.json');
+  const desired = JSON.stringify(
+    {
+      extends: '../tsconfig.json',
+      compilerOptions: {
+        paths: {
+          '@/*': ['../src/*'],
+        },
+      },
+      include: [
+        '../next-env.d.ts',
+        '../src/**/*.ts',
+        '../src/**/*.tsx',
+        `${distDir}/types/**/*.ts`,
+        './types/**/*.ts',
+      ],
+      exclude: ['../node_modules'],
+    },
+    null,
+    2,
+  );
+  fs.mkdirSync(distPath, { recursive: true });
+  if (!fs.existsSync(tsConfigPath) || fs.readFileSync(tsConfigPath, 'utf8') !== desired) {
+    fs.writeFileSync(tsConfigPath, desired);
+  }
+  return `${distDir}/tsconfig.json`;
+}
+
 export const PRIVATE_RESPONSE_HEADERS: Array<{ key: string; value: string }> = [
   { key: 'Cache-Control', value: 'private, no-store' },
   { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
@@ -89,21 +132,27 @@ export function createSmartQuoteNextConfig({
   headerRules,
   includeImageOptimization = false,
 }: NextConfigOptions) {
-  return {
-    reactStrictMode: true,
-    ...(includeImageOptimization ? { images: SHARED_NEXT_IMAGE_CONFIG } : {}),
-    transpilePackages,
-    async headers() {
-      return headerRules;
-    },
-    async rewrites() {
-      const apiUrl = resolveApiUrl();
-      return [
-        {
-          source: '/api/v1/:path*',
-          destination: `${apiUrl}/api/v1/:path*`,
-        },
-      ];
-    },
+  return (phase: string) => {
+    const distDir = resolveNextDistDir(phase);
+    const isolatedTsConfig = distDir !== '.next' ? ensureIsolatedTsConfig(distDir) : undefined;
+    return {
+      ...(distDir !== '.next' ? { distDir } : {}),
+      ...(isolatedTsConfig ? { typescript: { tsconfigPath: isolatedTsConfig } } : {}),
+      reactStrictMode: true,
+      ...(includeImageOptimization ? { images: SHARED_NEXT_IMAGE_CONFIG } : {}),
+      transpilePackages,
+      async headers() {
+        return headerRules;
+      },
+      async rewrites() {
+        const apiUrl = resolveApiUrl();
+        return [
+          {
+            source: '/api/v1/:path*',
+            destination: `${apiUrl}/api/v1/:path*`,
+          },
+        ];
+      },
+    };
   };
 }

@@ -5,7 +5,7 @@ import {
   PRIVATE_RESPONSE_HEADERS,
 } from '@palnadu/ui/next-config';
 
-const nextConfig: NextConfig = createSmartQuoteNextConfig({
+const nextConfig: (phase: string) => NextConfig = createSmartQuoteNextConfig({
   includeImageOptimization: true,
   transpilePackages: [
     '@palnadu/storefront-features',

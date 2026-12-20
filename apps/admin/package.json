@@ -6,11 +6,11 @@
     "build": "next build",
     "dev": "next dev",
     "lint": "eslint .",
-    "prebuild": "pnpm --filter @palnadu/contracts build",
-    "pretest": "pnpm --filter @palnadu/contracts build",
+    "prebuild": "node ../../scripts/ensure-contracts-built.ts",
+    "pretest": "node ../../scripts/ensure-contracts-built.ts",
     "start": "next start",
     "test": "vitest run --root ../.. apps/admin/src packages/api-client/src packages/ui/src packages/admin-features/src",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
     "@palnadu/contracts": "workspace:*",

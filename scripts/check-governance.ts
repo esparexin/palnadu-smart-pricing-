@@ -30,7 +30,18 @@ async function scan(current: string, root: string, acc: string[]): Promise<void>
     throw err;
   }
   for (const e of entries) {
-    if (['node_modules', 'dist', 'coverage', '.next'].includes(e.name)) continue;
+    if (
+      [
+        'node_modules',
+        'dist',
+        'coverage',
+        '.next',
+        '.next-dev',
+        '.next-verify',
+        '.palnadu-dev',
+      ].includes(e.name)
+    )
+      continue;
     const full = join(current, e.name);
     if (e.isDirectory()) {
       if (!relative(root, full).startsWith('packages/persistence/drizzle')) {
