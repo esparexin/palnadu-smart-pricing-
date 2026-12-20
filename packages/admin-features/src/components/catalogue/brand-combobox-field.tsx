@@ -24,6 +24,7 @@ export function BrandComboboxField({
   const [brandQuery, setBrandQuery] = useState(selectedName);
   const [isOpen, setIsOpen] = useState(false);
   const [isFiltering, setIsFiltering] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -37,10 +38,20 @@ export function BrandComboboxField({
     return brands.filter((b) => b.name.toLowerCase().includes(q));
   }, [brands, brandQuery, isFiltering]);
 
+  const clampedActiveIndex =
+    isOpen && visibleBrands.length > 0
+      ? Math.min(Math.max(activeIndex, -1), visibleBrands.length - 1)
+      : -1;
+  const activeDescendantId =
+    clampedActiveIndex >= 0 && visibleBrands[clampedActiveIndex]
+      ? `p-brand-option-${visibleBrands[clampedActiveIndex].id}`
+      : undefined;
+
   const selectBrand = (brand: BrandResponse) => {
     setBrandQuery(brand.name);
     setIsFiltering(false);
     setIsOpen(false);
+    setActiveIndex(-1);
     onBrandChange(brand.id);
     focusNextFormField(inputRef.current);
   };
@@ -50,23 +61,52 @@ export function BrandComboboxField({
     setBrandQuery(val);
     setIsFiltering(true);
     setIsOpen(true);
+    setActiveIndex(0);
     if (!val.trim() && brandId) onBrandChange('');
+  };
+
+  const stepHighlight = (delta: 1 | -1) => {
+    if (!isOpen) {
+      setIsOpen(true);
+      setActiveIndex(visibleBrands.length > 0 ? 0 : -1);
+      return;
+    }
+    if (visibleBrands.length === 0) return;
+    setActiveIndex((prev) =>
+      delta > 0
+        ? prev + 1 < visibleBrands.length
+          ? prev + 1
+          : 0
+        : prev > 0
+          ? prev - 1
+          : visibleBrands.length - 1,
+    );
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Escape') {
       setIsOpen(false);
+      setActiveIndex(-1);
       setBrandQuery(selectedName);
       setIsFiltering(false);
-      return;
-    }
-    if (e.key === 'ArrowDown') {
-      setIsOpen(true);
-      return;
-    }
-    if (e.key === 'Enter' && isOpen && visibleBrands[0]) {
+    } else if (e.key === 'ArrowDown') {
       e.preventDefault();
-      selectBrand(visibleBrands[0]);
+      stepHighlight(1);
+    } else if (e.key === 'ArrowUp' && isOpen) {
+      e.preventDefault();
+      stepHighlight(-1);
+    } else if (e.key === 'Home' && isOpen && visibleBrands.length > 0) {
+      e.preventDefault();
+      setActiveIndex(0);
+    } else if (e.key === 'End' && isOpen && visibleBrands.length > 0) {
+      e.preventDefault();
+      setActiveIndex(visibleBrands.length - 1);
+    } else if (e.key === 'Enter' && isOpen) {
+      const target = visibleBrands[clampedActiveIndex >= 0 ? clampedActiveIndex : 0];
+      if (target) {
+        e.preventDefault();
+        selectBrand(target);
+      }
     }
   };
 
@@ -82,11 +122,13 @@ export function BrandComboboxField({
             aria-autocomplete="list"
             aria-expanded={isOpen}
             aria-controls="p-brand-listbox"
+            aria-activedescendant={activeDescendantId}
             disabled={disabled}
             value={brandQuery}
             onFocus={() => {
               setIsOpen(true);
               setIsFiltering(false);
+              setActiveIndex(-1);
             }}
             onClick={() => {
               setIsOpen(true);
@@ -96,11 +138,12 @@ export function BrandComboboxField({
             onKeyDown={handleKeyDown}
             onBlur={() => {
               setIsOpen(false);
+              setActiveIndex(-1);
               setIsFiltering(false);
               setBrandQuery(selectedName);
             }}
             placeholder="Select or type brand..."
-            className={fieldInputClass(false, 'emerald', 'pr-9')}
+            className={fieldInputClass(false, 'emerald', 'pr-11')}
           />
           <button
             type="button"
@@ -114,7 +157,7 @@ export function BrandComboboxField({
               setIsFiltering(false);
               inputRef.current?.focus();
             }}
-            className="absolute inset-y-0 right-0 flex w-9 items-center justify-center text-ink-muted hover:text-ink"
+            className="absolute inset-y-0 right-0 flex min-w-[44px] w-11 items-center justify-center text-ink-muted hover:text-ink"
           >
             ▾
           </button>
@@ -122,11 +165,13 @@ export function BrandComboboxField({
             <BrandDropdownList
               brands={visibleBrands}
               selectedBrandId={brandId}
+              activeIndex={clampedActiveIndex}
               onSelect={selectBrand}
               onClear={() => {
                 setBrandQuery('');
                 setIsFiltering(false);
                 setIsOpen(false);
+                setActiveIndex(-1);
                 onBrandChange('');
               }}
             />

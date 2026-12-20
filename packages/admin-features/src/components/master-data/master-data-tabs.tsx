@@ -24,13 +24,19 @@ export function MasterDataTabsBar({
   onSelect: (next: MasterDataTab) => void;
 }) {
   return (
-    <div className="flex gap-2 overflow-x-auto border-b border-slate-200 pb-2">
+    <div
+      role="tablist"
+      aria-label="Master data sections"
+      className="flex gap-2 overflow-x-auto border-b border-line pb-2"
+    >
       {(['templates', 'models', 'units', 'attributes'] as const).map((t) => (
         <button
           key={t}
           type="button"
+          role="tab"
+          aria-selected={tab === t}
           onClick={() => onSelect(t)}
-          className={`touch-target rounded-md px-3 py-1.5 text-sm font-medium capitalize ${tab === t ? 'bg-emerald-700 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
+          className={`touch-target rounded-md px-3 py-1.5 text-sm font-medium capitalize ${tab === t ? 'bg-accent text-white' : 'text-ink-muted hover:bg-surface'}`}
         >
           {t}
         </button>
@@ -38,8 +44,10 @@ export function MasterDataTabsBar({
       {isSuperAdmin && (
         <button
           type="button"
+          role="tab"
+          aria-selected={tab === 'review'}
           onClick={() => onSelect('review')}
-          className={`touch-target rounded-md px-3 py-1.5 text-sm font-medium ${tab === 'review' ? 'bg-emerald-700 text-white' : 'text-slate-600 hover:bg-slate-100'}`}
+          className={`touch-target rounded-md px-3 py-1.5 text-sm font-medium ${tab === 'review' ? 'bg-accent text-white' : 'text-ink-muted hover:bg-surface'}`}
         >
           Review ({pendingCount})
         </button>

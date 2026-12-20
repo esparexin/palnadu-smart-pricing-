@@ -60,25 +60,33 @@ export default function QuotationDetailWorkflow({
           </h1>
         </div>
 
-        <div className="flex rounded-lg border border-slate-200 bg-white p-1 shadow-sm">
+        <div
+          role="tablist"
+          aria-label="Quotation view"
+          className="flex rounded-lg border border-line bg-surface-card p-1 shadow-sm"
+        >
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'review'}
             onClick={() => setActiveTab('review')}
             className={`touch-target rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
               activeTab === 'review'
-                ? 'bg-blue-600 text-white shadow-sm'
-                : 'text-slate-700 hover:bg-slate-50'
+                ? 'bg-accent text-white shadow-sm'
+                : 'text-ink-muted hover:bg-surface'
             }`}
           >
             Commercial Review
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'document'}
             onClick={() => setActiveTab('document')}
             className={`touch-target rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
               activeTab === 'document'
-                ? 'bg-blue-600 text-white shadow-sm'
-                : 'text-slate-700 hover:bg-slate-50'
+                ? 'bg-accent text-white shadow-sm'
+                : 'text-ink-muted hover:bg-surface'
             }`}
           >
             Printable Document

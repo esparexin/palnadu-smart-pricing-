@@ -1,48 +1,10 @@
-import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
-import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
-import { homedir, tmpdir } from 'node:os';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { spawn, type ChildProcess } from 'node:child_process';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { resolveChromeBinary } from './chrome-binary.ts';
 
-const PLAYWRIGHT_SUBPATHS = [
-  'chrome-headless-shell-mac-arm64/chrome-headless-shell',
-  'chrome-headless-shell-linux-x64/chrome-headless-shell',
-  'chrome-headless-shell-linux-arm64/chrome-headless-shell',
-  'chrome-linux/chrome',
-  'chrome-linux64/chrome',
-  'chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing',
-  'chrome-mac/Chromium.app/Contents/MacOS/Chromium',
-] as const;
-
-export function resolveChromeBinary(): string {
-  if (process.env.CHROME_PATH && existsSync(process.env.CHROME_PATH))
-    return process.env.CHROME_PATH;
-  const cacheDirs = [
-    process.env.PLAYWRIGHT_BROWSERS_PATH,
-    join(homedir(), '.cache/ms-playwright'),
-    join(homedir(), 'Library/Caches/ms-playwright'),
-  ];
-  for (const cacheDir of cacheDirs) {
-    if (!cacheDir || !existsSync(cacheDir)) continue;
-    const dirs = readdirSync(cacheDir)
-      .filter((d) => d.startsWith('chromium_headless_shell-') || d.startsWith('chromium-'))
-      .sort()
-      .reverse();
-    for (const dir of dirs)
-      for (const sub of PLAYWRIGHT_SUBPATHS)
-        if (existsSync(join(cacheDir, dir, sub))) return join(cacheDir, dir, sub);
-  }
-  const macChrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-  if (existsSync(macChrome)) return macChrome;
-  for (const bin of ['google-chrome', 'chromium', 'chromium-browser']) {
-    try {
-      const found = execFileSync('which', [bin], { encoding: 'utf8' }).trim();
-      if (found) return found;
-    } catch {
-      // continue searching
-    }
-  }
-  throw new Error('No headless Chromium/Chrome binary found. Set CHROME_PATH.');
-}
+export { resolveChromeBinary };
 
 export class CdpSession {
   private readonly ws: WebSocket;
@@ -175,8 +137,30 @@ export class CdpSession {
   }
 
   public async pressKey(key: string, code = key): Promise<void> {
-    await this.send('Input.dispatchKeyEvent', { type: 'keyDown', key, code });
-    await this.send('Input.dispatchKeyEvent', { type: 'keyUp', key, code });
+    const keyCodes: Record<string, number> = {
+      Escape: 27,
+      Tab: 9,
+      Enter: 13,
+      ArrowDown: 40,
+      ArrowUp: 38,
+    };
+    const windowsVirtualKeyCode = keyCodes[key];
+    await this.send('Input.dispatchKeyEvent', {
+      type: 'keyDown',
+      key,
+      code,
+      ...(windowsVirtualKeyCode
+        ? { windowsVirtualKeyCode, nativeVirtualKeyCode: windowsVirtualKeyCode }
+        : {}),
+    });
+    await this.send('Input.dispatchKeyEvent', {
+      type: 'keyUp',
+      key,
+      code,
+      ...(windowsVirtualKeyCode
+        ? { windowsVirtualKeyCode, nativeVirtualKeyCode: windowsVirtualKeyCode }
+        : {}),
+    });
   }
 
   public async close(): Promise<void> {

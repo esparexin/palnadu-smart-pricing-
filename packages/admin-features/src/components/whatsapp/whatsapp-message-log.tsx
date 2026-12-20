@@ -48,12 +48,14 @@ export function WhatsAppMessageLog({ messages }: WhatsAppMessageLogProps) {
         <div className="mt-3 flex flex-wrap items-center gap-3 sm:mt-0">
           <input
             type="text"
+            aria-label="Search WhatsApp messages"
             placeholder="Search number or text..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="touch-target rounded-md border border-slate-300 px-3 py-1.5 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none"
           />
           <select
+            aria-label="Filter by message direction"
             value={directionFilter}
             onChange={(e) => setDirectionFilter(e.target.value as 'all' | 'inbound' | 'outbound')}
             className="touch-target rounded-md border border-slate-300 px-3 py-1.5 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none"
@@ -69,11 +71,21 @@ export function WhatsAppMessageLog({ messages }: WhatsAppMessageLogProps) {
         <table className="w-full text-left text-sm text-slate-600">
           <thead className="bg-slate-50 text-xs uppercase text-slate-500">
             <tr>
-              <th className="px-4 py-3">Direction</th>
-              <th className="px-4 py-3">From / To</th>
-              <th className="px-4 py-3">Summary</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3">Timestamp</th>
+              <th scope="col" className="px-4 py-3">
+                Direction
+              </th>
+              <th scope="col" className="px-4 py-3">
+                From / To
+              </th>
+              <th scope="col" className="px-4 py-3">
+                Summary
+              </th>
+              <th scope="col" className="px-4 py-3">
+                Status
+              </th>
+              <th scope="col" className="px-4 py-3">
+                Timestamp
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">

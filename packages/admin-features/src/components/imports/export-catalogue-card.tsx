@@ -32,8 +32,14 @@ export function ExportCatalogueCard({
       </p>
       <form onSubmit={handleExport} className="space-y-4 text-sm">
         <div>
-          <label className="block text-xs font-semibold text-neutral-700 mb-1">Status Filter</label>
+          <label
+            htmlFor="export-status-filter"
+            className="block text-xs font-semibold text-neutral-700 mb-1"
+          >
+            Status Filter
+          </label>
           <select
+            id="export-status-filter"
             value={exportStatus}
             onChange={(e) =>
               setExportStatus(e.target.value as 'draft' | 'published' | 'archived' | '')

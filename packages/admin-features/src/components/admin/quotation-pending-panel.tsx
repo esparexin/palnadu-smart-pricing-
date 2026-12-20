@@ -99,8 +99,14 @@ export function QuotationPendingPanel({
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-700">Action</label>
+                <label
+                  htmlFor={`pending-action-${item.id}`}
+                  className="block text-xs font-medium text-slate-700"
+                >
+                  Action
+                </label>
                 <select
+                  id={`pending-action-${item.id}`}
                   value={state.action}
                   disabled={saving}
                   onChange={(e) =>
@@ -114,8 +120,14 @@ export function QuotationPendingPanel({
               </div>
               {state.action === 'quote' && (
                 <div>
-                  <label className="block text-xs font-medium text-slate-700">Unit Price (₹)</label>
+                  <label
+                    htmlFor={`pending-price-${item.id}`}
+                    className="block text-xs font-medium text-slate-700"
+                  >
+                    Unit Price (₹)
+                  </label>
                   <input
+                    id={`pending-price-${item.id}`}
                     type="number"
                     min="0.01"
                     step="0.01"

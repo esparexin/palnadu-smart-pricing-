@@ -185,10 +185,14 @@ export default function AdminImportsPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase text-neutral-700 mb-2">
+              <label
+                htmlFor="import-csv-file"
+                className="block text-xs font-semibold uppercase text-neutral-700 mb-2"
+              >
                 Select CSV Spreadsheet
               </label>
               <input
+                id="import-csv-file"
                 type="file"
                 accept=".csv"
                 onChange={handleFileChange}

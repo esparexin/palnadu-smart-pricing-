@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useId, useRef } from 'react';
+import { containTabFocus } from './workflow-dialog-controls';
 
 export interface ConfirmDialogProps {
   isOpen: boolean;
@@ -47,6 +48,7 @@ export function ConfirmDialog({
   return (
     <dialog
       ref={dialogRef}
+      onKeyDown={containTabFocus}
       aria-labelledby={titleId}
       aria-describedby={descId}
       aria-busy={busy}
@@ -76,6 +78,7 @@ export function ConfirmDialog({
       <div className="flex flex-col-reverse gap-2 border-t border-line bg-surface px-5 py-3 sm:flex-row sm:justify-end">
         <button
           type="button"
+          autoFocus={tone === 'danger'}
           onClick={onCancel}
           disabled={busy}
           className="min-h-11 rounded-lg border border-line bg-surface-card px-4 py-2 text-sm font-medium text-ink hover:bg-surface disabled:opacity-50"
@@ -84,6 +87,7 @@ export function ConfirmDialog({
         </button>
         <button
           type="button"
+          autoFocus={tone !== 'danger'}
           onClick={onConfirm}
           disabled={busy}
           className={`min-h-11 rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 ${

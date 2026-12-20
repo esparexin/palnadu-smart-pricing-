@@ -49,6 +49,7 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
             <button
               key={idx}
               type="button"
+              aria-label={`View image ${idx + 1} of ${images.length}`}
               aria-pressed={selectedIndex === idx}
               onClick={() => setSelectedIndex(idx)}
               className={`relative h-14 w-14 min-h-[44px] min-w-[44px] shrink-0 overflow-hidden rounded-lg border-2 bg-white p-1 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
