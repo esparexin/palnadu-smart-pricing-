@@ -37,7 +37,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Scan for secrets and security violations
-        run: node scripts/check-governance.mjs
+        run: node scripts/check-governance.ts
 
       - name: Audit dependency vulnerabilities
         run: pnpm audit --audit-level high

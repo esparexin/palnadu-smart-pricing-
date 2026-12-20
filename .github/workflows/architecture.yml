@@ -40,7 +40,7 @@ jobs:
         run: pnpm check:workspace
 
       - name: Enforce architecture policies & file limits
-        run: node scripts/check-governance.mjs
+        run: node scripts/check-governance.ts
 
       - name: Build workspace packages
         run: pnpm build

@@ -43,4 +43,10 @@ The repository instructions still describe Phase 2 only. The working tree contai
 | D-09       | Discovery providers and rights evidence                                                                                                  |
 | D-16       | Supported browsers, accessibility evidence and performance budgets                                                                       |
 
+## Active Release Gates
+
+- **PR 2E (Email verification & password recovery):** Public shop-owner self-registration remains disabled until an owner-approved email provider and credentials are configured.
+- **Cloud hosting verification:** Confirm managed PostgreSQL (`render.yaml` / Prisma Postgres) storage quotas, snapshot backups, and expiry terms in cloud dashboards prior to production release.
+- **Retired modules:** Legacy inventory and ERP integration HTTP plugins remain disabled by default (`LEGACY_INVENTORY_ENABLED=false`, `LEGACY_INTEGRATIONS_ENABLED=false`) while historical migrations and schema tables remain intact.
+
 Treat retirement of existing interfaces and destructive migrations as separate decisions. Historical migrations remain intact.

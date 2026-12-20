@@ -1,75 +1,62 @@
-# Repository instructions
+# Repository Instructions
 
-Before implementation, read
-[`docs/standards/ENGINEERING_GOVERNANCE.md`](docs/standards/ENGINEERING_GOVERNANCE.md),
+Read [`docs/standards/ENGINEERING_GOVERNANCE.md`](docs/standards/ENGINEERING_GOVERNANCE.md),
 [`docs/architecture/INITIAL_ARCHITECTURE.md`](docs/architecture/INITIAL_ARCHITECTURE.md),
-and [`docs/architecture/DECISION_REGISTER.md`](docs/architecture/DECISION_REGISTER.md).
-The governance standard is mandatory. The decision register is authoritative
-for approved and pending owner decisions.
+[`docs/architecture/DECISION_REGISTER.md`](docs/architecture/DECISION_REGISTER.md),
+and [`docs/SMARTQUOTE_SCOPE.md`](docs/SMARTQUOTE_SCOPE.md) before making architectural or business changes.
 
-## Approved foundation direction
+## Workspace Architecture & Boundaries
 
-- Keep one codebase and release train; web, API, and worker may run separately.
-- Smart Pricing owns products in new standalone installations. Obtain explicit
-  ownership rules before synchronizing with an ERP.
-- Use local administrator accounts, secure server-side sessions, least-
-  privilege role-based access, MFA for privileged users where supported, and
-  secure account recovery. Document the detailed permission matrix during admin
-  module implementation.
-- Support existing client websites through the versioned REST API and
-  server-side integration. Do not add a widget unless an owner-approved client
-  need requires it.
-- Do not add Redis or other infrastructure without measured justification.
+Keep one codebase and release train across four applications and seven shared packages:
 
-## Workspace boundaries
+- `apps/api`: Fastify HTTP boundary, auth/RBAC guards, OpenAPI, and webhooks. Never duplicate domain calculations in routes.
+- `apps/web`: Combined Next.js platform, public storefront (`/s/<shopSlug>`), and admin workspace.
+- `apps/storefront`: Dedicated Next.js public catalogue and quotation request storefront.
+- `apps/admin`: Dedicated Next.js shop and platform administration app.
+- `packages/contracts`: Leaf Zod schemas, DTOs, canonical permissions, and pure pricing/validation rules. Must never import from `persistence`, `api`, or `server-config`.
+- `packages/server-config`: Validated server environment configuration.
+- `packages/persistence`: Drizzle ORM schemas, migrations, transactions, and repositories.
+- `packages/api-client`: Shared HTTP transport and typed clients.
+- `packages/ui`: Shared UI primitives, semantic design tokens, and shared CSS.
+- `packages/storefront-features` & `packages/admin-features`: Shared screens, hooks, and orchestration consumed by the Next.js apps.
 
-Follow the proposed responsibilities in
-[`INITIAL_ARCHITECTURE.md`](docs/architecture/INITIAL_ARCHITECTURE.md):
+## Core Invariants
 
-- `apps/web`: Next.js public/admin presentation; no business calculations or
-  direct database access.
-- `apps/api`: Fastify HTTP boundary and composition; call application services
-  rather than duplicating business rules.
-- `apps/worker`: background job execution using the same application services.
-- `packages/contracts`, `domain`, `application`, `persistence`, and
-  `server-config`: create only when their documented responsibilities have
-  actual implementation work.
-- Provider adapters translate external systems through documented ports.
+- **Single Source of Truth (SSOT):** Never duplicate schemas, calculations, validation, permissions, or CSS/design tokens across packages or apps.
+- **Hidden Pricing & Tenant Isolation:** Public catalogue endpoints, rendered HTML, client caches, and logs must never expose MRP, offer, discount, or cost prices. Enforce `requireShopContext` / `resolvePublicShopContext` server-side across all tenant data, caches, and storage paths.
+- **Immutable Quotations:** Server-authoritative pricing only; issued quotation lines and revisions remain immutable snapshots.
+- **Deferred Scope:** Keep legacy inventory/ERP HTTP routes disabled by default (`LEGACY_INVENTORY_ENABLED=false`, `LEGACY_INTEGRATIONS_ENABLED=false`) and public self-registration disabled until owner-approved email credentials are configured (PR 2E). Do not add Redis, new infrastructure, or unapproved dependencies without measured justification.
 
-The Phase 2 foundation uses `packages/contracts` for shared Zod API contracts,
-`packages/server-config` for validated server settings, `packages/persistence`
-for Drizzle/PostgreSQL access, and `apps/api` for Fastify composition. Do not add
-domain/application packages until real business use cases require them. The
-current API exposes only operational health/readiness and OpenAPI endpoints.
+## Line Budgets & Code Quality
 
-Do not create empty or speculative packages. Keep domain logic independent of
-frameworks, databases, and provider SDKs. Public responses must never expose
-hidden prices; integrations and client data remain installation-specific.
+- Page shells (`apps/*/src/app/**/page.tsx`, `layout.tsx`): max 100 lines.
+- Custom hooks (`use-*.ts`, `use-*.tsx`): max 150 lines.
+- UI components (`packages/ui/src/*.tsx`, `packages/*/src/components/**/*.tsx`): max 150 lines.
+- Backend route handlers (`apps/api/src/**/*.routes.ts`): max 200 lines.
+- Maximum individual source file: 249 lines (enforced by `scripts/check-governance.ts`).
+- Never split files artificially solely to satisfy line limits; preserve cohesive responsibilities, zero circular dependencies, lowercase kebab-case filenames, and zero dummy/zombie code.
 
-## Phase and validation
+## UI/UX & Visual Verification Governance
 
-The authorized scope is Phase 2 database and backend foundation only. Do not
-implement product CRUD, pricing, inventory, customer, quotation, import/export,
-ERP, or UI features. Authentication direction is approved by D-06, but login,
-sessions, permission enforcement, MFA, recovery, and related security tests
-belong to Phase 3 / Issue #6. Do not provision production infrastructure,
-deploy, publish packages, or alter approved owner decisions.
+- Maintain distinct visual identities per surface (SmartQuote platform, tenant `/s/<shopSlug>` storefront, and admin workspace) driven by centralized semantic tokens in `packages/ui`.
+- Design mobile-first, compact, task-first layouts: clear action hierarchy (one primary CTA per viewport), no decorative card/shadow/border clutter, no duplicate labels/status, explicit loading/empty/error/success states, `MobileActionBar` keyboard/safe-area handling, and WCAG 2.2 AA accessibility.
+- Verify applicable UI changes in a real headless/live browser across all 11 widths (`320px`, `360px`, `375px` including iPhone 13 Mini `375×812`, `390px`, `430px`, `768px`, `1024px`, `1280px`, `1366px`, `1440px`, `1920px`) checking overflow, overlap, clipped text, hidden actions, modal/drawer focus, keyboard nav, `>=44×44px` touch targets, and end-to-end flows. Never claim visual verification from source code alone.
 
-Run the applicable root checks before proposing changes:
+## Documentation & PR Discipline
+
+- One Task = One Branch = One PR. Do not work directly on `main`.
+- Keep documentation minimal: update existing authoritative docs (`AGENTS.md`, `README.md`, `docs/`) rather than creating per-task, per-audit, or per-PR `.md` files.
+
+Run applicable root checks before proposing changes and report any unrun or inapplicable checks honestly:
 
 ```sh
-pnpm install --frozen-lockfile
 pnpm check:workspace
+pnpm check:governance
 pnpm format:check
 pnpm lint
 pnpm build
 pnpm typecheck
-pnpm test
+pnpm test:unit
+pnpm test   # requires disposable TEST_DATABASE_URL (PostgreSQL 17)
 pnpm audit --audit-level high
 ```
-
-The full test suite requires a disposable PostgreSQL database configured by
-`TEST_DATABASE_URL`; never point it at production data. `pnpm test:unit` runs
-without PostgreSQL. There are no public/admin UI packages, so browser,
-responsive, and feature-workflow results must not be claimed. Report checks
-that are not applicable or have not run. Do not work directly on `main`.
