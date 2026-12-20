@@ -12,12 +12,12 @@ export function TableSkeleton({
       <span className="sr-only">{label}</span>
       <div
         aria-hidden="true"
-        className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"
+        className="overflow-hidden rounded-xl border border-line bg-surface-card"
       >
-        <div className="border-b border-slate-100 bg-slate-50 px-5 py-3.5">
+        <div className="border-b border-line bg-surface px-5 py-3.5">
           <div className="h-4 w-48 animate-pulse motion-reduce:animate-none rounded bg-slate-200" />
         </div>
-        <div className="divide-y divide-slate-100 p-5 space-y-4">
+        <div className="divide-y divide-line p-5 space-y-4">
           {Array.from({ length: rows }, (_, idx) => (
             <div key={idx} className="flex items-center justify-between gap-4 pt-3 first:pt-0">
               <div className="space-y-2 flex-1">
@@ -49,7 +49,7 @@ export function CardsSkeleton({
         className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
       >
         {Array.from({ length: count }, (_, idx) => (
-          <div key={idx} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div key={idx} className="rounded-xl border border-line bg-surface-card p-4">
             <div className="aspect-video rounded-lg animate-pulse motion-reduce:animate-none bg-slate-100" />
             <div className="mt-4 space-y-3">
               <div className="h-3.5 w-1/3 animate-pulse motion-reduce:animate-none rounded bg-slate-100" />
@@ -69,7 +69,7 @@ export function DetailSkeleton({ label = 'Loading details...' }: { label?: strin
       <span className="sr-only">{label}</span>
       <div
         aria-hidden="true"
-        className="grid grid-cols-1 gap-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm lg:grid-cols-2"
+        className="grid grid-cols-1 gap-6 rounded-xl border border-line bg-surface-card p-6 lg:grid-cols-2"
       >
         <div className="aspect-[4/3] rounded-xl animate-pulse motion-reduce:animate-none bg-slate-100" />
         <div className="space-y-4">

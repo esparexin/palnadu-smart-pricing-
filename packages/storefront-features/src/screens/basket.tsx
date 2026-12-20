@@ -98,17 +98,21 @@ export default function BasketPage() {
 
   return (
     <div
-      className={`storefront flex min-h-screen flex-col bg-slate-50 ${hasBottomBar ? 'pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:pb-0' : ''}`}
+      className={`storefront flex min-h-screen flex-col bg-surface ${hasBottomBar ? 'pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:pb-0' : ''}`}
     >
       <StorefrontHeader />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 space-y-4 px-3 py-4 sm:px-6 sm:py-6 lg:px-8">
-        <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-slate-500">
-          <Link href={href('/')} className="hover:text-blue-600 focus:outline-none focus:underline">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-7xl flex-1 space-y-4 px-3 py-4 sm:px-6 sm:py-6 lg:px-8"
+      >
+        <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-ink-muted">
+          <Link href={href('/')} className="hover:text-accent focus:outline-none focus:underline">
             Products
           </Link>
           <span aria-hidden="true">/</span>
-          <span className="font-medium text-slate-800">Quote Cart</span>
+          <span className="font-medium text-ink">Quote Cart</span>
         </nav>
 
         {submittedResult ? (
@@ -126,7 +130,8 @@ export default function BasketPage() {
         ) : !isMounted ? (
           <DetailSkeleton label="Loading quote cart..." />
         ) : items.length === 0 ? (
-          <div className="mx-auto max-w-lg">
+          <div className="mx-auto max-w-lg space-y-3">
+            <h1 className="text-lg font-bold tracking-tight text-ink sm:text-xl">Quote Cart</h1>
             <EmptyState
               variant="blue"
               title="Your quote cart is empty"
@@ -139,8 +144,8 @@ export default function BasketPage() {
         ) : (
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
             <div className="space-y-3 lg:col-span-7">
-              <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-                <h1 className="text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
+              <div className="flex items-center justify-between border-b border-line pb-2">
+                <h1 className="text-lg font-bold tracking-tight text-ink sm:text-xl">
                   Quote Cart ({itemCount} {itemCount === 1 ? 'item' : 'items'})
                 </h1>
                 <button
@@ -193,7 +198,7 @@ export default function BasketPage() {
             form="quote-submission-form"
             aria-live="polite"
             disabled={isSubmitting || items.length === 0}
-            className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:bg-slate-400"
+            className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover disabled:bg-slate-400"
           >
             {isSubmitting ? 'Sending...' : `Request Quote (${itemCount})`}
           </button>

@@ -57,12 +57,12 @@ export function QuotationMobileCard({
       tabIndex={0}
       role="button"
       aria-label={`Review quotation ${q.referenceNumber}`}
-      className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-2.5"
+      className="rounded-xl border border-line bg-surface-card p-4 space-y-2.5"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <div className="font-mono text-sm font-bold text-blue-600">{q.referenceNumber}</div>
-          <div className="font-medium text-sm text-slate-900 break-words">{q.customerName}</div>
+          <div className="font-mono text-sm font-bold text-accent">{q.referenceNumber}</div>
+          <div className="font-medium text-sm text-ink break-words">{q.customerName}</div>
         </div>
         <span
           className={`shrink-0 inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider ${getStatusBadge(q.status)}`}
@@ -82,7 +82,7 @@ export function QuotationMobileCard({
         <Link
           href={`/admin/quotations/${q.id}`}
           onClick={(e) => handleReviewClick(e, onSelect)}
-          className="touch-target inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
+          className="touch-target inline-flex items-center justify-center rounded-lg border border-slate-300 bg-surface-card px-3.5 py-1.5 text-xs font-semibold text-ink hover:bg-surface"
         >
           Review
         </Link>

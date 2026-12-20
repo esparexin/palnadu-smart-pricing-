@@ -48,30 +48,30 @@ export function QuotationCommercialSummary() {
       ) : metrics ? (
         <div className="space-y-3">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-              <span className="block text-xs font-medium text-slate-500">Requests</span>
-              <div className="mt-1 font-bold text-2xl text-slate-900">
+            <div className="rounded-xl border border-line bg-surface-card p-4">
+              <span className="block text-xs font-medium text-ink-muted">Requests</span>
+              <div className="mt-1 font-bold text-2xl text-ink">
                 {metrics.totalRequestsReceived}
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-              <span className="block text-xs font-medium text-slate-500">Quotations</span>
-              <div className="mt-1 font-bold text-2xl text-slate-900">
+            <div className="rounded-xl border border-line bg-surface-card p-4">
+              <span className="block text-xs font-medium text-ink-muted">Quotations</span>
+              <div className="mt-1 font-bold text-2xl text-ink">
                 {metrics.totalQuotationsGenerated}
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-              <span className="block text-xs font-medium text-slate-500">Estimated Value</span>
-              <div className="mt-1 font-bold text-2xl text-emerald-700">
+            <div className="rounded-xl border border-line bg-surface-card p-4">
+              <span className="block text-xs font-medium text-ink-muted">Estimated Value</span>
+              <div className="mt-1 font-bold text-2xl text-accent">
                 {formatCurrency(metrics.totalQuotationValuePaise)}
               </div>
             </div>
           </div>
 
           {metrics.frequentlyRequestedProducts.length > 0 && (
-            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+            <div className="overflow-hidden rounded-xl border border-line bg-surface-card">
               <div className="border-b border-slate-100 px-4 py-2.5 text-xs font-semibold text-slate-700">
                 Frequently Requested Products
               </div>

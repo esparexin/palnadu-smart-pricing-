@@ -7,11 +7,11 @@ export function fieldInputClass(
 ): string {
   const focusStyle =
     accent === 'blue'
-      ? 'border-slate-300 focus:border-blue-600 focus:ring-blue-600'
-      : 'border-slate-300 focus:border-emerald-600 focus:ring-emerald-600';
+      ? 'border-line focus:border-blue-600 focus:ring-blue-600'
+      : 'border-line focus:border-accent focus:ring-accent';
   const errorStyle = 'border-red-500 bg-red-50/40 focus:border-red-600 focus:ring-red-600';
 
-  return `block w-full rounded-lg border px-3 py-2 text-sm text-slate-900 shadow-sm focus:outline-none focus:ring-1 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500 read-only:bg-slate-50 min-h-[44px] ${
+  return `block w-full rounded-lg border px-3 py-2 text-sm text-ink focus:outline-none focus:ring-1 disabled:cursor-not-allowed disabled:bg-surface disabled:text-ink-muted read-only:bg-surface min-h-[44px] ${
     hasError ? errorStyle : focusStyle
   } ${extra}`.trim();
 }
@@ -79,7 +79,7 @@ export function FormField({
   return (
     <div className="min-w-0">
       <div className="flex items-center justify-between gap-2">
-        <label htmlFor={id} className="block text-sm font-medium text-slate-700">
+        <label htmlFor={id} className="block text-sm font-medium text-ink">
           {label}
           {required && (
             <span className="ml-0.5 text-red-600" aria-hidden="true">
@@ -97,7 +97,7 @@ export function FormField({
         })}
       </div>
       {helperText && (
-        <p id={`${id}-help`} className="mt-1 text-[11px] text-slate-500">
+        <p id={`${id}-help`} className="mt-1 text-[11px] text-ink-muted">
           {helperText}
         </p>
       )}

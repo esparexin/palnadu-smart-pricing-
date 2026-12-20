@@ -27,10 +27,10 @@ function ActionButton({
   const primaryTone =
     variant === 'blue'
       ? 'bg-blue-600 text-white hover:bg-blue-700 focus-visible:ring-blue-500'
-      : 'bg-emerald-600 text-white hover:bg-emerald-700 focus-visible:ring-emerald-500';
+      : 'bg-accent text-white hover:bg-accent-hover focus-visible:ring-accent';
   const secondaryTone =
-    'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 focus-visible:ring-slate-500';
-  const className = `touch-target inline-flex items-center justify-center rounded-lg px-4 py-2 font-medium text-sm shadow-sm focus:outline-none focus-visible:ring-2 ${
+    'border border-line bg-surface-card text-ink hover:bg-surface focus-visible:ring-accent';
+  const className = `touch-target inline-flex items-center justify-center rounded-lg px-4 py-2 font-medium text-sm focus:outline-none focus-visible:ring-2 ${
     primary ? primaryTone : secondaryTone
   }`;
 
@@ -57,8 +57,8 @@ export function EmptyState({
   children,
 }: EmptyStateProps) {
   return (
-    <div className="flex min-h-[240px] flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center">
-      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
+    <div className="flex min-h-[240px] flex-col items-center justify-center rounded-xl border border-dashed border-line bg-surface-card p-8 text-center">
+      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-surface text-ink-muted">
         <svg
           className="h-6 w-6"
           fill="none"
@@ -74,8 +74,8 @@ export function EmptyState({
           />
         </svg>
       </div>
-      <h3 className="mt-3 font-semibold text-slate-900 text-base">{title}</h3>
-      <p className="mt-1 max-w-sm text-sm text-slate-500">{description}</p>
+      <h3 className="mt-3 font-semibold text-ink text-base">{title}</h3>
+      <p className="mt-1 max-w-sm text-sm text-ink-muted">{description}</p>
       {(action || secondaryAction || children) && (
         <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
           {action && <ActionButton action={action} primary variant={variant} />}

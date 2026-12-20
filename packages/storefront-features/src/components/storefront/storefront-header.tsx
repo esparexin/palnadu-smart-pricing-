@@ -23,11 +23,14 @@ export function StorefrontHeader({ catalogue = false }: { catalogue?: boolean })
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white">
+      <a href="#main-content" className="skip-link">
+        Skip to main content
+      </a>
+      <header className="sticky top-0 z-40 border-b border-line bg-surface-card">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-3 py-2 sm:px-6 lg:px-8">
           <Link
             href={homePath}
-            className="flex min-h-[44px] min-w-0 items-center gap-2 rounded text-base font-bold tracking-tight text-slate-900 hover:text-blue-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 sm:text-lg"
+            className="flex min-h-[44px] min-w-0 items-center gap-2 rounded text-base font-bold tracking-tight text-ink hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus sm:text-lg"
           >
             <ShopMark logoUrl={shop?.logoUrl} displayName={displayName} />
             <span className="truncate">{displayName}</span>
@@ -42,10 +45,10 @@ export function StorefrontHeader({ catalogue = false }: { catalogue?: boolean })
                   key={item.subPath}
                   href={targetPath}
                   aria-current={active ? 'page' : undefined}
-                  className={`inline-flex min-h-[44px] items-center border-b-2 px-1 text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+                  className={`inline-flex min-h-[44px] items-center border-b-2 px-1 text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus ${
                     active
-                      ? 'border-blue-600 font-semibold text-blue-700'
-                      : 'border-transparent font-medium text-slate-600 hover:text-slate-900'
+                      ? 'border-accent font-semibold text-accent'
+                      : 'border-transparent font-medium text-ink-muted hover:text-ink'
                   }`}
                 >
                   {item.label}

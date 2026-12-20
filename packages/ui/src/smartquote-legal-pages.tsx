@@ -14,12 +14,12 @@ export function PageContainer({
 }) {
   return (
     <div className="mx-auto max-w-4xl space-y-5 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-      <header className="space-y-1 border-b border-slate-200 pb-4">
-        {eyebrow && <p className="text-xs font-medium text-emerald-700">{eyebrow}</p>}
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{title}</h1>
-        <p className="text-sm text-slate-600">{subtitle}</p>
+      <header className="space-y-1 border-b border-line pb-4">
+        {eyebrow && <p className="text-xs font-medium text-accent">{eyebrow}</p>}
+        <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">{title}</h1>
+        <p className="text-sm text-ink-muted">{subtitle}</p>
       </header>
-      <div className="space-y-4 text-sm leading-relaxed text-slate-700">{children}</div>
+      <div className="space-y-4 text-sm leading-relaxed text-ink">{children}</div>
     </div>
   );
 }
@@ -31,24 +31,24 @@ export function SmartQuotePrivacyPage() {
       title="Privacy Policy"
       subtitle={`How ${SMARTQUOTE_BRAND.fullTitle} handles shop and customer information.`}
     >
-      <section className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-        <h2 className="text-base font-bold text-slate-900">1. Shop Data Isolation</h2>
+      <section className="space-y-2.5 rounded-xl border border-line bg-surface-card p-4 sm:p-5">
+        <h2 className="text-base font-bold text-ink">1. Shop Data Isolation</h2>
         <p>
           Each shop owns its catalogue, private pricing, branding, and customer requests. Shop data
           is kept isolated from every other shop.
         </p>
-        <h2 className="pt-2 text-base font-bold text-slate-900">2. Customer Quote Requests</h2>
+        <h2 className="pt-2 text-base font-bold text-ink">2. Customer Quote Requests</h2>
         <p>
           Contact details submitted in a quote basket are shared only with the shop you requested a
           quote from. Guest sessions use signed, shop-scoped HttpOnly cookies.
         </p>
-        <h2 className="pt-2 text-base font-bold text-slate-900">3. Security &amp; Contact</h2>
+        <h2 className="pt-2 text-base font-bold text-ink">3. Security &amp; Contact</h2>
         <p>
           Passwords and session tokens are protected with cryptographic hashing. For privacy
           questions, email{' '}
           <a
             href={`mailto:${SMARTQUOTE_BRAND.supportEmail}`}
-            className="font-medium text-emerald-700 underline"
+            className="font-medium text-accent underline"
           >
             {SMARTQUOTE_BRAND.supportEmail}
           </a>
@@ -66,23 +66,23 @@ export function SmartQuoteTermsPage() {
       title="Terms and Conditions"
       subtitle={`Terms for using ${SMARTQUOTE_BRAND.fullTitle} storefronts and dashboards.`}
     >
-      <section className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-        <h2 className="text-base font-bold text-slate-900">1. Shop Owner Responsibilities</h2>
+      <section className="space-y-2.5 rounded-xl border border-line bg-surface-card p-4 sm:p-5">
+        <h2 className="text-base font-bold text-ink">1. Shop Owner Responsibilities</h2>
         <p>
           Shop owners are responsible for their business details, product descriptions, image
           rights, tax details (GSTIN), and quotation terms.
         </p>
-        <h2 className="pt-2 text-base font-bold text-slate-900">2. Quote Requests</h2>
+        <h2 className="pt-2 text-base font-bold text-ink">2. Quote Requests</h2>
         <p>
           A submitted basket is an enquiry, not a binding order, until the shop issues a formal
           quotation under its terms.
         </p>
-        <h2 className="pt-2 text-base font-bold text-slate-900">3. Acceptable Use</h2>
+        <h2 className="pt-2 text-base font-bold text-ink">3. Acceptable Use</h2>
         <p>
           Users must not attempt unauthorized access or abuse public enquiry endpoints. Contact{' '}
           <a
             href={`mailto:${SMARTQUOTE_BRAND.supportEmail}`}
-            className="font-medium text-emerald-700 underline"
+            className="font-medium text-accent underline"
           >
             {SMARTQUOTE_BRAND.supportEmail}
           </a>{' '}

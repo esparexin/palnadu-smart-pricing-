@@ -47,14 +47,15 @@ export function QuotationsFiltersBar({
       <form onSubmit={onSearchSubmit} className="flex gap-2 min-w-[280px]">
         <input
           type="text"
+          aria-label="Search quotations by reference or customer"
           value={searchQuery}
           onChange={(e) => onSearchQueryChange(e.target.value)}
           placeholder="Search reference or customer..."
-          className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 min-h-[44px]"
+          className="flex-1 rounded-lg border border-line bg-surface-card px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent min-h-[44px]"
         />
         <button
           type="submit"
-          className="touch-target inline-flex items-center justify-center rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-slate-800"
+          className="touch-target inline-flex items-center justify-center rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
         >
           Search
         </button>

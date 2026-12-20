@@ -19,33 +19,33 @@ export function SmartQuoteLanding({
 }: SmartQuoteLandingProps) {
   return (
     <div>
-      <section className="border-b border-slate-200 bg-white">
+      <section className="border-b border-line bg-surface-card">
         <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
           <div className="mx-auto max-w-2xl text-center">
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+            <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-4xl">
               Online Product Catalogues &amp; Private Quotations
             </h1>
-            <p className="mt-2.5 text-sm leading-relaxed text-slate-600 sm:text-base">
+            <p className="mt-2.5 text-sm leading-relaxed text-ink-muted sm:text-base">
               Share your products online without showing prices, collect structured requests, and
               send accurate PDF quotes in minutes.
             </p>
             <div className="mt-5 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-center">
               <a
                 href={registerHref}
-                className="touch-target justify-center rounded-lg bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800"
+                className="touch-target justify-center rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover"
               >
                 Register Your Shop
               </a>
               <a
                 href={storefrontsHref}
-                className="touch-target justify-center rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-50"
+                className="touch-target justify-center rounded-lg border border-slate-300 bg-surface-card px-5 py-2.5 text-sm font-semibold text-ink hover:bg-surface"
               >
                 Browse Storefronts
               </a>
             </div>
           </div>
 
-          <div className="mt-6 grid grid-cols-1 divide-y divide-slate-200 rounded-xl border border-slate-200 bg-slate-50 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          <div className="mt-6 grid grid-cols-1 divide-y divide-line rounded-xl border border-line bg-surface sm:grid-cols-3 sm:divide-x sm:divide-y-0">
             {HERO_METRICS.map((item, idx) => (
               <div key={item.label} className="px-4 py-3 text-left sm:text-center">
                 <p className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500">
@@ -66,7 +66,7 @@ export function SmartQuoteLanding({
           </h2>
           <a
             href="/about#how-it-works"
-            className="text-xs font-semibold text-emerald-700 hover:underline"
+            className="text-xs font-semibold text-accent hover:underline"
           >
             Learn more about us &rarr;
           </a>
@@ -75,15 +75,15 @@ export function SmartQuoteLanding({
           {WORKFLOW_STEPS.map((item) => (
             <div
               key={item.step}
-              className="sq-card sq-reveal flex flex-col rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm sm:p-4"
+              className="sq-card sq-reveal flex flex-col rounded-xl border border-line bg-surface-card p-3.5 sm:p-4"
             >
               <div className="flex items-center gap-2">
-                <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-emerald-700 text-xs font-bold text-white sm:h-7 sm:w-7">
+                <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-accent text-xs font-bold text-white sm:h-7 sm:w-7">
                   {item.step}
                 </span>
-                <h3 className="text-xs font-semibold text-slate-900 sm:text-sm">{item.title}</h3>
+                <h3 className="text-xs font-semibold text-ink sm:text-sm">{item.title}</h3>
               </div>
-              <p className="mt-2 text-xs leading-relaxed text-slate-600 sm:text-sm">
+              <p className="mt-2 text-xs leading-relaxed text-ink-muted sm:text-sm">
                 {item.description}
               </p>
             </div>

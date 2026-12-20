@@ -78,7 +78,7 @@ export function ProductClassificationSection({
               type="button"
               disabled={disabled}
               onClick={() => setShowAllCategories((v) => !v)}
-              className="text-xs font-medium text-emerald-700 hover:underline"
+              className="inline-flex min-h-[44px] items-center px-2 text-xs font-medium text-accent hover:underline"
             >
               {toggleLabel}
             </button>
