@@ -114,7 +114,7 @@ export function BrandComboboxField({
               setIsFiltering(false);
               inputRef.current?.focus();
             }}
-            className="absolute inset-y-0 right-0 flex w-9 items-center justify-center text-slate-400 hover:text-slate-700"
+            className="absolute inset-y-0 right-0 flex w-9 items-center justify-center text-ink-muted hover:text-ink"
           >
             ▾
           </button>

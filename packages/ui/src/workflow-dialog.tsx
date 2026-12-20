@@ -80,12 +80,12 @@ export function WorkflowDialog({
         event.preventDefault();
         requestClose();
       }}
-      className={`m-auto overflow-hidden overscroll-contain backdrop:overscroll-contain bg-white p-0 text-slate-900 backdrop:bg-slate-900/50 ${DIALOG_SIZE_CLASS[resolvedSize]}`}
+      className={`m-auto overflow-hidden overscroll-contain backdrop:overscroll-contain bg-surface-card p-0 text-ink backdrop:bg-slate-900/50 ${DIALOG_SIZE_CLASS[resolvedSize]}`}
     >
       <WorkflowDialogPrintStyle />
       <div className={WRAPPER_SIZE_CLASS[resolvedSize]}>
-        <header className="flex shrink-0 items-center justify-between gap-4 border-b border-slate-200 px-4 py-3 sm:px-5">
-          <h2 id={titleId} className="truncate text-base font-bold text-slate-900 sm:text-lg">
+        <header className="flex shrink-0 items-center justify-between gap-4 border-b border-line px-4 py-3 sm:px-5">
+          <h2 id={titleId} className="truncate text-base font-bold text-ink sm:text-lg">
             {title}
           </h2>
           <button
@@ -93,7 +93,7 @@ export function WorkflowDialog({
             type="button"
             onClick={requestClose}
             disabled={busy}
-            className="min-h-11 min-w-11 shrink-0 rounded-md px-3 text-sm font-medium text-slate-600 hover:bg-slate-100 disabled:opacity-50"
+            className="min-h-11 min-w-11 shrink-0 rounded-md px-3 text-sm font-medium text-ink-muted hover:bg-surface disabled:opacity-50"
           >
             Close
           </button>
@@ -117,7 +117,7 @@ export function WorkflowDialog({
           </WorkflowActivityContext.Provider>
         </div>
         {footer && (
-          <footer className="shrink-0 border-t border-slate-200 bg-slate-50/70 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5">
+          <footer className="shrink-0 border-t border-line bg-surface px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5">
             {footer}
           </footer>
         )}

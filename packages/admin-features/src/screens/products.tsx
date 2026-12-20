@@ -110,7 +110,7 @@ export default function ProductsPage() {
           </p>
         </div>
         {canManage && (
-          <CreateProductLink className="hidden md:inline-flex touch-target items-center justify-center rounded-lg bg-emerald-600 px-4 py-2 font-medium text-sm text-white hover:bg-emerald-700" />
+          <CreateProductLink className="hidden md:inline-flex touch-target items-center justify-center rounded-lg bg-accent px-4 py-2 font-medium text-sm text-white hover:bg-accent-hover" />
         )}
       </div>
 
@@ -219,7 +219,7 @@ export default function ProductsPage() {
         </div>
       )}
       <MobileActionBar ariaLabel="Product actions" visible={showMobileBar}>
-        <CreateProductLink className="touch-target flex w-full items-center justify-center rounded-lg bg-emerald-600 px-4 py-2.5 font-semibold text-sm text-white shadow-sm hover:bg-emerald-700" />
+        <CreateProductLink className="touch-target flex w-full items-center justify-center rounded-lg bg-accent px-4 py-2.5 font-semibold text-sm text-white shadow-sm hover:bg-accent-hover" />
       </MobileActionBar>
       <ConfirmDialog
         isOpen={Boolean(pendingDelete)}

@@ -76,7 +76,7 @@ function WhatsAppSendModalContent({ isOpen, onClose, onSubmit, optOuts }: WhatsA
             type="submit"
             form={formId}
             disabled={isSubmitting || isOptedOut}
-            className="touch-target rounded-md bg-emerald-600 px-4 py-2 font-medium text-xs text-white hover:bg-emerald-700 focus:outline-none disabled:opacity-50"
+            className="touch-target rounded-md bg-accent px-4 py-2 font-medium text-xs text-white hover:bg-accent-hover focus:outline-none disabled:opacity-50"
           >
             {isSubmitting ? 'Sending...' : 'Send Message'}
           </button>

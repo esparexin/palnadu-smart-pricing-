@@ -112,7 +112,7 @@ export function UnlistedItemForm() {
       <div className="flex justify-end">
         <button
           type="submit"
-          className="touch-target rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
+          className="touch-target rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-accent-hover"
         >
           Add item
         </button>

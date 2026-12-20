@@ -98,7 +98,7 @@ export default function CategoriesBrowsePage({ initial }: { initial?: CategoryRe
                       className="h-5 w-5 shrink-0 text-slate-500"
                     />
                     <span className="min-w-0 flex-1 break-words">{cat.name}</span>
-                    <span aria-hidden="true" className="shrink-0 text-slate-400">
+                    <span aria-hidden="true" className="shrink-0 text-ink-muted">
                       →
                     </span>
                   </Link>

@@ -13,7 +13,7 @@ export default function GlobalError({
 }) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-slate-50 text-slate-900 antialiased">
+      <body className="min-h-screen bg-surface text-ink antialiased">
         <HttpErrorPage error={error} variant="storefront" homeHref="/" onRetry={reset} />
       </body>
     </html>

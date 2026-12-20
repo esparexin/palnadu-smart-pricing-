@@ -92,7 +92,7 @@ export function ProductTableRow({
         >
           {p.name}
         </Link>
-        <div className="font-mono text-xs text-slate-400 break-all">
+        <div className="font-mono text-xs text-ink-muted break-all">
           {p.model ? `Model: ${p.model} | ` : ''}slug: {p.slug}
         </div>
       </td>
@@ -100,7 +100,7 @@ export function ProductTableRow({
         {brandName ? (
           <span className="font-medium text-slate-800">{brandName}</span>
         ) : (
-          <span className="text-slate-400 italic">—</span>
+          <span className="text-ink-muted italic">—</span>
         )}
       </td>
       <td className="px-6 py-4">
@@ -113,7 +113,7 @@ export function ProductTableRow({
       <td className="px-6 py-4 font-mono text-xs">
         <div className="font-semibold text-slate-900">{formatInrFromPaise(p.offerPricePaise)}</div>
         {p.mrpPaise > 0 && (
-          <div className="text-[11px] text-slate-400 line-through">
+          <div className="text-[11px] text-ink-muted line-through">
             MRP {formatInrFromPaise(p.mrpPaise)}
           </div>
         )}

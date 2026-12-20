@@ -5,10 +5,10 @@ import React from 'react';
 export type WorkflowDialogSize = 'sm' | 'md' | 'lg' | 'xl' | 'full';
 
 export const DIALOG_SIZE_CLASS: Readonly<Record<WorkflowDialogSize, string>> = {
-  sm: 'w-[calc(100%-1.5rem)] max-w-md h-fit max-h-[88dvh] rounded-xl border border-slate-200 shadow-xl sm:max-h-[90dvh]',
-  md: 'w-[calc(100%-1.5rem)] max-w-xl h-fit max-h-[88dvh] rounded-xl border border-slate-200 shadow-xl sm:max-h-[90dvh]',
-  lg: 'w-[calc(100%-1.5rem)] max-w-3xl h-fit max-h-[90dvh] rounded-xl border border-slate-200 shadow-xl sm:max-h-[92dvh]',
-  xl: 'w-[calc(100%-1.5rem)] max-w-6xl h-fit max-h-[90dvh] rounded-xl border border-slate-200 shadow-xl sm:max-h-[92dvh]',
+  sm: 'w-[calc(100%-1.5rem)] max-w-md h-fit max-h-[88dvh] rounded-xl border border-line shadow-xl sm:max-h-[90dvh]',
+  md: 'w-[calc(100%-1.5rem)] max-w-xl h-fit max-h-[88dvh] rounded-xl border border-line shadow-xl sm:max-h-[90dvh]',
+  lg: 'w-[calc(100%-1.5rem)] max-w-3xl h-fit max-h-[90dvh] rounded-xl border border-line shadow-xl sm:max-h-[92dvh]',
+  xl: 'w-[calc(100%-1.5rem)] max-w-6xl h-fit max-h-[90dvh] rounded-xl border border-line shadow-xl sm:max-h-[92dvh]',
   full: 'h-[100dvh] max-h-[100dvh] w-full max-w-none',
 };
 
@@ -48,7 +48,7 @@ export function DialogFooterActions({
         type="button"
         onClick={onCancel}
         disabled={busy}
-        className="min-h-11 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+        className="min-h-11 rounded-lg border border-line bg-surface-card px-4 py-2 text-sm font-medium text-ink hover:bg-surface disabled:opacity-50"
       >
         {cancelLabel}
       </button>
@@ -57,7 +57,7 @@ export function DialogFooterActions({
         form={onSubmit ? undefined : formId}
         onClick={onSubmit}
         disabled={busy || disabled}
-        className="min-h-11 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+        className="min-h-11 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
       >
         {busy ? busyLabel : submitLabel}
       </button>

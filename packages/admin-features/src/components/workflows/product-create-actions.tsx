@@ -79,7 +79,7 @@ export function CreateActionsBar({
         type="submit"
         form={mobileBar ? 'product-create-form' : undefined}
         disabled={isSubmitting}
-        className={`min-h-11 rounded-lg bg-emerald-600 px-5 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50 ${mobileBar ? 'flex-1 shadow-sm' : ''}`}
+        className={`min-h-11 rounded-lg bg-accent px-5 py-2 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-50 ${mobileBar ? 'flex-1 shadow-sm' : ''}`}
       >
         {submitLabel(isSubmitting, uploadProgress, createdProductId)}
       </button>

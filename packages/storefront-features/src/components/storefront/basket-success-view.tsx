@@ -72,7 +72,7 @@ export function BasketSuccessView({
       <div className="flex flex-col justify-center gap-2.5 sm:flex-row">
         <Link
           href={href('/quotations')}
-          className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-emerald-600 px-5 py-2 text-sm font-semibold text-white hover:bg-emerald-700"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-accent px-5 py-2 text-sm font-semibold text-white hover:bg-accent-hover"
         >
           View Quotations
         </Link>
