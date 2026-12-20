@@ -42,7 +42,11 @@ export default function StorefrontHomePage({
     >
       <StorefrontHeader catalogue />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 space-y-4 px-3 py-3 sm:px-6 sm:py-5 lg:px-8">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-7xl flex-1 space-y-4 px-3 py-3 sm:px-6 sm:py-5 lg:px-8"
+      >
         <h1 className="sr-only">Product catalogue</h1>
         <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
           <CatalogueSearch

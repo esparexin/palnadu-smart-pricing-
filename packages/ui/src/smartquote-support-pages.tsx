@@ -12,17 +12,15 @@ export function SmartQuoteContactPage() {
       subtitle="Get help with onboarding, product imports, or common questions."
     >
       <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
-        <section className="sq-card sq-reveal flex flex-col justify-between space-y-1.5 rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm sm:p-4">
+        <section className="sq-card sq-reveal flex flex-col justify-between space-y-1.5 rounded-xl border border-line bg-surface-card p-3.5 sm:p-4">
           <div>
             <div className="flex items-center gap-1.5">
               <SmartQuoteIcon name="mail" />
-              <h2 className="text-xs font-bold text-slate-900 sm:text-sm">
-                Sales &amp; Onboarding
-              </h2>
+              <h2 className="text-xs font-bold text-ink sm:text-sm">Sales &amp; Onboarding</h2>
             </div>
-            <p className="mt-1 text-xs text-slate-600">Questions about setting up your shop.</p>
+            <p className="mt-1 text-xs text-ink-muted">Questions about setting up your shop.</p>
           </div>
-          <p className="pt-1 font-semibold text-emerald-800">
+          <p className="pt-1 font-semibold text-accent">
             <a
               href={`mailto:${SMARTQUOTE_BRAND.contactEmail}`}
               className="break-all text-xs hover:underline sm:text-sm"
@@ -31,17 +29,17 @@ export function SmartQuoteContactPage() {
             </a>
           </p>
         </section>
-        <section className="sq-card sq-reveal flex flex-col justify-between space-y-1.5 rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm sm:p-4">
+        <section className="sq-card sq-reveal flex flex-col justify-between space-y-1.5 rounded-xl border border-line bg-surface-card p-3.5 sm:p-4">
           <div>
             <div className="flex items-center gap-1.5">
               <SmartQuoteIcon name="mail" />
-              <h2 className="text-xs font-bold text-slate-900 sm:text-sm">Technical Support</h2>
+              <h2 className="text-xs font-bold text-ink sm:text-sm">Technical Support</h2>
             </div>
-            <p className="mt-1 text-xs text-slate-600">
+            <p className="mt-1 text-xs text-ink-muted">
               Help with catalogues, CSV imports, or quotes.
             </p>
           </div>
-          <p className="pt-1 font-semibold text-emerald-800">
+          <p className="pt-1 font-semibold text-accent">
             <a
               href={`mailto:${SMARTQUOTE_BRAND.supportEmail}`}
               className="break-all text-xs hover:underline sm:text-sm"
@@ -54,23 +52,21 @@ export function SmartQuoteContactPage() {
 
       <LandingFaqSection />
 
-      <section className="flex flex-col items-start justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 sm:flex-row sm:items-center">
+      <section className="flex flex-col items-start justify-between gap-3 rounded-xl border border-line bg-accent-soft p-4 sm:flex-row sm:items-center">
         <div>
-          <h2 className="text-sm font-bold text-emerald-950">Ready to get started?</h2>
-          <p className="text-xs text-emerald-900">
-            Create your shop account and add products today.
-          </p>
+          <h2 className="text-sm font-bold text-ink">Ready to get started?</h2>
+          <p className="text-xs text-ink-muted">Create your shop account and add products today.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <a
             href="/register"
-            className="touch-target rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
+            className="touch-target rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-accent-hover"
           >
             Register Your Shop
           </a>
           <a
             href="/support"
-            className="touch-target rounded-lg border border-emerald-300 bg-white px-4 py-2 text-xs font-semibold text-emerald-900 hover:bg-emerald-50"
+            className="touch-target rounded-lg border border-line bg-surface-card px-4 py-2 text-xs font-semibold text-ink hover:bg-surface"
           >
             Setup Guide
           </a>
@@ -83,21 +79,18 @@ export function SmartQuoteContactPage() {
 export function SmartQuoteSupportPage() {
   return (
     <PageContainer title="Support" subtitle="Quick setup steps and helpful resources.">
-      <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-        <h2 className="text-base font-bold text-slate-900">Getting Started</h2>
+      <section className="space-y-3 rounded-xl border border-line bg-surface-card p-4 sm:p-5">
+        <h2 className="text-base font-bold text-ink">Getting Started</h2>
         <ol className="grid grid-cols-2 gap-2.5 sm:gap-3">
           {GETTING_STARTED_STEPS.map((step) => (
-            <li
-              key={step.step}
-              className="rounded-lg border border-slate-200 bg-slate-50 p-3 sm:p-3.5"
-            >
+            <li key={step.step} className="rounded-lg border border-line bg-surface p-3 sm:p-3.5">
               <div className="flex items-center gap-2">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-800">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent-soft text-xs font-bold text-accent">
                   {step.step}
                 </span>
-                <h3 className="text-xs font-semibold text-slate-900 sm:text-sm">{step.title}</h3>
+                <h3 className="text-xs font-semibold text-ink sm:text-sm">{step.title}</h3>
               </div>
-              <p className="mt-1.5 text-xs leading-relaxed text-slate-600 sm:text-sm">
+              <p className="mt-1.5 text-xs leading-relaxed text-ink-muted sm:text-sm">
                 {step.description}
               </p>
             </li>
@@ -105,23 +98,23 @@ export function SmartQuoteSupportPage() {
         </ol>
       </section>
 
-      <section className="flex flex-col items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:p-5">
+      <section className="flex flex-col items-start justify-between gap-3 rounded-xl border border-line bg-surface-card p-4 sm:flex-row sm:items-center sm:p-5">
         <div>
-          <h2 className="text-sm font-bold text-slate-900 sm:text-base">Have a question?</h2>
-          <p className="text-xs text-slate-600 sm:text-sm">
+          <h2 className="text-sm font-bold text-ink sm:text-base">Have a question?</h2>
+          <p className="text-xs text-ink-muted sm:text-sm">
             Browse answers to common questions or email our support team.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <a
             href="/contact#faq"
-            className="touch-target rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800 sm:text-sm"
+            className="touch-target rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-accent-hover sm:text-sm"
           >
             View FAQs &amp; Contact
           </a>
           <a
             href="/about#how-it-works"
-            className="touch-target rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 sm:text-sm"
+            className="touch-target rounded-lg border border-line bg-surface-card px-4 py-2 text-xs font-semibold text-ink hover:bg-surface sm:text-sm"
           >
             How It Works
           </a>

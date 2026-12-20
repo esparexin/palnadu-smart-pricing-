@@ -148,7 +148,11 @@ export default function ProductDetailPage({ initial }: { initial?: PublicProduct
     >
       <StorefrontHeader />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-3 py-4 sm:px-6 sm:py-6 lg:px-8">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-7xl flex-1 px-3 py-4 sm:px-6 sm:py-6 lg:px-8"
+      >
         {loading ? (
           <DetailSkeleton label="Loading product..." />
         ) : error || !product ? (

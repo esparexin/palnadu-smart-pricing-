@@ -102,7 +102,11 @@ export default function BasketPage() {
     >
       <StorefrontHeader />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 space-y-4 px-3 py-4 sm:px-6 sm:py-6 lg:px-8">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-7xl flex-1 space-y-4 px-3 py-4 sm:px-6 sm:py-6 lg:px-8"
+      >
         <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-ink-muted">
           <Link href={href('/')} className="hover:text-accent focus:outline-none focus:underline">
             Products

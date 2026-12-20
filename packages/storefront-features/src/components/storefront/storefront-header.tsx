@@ -23,6 +23,9 @@ export function StorefrontHeader({ catalogue = false }: { catalogue?: boolean })
 
   return (
     <>
+      <a href="#main-content" className="skip-link">
+        Skip to main content
+      </a>
       <header className="sticky top-0 z-40 border-b border-line bg-surface-card">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-3 py-2 sm:px-6 lg:px-8">
           <Link

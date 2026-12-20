@@ -58,7 +58,11 @@ export default function CategoriesBrowsePage({ initial }: { initial?: CategoryRe
     <div className="storefront flex min-h-screen flex-col bg-slate-50">
       <StorefrontHeader />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 space-y-4 px-3 py-4 sm:px-6 sm:py-6 lg:px-8">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-7xl flex-1 space-y-4 px-3 py-4 sm:px-6 sm:py-6 lg:px-8"
+      >
         <h1 className="text-lg font-bold tracking-tight text-slate-900 sm:text-xl">Categories</h1>
         {loading ? (
           <LoadingState label="Loading categories..." />
