@@ -66,6 +66,9 @@ const serverConfigSchema = z.object({
   GUEST_SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(365).default(30),
   PUBLIC_APP_URL: z.string().trim().optional(),
   ALLOWED_ORIGINS: z.string().trim().optional(),
+  ENCRYPTION_KEY: z.string().trim().optional(),
+  STOREFRONT_REVALIDATE_URL: z.string().trim().url().optional(),
+  REVALIDATE_SECRET: z.string().trim().optional(),
   WHATSAPP_AUTO_DISPATCH_ENABLED: optionalBool(false),
   STORAGE_DRIVER: z.enum(['memory', 'disk', 'cloudinary']).default('memory'),
   CLOUDINARY_CLOUD_NAME: z.string().trim().optional(),
@@ -91,7 +94,11 @@ export interface ServerConfig {
   authIpRateLimitMax: number;
   guestSessionTtlDays: number;
   publicAppUrl: string;
+  hasExplicitPublicAppUrl?: true;
   allowedOrigins: string[];
+  encryptionKey?: string;
+  storefrontRevalidateUrl?: string;
+  revalidateSecret?: string;
   whatsappAutoDispatchEnabled: boolean;
   storageDriver: 'memory' | 'disk' | 'cloudinary';
   cloudinary?: {
@@ -214,7 +221,15 @@ export function parseServerConfig(environment: Record<string, string | undefined
     authIpRateLimitMax: d.AUTH_IP_RATE_LIMIT_MAX,
     guestSessionTtlDays: d.GUEST_SESSION_TTL_DAYS,
     publicAppUrl: resolvePublicAppUrl(d.PUBLIC_APP_URL, d.NODE_ENV),
+    ...(d.PUBLIC_APP_URL && d.PUBLIC_APP_URL.length > 0
+      ? { hasExplicitPublicAppUrl: true as const }
+      : {}),
     allowedOrigins: parseAllowedOrigins(d.ALLOWED_ORIGINS, d.NODE_ENV),
+    ...(d.ENCRYPTION_KEY ? { encryptionKey: d.ENCRYPTION_KEY } : {}),
+    ...(d.STOREFRONT_REVALIDATE_URL
+      ? { storefrontRevalidateUrl: d.STOREFRONT_REVALIDATE_URL }
+      : {}),
+    ...(d.REVALIDATE_SECRET ? { revalidateSecret: d.REVALIDATE_SECRET } : {}),
     whatsappAutoDispatchEnabled: d.WHATSAPP_AUTO_DISPATCH_ENABLED,
     storageDriver: d.STORAGE_DRIVER,
     cloudinary: resolveCloudinaryConfig(

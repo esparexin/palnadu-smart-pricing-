@@ -3,12 +3,15 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import type { DatabaseClient } from '@palnadu/persistence';
 import {
+  ApiErrorResponseSchema,
+  PaginationQuerySchema,
   PERMISSION_GROUPS,
   SendWhatsAppMessageRequestSchema,
   UpdateWhatsAppConfigRequestSchema,
   WhatsAppConfigSchema,
   WhatsAppMessageListItemSchema,
   WhatsAppOptOutListItemSchema,
+  WhatsAppSendMessageResponseSchema,
 } from '@palnadu/contracts';
 import {
   getWhatsAppConfig,
@@ -17,6 +20,7 @@ import {
   sendMetaWhatsAppMessage,
   updateWhatsAppConfig,
 } from '@palnadu/persistence';
+import { errorResponse } from '../auth/auth.guards.js';
 import { requireAdminAuth, requireAdminPermission } from '../auth/auth.plugin.js';
 
 export interface WhatsAppAdminRoutesOptions {
@@ -67,27 +71,47 @@ export const whatsappAdminRoutes: FastifyPluginAsync<WhatsAppAdminRoutesOptions>
   );
 
   // List Messages
-  app.get('/whatsapp/messages', { preHandler: adminRead }, async (request, reply) => {
-    const query = request.query as { limit?: string; offset?: string };
-    const limit = query.limit ? Math.min(100, Math.max(1, parseInt(query.limit, 10))) : 50;
-    const offset = query.offset ? Math.max(0, parseInt(query.offset, 10)) : 0;
-
-    const items = await listWhatsAppMessages(database.db, limit, offset);
-    return reply.send(z.array(WhatsAppMessageListItemSchema).parse(items));
-  });
+  app.get(
+    '/whatsapp/messages',
+    {
+      preHandler: adminRead,
+      schema: {
+        querystring: PaginationQuerySchema,
+        response: { 200: z.array(WhatsAppMessageListItemSchema) },
+      },
+    },
+    async (request, reply) => {
+      const { limit, offset } = request.query;
+      const items = await listWhatsAppMessages(database.db, limit, offset);
+      return reply.send(z.array(WhatsAppMessageListItemSchema).parse(items));
+    },
+  );
 
   // List Opt-Outs
-  app.get('/whatsapp/opt-outs', { preHandler: adminRead }, async (_request, reply) => {
-    const items = await listWhatsAppOptOuts(database.db);
-    return reply.send(z.array(WhatsAppOptOutListItemSchema).parse(items));
-  });
+  app.get(
+    '/whatsapp/opt-outs',
+    {
+      preHandler: adminRead,
+      schema: { response: { 200: z.array(WhatsAppOptOutListItemSchema) } },
+    },
+    async (_request, reply) => {
+      const items = await listWhatsAppOptOuts(database.db);
+      return reply.send(z.array(WhatsAppOptOutListItemSchema).parse(items));
+    },
+  );
 
   // Send Outbound Message
   app.post(
     '/whatsapp/messages',
     {
       preHandler: adminWrite,
-      schema: { body: SendWhatsAppMessageRequestSchema },
+      schema: {
+        body: SendWhatsAppMessageRequestSchema,
+        response: {
+          201: WhatsAppSendMessageResponseSchema,
+          400: ApiErrorResponseSchema,
+        },
+      },
     },
     async (request, reply) => {
       const { to, type, text, templateName, templateLanguage } = request.body;
@@ -102,29 +126,35 @@ export const whatsappAdminRoutes: FastifyPluginAsync<WhatsAppAdminRoutesOptions>
 
       if (!result.success) {
         if (result.error?.includes('opted out')) {
-          return reply.status(400).send({
-            error: {
-              code: 'RECIPIENT_OPTED_OUT',
-              message: 'Recipient has opted out of WhatsApp messages.',
-            },
-          } as unknown as { success: boolean; wamid: string; status: string });
+          return reply
+            .status(400)
+            .send(
+              errorResponse(
+                'RECIPIENT_OPTED_OUT',
+                'Recipient has opted out of WhatsApp messages.',
+                request.id,
+              ),
+            );
         }
 
-        return reply.status(400).send({
-          error: {
-            code: 'WHATSAPP_SEND_FAILED',
-            message: result.error || 'Failed to send WhatsApp message.',
-          },
-          wamid: result.wamid,
-          status: result.status,
-        } as unknown as { success: boolean; wamid: string; status: string });
+        return reply
+          .status(400)
+          .send(
+            errorResponse(
+              'WHATSAPP_SEND_FAILED',
+              result.error || 'Failed to send WhatsApp message.',
+              request.id,
+            ),
+          );
       }
 
-      return reply.status(201).send({
-        success: true,
-        wamid: result.wamid,
-        status: result.status,
-      });
+      return reply.status(201).send(
+        WhatsAppSendMessageResponseSchema.parse({
+          success: true,
+          wamid: result.wamid,
+          status: result.status,
+        }),
+      );
     },
   );
 };

@@ -3,6 +3,11 @@ import { DEFAULT_SHOP_ID } from '@palnadu/persistence';
 
 const shopRevisions = new Map<string, string>();
 let revisionSequence = 0;
+let revalidationConfig: { url?: string; secret?: string } = {};
+
+export function configureCatalogueRevalidation(options: { url?: string; secret?: string }): void {
+  revalidationConfig = { url: options.url, secret: options.secret };
+}
 
 function nextRevision(): string {
   revisionSequence += 1;
@@ -23,8 +28,8 @@ export function bumpCatalogueRevision(shopId: string, logger?: FastifyBaseLogger
   shopRevisions.set(shopId, revision);
   logger?.info({ shopId, catalogueRevision: revision }, 'Catalogue revision bumped');
 
-  const revalidateUrl = process.env.STOREFRONT_REVALIDATE_URL;
-  const revalidateSecret = process.env.REVALIDATE_SECRET;
+  const revalidateUrl = revalidationConfig.url;
+  const revalidateSecret = revalidationConfig.secret;
   if (revalidateUrl && revalidateSecret) {
     fetch(revalidateUrl, {
       method: 'POST',

@@ -18,6 +18,7 @@ import cookie from '@fastify/cookie';
 import rateLimit from '@fastify/rate-limit';
 import type { ServerConfig } from '@palnadu/server-config';
 import {
+  configureWhatsAppCrypto,
   createEmailDeliveryAdapter,
   type DatabaseClient,
   type EmailDeliveryPort,
@@ -34,6 +35,7 @@ import {
 } from './auth/auth.plugin.js';
 import { GUEST_SESSION_COOKIE_NAME } from './auth/auth.guards.js';
 import { cataloguePlugin } from './catalogue/catalogue.plugin.js';
+import { configureCatalogueRevalidation } from './catalogue/catalogue-revision.js';
 import { quotationsPlugin } from './quotations/quotations.plugin.js';
 import { settingsPlugin } from './settings/settings.plugin.js';
 import { shopsPlugin } from './shops/shops.plugin.js';
@@ -74,6 +76,15 @@ export async function buildServer({
   const uploadBaseDir = path.resolve(process.cwd(), 'uploads');
   const effectiveStorage = resolveServerStorage(config, uploadBaseDir, storage);
   const effectiveEmail = email ?? createEmailDeliveryAdapter(config.email);
+  configureCatalogueRevalidation({
+    url: config.storefrontRevalidateUrl,
+    secret: config.revalidateSecret,
+  });
+  configureWhatsAppCrypto({
+    key:
+      config.encryptionKey ?? (config.nodeEnv === 'production' ? config.sessionSecret : undefined),
+    nodeEnv: config.nodeEnv,
+  });
 
   const app = Fastify({
     logger: {
@@ -111,9 +122,9 @@ export async function buildServer({
   await registerPerformanceHooks(app);
   registerServerErrorHandlers(app);
 
-  app.get('/api/v1/health', { schema: { response: { 200: HealthResponseSchema } } }, async () => ({
-    status: 'ok' as const,
-  }));
+  app.get('/api/v1/health', { schema: { response: { 200: HealthResponseSchema } } }, async () =>
+    HealthResponseSchema.parse({ status: 'ok' }),
+  );
 
   app.get(
     '/api/v1/ready',
@@ -121,7 +132,7 @@ export async function buildServer({
     async (request, reply) => {
       try {
         await database.ping();
-        return { status: 'ready' as const };
+        return ReadinessResponseSchema.parse({ status: 'ready' });
       } catch (error) {
         request.log.error({ errorCode: getErrorCode(error) }, 'Database readiness check failed');
         return reply

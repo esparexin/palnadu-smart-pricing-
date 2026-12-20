@@ -16,6 +16,17 @@ import {
   productVariants,
 } from './schema.js';
 
+const publicProductColumns = {
+  id: products.id,
+  brandId: products.brandId,
+  slug: products.slug,
+  name: products.name,
+  model: products.model,
+  description: products.description,
+  unit: products.unit,
+  specifications: products.specifications,
+};
+
 export async function findPublicProductBySlug(
   db: DbExecutor,
   shopId: string,
@@ -23,7 +34,7 @@ export async function findPublicProductBySlug(
 ): Promise<PublicProductDto | null> {
   const normalized = slug.trim().toLowerCase();
   const [product] = await db
-    .select()
+    .select(publicProductColumns)
     .from(products)
     .where(
       and(
@@ -80,7 +91,7 @@ export async function listPublicProducts(
 
   const filter = and(...conditions);
   const productRows = await db
-    .select()
+    .select(publicProductColumns)
     .from(products)
     .where(filter)
     .limit(limit)
@@ -149,7 +160,7 @@ export async function listPublicRecommendations(
 
   const targetIds = relRows.map((r) => r.targetProductId);
   const targetProducts = await db
-    .select()
+    .select(publicProductColumns)
     .from(products)
     .where(and(inArray(products.id, targetIds), eq(products.shopId, shopId)));
   const targetDtos = await hydratePublicProducts(db, targetProducts);
