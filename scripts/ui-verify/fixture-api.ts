@@ -11,7 +11,7 @@ import {
   FIXTURE_QUOTATIONS,
   FIXTURE_QUOTE_ID,
   FIXTURE_SHOP,
-} from './fixtures.js';
+} from './fixtures.ts';
 
 const NOW = '2026-12-20T00:00:00.000Z';
 

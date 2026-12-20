@@ -4,15 +4,15 @@ import {
   GuestQuotationListResponseSchema,
   QuotationMetricsResponseSchema,
 } from '../packages/contracts/src/index.js';
-import { APP_ROUTE_MATRIX, MANDATORY_VIEWPORTS } from './verify-ui.js';
-import { assertDomAuditClean } from './ui-verify/dom-checks.js';
+import { APP_ROUTE_MATRIX, MANDATORY_VIEWPORTS } from './verify-ui.ts';
+import { assertDomAuditClean } from './ui-verify/dom-checks.ts';
 import {
   FIXTURE_GUEST_PROFILE,
   FIXTURE_GUEST_QUOTATIONS,
   FIXTURE_PUBLIC_PRODUCTS,
   FIXTURE_QUOTATIONS,
   FIXTURE_QUOTATION_METRICS,
-} from './ui-verify/fixtures.js';
+} from './ui-verify/fixtures.ts';
 
 describe('UI verification suite contracts', () => {
   it('covers all 3 frontend apps and all 11 mandatory widths plus iPhone 13 Mini & landscape', () => {

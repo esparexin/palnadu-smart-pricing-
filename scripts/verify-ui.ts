@@ -3,15 +3,15 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { launchHeadlessBrowser, type CdpSession } from './ui-verify/cdp-client.js';
+import { launchHeadlessBrowser, type CdpSession } from './ui-verify/cdp-client.ts';
 import {
   APP_ROUTE_MATRIX,
   assertDomAuditClean,
   DOM_AUDIT_EXPRESSION,
   MANDATORY_VIEWPORTS,
   type DomAuditResult,
-} from './ui-verify/dom-checks.js';
-import { startFixtureApiServer } from './ui-verify/fixture-api.js';
+} from './ui-verify/dom-checks.ts';
+import { startFixtureApiServer } from './ui-verify/fixture-api.ts';
 
 export { APP_ROUTE_MATRIX, MANDATORY_VIEWPORTS };
 
