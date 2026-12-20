@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   ui-ux:
-    name: UI/UX, responsive & browser verification
+    name: UI/UX and accessibility quality checks
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
