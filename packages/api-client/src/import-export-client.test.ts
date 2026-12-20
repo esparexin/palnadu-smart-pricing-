@@ -50,4 +50,20 @@ describe('ImportExportClient', () => {
       '/api/v1/admin/imports/batches/batch-abc/errors/export',
     );
   });
+
+  it('exports products through RequestExecutor with Accept text/csv', async () => {
+    const mockExecutor = {
+      request: vi.fn().mockResolvedValue('sku,name\nS1,P1\n'),
+    };
+    const client = new ImportExportClient(mockExecutor);
+    const csv = await client.exportProducts({ includePricing: false, status: 'published' });
+    expect(mockExecutor.request).toHaveBeenCalledWith(
+      '/api/v1/admin/exports/products',
+      expect.objectContaining({
+        method: 'POST',
+        headers: { Accept: 'text/csv', 'Content-Type': 'application/json' },
+      }),
+    );
+    expect(csv).toContain('sku,name');
+  });
 });

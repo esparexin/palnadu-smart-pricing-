@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import type { BrandResponse } from '@palnadu/contracts';
+import { formatDateDisplay, type BrandResponse } from '@palnadu/contracts';
 import { BrandLogo } from '@palnadu/ui/brand-logo';
 
 export function BrandMobileCard({
@@ -52,7 +52,7 @@ export function BrandMobileCard({
         )}
       </div>
       <div className="flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs text-slate-500">
-        <span>{new Date(b.createdAt).toLocaleDateString()}</span>
+        <span>{formatDateDisplay(b.createdAt)}</span>
         {isEditable && (
           <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
             <button

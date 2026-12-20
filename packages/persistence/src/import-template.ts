@@ -1,3 +1,4 @@
+import { rupeesToPaise } from '@palnadu/contracts';
 import { stringifyCsv } from './csv.js';
 
 export function getImportTemplateCsv(): string {
@@ -49,9 +50,7 @@ export function parsePaise(val: unknown, isRupees = false): number | undefined {
   if (val === null || val === undefined || val === '') return undefined;
   const text = String(val).trim();
   if (!(isRupees ? /^\d+(?:\.\d{1,2})?$/ : /^\d+$/).test(text)) return NaN;
-  const num = Number(text);
-
-  return isRupees ? Math.round(num * 100) : Math.round(num);
+  return isRupees ? rupeesToPaise(text) : Math.round(Number(text));
 }
 
 function parseAmount(

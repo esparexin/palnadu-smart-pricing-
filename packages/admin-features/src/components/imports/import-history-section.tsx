@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import type { ImportBatchResponse } from '@palnadu/contracts';
+import { formatDateDisplay, type ImportBatchResponse } from '@palnadu/contracts';
 import { ExportCatalogueCard } from './export-catalogue-card';
 
 interface ImportHistorySectionProps {
@@ -47,7 +47,7 @@ export function ImportHistorySection({
                         {b.fileName ?? 'Manual CSV'}
                       </p>
                       <p className="text-neutral-500">
-                        {new Date(b.createdAt).toLocaleDateString()} ·{' '}
+                        {formatDateDisplay(b.createdAt)} ·{' '}
                         <span className="font-mono">{b.mode}</span>
                       </p>
                     </div>
@@ -93,7 +93,7 @@ export function ImportHistorySection({
                   {batches.map((b) => (
                     <tr key={b.id}>
                       <td className="px-3 py-2 text-neutral-600 whitespace-nowrap">
-                        {new Date(b.createdAt).toLocaleDateString()}
+                        {formatDateDisplay(b.createdAt)}
                       </td>
                       <td className="px-3 py-2 font-medium text-neutral-900 max-w-[120px] truncate">
                         {b.fileName ?? 'Manual CSV'}

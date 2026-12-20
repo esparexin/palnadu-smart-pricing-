@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import type { WhatsAppOptOutListItem } from '@palnadu/contracts';
+import { formatDateDisplay, type WhatsAppOptOutListItem } from '@palnadu/contracts';
 
 export interface WhatsAppOptOutsCardProps {
   optOuts: WhatsAppOptOutListItem[];
@@ -42,9 +42,7 @@ export function WhatsAppOptOutsCard({ optOuts }: WhatsAppOptOutsCardProps) {
                 <span className="font-mono font-medium text-slate-900">{item.phoneNumber}</span>
                 {item.reason && <span className="ml-2 text-slate-500">({item.reason})</span>}
               </div>
-              <span className="text-slate-400">
-                {new Date(item.optedOutAt).toLocaleDateString()}
-              </span>
+              <span className="text-slate-400">{formatDateDisplay(item.optedOutAt)}</span>
             </div>
           ))}
         </div>

@@ -1,5 +1,5 @@
 import type { FastifyPluginAsync } from 'fastify';
-import { PERMISSION_GROUPS } from '@palnadu/contracts';
+import { IdParamSchema, PERMISSION_GROUPS } from '@palnadu/contracts';
 import { z } from 'zod';
 import {
   createProductImage,
@@ -20,7 +20,6 @@ export interface MediaProductUploadOptions {
   storage: StoragePort;
 }
 
-const ProductIdParamSchema = z.object({ id: z.string().uuid() }).strict();
 const ProductImageParamSchema = z.object({ id: z.string().uuid(), imageId: z.string().uuid() });
 
 export const mediaProductUploadRoutes: FastifyPluginAsync<MediaProductUploadOptions> = async (
@@ -39,7 +38,7 @@ export const mediaProductUploadRoutes: FastifyPluginAsync<MediaProductUploadOpti
     { preHandler: adminManage },
     async (request, reply) => {
       const shopId = request.shop!.id;
-      const paramsResult = ProductIdParamSchema.safeParse(request.params);
+      const paramsResult = IdParamSchema.safeParse(request.params);
       if (!paramsResult.success) {
         return reply
           .status(400)

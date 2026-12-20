@@ -1,4 +1,5 @@
 import { cache } from 'react';
+import { createPublicServerRequestExecutor } from '@palnadu/api-client/request';
 import { StorefrontClient } from '@palnadu/api-client/storefront-client';
 import {
   buildShopProductPath,
@@ -17,23 +18,13 @@ import { pageSize } from '../screens/catalogue-query';
 class MissingResource extends Error {}
 
 function publicClient(shopSlug?: string, customTag?: string) {
-  const base =
-    process.env.API_INTERNAL_URL || process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:3001';
   const tag = customTag || (shopSlug ? `catalogue:${shopSlug}` : 'catalogue');
   return new StorefrontClient(
-    {
-      async request<T>(endpoint: string): Promise<T> {
-        const response = await fetch(base.replace(/\/$/, '') + endpoint, {
-          next: { revalidate: 30, tags: [tag, 'catalogue'] },
-          credentials: 'omit',
-          redirect: 'error',
-          signal: AbortSignal.timeout(2000),
-        });
-        if (response.status === 404) throw new MissingResource();
-        if (!response.ok) throw new Error('Public catalogue unavailable');
-        return response.json();
-      },
-    },
+    createPublicServerRequestExecutor({
+      revalidate: 30,
+      tags: [tag, 'catalogue'],
+      notFoundError: () => new MissingResource(),
+    }),
     shopSlug,
   );
 }

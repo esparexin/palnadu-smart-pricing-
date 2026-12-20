@@ -7,6 +7,7 @@ import {
   CategoryResponseSchema,
   PublicShopListResponseSchema,
   PublicShopProfileSchema,
+  PublicShopQuerySchema,
   SlugSchema,
 } from '@palnadu/contracts';
 import {
@@ -19,7 +20,6 @@ import { resolvePublicShopContext } from '../auth/shop-context.guards.js';
 import { getCatalogueRevision } from './catalogue-revision.js';
 import { formatBrand, formatCategory } from './catalogue.helpers.js';
 
-export const PublicShopQuerySchema = z.object({ shopSlug: SlugSchema.optional() }).strict();
 const OptionalSearchQuerySchema = z
   .object({ q: z.string().trim().optional(), shopSlug: SlugSchema.optional() })
   .strict();

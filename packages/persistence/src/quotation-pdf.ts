@@ -1,11 +1,12 @@
 import {
+  formatPaiseDecimal,
   SMARTQUOTE_BRAND,
   type AdminQuotationDetail,
   type CompanyProfile,
 } from '@palnadu/contracts';
 
 function formatMoney(paise: number): string {
-  return `INR ${(paise / 100).toFixed(2)}`;
+  return `INR ${formatPaiseDecimal(paise)}`;
 }
 
 function escapePdfText(input: string): string {

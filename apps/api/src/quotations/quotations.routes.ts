@@ -1,11 +1,10 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
-import { z } from 'zod';
 import {
   ApiErrorResponseSchema,
   CustomerEnquiryCreateSchema,
   CustomerEnquiryResponseSchema,
-  SlugSchema,
+  PublicShopQuerySchema,
 } from '@palnadu/contracts';
 import {
   and,
@@ -31,8 +30,6 @@ export interface QuotationsRouteOptions {
   config: ServerConfig;
   database: DatabaseClient;
 }
-
-const PublicShopQuerySchema = z.object({ shopSlug: SlugSchema.optional() }).strict();
 
 function readErrorCode(err: unknown): string | undefined {
   return typeof err === 'object' && err !== null && 'code' in err

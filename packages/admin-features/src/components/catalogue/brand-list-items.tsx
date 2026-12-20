@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import type { BrandResponse } from '@palnadu/contracts';
+import { formatDateDisplay, type BrandResponse } from '@palnadu/contracts';
 import { BrandLogo } from '@palnadu/ui/brand-logo';
 import { BrandMobileCard } from './brand-mobile-card';
 
@@ -63,7 +63,7 @@ export function BrandTableRow({
       </td>
       <td className="break-all px-6 py-4 font-mono text-xs text-slate-500">{b.slug}</td>
       <td className="whitespace-nowrap px-6 py-4 text-xs text-slate-500">
-        {new Date(b.createdAt).toLocaleDateString()}
+        {formatDateDisplay(b.createdAt)}
       </td>
       {canManage && (
         <td className="px-6 py-4 text-right" onClick={(e) => e.stopPropagation()}>

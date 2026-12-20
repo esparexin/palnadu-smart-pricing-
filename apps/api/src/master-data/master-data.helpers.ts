@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  IdParamSchema,
   MasterAttributeDtoSchema,
   MasterDataEntityTypeSchema,
   MasterModelDtoSchema,
@@ -14,7 +15,7 @@ import type {
   findMasterUnitById,
 } from '@palnadu/persistence';
 
-export const IdParamSchema = z.object({ id: z.string().uuid() }).strict();
+export { IdParamSchema };
 export const EntityShareParamSchema = z
   .object({
     entityType: MasterDataEntityTypeSchema,
