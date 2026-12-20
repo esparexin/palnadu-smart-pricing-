@@ -1,31 +1,9 @@
 import { z } from 'zod';
 import {
-  AdminProductDetailResponseSchema,
-  AdminProductListItemSchema,
   calculatePricing,
-  omitUndefined,
-  type AdminProductDetailResponse,
-  type AdminProductListItem,
   type AdminProductUpdate,
   type PricingDiscountType,
 } from '@palnadu/contracts';
-import {
-  formatAdminBrand,
-  formatAdminCategory,
-  formatBrand,
-  formatCategory,
-  toImageDto,
-  toVariantDto,
-} from './catalogue-formatters.js';
-
-export {
-  formatAdminBrand,
-  formatAdminCategory,
-  formatBrand,
-  formatCategory,
-  toImageDto,
-  toVariantDto,
-};
 import {
   findBrandById,
   findCategoryById,
@@ -35,11 +13,31 @@ import {
   listVariantsByProductId,
   resolveEffectivePricing,
   type DatabaseClient,
-  type fetchProductDetail,
   type findProductById,
   type VariantPricingOverride,
 } from '@palnadu/persistence';
 import { errorResponse } from '../auth/auth.guards.js';
+import {
+  formatAdminBrand,
+  formatAdminCategory,
+  formatBrand,
+  formatCategory,
+  toImageDto,
+  toProductDetailDto,
+  toProductListItemDto,
+  toVariantDto,
+} from './catalogue-formatters.js';
+
+export {
+  formatAdminBrand,
+  formatAdminCategory,
+  formatBrand,
+  formatCategory,
+  toImageDto,
+  toProductDetailDto,
+  toProductListItemDto,
+  toVariantDto,
+};
 
 export async function missingProductReference(
   db: DatabaseClient['db'],
@@ -139,65 +137,3 @@ export const ProductIdParamSchema = z.object({ productId: z.string().uuid() }).s
 export const VariantIdParamSchema = z
   .object({ productId: z.string().uuid(), id: z.string().uuid() })
   .strict();
-
-export function toProductListItemDto(
-  p: NonNullable<Awaited<ReturnType<typeof findProductById>>>,
-): AdminProductListItem {
-  return AdminProductListItemSchema.parse({
-    id: p.id,
-    brandId: p.brandId,
-    name: p.name,
-    slug: p.slug,
-    model: p.model,
-    unit: p.unit,
-    status: p.status,
-    mrpPaise: p.mrpPaise,
-    offerPricePaise: p.offerPricePaise,
-    discountType: p.discountType,
-    discountValue: p.discountValue,
-    createdAt: p.createdAt.toISOString(),
-    updatedAt: p.updatedAt.toISOString(),
-  });
-}
-
-export function toProductDetailDto(
-  p: NonNullable<Awaited<ReturnType<typeof fetchProductDetail>>>,
-): AdminProductDetailResponse {
-  return AdminProductDetailResponseSchema.parse(
-    omitUndefined({
-      id: p.id,
-      brandId: p.brandId,
-      templateId: p.templateId,
-      name: p.name,
-      slug: p.slug,
-      model: p.model,
-      modelId: p.modelId,
-      compatibleModelIds: p.compatibleModelIds,
-      description: p.description,
-      unit: p.unit,
-      unitId: p.unitId,
-      specifications: p.specifications,
-      status: p.status,
-      mrpPaise: p.mrpPaise,
-      offerPricePaise: p.offerPricePaise,
-      discountType: p.discountType,
-      discountValue: p.discountValue,
-      brand: p.brand ? formatBrand(p.brand) : null,
-      categories: p.categories.map(formatCategory),
-      variants: p.variants.map(toVariantDto),
-      images: p.images.map(toImageDto),
-      relationships: p.relationships.map((r) => ({
-        id: r.id,
-        sourceProductId: r.sourceProductId,
-        targetProductId: r.targetProductId,
-        relationshipType: r.relationshipType,
-        confirmedByAdmin: r.confirmedByAdmin,
-        notes: r.notes,
-        createdAt: r.createdAt.toISOString(),
-      })),
-      effectivePricing: p.effectivePricing,
-      createdAt: p.createdAt.toISOString(),
-      updatedAt: p.updatedAt.toISOString(),
-    }),
-  );
-}

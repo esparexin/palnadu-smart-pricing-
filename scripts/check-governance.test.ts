@@ -47,16 +47,30 @@ describe('check-governance', () => {
     const violations = await checkFileLimits(root, [filePath]);
     expect(violations).toHaveLength(1);
     expect(violations[0].rule).toBe('max-file-lines');
+
+    const tsxPath = 'packages/ui/src/large-component.tsx';
+    await mkdir(join(root, 'packages/ui/src'), { recursive: true });
+    await writeFile(join(root, tsxPath), Array(255).fill('export const x = 1;').join('\n'));
+    const tsxViolations = await checkFileLimits(root, [tsxPath]);
+    expect(tsxViolations).toHaveLength(1);
+    expect(tsxViolations[0].rule).toBe('max-file-lines');
+
+    const testTsxPath = 'packages/ui/src/large-component.test.tsx';
+    await writeFile(join(root, testTsxPath), Array(300).fill('export const t = 1;').join('\n'));
+    expect(await checkFileLimits(root, [testTsxPath])).toEqual([]);
   });
 
   it('detects non-kebab-case file naming', () => {
     const violations = checkNaming([
       'apps/api/src/BadFileName.ts',
+      'packages/ui/src/GoodComponent.tsx',
       'packages/contracts/good-name.ts',
+      'packages/ui/src/good-component.tsx',
     ]);
-    expect(violations).toHaveLength(1);
+    expect(violations).toHaveLength(2);
     expect(violations[0].rule).toBe('file-naming');
     expect(violations[0].file).toBe('apps/api/src/BadFileName.ts');
+    expect(violations[1].file).toBe('packages/ui/src/GoodComponent.tsx');
   });
 
   it('detects potential secrets in source code', async () => {

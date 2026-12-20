@@ -1,19 +1,14 @@
 'use client';
 
 import React, { useState } from 'react';
-import type {
-  AdminQuotationDetail,
-  AdminQuotationItemResolveInput,
-  QuotationLineItemDto,
-} from '@palnadu/contracts';
+import type { AdminQuotationDetail, QuotationLineItemDto } from '@palnadu/contracts';
 import { apiClient } from '@palnadu/api-client';
 import { useNotification } from '@palnadu/ui/notification-context';
-
-interface PendingEdit {
-  action: 'quote' | 'not_available';
-  offerRupees: string;
-  mrpRupees: string;
-}
+import {
+  buildPendingItemsPayload,
+  EMPTY_PENDING_EDIT,
+  type PendingEdit,
+} from './quotation-pending-helpers';
 
 export function QuotationPendingPanel({
   quotation,
@@ -31,48 +26,22 @@ export function QuotationPendingPanel({
 
   if (pendingItems.length === 0 || quotation.status === 'rejected') return null;
 
-  const readEdit = (id: string): PendingEdit =>
-    edits[id] ?? { action: 'quote', offerRupees: '', mrpRupees: '' };
-
+  const readEdit = (id: string): PendingEdit => edits[id] ?? EMPTY_PENDING_EDIT;
   const setEdit = (id: string, patch: Partial<PendingEdit>) =>
     setEdits((prev) => ({ ...prev, [id]: { ...readEdit(id), ...patch } }));
 
   const handleConfirm = async (e: React.FormEvent) => {
     e.preventDefault();
-    const payload: AdminQuotationItemResolveInput[] = [];
-    for (const item of pendingItems) {
-      const state = readEdit(item.id);
-      if (state.action === 'not_available') {
-        payload.push({ itemId: item.id, action: 'not_available' });
-        continue;
-      }
-      if (!state.offerRupees.trim()) continue;
-      const offerPaise = Math.round(Number(state.offerRupees) * 100);
-      const mrpPaise = state.mrpRupees.trim()
-        ? Math.round(Number(state.mrpRupees) * 100)
-        : offerPaise;
-      if (!Number.isFinite(offerPaise) || offerPaise <= 0) {
-        notify({ type: 'error', message: `Enter a valid price for ${item.productName}.` });
-        return;
-      }
-      payload.push({
-        itemId: item.id,
-        action: 'quote',
-        offerPricePaise: offerPaise,
-        mrpPaise: Math.max(mrpPaise, offerPaise),
-        discountType: 'none',
-        discountValue: 0,
-      });
-    }
-    if (payload.length === 0) {
-      notify({ type: 'error', message: 'Enter at least one price or mark an item Not Available.' });
+    const built = buildPendingItemsPayload(pendingItems, edits);
+    if ('error' in built) {
+      notify({ type: 'error', message: built.error });
       return;
     }
 
     setSaving(true);
     try {
       const updated = await apiClient.quotations.resolvePendingItems(quotation.id, {
-        items: payload,
+        items: built.items,
       });
       setEdits({});
       onUpdated(updated);

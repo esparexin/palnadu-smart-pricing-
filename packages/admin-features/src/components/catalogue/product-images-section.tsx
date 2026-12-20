@@ -1,33 +1,18 @@
 'use client';
 
-import { useWorkflowActivity } from '@palnadu/ui/workflow-activity';
-import { ConfirmDialog } from '@palnadu/ui/confirm-dialog';
-import { InlineAlert } from '@palnadu/ui/inline-alert';
 import React, { useState } from 'react';
 import { PRODUCT_IMAGE_LIMITS, type ImageResponse, type ProductStatus } from '@palnadu/contracts';
-import { apiClient } from '@palnadu/api-client';
-import { extractClipboardImageFiles, filterValidImageFiles } from '../../lib/image-clipboard';
+import { ConfirmDialog } from '@palnadu/ui/confirm-dialog';
+import { InlineAlert } from '@palnadu/ui/inline-alert';
 import { AddImageForm } from './add-image-form';
 import { ProductImageCard } from './product-image-card';
+import { ImageCountNotice, useProductImagesActions } from './product-images-helpers';
 
 export interface ProductImagesSectionProps {
   productId: string;
   images: ImageResponse[];
   onRefresh: () => void;
   productStatus?: ProductStatus;
-}
-
-function ImageCountNotice({ status, count }: { status: ProductStatus; count: number }) {
-  if (count >= PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED) return null;
-  if (status === 'published') {
-    return (
-      <InlineAlert
-        tone="warning"
-        message={`Published products require at least ${PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED} images (currently ${count}).`}
-      />
-    );
-  }
-  return null;
 }
 
 export function ProductImagesSection({
@@ -39,106 +24,16 @@ export function ProductImagesSection({
   const [isAdding, setIsAdding] = useState(false);
   const [replacingImageId, setReplacingImageId] = useState<string | null>(null);
   const [replacingAltText, setReplacingAltText] = useState('');
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [isBusy, setIsBusy] = useState(false);
+  const actions = useProductImagesActions(productId, images, productStatus, onRefresh);
 
-  useWorkflowActivity(isBusy);
-
-  const atMax = images.length >= PRODUCT_IMAGE_LIMITS.MAX_PER_PRODUCT;
   const editingImage = isAdding || Boolean(replacingImageId);
-  const addDisabled = atMax || isBusy;
-  const limitTitle = atMax
+  const limitTitle = actions.atMax
     ? `Maximum ${PRODUCT_IMAGE_LIMITS.MAX_PER_PRODUCT} images reached`
     : undefined;
-  const isDeleteBlocked =
-    productStatus === 'published' && images.length <= PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED;
-
-  const [pendingDeleteImageId, setPendingDeleteImageId] = useState<string | null>(null);
-
-  const requestDelete = (imageId: string) => {
-    setActionError(null);
-    if (isDeleteBlocked) {
-      setActionError(
-        `Cannot delete: Published products require at least ${PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED} images.`,
-      );
-      return;
-    }
-    setPendingDeleteImageId(imageId);
-  };
-
-  const handleDelete = async () => {
-    if (!pendingDeleteImageId) return;
-    setIsBusy(true);
-    try {
-      await apiClient.catalogue.deleteImage(productId, pendingDeleteImageId);
-      setPendingDeleteImageId(null);
-      onRefresh();
-    } catch (err: unknown) {
-      setActionError(err instanceof Error ? err.message : 'Failed to delete image');
-      setPendingDeleteImageId(null);
-    } finally {
-      setIsBusy(false);
-    }
-  };
-
-  const handleSetPrimary = async (imageId: string) => {
-    setActionError(null);
-    setIsBusy(true);
-    try {
-      await apiClient.catalogue.updateImage(productId, imageId, { isPrimary: true });
-      onRefresh();
-    } catch (err: unknown) {
-      setActionError(err instanceof Error ? err.message : 'Failed to set primary image');
-    } finally {
-      setIsBusy(false);
-    }
-  };
-
-  const handleMove = async (index: number, direction: 'up' | 'down') => {
-    const target = direction === 'up' ? index - 1 : index + 1;
-    if (target < 0 || target >= images.length) return;
-    setActionError(null);
-    setIsBusy(true);
-    try {
-      await Promise.all([
-        apiClient.catalogue.updateImage(productId, images[index].id, { sortOrder: target }),
-        apiClient.catalogue.updateImage(productId, images[target].id, { sortOrder: index }),
-      ]);
-      onRefresh();
-    } catch (err: unknown) {
-      setActionError(err instanceof Error ? err.message : 'Failed to reorder images');
-    } finally {
-      setIsBusy(false);
-    }
-  };
-
-  const handlePaste = async (e: React.ClipboardEvent<HTMLDivElement>) => {
-    if (addDisabled) return;
-    const rawFiles = extractClipboardImageFiles(e.clipboardData);
-    if (rawFiles.length === 0) return;
-    e.preventDefault();
-    const { validFiles, notice } = filterValidImageFiles(rawFiles, images.length);
-    if (notice) setActionError(notice);
-    if (validFiles.length === 0) return;
-    setIsBusy(true);
-    try {
-      for (let i = 0; i < validFiles.length; i += 1) {
-        await apiClient.media.uploadProductImage(productId, validFiles[i], {
-          altText: '',
-          isPrimary: images.length === 0 && i === 0,
-        });
-      }
-      onRefresh();
-    } catch (err: unknown) {
-      setActionError(err instanceof Error ? err.message : 'Failed to upload pasted image');
-    } finally {
-      setIsBusy(false);
-    }
-  };
 
   return (
     <div
-      onPaste={(e) => void handlePaste(e)}
+      onPaste={(e) => void actions.handlePaste(e)}
       className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
@@ -155,23 +50,25 @@ export function ProductImagesSection({
               : `Accepted: ${PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED}–${PRODUCT_IMAGE_LIMITS.MAX_PER_PRODUCT} images (press Cmd/Ctrl+V here to paste).`}
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          {!editingImage && (
-            <button
-              type="button"
-              disabled={addDisabled}
-              onClick={() => setIsAdding(true)}
-              title={limitTitle}
-              className="touch-target rounded-lg border border-emerald-600 bg-white px-3 py-1.5 font-semibold text-xs text-emerald-700 hover:bg-emerald-50 disabled:opacity-50"
-            >
-              + Add Image
-            </button>
-          )}
-        </div>
+        {!editingImage && (
+          <button
+            type="button"
+            disabled={actions.addDisabled}
+            onClick={() => setIsAdding(true)}
+            title={limitTitle}
+            className="touch-target rounded-lg border border-emerald-600 bg-white px-3 py-1.5 font-semibold text-xs text-emerald-700 hover:bg-emerald-50 disabled:opacity-50"
+          >
+            + Add Image
+          </button>
+        )}
       </div>
 
-      {actionError && (
-        <InlineAlert tone="error" message={actionError} onDismiss={() => setActionError(null)} />
+      {actions.actionError && (
+        <InlineAlert
+          tone="error"
+          message={actions.actionError}
+          onDismiss={() => actions.setActionError(null)}
+        />
       )}
 
       <ImageCountNotice status={productStatus} count={images.length} />
@@ -212,28 +109,28 @@ export function ProductImagesSection({
               img={img}
               idx={idx}
               total={images.length}
-              isBusy={isBusy}
-              isDeleteBlocked={isDeleteBlocked}
-              onSetPrimary={handleSetPrimary}
-              onMove={handleMove}
+              isBusy={actions.isBusy}
+              isDeleteBlocked={actions.isDeleteBlocked}
+              onSetPrimary={actions.handleSetPrimary}
+              onMove={actions.handleMove}
               onReplace={(id, alt) => {
                 setReplacingImageId(id);
                 setReplacingAltText(alt);
               }}
-              onDelete={requestDelete}
+              onDelete={actions.requestDelete}
             />
           ))}
         </div>
       )}
 
       <ConfirmDialog
-        isOpen={Boolean(pendingDeleteImageId)}
+        isOpen={Boolean(actions.pendingDeleteImageId)}
         title="Remove Image"
         message="Are you sure you want to remove this image?"
         confirmLabel="Remove"
-        busy={isBusy}
-        onConfirm={handleDelete}
-        onCancel={() => setPendingDeleteImageId(null)}
+        busy={actions.isBusy}
+        onConfirm={actions.handleDelete}
+        onCancel={() => actions.setPendingDeleteImageId(null)}
       />
     </div>
   );

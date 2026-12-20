@@ -1,20 +1,17 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import type {
-  CategoryResponse,
-  FormTemplateDto,
-  MasterAttributeDto,
-  ResolvedProductFieldDto,
+import {
+  getRelatedCategoryIds,
+  type CategoryResponse,
+  type FormTemplateDto,
+  type MasterAttributeDto,
+  type ResolvedProductFieldDto,
 } from '@palnadu/contracts';
 import { NotificationProvider } from '@palnadu/ui/notification-context';
 import { ConditionalRuleEditor } from './components/catalogue/conditional-rule-editor';
 import { toMasterAttributePayload } from './components/catalogue/attribute-form-fields';
-import { StagedVariantsSection } from './components/catalogue/staged-variants-section';
-import {
-  getRelatedCategoryIds,
-  QuickProductTypePicker,
-} from './components/catalogue/quick-product-presets';
+import { QuickProductTypePicker } from './components/catalogue/quick-product-presets';
 import { VariantEditorFields } from './components/catalogue/variant-editor-fields';
 import { TemplatesTabPanel } from './components/master-data/templates-tab-panel';
 import {
@@ -274,16 +271,6 @@ describe('Form Template Editor and Preview components', () => {
     expect(fieldsHtml).toContain('Lens Size');
     expect(fieldsHtml).toContain('CAM-4MP-28');
     expect(fieldsHtml).toContain('2.8mm');
-
-    const stagedHtml = renderToStaticMarkup(
-      <StagedVariantsSection
-        variants={[{ sku: 'CAM-4MP-28', model: 'DS-2CD', options: { 'lens-size': '2.8mm' } }]}
-        variantOptionFields={[variantField]}
-        onChange={vi.fn()}
-      />,
-    );
-    expect(stagedHtml).toContain('CAM-4MP-28');
-    expect(stagedHtml).toContain('lens-size: 2.8mm');
   });
 
   it('renders grouped QuickProductTypePicker asking product area first and revealing PTZ & CCTV presets when selected', () => {

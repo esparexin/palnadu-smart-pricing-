@@ -2,7 +2,8 @@ import type { TemplateFieldInput, FormTemplateDto } from '@palnadu/contracts';
 import { slugify, validateSlug } from '@palnadu/contracts';
 import { apiClient } from '@palnadu/api-client';
 import { toTemplateFieldInput, type TemplateFieldDraft } from './template-field-row';
-import type { TemplateModalMode } from './template-editor-modal';
+
+export type TemplateModalMode = 'create' | 'edit' | 'duplicate' | 'assign' | 'preview';
 
 export async function saveTemplateModalAction(params: {
   mode: TemplateModalMode;

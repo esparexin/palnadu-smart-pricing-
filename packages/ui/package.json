@@ -29,7 +29,7 @@
     "./http-error-page": "./src/http-error-page.tsx",
     "./loading-state": "./src/loading-state.tsx",
     "./skeleton": "./src/skeleton.tsx",
-    "./use-form-validation": "./src/use-form-validation.ts",
+    "./use-form-validation": "./src/use-form-validation.tsx",
     "./smartquote-brand-mark": "./src/smartquote-brand-mark.tsx",
     "./smartquote-content": "./src/smartquote-content.ts",
     "./smartquote-shell": "./src/smartquote-shell.tsx",

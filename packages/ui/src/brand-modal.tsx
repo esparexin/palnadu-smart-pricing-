@@ -4,6 +4,7 @@ import React, { useId, useMemo, useRef, useState } from 'react';
 import { slugify, validateSlug, type BrandResponse } from '@palnadu/contracts';
 import { fieldInputClass, FormField } from './form-field';
 import { InlineAlert } from './inline-alert';
+import { SlugEditorControl } from './slug-editor-control';
 import { useFormValidation } from './use-form-validation';
 import { DialogFooterActions, WorkflowDialog } from './workflow-dialog';
 
@@ -17,80 +18,6 @@ export interface BrandModalProps {
 
 type BrandValues = { name: string; slug: string };
 const FIELD_IDS = { name: 'brand-name', slug: 'brand-slug' } as const;
-
-function BrandSlugControl({
-  showSlugEditor,
-  slugError,
-  slug,
-  isEditing,
-  isSubmitting,
-  onShowEditor,
-  onHideEditor,
-  onChange,
-  onBlur,
-}: {
-  showSlugEditor: boolean;
-  slugError: string | null;
-  slug: string;
-  isEditing: boolean;
-  isSubmitting: boolean;
-  onShowEditor: () => void;
-  onHideEditor: () => void;
-  onChange: (next: string) => void;
-  onBlur: () => void;
-}) {
-  if (showSlugEditor || slugError) {
-    return (
-      <FormField
-        id="brand-slug"
-        label="URL Slug"
-        required
-        error={slugError}
-        rightAction={
-          !slugError && (
-            <button
-              type="button"
-              onClick={onHideEditor}
-              className="text-xs font-medium text-slate-500 hover:text-slate-700"
-            >
-              Hide
-            </button>
-          )
-        }
-      >
-        {(controlProps) => (
-          <input
-            {...controlProps}
-            disabled={isSubmitting}
-            type="text"
-            required
-            autoCorrect="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            value={slug}
-            onChange={(e) => onChange(e.target.value.toLowerCase())}
-            onBlur={onBlur}
-            placeholder="e.g. hikvision"
-            className={fieldInputClass(Boolean(slugError), 'emerald', 'font-mono')}
-          />
-        )}
-      </FormField>
-    );
-  }
-  if (!isEditing) return null;
-  return (
-    <div className="flex items-center justify-between gap-2 rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-600">
-      <span className="truncate font-mono">URL: /{slug || 'auto-generated'}</span>
-      <button
-        type="button"
-        onClick={onShowEditor}
-        className="shrink-0 font-medium text-emerald-700 hover:text-emerald-800"
-      >
-        Edit URL
-      </button>
-    </div>
-  );
-}
 
 export function BrandModal({ brand, isOpen, onClose, onSuccess, save }: BrandModalProps) {
   const isEditing = Boolean(brand);
@@ -195,7 +122,9 @@ export function BrandModal({ brand, isOpen, onClose, onSuccess, save }: BrandMod
           )}
         </FormField>
 
-        <BrandSlugControl
+        <SlugEditorControl
+          id="brand-slug"
+          placeholder="e.g. hikvision"
           showSlugEditor={showSlugEditor}
           slugError={validation.getError('slug')}
           slug={slug}

@@ -3,27 +3,22 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import {
   AdminProductCreateSchema,
   AdminProductDetailResponseSchema,
-  AdminProductListResponseSchema,
   AdminProductUpdateSchema,
   ApiErrorResponseSchema,
-  PERMISSION_GROUPS,
-  ProductListQuerySchema,
-  SuccessResponseSchema,
 } from '@palnadu/contracts';
 import {
   createProduct,
-  deleteProduct,
   fetchProductDetail,
   findProductById,
-  listProducts,
   updateProduct,
   type DatabaseClient,
 } from '@palnadu/persistence';
-import { errorResponse, requireAdminAuth, requireAdminPermission } from '../auth/auth.guards.js';
-import { requireShopContext } from '../auth/shop-context.guards.js';
+import { errorResponse } from '../auth/auth.guards.js';
+import { buildCatalogueGuards } from './catalogue-guards.js';
 import { bumpCatalogueRevision } from './catalogue-revision.js';
 import { prepareProductCreate, prepareProductPatch } from './catalogue-specs.helpers.js';
-import { IdParamSchema, toProductDetailDto, toProductListItemDto } from './catalogue.helpers.js';
+import { IdParamSchema, toProductDetailDto } from './catalogue.helpers.js';
+import { productReadDeleteRoutes } from './products-read.routes.js';
 
 export interface CatalogueRouteOptions {
   database: DatabaseClient;
@@ -35,16 +30,7 @@ export const productsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (
 ) => {
   const { database } = options;
   const app = rawApp.withTypeProvider<ZodTypeProvider>();
-  const adminManage = [
-    requireAdminAuth(database),
-    requireAdminPermission(...PERMISSION_GROUPS.CATALOGUE_MANAGE),
-    requireShopContext(database),
-  ];
-  const adminRead = [
-    requireAdminAuth(database),
-    requireAdminPermission(...PERMISSION_GROUPS.CATALOGUE_READ),
-    requireShopContext(database),
-  ];
+  const { adminManage } = buildCatalogueGuards(database);
 
   // POST /api/v1/admin/products
   app.post(
@@ -83,45 +69,6 @@ export const productsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (
     },
   );
 
-  // GET /api/v1/admin/products
-  app.get(
-    '/products',
-    {
-      preHandler: adminRead,
-      schema: {
-        querystring: ProductListQuerySchema,
-        response: { 200: AdminProductListResponseSchema },
-      },
-    },
-    async (request) => {
-      const { items, total } = await listProducts(database.db, request.shop!.id, request.query);
-      return AdminProductListResponseSchema.parse({
-        items: items.map(toProductListItemDto),
-        total,
-      });
-    },
-  );
-
-  // GET /api/v1/admin/products/:id
-  app.get(
-    '/products/:id',
-    {
-      preHandler: adminRead,
-      schema: {
-        params: IdParamSchema,
-        response: { 200: AdminProductDetailResponseSchema, 404: ApiErrorResponseSchema },
-      },
-    },
-    async (request, reply) => {
-      const detail = await fetchProductDetail(database.db, request.shop!.id, request.params.id);
-      if (!detail)
-        return reply
-          .status(404)
-          .send(errorResponse('PRODUCT_NOT_FOUND', 'Product not found', request.id));
-      return toProductDetailDto(detail);
-    },
-  );
-
   // PATCH /api/v1/admin/products/:id
   app.patch(
     '/products/:id',
@@ -142,10 +89,11 @@ export const productsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (
       const shopId = request.shop!.id;
       const { id } = request.params;
       const existing = await findProductById(database.db, shopId, id);
-      if (!existing)
+      if (!existing) {
         return reply
           .status(404)
           .send(errorResponse('PRODUCT_NOT_FOUND', 'Product not found', request.id));
+      }
 
       const prep = await prepareProductPatch(
         database.db,
@@ -161,7 +109,9 @@ export const productsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (
         await database.db.transaction((tx) =>
           updateProduct(tx, shopId, id, {
             ...request.body,
-            ...(request.body.specifications !== undefined
+            ...(request.body.specifications !== undefined ||
+            request.body.categoryIds !== undefined ||
+            request.body.templateId !== undefined
               ? { specifications: prep.cleanedSpecs }
               : {}),
           }),
@@ -179,26 +129,5 @@ export const productsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (
     },
   );
 
-  // DELETE /api/v1/admin/products/:id
-  app.delete(
-    '/products/:id',
-    {
-      preHandler: adminManage,
-      schema: {
-        params: IdParamSchema,
-        response: { 200: SuccessResponseSchema, 404: ApiErrorResponseSchema },
-      },
-    },
-    async (request, reply) => {
-      const shopId = request.shop!.id;
-      const existing = await findProductById(database.db, shopId, request.params.id);
-      if (!existing)
-        return reply
-          .status(404)
-          .send(errorResponse('PRODUCT_NOT_FOUND', 'Product not found', request.id));
-      await database.db.transaction((tx) => deleteProduct(tx, shopId, request.params.id));
-      bumpCatalogueRevision(shopId, request.log);
-      return { success: true as const };
-    },
-  );
+  await rawApp.register(productReadDeleteRoutes, { database });
 };

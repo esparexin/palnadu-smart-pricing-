@@ -1,14 +1,10 @@
 'use client';
 
 import React, { useId, useRef, useState } from 'react';
-import {
-  isReservedShopSlug,
-  LEGAL_DOCUMENT_VERSIONS,
-  type ShopWithMembership,
-} from '@palnadu/contracts';
-import { apiClient } from '@palnadu/api-client';
+import { isReservedShopSlug, type ShopWithMembership } from '@palnadu/contracts';
 import { InlineAlert } from '@palnadu/ui/inline-alert';
 import { WorkflowDialog } from '@palnadu/ui/workflow-dialog';
+import { submitShopMutation, toInitialShopState } from './shop-form-helpers';
 import { ShopFormFields, type ShopFormState } from './shop-form-fields';
 
 export interface ShopFormModalProps {
@@ -17,26 +13,9 @@ export interface ShopFormModalProps {
   onSuccess: () => void;
 }
 
-function toInitialState(shop?: ShopWithMembership | null): ShopFormState {
-  return {
-    name: shop?.name ?? '',
-    slug: shop?.slug ?? '',
-    contactEmail: shop?.contactEmail ?? '',
-    contactPhone: shop?.contactPhone ?? '',
-    gstin: shop?.gstin ?? '',
-    websiteUrl: shop?.websiteUrl ?? '',
-    acceptTerms: Boolean(shop),
-  };
-}
-
-function optionalField(value: string): string | null {
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : null;
-}
-
 export function ShopFormModal({ shop, onClose, onSuccess }: ShopFormModalProps) {
   const isEditing = Boolean(shop);
-  const initial = toInitialState(shop);
+  const initial = toInitialShopState(shop);
   const [form, setForm] = useState<ShopFormState>(initial);
   const [isManualSlug, setIsManualSlug] = useState(isEditing);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -72,27 +51,8 @@ export function ShopFormModal({ shop, onClose, onSuccess }: ShopFormModalProps) 
     submitting.current = true;
     setIsSubmitting(true);
     setError(null);
-
     try {
-      const common = {
-        name: form.name.trim(),
-        contactEmail: optionalField(form.contactEmail),
-        contactPhone: optionalField(form.contactPhone),
-        gstin: optionalField(form.gstin),
-        websiteUrl: optionalField(form.websiteUrl),
-      };
-      if (shop) {
-        await apiClient.shops.update(shop.id, common);
-      } else {
-        await apiClient.shops.create({
-          ...common,
-          slug: form.slug.trim().toLowerCase(),
-          acceptTerms: true,
-          termsVersion: LEGAL_DOCUMENT_VERSIONS.TERMS,
-          privacyVersion: LEGAL_DOCUMENT_VERSIONS.PRIVACY,
-          idempotencyKey: idempotencyKey.current,
-        });
-      }
+      await submitShopMutation(shop, form, idempotencyKey.current);
       onSuccess();
       onClose();
     } catch (err: unknown) {

@@ -5,15 +5,17 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { PIN_POLICY, type AuthPortal } from '@palnadu/contracts';
 import { ApiClientError } from '@palnadu/api-client';
 import { fieldInputClass, FormField } from '@palnadu/ui/form-field';
-import { InlineAlert } from '@palnadu/ui/inline-alert';
 import { useNotification } from '@palnadu/ui/notification-context';
 import { useFormValidation } from '@palnadu/ui/use-form-validation';
 import { useAuth } from '../../context/auth-context';
 import { LOGIN_CREDENTIAL_CONFIG } from './credential-form-config';
 import { CredentialPinInput } from './credential-pin-input';
-
-type LoginValues = { email: string; credential: string };
-const FIELD_IDS = { email: 'email', credential: 'pin-credential' } as const;
+import {
+  buildLoginValidators,
+  LOGIN_FIELD_IDS,
+  PortalLoginAlerts,
+  type LoginValues,
+} from './portal-login-helpers';
 
 export function PortalLoginForm({ portal }: { portal?: AuthPortal }) {
   const router = useRouter();
@@ -37,27 +39,10 @@ export function PortalLoginForm({ portal }: { portal?: AuthPortal }) {
       ? 'Signing In...'
       : 'Sign In';
 
-  const validators = useMemo(
-    () => ({
-      email: (v: LoginValues) => {
-        const trimmed = v.email.trim();
-        if (!trimmed) return 'Email address is required.';
-        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed) ? null : 'Enter a valid email address.';
-      },
-      credential: (v: LoginValues) => {
-        if (!isAdmin && !/^\d{6}$/.test(v.credential)) {
-          return `Enter your ${PIN_POLICY.LENGTH}-digit numeric PIN.`;
-        }
-        if (isAdmin && !v.credential) return 'Password is required.';
-        return null;
-      },
-    }),
-    [isAdmin],
-  );
-
+  const validators = useMemo(() => buildLoginValidators(isAdmin), [isAdmin]);
   const validation = useFormValidation<LoginValues, 'email' | 'credential'>({
     validators,
-    fieldIds: FIELD_IDS,
+    fieldIds: LOGIN_FIELD_IDS,
   });
 
   useEffect(() => {
@@ -94,25 +79,12 @@ export function PortalLoginForm({ portal }: { portal?: AuthPortal }) {
 
   return (
     <div className="space-y-4">
-      {sessionExpiredReason && !validation.formError && (
-        <InlineAlert
-          tone="warning"
-          message="Your session expired. Please sign in again to continue."
-        />
-      )}
-      {validation.formError && (
-        <div className="space-y-2.5">
-          <InlineAlert tone="error" message={validation.formError} />
-          {isLocked && (
-            <a
-              href={resetHref}
-              className="touch-target inline-flex w-full items-center justify-center rounded-lg bg-red-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-red-800"
-            >
-              Reset PIN with OTP Verification &rarr;
-            </a>
-          )}
-        </div>
-      )}
+      <PortalLoginAlerts
+        sessionExpiredReason={sessionExpiredReason}
+        formError={validation.formError}
+        isLocked={isLocked}
+        resetHref={resetHref}
+      />
 
       <form onSubmit={handleSubmit} noValidate aria-busy={isSubmitting} className="space-y-4">
         <FormField id="email" label="Email Address" required error={validation.getError('email')}>

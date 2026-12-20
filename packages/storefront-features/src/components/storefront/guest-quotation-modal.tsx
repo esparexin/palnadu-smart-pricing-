@@ -7,16 +7,13 @@ import { QuotationDocument } from '@palnadu/ui/quotation-document';
 import { WorkflowDialog } from '@palnadu/ui/workflow-dialog';
 import { useNotification } from '@palnadu/ui/notification-context';
 import { useStorefront } from '../../provider';
+import { formatQuotationStatus, GuestRequestedItemsList } from './guest-quotation-parts';
 
 export interface GuestQuotationModalProps {
   quotation: GuestQuotationDetail | null;
   onClose: () => void;
   onUpdated: (quotation: GuestQuotationDetail) => void;
   onShareResult?: (outcome: PdfShareOutcome | 'error', errorMessage?: string) => void;
-}
-
-function formatStatus(status: string): string {
-  return status.replace(/_/g, ' ').replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
 export function GuestQuotationModal({
@@ -61,7 +58,7 @@ export function GuestQuotationModal({
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-semibold text-slate-800">
-                Status: {formatStatus(quotation.status)}
+                Status: {formatQuotationStatus(quotation.status)}
               </span>
               {quotation.revisionNumber > 0 && (
                 <span className="font-mono text-slate-600">· Rev #{quotation.revisionNumber}</span>
@@ -110,50 +107,7 @@ export function GuestQuotationModal({
             onShareResult={onShareResult}
           />
         ) : (
-          <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <div>
-              <h3 className="text-base font-bold text-slate-900">Requested Items</h3>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Pricing and PDF download will appear here once issued.
-              </p>
-            </div>
-            <ul className="divide-y divide-slate-100">
-              {quotation.requestedItems.map((item) => (
-                <li
-                  key={item.id}
-                  className="flex items-center justify-between gap-3 py-2.5 text-sm"
-                >
-                  <div className="min-w-0">
-                    <div className="font-semibold text-slate-900">
-                      {item.productName}
-                      {item.itemType === 'unlisted' && (
-                        <span className="ml-1.5 text-xs font-medium text-amber-700">
-                          (Unlisted)
-                        </span>
-                      )}
-                    </div>
-                    {(item.variantModel || item.sku || item.requestedSpecs) && (
-                      <div className="text-xs text-slate-500">
-                        {[item.variantModel, item.sku, item.requestedSpecs]
-                          .filter(Boolean)
-                          .join(' · ')}
-                      </div>
-                    )}
-                  </div>
-                  <div className="shrink-0 text-right text-xs font-semibold text-slate-700">
-                    <div>
-                      {item.quantity} {item.unit}
-                    </div>
-                    {item.pricingStatus !== 'quoted' && (
-                      <div className="font-medium text-amber-700">
-                        {item.pricingStatus === 'not_available' ? 'Not Available' : 'Price Awaited'}
-                      </div>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <GuestRequestedItemsList items={quotation.requestedItems} />
         )}
       </div>
     </WorkflowDialog>

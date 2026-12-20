@@ -131,15 +131,22 @@ describe('Product Form Templates & Dynamic Validation (PostgreSQL)', () => {
     expect(fieldSlugs).toEqual(
       expect.arrayContaining([
         'camera-shape',
-        'camera-movement',
         'camera-connectivity',
-        'power-supply',
+        'recorder-compatibility',
+        'resolution',
       ]),
     );
     const connectivity = cctv.fields.find((f) => f.attribute.slug === 'camera-connectivity')!;
-    expect(connectivity.attribute.valueType).toBe('multi_select');
+    expect(connectivity.attribute.valueType).toBe('select');
     expect(connectivity.attribute.options.map((o) => o.value)).toEqual(
-      expect.arrayContaining(['bnc', 'ethernet-ip', 'wi-fi', 'sim-4g-5g']),
+      expect.arrayContaining([
+        'bnc',
+        'ethernet-ip',
+        'wi-fi',
+        'wi-fi-lan',
+        'sim-4g-5g',
+        'wi-fi-sim',
+      ]),
     );
   });
 
@@ -228,7 +235,7 @@ describe('Product Form Templates & Dynamic Validation (PostgreSQL)', () => {
     )!;
     const cctvCatId = cctvGlobal.assignedCategoryIds[0]!;
 
-    // 1. Invalid supplied type on draft is rejected
+    // 1. Invalid supplied option on draft is rejected
     const badDraft = await req(
       'POST',
       '/api/v1/admin/products',
@@ -238,7 +245,7 @@ describe('Product Form Templates & Dynamic Validation (PostgreSQL)', () => {
         slug: `bad-draft-${randomUUID().slice(0, 6)}`,
         categoryIds: [cctvCatId],
         status: 'draft',
-        specifications: { 'ir-night-vision-range': 'thirty' },
+        specifications: { 'camera-connectivity': 'invalid-conn' },
       },
       shopBId,
     );
@@ -273,7 +280,7 @@ describe('Product Form Templates & Dynamic Validation (PostgreSQL)', () => {
       );
     }
 
-    // 3. Publish fails when required fields (movement, connectivity, power, resolution) are missing
+    // 3. Publish fails when required fields (connectivity, recorder support, resolution) are missing
     const badPub = await req(
       'PATCH',
       `/api/v1/admin/products/${prodId}`,
@@ -284,7 +291,7 @@ describe('Product Form Templates & Dynamic Validation (PostgreSQL)', () => {
     expect(badPub.statusCode).toBe(400);
     expect(badPub.json().error.code).toBe('INVALID_SPECIFICATIONS');
 
-    // 4. Hybrid connectivity ['ethernet-ip', 'wi-fi'] requires wifi-band on publish
+    // 4. Wi-Fi + LAN connectivity requires wifi-band on publish
     const missingWifi = await req(
       'PATCH',
       `/api/v1/admin/products/${prodId}`,
@@ -293,9 +300,8 @@ describe('Product Form Templates & Dynamic Validation (PostgreSQL)', () => {
         status: 'published',
         specifications: {
           'camera-shape': 'dome',
-          'camera-movement': 'fixed',
-          'camera-connectivity': ['ethernet-ip', 'wi-fi'],
-          'power-supply': ['12v-dc', 'poe'],
+          'camera-connectivity': 'wi-fi-lan',
+          'recorder-compatibility': 'nvr-ip',
           resolution: '4mp',
           legacyKey: 'keep-me',
         },
@@ -305,7 +311,7 @@ describe('Product Form Templates & Dynamic Validation (PostgreSQL)', () => {
     expect(missingWifi.statusCode).toBe(400);
     expect(missingWifi.json().error.message).toContain('Wi-Fi Band');
 
-    // 5. Complete hybrid specs pass publish and preserve legacyKey
+    // 5. Complete Wi-Fi + LAN specs pass publish and preserve legacyKey
     const goodPub = await req(
       'PATCH',
       `/api/v1/admin/products/${prodId}`,
@@ -314,10 +320,9 @@ describe('Product Form Templates & Dynamic Validation (PostgreSQL)', () => {
         status: 'published',
         specifications: {
           'camera-shape': 'dome',
-          'camera-movement': 'fixed',
-          'camera-connectivity': ['ethernet-ip', 'wi-fi'],
+          'camera-connectivity': 'wi-fi-lan',
           'wifi-band': 'dual-band',
-          'power-supply': ['12v-dc', 'poe'],
+          'recorder-compatibility': 'nvr-ip',
           resolution: '4mp',
           legacyKey: 'keep-me',
         },

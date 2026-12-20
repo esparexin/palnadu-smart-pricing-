@@ -1,18 +1,12 @@
 'use client';
 
-import React, { useCallback, useRef, useState } from 'react';
-import type {
-  AdminProductDetailResponse,
-  ProductStatus,
-  ResolvedProductFieldDto,
-} from '@palnadu/contracts';
-import { apiClient } from '@palnadu/api-client';
+import React from 'react';
+import type { AdminProductDetailResponse, ResolvedProductFieldDto } from '@palnadu/contracts';
 import { InlineAlert } from '@palnadu/ui/inline-alert';
-import { productPricing, type PricingState } from '@palnadu/ui/pricing-fields';
-import { useWorkflowActivity } from '@palnadu/ui/workflow-activity';
+import type { PricingState } from '@palnadu/ui/pricing-fields';
 import { useCatalogueMasters } from '../../hooks/use-catalogue-masters';
-import { cleanSpecificationsForSave, validateProductCore } from '../../lib/dynamic-specs';
 import { ProductCoreFields } from './product-core-fields';
+import { useProductOverviewState } from './use-product-overview';
 
 function initialOverviewPricing(product: AdminProductDetailResponse): PricingState {
   const discountValueInput =
@@ -49,90 +43,15 @@ export function ProductOverviewCard({
     addBrand,
     addCategory,
   } = useCatalogueMasters();
-  const [name, setName] = useState(product.name);
-  const [model, setModel] = useState(product.model ?? '');
-  const [modelId, setModelId] = useState(product.modelId ?? '');
-  const [unit, setUnit] = useState(product.unit);
-  const [unitId, setUnitId] = useState(product.unitId ?? '');
-  const [brandId, setBrandId] = useState(product.brandId ?? '');
-  const [templateId, setTemplateId] = useState<string | null>(product.templateId ?? null);
-  const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>(
-    product.categories.map((c) => c.id),
+  const s = useProductOverviewState(
+    product,
+    initialOverviewPricing(product),
+    onRefresh,
+    onFieldsChange,
   );
-  const [compatibleModelIds, setCompatibleModelIds] = useState<string[]>(
-    product.compatibleModelIds ?? [],
-  );
-  const [specifications, setSpecifications] = useState<Record<string, unknown>>(
-    product.specifications ?? {},
-  );
-  const [resolvedFields, setResolvedFields] = useState<ResolvedProductFieldDto[]>([]);
-  const [description, setDescription] = useState(product.description ?? '');
-  const [status, setStatus] = useState<ProductStatus>(product.status);
-  const [pricing, setPricing] = useState<PricingState>(() => initialOverviewPricing(product));
-
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const activity = useWorkflowActivity(isSubmitting);
-  const submitLock = useRef(false);
-  const [error, setError] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
-
-  const handleFieldsLoaded = useCallback(
-    (fields: ResolvedProductFieldDto[]) => {
-      setResolvedFields(fields);
-      onFieldsChange?.(fields);
-    },
-    [onFieldsChange],
-  );
-
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (submitLock.current) return;
-    setError(null);
-    setSuccessMessage(null);
-
-    const prices = productPricing(pricing);
-    const validationErr = validateProductCore({
-      name,
-      status,
-      imageCount: product.images.length,
-      mrpPaise: prices.mrpPaise,
-      offerPricePaise: prices.offerPricePaise,
-      fields: resolvedFields,
-      specifications,
-    });
-    if (validationErr) return setError(validationErr);
-
-    submitLock.current = true;
-    setIsSubmitting(true);
-    try {
-      await apiClient.catalogue.updateProduct(product.id, {
-        name: name.trim(),
-        brandId: brandId || null,
-        templateId,
-        categoryIds: selectedCategoryIds,
-        model: model.trim() || null,
-        modelId: modelId || null,
-        unit: unit.trim() || 'piece',
-        unitId: unitId || null,
-        compatibleModelIds,
-        specifications: cleanSpecificationsForSave(specifications, resolvedFields),
-        description: description.trim() || null,
-        status,
-        ...prices,
-      });
-      setSuccessMessage('Product updated.');
-      activity.markSaved();
-      onRefresh();
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to update product');
-    } finally {
-      submitLock.current = false;
-      setIsSubmitting(false);
-    }
-  };
 
   return (
-    <form onChangeCapture={activity.markDirty} onSubmit={handleSave} className="space-y-4">
+    <form onChangeCapture={s.markDirty} onSubmit={s.handleSave} className="space-y-4">
       {mastersError && (
         <InlineAlert
           tone="error"
@@ -140,74 +59,74 @@ export function ProductOverviewCard({
           action={{ label: 'Retry', onClick: () => void reloadMasters() }}
         />
       )}
-      {error && <InlineAlert tone="error" message={error} onDismiss={() => setError(null)} />}
-      {successMessage && (
+      {s.error && <InlineAlert tone="error" message={s.error} onDismiss={() => s.setError(null)} />}
+      {s.successMessage && (
         <InlineAlert
           tone="success"
-          message={successMessage}
-          onDismiss={() => setSuccessMessage(null)}
+          message={s.successMessage}
+          onDismiss={() => s.setSuccessMessage(null)}
         />
       )}
 
       <ProductCoreFields
-        name={name}
-        onNameChange={setName}
-        brandId={brandId}
-        onBrandChange={setBrandId}
+        name={s.name}
+        onNameChange={s.setName}
+        brandId={s.brandId}
+        onBrandChange={s.setBrandId}
         brands={brands}
         onBrandCreated={addBrand}
         categories={categories}
-        selectedCategoryIds={selectedCategoryIds}
+        selectedCategoryIds={s.selectedCategoryIds}
         onCategoryToggle={(id) =>
-          setSelectedCategoryIds((prev) =>
+          s.setSelectedCategoryIds((prev) =>
             prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id],
           )
         }
         onCategoryCreated={addCategory}
         templates={templates}
-        templateId={templateId}
-        onTemplateIdChange={setTemplateId}
-        unit={unit}
-        unitId={unitId}
+        templateId={s.templateId}
+        onTemplateIdChange={s.setTemplateId}
+        unit={s.unit}
+        unitId={s.unitId}
         onUnitChange={(u, uid) => {
-          setUnit(u);
-          setUnitId(uid);
+          s.setUnit(u);
+          s.setUnitId(uid);
         }}
-        model={model}
-        modelId={modelId}
+        model={s.model}
+        modelId={s.modelId}
         onModelChange={(m, mid) => {
-          setModel(m);
-          setModelId(mid);
+          s.setModel(m);
+          s.setModelId(mid);
         }}
-        compatibleModelIds={compatibleModelIds}
+        compatibleModelIds={s.compatibleModelIds}
         onCompatibleToggle={(id) =>
-          setCompatibleModelIds((prev) =>
+          s.setCompatibleModelIds((prev) =>
             prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
           )
         }
         units={units}
         models={models}
         onMasterReload={reloadMasters}
-        specifications={specifications}
-        onSpecificationsChange={setSpecifications}
-        onFieldsLoaded={handleFieldsLoaded}
-        description={description}
-        onDescriptionChange={setDescription}
-        pricing={pricing}
-        onPricingChange={setPricing}
-        status={status}
-        onStatusChange={setStatus}
+        specifications={s.specifications}
+        onSpecificationsChange={s.setSpecifications}
+        onFieldsLoaded={s.handleFieldsLoaded}
+        description={s.description}
+        onDescriptionChange={s.setDescription}
+        pricing={s.pricing}
+        onPricingChange={s.setPricing}
+        status={s.status}
+        onStatusChange={s.setStatus}
         imagesCount={product.images.length}
-        disabled={isSubmitting}
+        disabled={s.isSubmitting}
       />
 
       <div className="flex justify-end">
         <button
           type="submit"
-          disabled={isSubmitting}
+          disabled={s.isSubmitting}
           className="touch-target w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center rounded-lg bg-emerald-600 px-5 py-2 font-semibold text-sm text-white hover:bg-emerald-700 disabled:opacity-50"
         >
-          {isSubmitting ? 'Saving...' : 'Save Changes'}
+          {s.isSubmitting ? 'Saving...' : 'Save Changes'}
         </button>
       </div>
     </form>

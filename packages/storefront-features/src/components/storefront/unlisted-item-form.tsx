@@ -1,11 +1,10 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { fieldInputClass, FormField } from '@palnadu/ui/form-field';
 import { useFormValidation } from '@palnadu/ui/use-form-validation';
 import { useBasket } from '../../context/basket-context';
+import { UnlistedItemFields, type UnlistedValues } from './unlisted-item-fields';
 
-type UnlistedValues = { name: string; quantity: string };
 const FIELD_IDS = { name: 'unlisted-name', quantity: 'unlisted-qty' } as const;
 
 export function UnlistedItemForm() {
@@ -95,97 +94,20 @@ export function UnlistedItemForm() {
         </button>
       </div>
 
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-        <div className="sm:col-span-2">
-          <FormField
-            id="unlisted-name"
-            label="Item name"
-            required
-            error={validation.getError('name')}
-          >
-            {(controlProps) => (
-              <input
-                {...controlProps}
-                type="text"
-                required
-                maxLength={200}
-                value={name}
-                onChange={(e) => {
-                  const next = e.target.value;
-                  setName(next);
-                  validation.onFieldChange('name', { ...values, name: next });
-                }}
-                onBlur={() => validation.onFieldBlur('name', values)}
-                placeholder="e.g. Hikvision 16CH NVR"
-                className={fieldInputClass(Boolean(validation.getError('name')), 'blue')}
-              />
-            )}
-          </FormField>
-        </div>
-
-        <FormField id="unlisted-model" label="Model (optional)">
-          {(controlProps) => (
-            <input
-              {...controlProps}
-              type="text"
-              maxLength={100}
-              value={model}
-              onChange={(e) => setModel(e.target.value)}
-              placeholder="e.g. DS-7616NI-Q2"
-              className={fieldInputClass(false, 'blue')}
-            />
-          )}
-        </FormField>
-
-        <div className="grid grid-cols-2 gap-2">
-          <FormField id="unlisted-qty" label="Qty" required error={validation.getError('quantity')}>
-            {(controlProps) => (
-              <input
-                {...controlProps}
-                type="number"
-                min={1}
-                required
-                value={quantity}
-                onChange={(e) => {
-                  const next = e.target.value;
-                  setQuantity(next);
-                  validation.onFieldChange('quantity', { ...values, quantity: next });
-                }}
-                onBlur={() => validation.onFieldBlur('quantity', values)}
-                className={fieldInputClass(Boolean(validation.getError('quantity')), 'blue')}
-              />
-            )}
-          </FormField>
-          <FormField id="unlisted-unit" label="Unit">
-            {(controlProps) => (
-              <input
-                {...controlProps}
-                type="text"
-                maxLength={50}
-                value={unit}
-                onChange={(e) => setUnit(e.target.value)}
-                className={fieldInputClass(false, 'blue')}
-              />
-            )}
-          </FormField>
-        </div>
-
-        <div className="sm:col-span-2">
-          <FormField id="unlisted-specs" label="Notes (optional)">
-            {(controlProps) => (
-              <input
-                {...controlProps}
-                type="text"
-                maxLength={500}
-                value={specs}
-                onChange={(e) => setSpecs(e.target.value)}
-                placeholder="Brand, size, or specs"
-                className={fieldInputClass(false, 'blue')}
-              />
-            )}
-          </FormField>
-        </div>
-      </div>
+      <UnlistedItemFields
+        values={values}
+        model={model}
+        unit={unit}
+        specs={specs}
+        getError={validation.getError}
+        onFieldChange={validation.onFieldChange}
+        onFieldBlur={validation.onFieldBlur}
+        onNameChange={setName}
+        onModelChange={setModel}
+        onQuantityChange={setQuantity}
+        onUnitChange={setUnit}
+        onSpecsChange={setSpecs}
+      />
 
       <div className="flex justify-end">
         <button
