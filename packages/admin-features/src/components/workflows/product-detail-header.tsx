@@ -20,7 +20,7 @@ export function ProductDetailHeader({
   const { notify } = useNotification();
   const quoteLinkPath = buildShopProductPath(shopSlug, product.slug);
   const btnCls =
-    'touch-target inline-flex items-center justify-center min-h-[44px] sm:min-h-[36px] w-full sm:w-auto rounded-md border border-slate-300 bg-white px-3 py-1.5 font-medium text-xs text-slate-700 hover:bg-slate-50 shrink-0';
+    'touch-target inline-flex items-center justify-center min-h-[44px] lg:min-h-[36px] w-full sm:w-auto rounded-md border border-slate-300 bg-white px-3 py-1.5 font-medium text-xs text-slate-700 hover:bg-slate-50 shrink-0';
 
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -54,7 +54,7 @@ export function ProductDetailHeader({
           <button
             type="button"
             onClick={() => void copyPublicQuoteLink(quoteLinkPath, notify, 'Get Quote link')}
-            className="touch-target inline-flex items-center justify-center min-h-[44px] sm:min-h-[36px] w-full sm:w-auto rounded-md border border-emerald-600 bg-white px-3 py-1.5 font-medium text-xs text-emerald-700 hover:bg-emerald-50 shrink-0"
+            className="touch-target inline-flex items-center justify-center min-h-[44px] lg:min-h-[36px] w-full sm:w-auto rounded-md border border-emerald-600 bg-white px-3 py-1.5 font-medium text-xs text-emerald-700 hover:bg-emerald-50 shrink-0"
           >
             Copy Quote Link
           </button>

@@ -32,14 +32,14 @@ export function AdminHeader({ onMobileMenuToggle, isMobileMenuOpen }: AdminHeade
 
   return (
     <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 sm:px-6 lg:px-8">
-      <div className="flex min-w-0 items-center gap-2.5">
+      <div className="flex min-w-0 flex-1 items-center gap-2.5 overflow-hidden">
         <button
           type="button"
           onClick={onMobileMenuToggle}
           aria-expanded={isMobileMenuOpen}
           aria-controls="mobile-sidebar"
           aria-label={isMobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-          className="touch-target inline-flex items-center justify-center rounded-md p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-800 lg:hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+          className="touch-target inline-flex shrink-0 items-center justify-center rounded-md p-2 text-ink-muted hover:bg-surface hover:text-ink lg:hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus"
         >
           <svg
             className="h-6 w-6"
@@ -67,11 +67,11 @@ export function AdminHeader({ onMobileMenuToggle, isMobileMenuOpen }: AdminHeade
         </button>
 
         <div className="flex min-w-0 items-center gap-2">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-emerald-700 text-white font-bold text-xs">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-accent text-white font-bold text-xs">
             SQ
           </div>
-          <span className="truncate font-semibold text-slate-900 text-sm sm:text-base">
-            SmartQuote — Powered by Palnadu.dev
+          <span className="hidden min-[380px]:inline truncate font-semibold text-ink text-sm sm:text-base">
+            SmartQuote<span className="hidden md:inline"> — Powered by Palnadu.dev</span>
           </span>
         </div>
       </div>

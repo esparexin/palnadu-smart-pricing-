@@ -56,8 +56,10 @@ export const DOM_AUDIT_EXPRESSION = `(() => {
       clippedControls.push(tag + ':' + label.slice(0, 30) + ' (x=' + Math.round(r.left) + '..' + Math.round(r.right) + ', vw=' + vw + ')');
     }
 
-    const isPrimaryControl = tag === 'button' || (tag === 'a' && (el.className.includes('rounded-') || el.className.includes('touch-target')));
-    if (vw <= 430 && isPrimaryControl && r.height < 42) {
+    const isPrimaryControl =
+      tag === 'button' ||
+      (tag === 'a' && (el.className.includes('rounded-') || el.className.includes('touch-target')));
+    if (vw <= 768 && isPrimaryControl && (r.height < 42 || r.width < 42)) {
       smallTouchTargets.push(tag + ':' + label.slice(0, 25) + ' (' + Math.round(r.width) + 'x' + Math.round(r.height) + ')');
     }
 

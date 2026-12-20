@@ -81,17 +81,17 @@ export const ProductCard = React.memo(function ProductCard({
           {hasVariants ? (
             <Link
               href={productUrl}
-              className="flex min-h-[44px] w-full items-center justify-center rounded-lg border border-accent bg-surface-card px-2.5 py-1.5 text-xs font-semibold text-accent transition hover:bg-accent-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus sm:min-h-[36px]"
+              className="flex min-h-[44px] w-full items-center justify-center whitespace-nowrap rounded-lg border border-accent bg-surface-card px-2 py-1.5 text-xs font-semibold text-accent transition hover:bg-accent-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus lg:min-h-[38px]"
             >
-              Choose Option ({product.variants.length})
+              Options ({product.variants.length})
             </Link>
           ) : isInBasket ? (
-            <div className="flex min-h-[44px] items-center justify-between rounded-lg border border-accent bg-accent-soft text-xs font-semibold text-accent sm:min-h-[36px]">
+            <div className="flex min-h-[44px] items-center justify-between rounded-lg border border-accent bg-accent-soft text-xs font-semibold text-accent lg:min-h-[38px]">
               <button
                 type="button"
                 onClick={() => setCartQuantity(cartQuantity - 1)}
                 aria-label={`Decrease quantity for ${product.name}`}
-                className="flex h-full min-h-[44px] min-w-[38px] items-center justify-center rounded-l-lg hover:bg-blue-100 sm:min-h-[36px]"
+                className="flex h-full min-h-[44px] min-w-[44px] items-center justify-center rounded-l-lg hover:bg-accent/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus lg:min-h-[38px] lg:min-w-[38px]"
               >
                 -
               </button>
@@ -100,7 +100,7 @@ export const ProductCard = React.memo(function ProductCard({
                 type="button"
                 onClick={() => setCartQuantity(cartQuantity + 1)}
                 aria-label={`Increase quantity for ${product.name}`}
-                className="flex h-full min-h-[44px] min-w-[38px] items-center justify-center rounded-r-lg hover:bg-blue-100 sm:min-h-[36px]"
+                className="flex h-full min-h-[44px] min-w-[44px] items-center justify-center rounded-r-lg hover:bg-accent/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus lg:min-h-[38px] lg:min-w-[38px]"
               >
                 +
               </button>
@@ -110,7 +110,7 @@ export const ProductCard = React.memo(function ProductCard({
               type="button"
               onClick={() => add()}
               aria-live="polite"
-              className="flex min-h-[44px] w-full items-center justify-center rounded-lg bg-accent px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus sm:min-h-[36px]"
+              className="flex min-h-[44px] w-full items-center justify-center whitespace-nowrap rounded-lg bg-accent px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus lg:min-h-[38px]"
             >
               {added ? 'Added' : 'Add to Quote'}
             </button>

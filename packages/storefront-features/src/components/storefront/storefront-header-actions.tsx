@@ -73,15 +73,16 @@ export function StorefrontHeaderActions({
 
       <Link
         href={basketPath}
+        aria-label="Quote Cart"
         aria-current={isBasket ? 'page' : undefined}
-        className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+        className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-lg border px-2.5 sm:px-3 py-2 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus ${
           isBasket
-            ? 'border-blue-600 bg-blue-50 text-blue-700'
-            : 'border-slate-200 bg-slate-50 text-slate-800 hover:border-blue-400 hover:bg-blue-50/50'
+            ? 'border-accent bg-accent-soft text-accent'
+            : 'border-line bg-surface text-ink hover:border-accent hover:bg-accent-soft'
         }`}
       >
         <svg
-          className="h-4 w-4 text-slate-600"
+          className="h-4 w-4 shrink-0 text-ink-muted"
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
@@ -94,9 +95,11 @@ export function StorefrontHeaderActions({
             d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 100 4 2 2 0 000-4z"
           />
         </svg>
-        <span>Quote Cart</span>
+        <span className="whitespace-nowrap">
+          <span className="hidden min-[400px]:inline">Quote </span>Cart
+        </span>
         {isMounted && itemCount > 0 && (
-          <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-blue-600 px-1.5 text-xs font-bold text-white">
+          <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-accent px-1.5 text-xs font-bold text-white">
             {itemCount}
           </span>
         )}

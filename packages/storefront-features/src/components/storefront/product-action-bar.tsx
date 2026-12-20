@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import type { PublicProductDto } from '@palnadu/contracts';
-import { MOBILE_ACTION_BAR_SURFACE_CLASS } from '@palnadu/ui/mobile-action-bar';
+import { MobileActionBar } from '@palnadu/ui/mobile-action-bar';
 import { useNavigationDrafts } from '../../context/navigation';
 import { useQuoteItem } from '../../context/use-quote-item';
 import { useShop } from '../../context/shop-context';
@@ -50,6 +50,29 @@ export function ProductActionBar({ product }: ProductActionBarProps) {
     if (!isAlreadyInBasket) add(quantity);
     router.push(href('/basket'));
   };
+
+  const actionButtons = (
+    <>
+      <button
+        type="button"
+        onClick={handleGetQuote}
+        className="min-h-[44px] flex-1 rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-white hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus"
+      >
+        {isAlreadyInBasket ? `View Quote Cart (${cartQuantity})` : 'Get Quote'}
+      </button>
+      {!isAlreadyInBasket && (
+        <button
+          type="button"
+          onClick={() => add(quantity)}
+          aria-live="polite"
+          className="min-h-[44px] flex-1 rounded-lg border border-line bg-surface-card px-3 py-2 text-sm font-semibold text-ink hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus"
+        >
+          {justAdded ? 'Added' : 'Add to Quote Cart'}
+          {!justAdded && quantity > 1 ? ` (${quantity})` : ''}
+        </button>
+      )}
+    </>
+  );
 
   return (
     <aside className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -103,28 +126,11 @@ export function ProductActionBar({ product }: ProductActionBarProps) {
         </div>
       </div>
 
-      <div
-        className={`fixed inset-x-0 bottom-0 z-30 flex items-center gap-2 ${MOBILE_ACTION_BAR_SURFACE_CLASS} md:static md:border-t-0 md:bg-transparent md:p-0 md:shadow-none md:backdrop-blur-none`}
-      >
-        <button
-          type="button"
-          onClick={handleGetQuote}
-          className="min-h-[44px] flex-1 rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700"
-        >
-          {isAlreadyInBasket ? `View Quote Cart (${cartQuantity})` : 'Get Quote'}
-        </button>
-        {!isAlreadyInBasket && (
-          <button
-            type="button"
-            onClick={() => add(quantity)}
-            aria-live="polite"
-            className="min-h-[44px] flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50"
-          >
-            {justAdded ? 'Added' : 'Add to Quote Cart'}
-            {!justAdded && quantity > 1 ? ` (${quantity})` : ''}
-          </button>
-        )}
-      </div>
+      <MobileActionBar ariaLabel="Product quote actions" className="gap-2 md:hidden">
+        {actionButtons}
+      </MobileActionBar>
+
+      <div className="hidden items-center gap-2 md:flex">{actionButtons}</div>
     </aside>
   );
 }

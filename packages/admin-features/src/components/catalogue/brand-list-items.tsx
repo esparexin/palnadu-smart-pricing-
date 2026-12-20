@@ -40,20 +40,7 @@ export function BrandTableRow({
       )}
       <td className="break-words px-6 py-4 font-semibold text-slate-900">
         <div className="flex items-center gap-2">
-          {isEditable ? (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onEdit(b);
-              }}
-              className="text-left hover:text-emerald-700 focus:outline-none focus-visible:underline"
-            >
-              {b.name}
-            </button>
-          ) : (
-            <span>{b.name}</span>
-          )}
+          <span>{b.name}</span>
           {b.scope === 'global' && (
             <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-normal text-slate-600">
               Global

@@ -103,10 +103,10 @@ export function QuickProductTypePicker({
               disabled={disabled}
               aria-pressed={active}
               onClick={() => updateGroup(grp.id)}
-              className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+              className={`min-h-[44px] lg:min-h-[36px] rounded-md px-2.5 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus ${
                 active
                   ? 'bg-slate-800 text-white'
-                  : 'border border-slate-300 bg-white text-slate-700 hover:border-slate-400 hover:bg-slate-100'
+                  : 'border border-line bg-surface-card text-ink hover:border-slate-400 hover:bg-surface'
               }`}
             >
               {grp.label}
