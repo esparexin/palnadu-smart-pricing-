@@ -3,7 +3,11 @@
 import { ConfirmDialog } from '@palnadu/ui/confirm-dialog';
 import { InlineAlert } from '@palnadu/ui/inline-alert';
 import React from 'react';
-import type { ResolvedProductFieldDto, VariantResponse } from '@palnadu/contracts';
+import {
+  formatInrFromPaise,
+  type ResolvedProductFieldDto,
+  type VariantResponse,
+} from '@palnadu/contracts';
 import { useProductVariantsActions } from './use-product-variants';
 import { formatVariantOptions, VariantEditorFields } from './variant-editor-fields';
 
@@ -109,7 +113,7 @@ export function ProductVariantsSection({
                   {optsText && <span className="ml-2 text-slate-600">· {optsText}</span>}
                   {v.offerPricePaise && (
                     <span className="ml-2 font-mono font-semibold text-emerald-700">
-                      ₹{(v.offerPricePaise / 100).toFixed(2)}
+                      {formatInrFromPaise(v.offerPricePaise)}
                     </span>
                   )}
                 </div>

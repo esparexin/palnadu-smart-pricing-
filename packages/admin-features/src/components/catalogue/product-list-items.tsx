@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import type { AdminProductListItem } from '@palnadu/contracts';
+import { formatInrFromPaise, type AdminProductListItem } from '@palnadu/contracts';
 
 function statusBadgeClass(status: AdminProductListItem['status']): string {
   if (status === 'published') return 'bg-emerald-50 text-emerald-700';
@@ -43,7 +43,7 @@ export function ProductMobileCard({
       <div className="flex items-center justify-between text-xs border-t border-slate-100 pt-2.5">
         <span className="text-slate-600">{brandName ?? 'No brand'}</span>
         <span className="font-mono font-semibold text-slate-900">
-          ₹{(p.offerPricePaise / 100).toFixed(2)}
+          {formatInrFromPaise(p.offerPricePaise)}
         </span>
       </div>
       <div className="flex items-center justify-end gap-2">
@@ -92,7 +92,7 @@ export function ProductTableRow({
         >
           {p.name}
         </Link>
-        <div className="font-mono text-xs text-slate-400 break-all">
+        <div className="font-mono text-xs text-ink-muted break-all">
           {p.model ? `Model: ${p.model} | ` : ''}slug: {p.slug}
         </div>
       </td>
@@ -100,7 +100,7 @@ export function ProductTableRow({
         {brandName ? (
           <span className="font-medium text-slate-800">{brandName}</span>
         ) : (
-          <span className="text-slate-400 italic">—</span>
+          <span className="text-ink-muted italic">—</span>
         )}
       </td>
       <td className="px-6 py-4">
@@ -111,10 +111,10 @@ export function ProductTableRow({
         </span>
       </td>
       <td className="px-6 py-4 font-mono text-xs">
-        <div className="font-semibold text-slate-900">₹{(p.offerPricePaise / 100).toFixed(2)}</div>
+        <div className="font-semibold text-slate-900">{formatInrFromPaise(p.offerPricePaise)}</div>
         {p.mrpPaise > 0 && (
-          <div className="text-[11px] text-slate-400 line-through">
-            MRP ₹{(p.mrpPaise / 100).toFixed(2)}
+          <div className="text-[11px] text-ink-muted line-through">
+            MRP {formatInrFromPaise(p.mrpPaise)}
           </div>
         )}
       </td>

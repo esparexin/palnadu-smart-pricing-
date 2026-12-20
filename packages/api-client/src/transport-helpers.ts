@@ -69,6 +69,14 @@ export async function parseResponsePayload(response: Response): Promise<unknown>
   if (response.status === 204) {
     return undefined;
   }
+  const contentType = response.headers?.get?.('content-type') ?? '';
+  if (response.ok && (contentType.includes('text/') || contentType.includes('csv'))) {
+    try {
+      return await response.text();
+    } catch {
+      return '';
+    }
+  }
   try {
     return await response.json();
   } catch {

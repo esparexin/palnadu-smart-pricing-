@@ -1,5 +1,6 @@
 import { and, eq } from 'drizzle-orm';
 import {
+  formatInrFromPaise,
   SMARTQUOTE_BRAND,
   type AdminQuotationDetail,
   type QuotationDeliveryStatus,
@@ -12,7 +13,7 @@ import { sendMetaWhatsAppMessage } from './whatsapp-cloud.js';
 import { isNumberOptedOut } from './whatsapp-service.js';
 
 export function formatQuotationEstimateText(quotation: AdminQuotationDetail): string {
-  const formatMoney = (paise: number) => `₹${(paise / 100).toFixed(2)}`;
+  const formatMoney = formatInrFromPaise;
   const lines: string[] = [
     `Quotation Estimate #${quotation.referenceNumber}`,
     `Dear ${quotation.customerName},`,

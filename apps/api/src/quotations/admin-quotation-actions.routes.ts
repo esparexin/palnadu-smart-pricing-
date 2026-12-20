@@ -1,11 +1,11 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
-import { z } from 'zod';
 import {
   AdminQuotationDetailSchema,
   AdminQuotationItemsResolveSchema,
   AdminQuotationStatusUpdateSchema,
   ApiErrorResponseSchema,
+  IdParamSchema,
   PERMISSION_GROUPS,
 } from '@palnadu/contracts';
 import {
@@ -18,7 +18,7 @@ import {
 import { errorResponse, requireAdminAuth, requireAdminPermission } from '../auth/auth.guards.js';
 import { requireShopContext } from '../auth/shop-context.guards.js';
 
-export const QuotationIdParamSchema = z.object({ id: z.string().uuid() }).strict();
+export { IdParamSchema as QuotationIdParamSchema };
 
 function readErrorCode(err: unknown): string | undefined {
   return typeof err === 'object' && err !== null && 'code' in err
@@ -42,7 +42,7 @@ export const adminQuotationActionRoutes: FastifyPluginAsync<{ database: Database
     {
       preHandler: adminManage,
       schema: {
-        params: QuotationIdParamSchema,
+        params: IdParamSchema,
         body: AdminQuotationStatusUpdateSchema,
         response: {
           409: ApiErrorResponseSchema,
@@ -84,7 +84,7 @@ export const adminQuotationActionRoutes: FastifyPluginAsync<{ database: Database
     {
       preHandler: adminManage,
       schema: {
-        params: QuotationIdParamSchema,
+        params: IdParamSchema,
         response: {
           200: AdminQuotationDetailSchema,
           401: ApiErrorResponseSchema,
@@ -117,7 +117,7 @@ export const adminQuotationActionRoutes: FastifyPluginAsync<{ database: Database
     {
       preHandler: adminManage,
       schema: {
-        params: QuotationIdParamSchema,
+        params: IdParamSchema,
         body: AdminQuotationItemsResolveSchema,
         response: {
           200: AdminQuotationDetailSchema,

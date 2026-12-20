@@ -1,23 +1,32 @@
 import { eq, inArray } from 'drizzle-orm';
 import { PublicProductDto, PublicProductDtoSchema } from '@palnadu/contracts';
 import type { DbExecutor } from './client.js';
-import {
-  brands,
-  categories,
-  productCategories,
-  productImages,
-  products,
-  productVariants,
-} from './schema.js';
+import { brands, categories, productCategories, productImages, productVariants } from './schema.js';
+
+export interface PublicProductRecord {
+  id: string;
+  brandId: string | null;
+  slug: string;
+  name: string;
+  model: string | null;
+  description: string | null;
+  unit: string;
+  specifications: Record<string, unknown> | null;
+}
+
+export interface PublicVariantRecord {
+  id: string;
+  productId: string;
+  sku: string | null;
+  model: string | null;
+  options: Record<string, unknown> | null;
+}
 
 export function mapToPublicProductDto(
-  product: Pick<
-    typeof products.$inferSelect,
-    'id' | 'slug' | 'name' | 'model' | 'description' | 'unit' | 'specifications'
-  >,
+  product: PublicProductRecord,
   brand: { id: string; name: string; slug: string } | null,
   categoriesList: Array<{ id: string; name: string; slug: string }>,
-  variantsList: Array<typeof productVariants.$inferSelect>,
+  variantsList: PublicVariantRecord[],
   imagesList: Array<typeof productImages.$inferSelect>,
 ): PublicProductDto {
   return PublicProductDtoSchema.parse({
@@ -46,7 +55,7 @@ export function mapToPublicProductDto(
 
 export async function hydratePublicProducts(
   db: DbExecutor,
-  productRows: Array<typeof products.$inferSelect>,
+  productRows: PublicProductRecord[],
 ): Promise<PublicProductDto[]> {
   if (productRows.length === 0) return [];
 
@@ -55,18 +64,27 @@ export async function hydratePublicProducts(
 
   const [brandRows, catRows, variantRows, imageRows] = await Promise.all([
     brandIds.length > 0
-      ? db.select().from(brands).where(inArray(brands.id, brandIds))
+      ? db
+          .select({ id: brands.id, name: brands.name, slug: brands.slug })
+          .from(brands)
+          .where(inArray(brands.id, brandIds))
       : Promise.resolve([]),
     db
       .select({
         productId: productCategories.productId,
-        category: categories,
+        category: { id: categories.id, name: categories.name, slug: categories.slug },
       })
       .from(productCategories)
       .innerJoin(categories, eq(productCategories.categoryId, categories.id))
       .where(inArray(productCategories.productId, productIds)),
     db
-      .select()
+      .select({
+        id: productVariants.id,
+        productId: productVariants.productId,
+        sku: productVariants.sku,
+        model: productVariants.model,
+        options: productVariants.options,
+      })
       .from(productVariants)
       .where(inArray(productVariants.productId, productIds))
       .orderBy(productVariants.createdAt),
@@ -85,7 +103,7 @@ export async function hydratePublicProducts(
     catMap.set(r.productId, list);
   }
 
-  const variantMap = new Map<string, Array<typeof productVariants.$inferSelect>>();
+  const variantMap = new Map<string, PublicVariantRecord[]>();
   for (const v of variantRows) {
     const list = variantMap.get(v.productId) ?? [];
     list.push(v);

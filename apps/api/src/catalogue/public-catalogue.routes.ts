@@ -7,6 +7,7 @@ import {
   PublicProductListResponseSchema,
   PublicProductQuerySchema,
   PublicRecommendationListResponseSchema,
+  PublicShopQuerySchema,
   SlugSchema,
 } from '@palnadu/contracts';
 import {
@@ -20,7 +21,6 @@ import { resolvePublicShopContext } from '../auth/shop-context.guards.js';
 import {
   PUBLIC_CATALOGUE_CACHE_HEADER,
   publicDiscoveryRoutes,
-  PublicShopQuerySchema,
   setPublicCacheHeaders,
 } from './public-discovery.routes.js';
 

@@ -63,6 +63,7 @@ export interface DomAuditResult {
   clippedControls: string[];
   overlaps: string[];
   smallTouchTargets: string[];
+  lowContrastElements: string[];
 }
 
 export const DOM_AUDIT_EXPRESSION = `(() => {
@@ -141,6 +142,64 @@ export const DOM_AUDIT_EXPRESSION = `(() => {
     (img) => isVisible(img) && img.complete && img.naturalWidth === 0,
   ).length;
 
+  const parseRgba = (str) => {
+    const m = str && str.match(/rgba?\\(([^)]+)\\)/);
+    if (!m) return null;
+    const parts = m[1].split(/[\\s,/]+/).filter(Boolean).map(Number);
+    if (parts.length < 3 || parts.some(Number.isNaN)) return null;
+    return { r: parts[0], g: parts[1], b: parts[2], a: parts[3] ?? 1 };
+  };
+  const blend = (top, bottom) => {
+    const a = top.a + bottom.a * (1 - top.a);
+    if (a <= 0) return { r: 255, g: 255, b: 255, a: 1 };
+    return {
+      r: (top.r * top.a + bottom.r * bottom.a * (1 - top.a)) / a,
+      g: (top.g * top.a + bottom.g * bottom.a * (1 - top.a)) / a,
+      b: (top.b * top.a + bottom.b * bottom.a * (1 - top.a)) / a,
+      a,
+    };
+  };
+  const resolveBg = (el) => {
+    const layers = [];
+    let cur = el;
+    while (cur && cur.nodeType === 1) {
+      const c = parseRgba(window.getComputedStyle(cur).backgroundColor);
+      if (c && c.a > 0) layers.push(c);
+      cur = cur.parentElement;
+    }
+    let acc = { r: 255, g: 255, b: 255, a: 1 };
+    for (let i = layers.length - 1; i >= 0; i--) acc = blend(layers[i], acc);
+    return acc;
+  };
+  const relLum = (c) => {
+    const f = (v) => {
+      const s = v / 255;
+      return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    };
+    return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b);
+  };
+  const lowContrastElements = [];
+  for (const el of document.querySelectorAll('body *')) {
+    if (!isVisible(el) || el.closest('.sr-only, .skip-link') || el.matches(':disabled, [aria-disabled="true"]')) continue;
+    const hasText = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim().length > 0);
+    if (!hasText) continue;
+    const style = window.getComputedStyle(el);
+    if (style.backgroundImage !== 'none') continue;
+    const fg = parseRgba(style.color);
+    if (!fg || fg.a < 0.1) continue;
+    const bg = resolveBg(el);
+    const l1 = relLum(fg.a < 0.99 ? blend(fg, bg) : fg);
+    const l2 = relLum(bg);
+    const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    const sizePx = parseFloat(style.fontSize) || 14;
+    const weight = parseFloat(style.fontWeight) || 400;
+    const minRatio = sizePx >= 24 || (sizePx >= 18.66 && weight >= 700) ? 3.0 : 4.5;
+    if (ratio + 0.05 < minRatio) {
+      const snippet = (el.textContent || '').trim().slice(0, 24);
+      lowContrastElements.push(el.tagName.toLowerCase() + '("' + snippet + '") ' + ratio.toFixed(2) + ':1');
+    }
+  }
+
   return {
     overflowPx: Math.max(0, sw - vw),
     hasMain,
@@ -152,6 +211,7 @@ export const DOM_AUDIT_EXPRESSION = `(() => {
     clippedControls,
     overlaps,
     smallTouchTargets,
+    lowContrastElements,
   };
 })()`;
 
@@ -177,6 +237,11 @@ export function assertDomAuditClean(
   if (res.smallTouchTargets.length > 0) {
     issues.push(
       `${context}: small mobile touch targets ${res.smallTouchTargets.slice(0, 3).join('; ')}`,
+    );
+  }
+  if (res.lowContrastElements.length > 0) {
+    issues.push(
+      `${context}: WCAG AA low contrast text ${res.lowContrastElements.slice(0, 3).join('; ')}`,
     );
   }
   return issues;

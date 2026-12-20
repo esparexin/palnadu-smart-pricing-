@@ -1,7 +1,12 @@
 'use client';
 
 import React from 'react';
-import type { AdminProductDetailResponse, ResolvedProductFieldDto } from '@palnadu/contracts';
+import {
+  formatPaiseDecimal,
+  paiseToRupeeInput,
+  type AdminProductDetailResponse,
+  type ResolvedProductFieldDto,
+} from '@palnadu/contracts';
 import { InlineAlert } from '@palnadu/ui/inline-alert';
 import type { PricingState } from '@palnadu/ui/pricing-fields';
 import { useCatalogueMasters } from '../../hooks/use-catalogue-masters';
@@ -13,11 +18,11 @@ function initialOverviewPricing(product: AdminProductDetailResponse): PricingSta
     product.discountType === 'percentage'
       ? (product.discountValue / 100).toString()
       : product.discountValue > 0
-        ? (product.discountValue / 100).toFixed(2)
+        ? formatPaiseDecimal(product.discountValue)
         : '0';
   return {
-    mrpRupees: product.mrpPaise > 0 ? (product.mrpPaise / 100).toFixed(2) : '',
-    offerPriceRupees: product.offerPricePaise > 0 ? (product.offerPricePaise / 100).toFixed(2) : '',
+    mrpRupees: paiseToRupeeInput(product.mrpPaise),
+    offerPriceRupees: paiseToRupeeInput(product.offerPricePaise),
     discountType: product.discountType,
     discountValueInput,
   };

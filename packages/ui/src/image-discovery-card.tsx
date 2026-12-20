@@ -16,15 +16,15 @@ export function ImageDiscoveryToolbar({
 }) {
   return (
     <>
-      <div className="flex items-center justify-between bg-slate-50 p-3 rounded-lg border border-slate-200">
-        <span className="text-xs text-slate-600">
+      <div className="flex items-center justify-between rounded-lg border border-line bg-surface p-3">
+        <span className="text-xs text-ink-muted">
           Search official brand catalogs and distributor feeds for matching models.
         </span>
         <button
           type="button"
           disabled={busy}
           onClick={onDiscover}
-          className="touch-target rounded-md bg-emerald-600 px-4 py-2 font-medium text-xs text-white hover:bg-emerald-700 disabled:opacity-50"
+          className="touch-target rounded-md bg-accent px-4 py-2 font-medium text-xs text-white hover:bg-accent-hover disabled:opacity-50"
         >
           {isDiscovering ? 'Searching...' : 'Run Image Discovery'}
         </button>
@@ -51,8 +51,8 @@ export function ImageDiscoveryCard({
   onApprove: (candidateId: string) => void;
 }) {
   return (
-    <div className="rounded-lg border border-slate-200 p-3 flex flex-col justify-between space-y-2 bg-white">
-      <div className="h-32 w-full bg-slate-100 rounded flex items-center justify-center overflow-hidden">
+    <div className="flex flex-col justify-between space-y-2 rounded-lg border border-line bg-surface-card p-3">
+      <div className="flex h-32 w-full items-center justify-center overflow-hidden rounded bg-surface">
         <img
           src={cand.thumbnailUrl || cand.sourceUrl}
           alt={cand.modelMatched || 'Discovered asset'}
@@ -67,36 +67,36 @@ export function ImageDiscoveryCard({
                 ? 'bg-emerald-100 text-emerald-800'
                 : cand.matchConfidence === 'prefix_match'
                   ? 'bg-amber-100 text-amber-800'
-                  : 'bg-slate-100 text-slate-700'
+                  : 'bg-surface text-ink-muted'
             }`}
           >
             {cand.matchConfidence === 'exact_model'
               ? `Exact: ${cand.modelMatched || 'Model'}`
               : cand.matchConfidence}
           </span>
-          <span className="px-1.5 py-0.5 rounded text-[10px] bg-slate-100 text-slate-600 font-medium">
+          <span className="rounded bg-surface px-1.5 py-0.5 font-medium text-[10px] text-ink-muted">
             {cand.sourceType}
           </span>
         </div>
         {cand.attributionText && (
-          <p className="text-[11px] text-slate-500 truncate" title={cand.attributionText}>
+          <p className="truncate text-[11px] text-ink-muted" title={cand.attributionText}>
             {cand.attributionText}
           </p>
         )}
       </div>
 
-      <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+      <div className="flex items-center justify-between border-t border-line pt-2 text-xs">
         {cand.status === 'approved' ? (
-          <span className="text-emerald-600 font-semibold text-[11px]">✓ Approved</span>
+          <span className="text-accent font-semibold text-[11px]">✓ Approved</span>
         ) : cand.status === 'rejected' ? (
-          <span className="text-slate-400 text-[11px]">Rejected</span>
+          <span className="text-ink-muted text-[11px]">Rejected</span>
         ) : (
           <>
             <button
               type="button"
               disabled={disabled}
               onClick={() => onReject(cand.id)}
-              className="touch-target text-slate-500 hover:text-red-600 px-2 py-1 font-medium"
+              className="touch-target px-2 py-1 font-medium text-ink-muted hover:text-red-600"
             >
               Reject
             </button>
@@ -104,7 +104,7 @@ export function ImageDiscoveryCard({
               type="button"
               disabled={disabled}
               onClick={() => onApprove(cand.id)}
-              className="touch-target rounded bg-emerald-600 text-white hover:bg-emerald-700 px-3 py-1 font-medium"
+              className="touch-target rounded bg-accent px-3 py-1 font-medium text-white hover:bg-accent-hover"
             >
               Approve
             </button>

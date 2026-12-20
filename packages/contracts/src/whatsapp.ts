@@ -71,3 +71,12 @@ export const WhatsAppOptOutListItemSchema = z.object({
   optedOutAt: z.string(),
 });
 export type WhatsAppOptOutListItem = z.infer<typeof WhatsAppOptOutListItemSchema>;
+
+export const WhatsAppSendMessageResponseSchema = z
+  .object({
+    success: z.literal(true),
+    wamid: z.string().min(1),
+    status: WhatsAppMessageStatusSchema,
+  })
+  .strict();
+export type WhatsAppSendMessageResponse = z.infer<typeof WhatsAppSendMessageResponseSchema>;

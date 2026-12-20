@@ -67,7 +67,7 @@ export function ProductRecommendationsList({ productId }: ProductRecommendations
                   <p className="line-clamp-1 break-words text-xs text-slate-500">{rec.notes}</p>
                 )}
               </div>
-              <span aria-hidden="true" className="shrink-0 text-slate-400">
+              <span aria-hidden="true" className="shrink-0 text-ink-muted">
                 →
               </span>
             </Link>

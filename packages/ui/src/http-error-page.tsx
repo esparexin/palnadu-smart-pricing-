@@ -51,24 +51,24 @@ export function HttpErrorPage(props: HttpErrorPageProps) {
       className={
         props.embedded
           ? 'flex w-full items-center justify-center px-4 py-12 text-center'
-          : 'flex min-h-screen items-center justify-center bg-slate-50 px-4 py-16 text-center'
+          : 'flex min-h-screen items-center justify-center bg-surface px-4 py-16 text-center'
       }
     >
-      <div className="w-full max-w-md space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+      <div className="w-full max-w-md space-y-4 rounded-xl border border-line bg-surface-card p-6 shadow-sm sm:p-8">
         <div
           className={`mx-auto inline-flex items-center rounded-full border px-3 py-1 font-mono text-xs font-bold uppercase tracking-wider ${vm.badgeTone}`}
         >
           {vm.descriptor.eyebrow}
         </div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+        <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
           {props.title ?? vm.descriptor.title}
         </h1>
-        <p className="text-sm leading-relaxed text-slate-600">
+        <p className="text-sm leading-relaxed text-ink-muted">
           {props.message ?? vm.descriptor.description}
         </p>
-        <p className="text-xs text-slate-500">{vm.hint}</p>
+        <p className="text-xs text-ink-muted">{vm.hint}</p>
         {vm.effectiveRequestId && (
-          <p className="font-mono text-[11px] text-slate-400">
+          <p className="font-mono text-[11px] text-ink-muted">
             Reference ID: {vm.effectiveRequestId}
           </p>
         )}

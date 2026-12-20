@@ -1,9 +1,11 @@
 import {
   applyFieldDefaultValues,
   cleanSpecificationsForSave as cleanSpecsContract,
+  formatPaiseDecimal,
   hasSpecValue,
   isConditionalRuleSatisfied,
   isFieldVisiblySatisfied,
+  paiseToRupeeInput,
   PRODUCT_IMAGE_LIMITS,
   slugify,
   toResolvedFieldFromCategoryAttribute,
@@ -68,13 +70,13 @@ export function buildDuplicateDraft(product: AdminProductDetailResponse): Produc
     specifications: { ...(product.specifications ?? {}) },
     variants: [],
     pricing: {
-      mrpRupees: (product.mrpPaise / 100).toFixed(2),
-      offerPriceRupees: (product.offerPricePaise / 100).toFixed(2),
+      mrpRupees: paiseToRupeeInput(product.mrpPaise, false),
+      offerPriceRupees: paiseToRupeeInput(product.offerPricePaise, false),
       discountType: product.discountType,
       discountValueInput:
         product.discountType === 'percentage'
           ? (product.discountValue / 100).toString()
-          : (product.discountValue / 100).toFixed(2),
+          : formatPaiseDecimal(product.discountValue),
     },
   };
 }

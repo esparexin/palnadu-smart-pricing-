@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { DbExecutor } from './client.js';
-import { decryptSecret, encryptSecret, verifyWebhookSignature } from './whatsapp-crypto.js';
+import {
+  configureWhatsAppCrypto,
+  decryptSecret,
+  encryptSecret,
+  verifyWebhookSignature,
+} from './whatsapp-crypto.js';
 import { handleWhatsAppInboundMessage, handleWhatsAppStatusUpdate } from './whatsapp-inbound.js';
 import { sendMetaWhatsAppMessage } from './whatsapp-cloud.js';
 import { createHmac } from 'node:crypto';
@@ -105,7 +110,10 @@ describe('WhatsApp Crypto & Security', () => {
       delete process.env.SESSION_SECRET;
       delete process.env.ENCRYPTION_KEY;
       expect(() => encryptSecret('test')).toThrow(/WhatsApp encryption key is not configured/);
+      configureWhatsAppCrypto({ nodeEnv: 'production' });
+      expect(() => encryptSecret('test')).toThrow(/WhatsApp encryption key is not configured/);
     } finally {
+      configureWhatsAppCrypto({});
       process.env.NODE_ENV = origEnv;
       if (origSecret) process.env.SESSION_SECRET = origSecret;
       if (origKey) process.env.ENCRYPTION_KEY = origKey;

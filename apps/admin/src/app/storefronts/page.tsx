@@ -1,23 +1,17 @@
 import React from 'react';
+import { createPublicServerRequestExecutor } from '@palnadu/api-client/request';
+import { StorefrontClient } from '@palnadu/api-client/storefront-client';
 import { PublicShopListResponseSchema } from '@palnadu/contracts';
 import { StorefrontsDirectory } from '@palnadu/ui/smartquote-storefronts';
 
 export const dynamic = 'force-dynamic';
 
 export default async function AdminStorefrontsPage() {
-  const base =
-    process.env.API_INTERNAL_URL || process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:3001';
   const storefrontBaseUrl = process.env.NEXT_PUBLIC_STOREFRONT_URL || '';
+  const client = new StorefrontClient(createPublicServerRequestExecutor({ cache: 'no-store' }));
 
   try {
-    const response = await fetch(`${base.replace(/\/$/, '')}/api/v1/public/shops`, {
-      cache: 'no-store',
-      signal: AbortSignal.timeout(2000),
-    });
-    if (!response.ok) {
-      return <StorefrontsDirectory shops={[]} unavailable storefrontBaseUrl={storefrontBaseUrl} />;
-    }
-    const parsed = PublicShopListResponseSchema.parse(await response.json());
+    const parsed = PublicShopListResponseSchema.parse(await client.listPublicShops());
     return <StorefrontsDirectory shops={parsed.items} storefrontBaseUrl={storefrontBaseUrl} />;
   } catch {
     return <StorefrontsDirectory shops={[]} unavailable storefrontBaseUrl={storefrontBaseUrl} />;

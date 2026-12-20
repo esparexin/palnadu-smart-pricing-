@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   formatCurrencyFromPaise,
+  formatDateDisplay,
   SMARTQUOTE_BRAND,
   type AdminQuotationDetail,
   type CompanyProfile,
@@ -35,7 +36,7 @@ export function QuotationDocumentHeader({
   profile: CompanyProfile | null;
   quotation: AdminQuotationDetail;
 }) {
-  const formattedDate = new Date(quotation.updatedAt || quotation.createdAt).toLocaleDateString();
+  const formattedDate = formatDateDisplay(quotation.updatedAt || quotation.createdAt);
   const hasAwaited = quotation.items.some((i) => i.pricingStatus === 'price_awaited');
 
   return (

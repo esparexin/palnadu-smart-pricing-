@@ -2,6 +2,7 @@ import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import {
   ApproveCandidateRequestSchema,
+  IdParamSchema,
   ImageCandidateListResponseSchema,
   ImageCandidateResponseSchema,
   PERMISSION_GROUPS,
@@ -28,7 +29,6 @@ export interface DiscoveryRouteOptions {
   discoveryService?: HybridImageDiscoveryService;
 }
 
-const ProductIdParamSchema = z.object({ id: z.string().uuid() }).strict();
 const CandidateParamSchema = z
   .object({
     id: z.string().uuid(),
@@ -72,7 +72,7 @@ export const discoveryRoutes: FastifyPluginAsync<DiscoveryRouteOptions> = async 
   // POST /products/:id/images/discover
   rawApp.post('/products/:id/images/discover', { preHandler: adminManage }, async (req, reply) => {
     const shopId = req.shop!.id;
-    const params = ProductIdParamSchema.safeParse(req.params);
+    const params = IdParamSchema.safeParse(req.params);
     if (!params.success) {
       return reply.status(400).send(errorResponse('BAD_REQUEST', 'Invalid product ID', req.id));
     }
@@ -105,7 +105,7 @@ export const discoveryRoutes: FastifyPluginAsync<DiscoveryRouteOptions> = async 
   // GET /products/:id/image-candidates
   rawApp.get('/products/:id/image-candidates', { preHandler: adminManage }, async (req, reply) => {
     const shopId = req.shop!.id;
-    const params = ProductIdParamSchema.safeParse(req.params);
+    const params = IdParamSchema.safeParse(req.params);
     if (!params.success) {
       return reply.status(400).send(errorResponse('BAD_REQUEST', 'Invalid product ID', req.id));
     }

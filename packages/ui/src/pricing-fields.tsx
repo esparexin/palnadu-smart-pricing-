@@ -29,7 +29,7 @@ export function PricingFields({ value, onChange, disabled, rightSlot }: PricingF
         <FormField id="price-mrp" label="MRP (₹)">
           {(controlProps) => (
             <div className="relative">
-              <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-sm text-slate-400">
+              <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-sm text-ink-muted">
                 ₹
               </span>
               <input
@@ -55,7 +55,7 @@ export function PricingFields({ value, onChange, disabled, rightSlot }: PricingF
         >
           {(controlProps) => (
             <div className="relative">
-              <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-sm text-slate-400">
+              <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-sm text-ink-muted">
                 ₹
               </span>
               <input

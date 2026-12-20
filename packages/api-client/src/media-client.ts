@@ -3,6 +3,7 @@ import type {
   ApproveCandidateRequest,
   ImageCandidateResponse,
   ImageResponse,
+  MediaUploadResponse,
 } from '@palnadu/contracts';
 
 export interface UploadImageOptions {
@@ -11,14 +12,7 @@ export interface UploadImageOptions {
   variantId?: string | null;
 }
 
-export interface MediaUploadResult {
-  url: string;
-  key: string;
-  size: number;
-  width: number;
-  height: number;
-  contentType: string;
-}
+export type MediaUploadResult = MediaUploadResponse;
 
 export class MediaClient {
   private readonly executor: RequestExecutor;

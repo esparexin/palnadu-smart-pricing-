@@ -24,7 +24,7 @@ export function resolveServerStorage(
       ? 'disk'
       : config.storageDriver;
   const mediaOrigin =
-    config.nodeEnv === 'development' && !process.env.PUBLIC_APP_URL
+    config.nodeEnv === 'development' && !config.hasExplicitPublicAppUrl
       ? `http://127.0.0.1:${config.port}`
       : config.publicAppUrl;
   return createStorageAdapter({

@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import type { GuestQuotationDetail } from '@palnadu/contracts';
+import { formatDateDisplay, type GuestQuotationDetail } from '@palnadu/contracts';
 import { formatQuotationStatus, QuotationRowActions } from './guest-quotation-parts';
 
 export function GuestQuotationsList({
@@ -29,7 +29,7 @@ export function GuestQuotationsList({
               <div>
                 <div className="font-mono text-sm font-bold text-blue-600">{q.referenceNumber}</div>
                 <div className="text-xs text-slate-500">
-                  {new Date(q.createdAt).toLocaleDateString()} · {q.requestedItems.length}{' '}
+                  {formatDateDisplay(q.createdAt)} · {q.requestedItems.length}{' '}
                   {q.requestedItems.length === 1 ? 'item' : 'items'}
                 </div>
               </div>
@@ -82,7 +82,7 @@ export function GuestQuotationsList({
                   {q.referenceNumber}
                 </td>
                 <td className="px-4 py-2.5 text-xs text-slate-500">
-                  {new Date(q.createdAt).toLocaleDateString()}
+                  {formatDateDisplay(q.createdAt)}
                 </td>
                 <td className="px-4 py-2.5">{q.requestedItems.length}</td>
                 <td className="px-4 py-2.5 text-xs font-semibold text-slate-700">

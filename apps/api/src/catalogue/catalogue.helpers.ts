@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   calculatePricing,
+  IdParamSchema,
   type AdminProductUpdate,
   type PricingDiscountType,
 } from '@palnadu/contracts';
@@ -132,7 +133,7 @@ export async function validateProductPatchPricing(
   );
 }
 
-export const IdParamSchema = z.object({ id: z.string().uuid() }).strict();
+export { IdParamSchema };
 export const ProductIdParamSchema = z.object({ productId: z.string().uuid() }).strict();
 export const VariantIdParamSchema = z
   .object({ productId: z.string().uuid(), id: z.string().uuid() })

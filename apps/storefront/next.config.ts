@@ -7,6 +7,8 @@ const nextConfig: NextConfig = createSmartQuoteNextConfig({
   headerRules: [
     { source: '/quotations/:path*', headers: PRIVATE_RESPONSE_HEADERS },
     { source: '/basket/:path*', headers: PRIVATE_RESPONSE_HEADERS },
+    { source: '/s/:shopSlug/quotations/:path*', headers: PRIVATE_RESPONSE_HEADERS },
+    { source: '/s/:shopSlug/basket/:path*', headers: PRIVATE_RESPONSE_HEADERS },
   ],
 });
 

@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import {
   formatCurrencyFromPaise,
+  formatDateDisplay,
   type AdminQuotationDetail,
   type QuotationStatus,
 } from '@palnadu/contracts';
@@ -72,7 +73,7 @@ export function QuotationMobileCard({
       </div>
       <div className="flex items-center justify-between text-xs text-slate-500 border-t border-slate-100 pt-2">
         <span>
-          {q.items.length} items · {new Date(q.createdAt).toLocaleDateString()}
+          {q.items.length} items · {formatDateDisplay(q.createdAt)}
         </span>
         <span className="font-mono font-bold text-slate-900">
           {formatCurrency(q.grandTotalPaise)}
@@ -132,7 +133,7 @@ export function QuotationTableRow({
         {formatCurrency(q.grandTotalPaise)}
       </td>
       <td className="px-4 py-3 text-right text-xs text-slate-500 whitespace-nowrap">
-        {new Date(q.createdAt).toLocaleDateString()}
+        {formatDateDisplay(q.createdAt)}
       </td>
       <td className="px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
         <Link

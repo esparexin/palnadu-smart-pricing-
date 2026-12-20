@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  checkArchitectureSsot,
   checkCircularDependencies,
   checkContractsSsot,
   checkFileLimits,
@@ -140,5 +141,25 @@ describe('check-governance', () => {
     const violations = await checkContractsSsot(root, [contractPath]);
     expect(violations).toHaveLength(1);
     expect(violations[0].rule).toBe('contracts-ssot-violation');
+  });
+
+  it('enforces frontend boundaries, API client routing, and server-config env centralization', async () => {
+    const root = await createRoot();
+    const feBad = 'apps/web/src/bad.ts';
+    const feFetch = 'packages/storefront-features/src/raw.ts';
+    const apiEnv = 'apps/api/src/env.ts';
+    await mkdir(join(root, 'apps/web/src'), { recursive: true });
+    await mkdir(join(root, 'packages/storefront-features/src'), { recursive: true });
+    await mkdir(join(root, 'apps/api/src'), { recursive: true });
+    await writeFile(join(root, feBad), "import '@palnadu/server-config';\n");
+    await writeFile(join(root, feFetch), "await fetch('/api/v1/public/shop');\n");
+    await writeFile(join(root, apiEnv), 'export const x = process.env.SECRET;\n');
+
+    const violations = await checkArchitectureSsot(root, [feBad, feFetch, apiEnv]);
+    expect(violations.map((v) => v.rule)).toEqual([
+      'frontend-boundary',
+      'no-raw-frontend-fetch',
+      'server-env-centralization',
+    ]);
   });
 });

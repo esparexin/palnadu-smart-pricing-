@@ -1,12 +1,12 @@
 import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
-import { z } from 'zod';
 import {
   AdminShopCreateSchema,
   AdminShopUpdateSchema,
   ApiErrorResponseSchema,
   CANONICAL_PERMISSIONS,
   hasAnyPermission,
+  IdParamSchema,
   PERMISSION_GROUPS,
   ShopListResponseSchema,
   ShopWithMembershipSchema,
@@ -24,8 +24,6 @@ import { errorResponse, requireAdminAuth, requireAdminPermission } from '../auth
 export interface ShopsRouteOptions {
   database: DatabaseClient;
 }
-
-const ShopIdParamSchema = z.object({ id: z.string().uuid() }).strict();
 
 export const shopsRoutes: FastifyPluginAsync<ShopsRouteOptions> = async (rawApp, options) => {
   const { database } = options;
@@ -70,7 +68,7 @@ export const shopsRoutes: FastifyPluginAsync<ShopsRouteOptions> = async (rawApp,
     {
       preHandler: adminRead,
       schema: {
-        params: ShopIdParamSchema,
+        params: IdParamSchema,
         response: {
           200: ShopWithMembershipSchema,
           401: ApiErrorResponseSchema,
@@ -136,7 +134,7 @@ export const shopsRoutes: FastifyPluginAsync<ShopsRouteOptions> = async (rawApp,
     {
       preHandler: adminManage,
       schema: {
-        params: ShopIdParamSchema,
+        params: IdParamSchema,
         body: AdminShopUpdateSchema,
         response: {
           200: ShopWithMembershipSchema,

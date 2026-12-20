@@ -1,4 +1,8 @@
-import type { AdminQuotationItemResolveInput, QuotationLineItemDto } from '@palnadu/contracts';
+import {
+  rupeesToPaise,
+  type AdminQuotationItemResolveInput,
+  type QuotationLineItemDto,
+} from '@palnadu/contracts';
 
 export interface PendingEdit {
   action: 'quote' | 'not_available';
@@ -24,10 +28,8 @@ export function buildPendingItemsPayload(
       continue;
     }
     if (!state.offerRupees.trim()) continue;
-    const offerPaise = Math.round(Number(state.offerRupees) * 100);
-    const mrpPaise = state.mrpRupees.trim()
-      ? Math.round(Number(state.mrpRupees) * 100)
-      : offerPaise;
+    const offerPaise = rupeesToPaise(state.offerRupees);
+    const mrpPaise = state.mrpRupees.trim() ? rupeesToPaise(state.mrpRupees) : offerPaise;
     if (!Number.isFinite(offerPaise) || offerPaise <= 0) {
       return { error: `Enter a valid price for ${item.productName}.` };
     }

@@ -1,17 +1,30 @@
 import { describe, expect, it } from 'vitest';
 import {
+  AdminProductListResponseSchema,
   AdminQuotationListResponseSchema,
+  BrandListResponseSchema,
+  CategoryListResponseSchema,
   GuestQuotationListResponseSchema,
+  MasterModelListResponseSchema,
+  MasterUnitListResponseSchema,
+  PublicProductListResponseSchema,
+  PublicShopProfileSchema,
   QuotationMetricsResponseSchema,
 } from '../packages/contracts/src/index.js';
 import { APP_ROUTE_MATRIX, MANDATORY_VIEWPORTS } from './verify-ui.ts';
 import { assertDomAuditClean } from './ui-verify/dom-checks.ts';
 import {
+  FIXTURE_ADMIN_PRODUCTS,
+  FIXTURE_BRANDS,
+  FIXTURE_CATEGORIES,
   FIXTURE_GUEST_PROFILE,
   FIXTURE_GUEST_QUOTATIONS,
+  FIXTURE_MODELS,
   FIXTURE_PUBLIC_PRODUCTS,
+  FIXTURE_PUBLIC_SHOP,
   FIXTURE_QUOTATIONS,
   FIXTURE_QUOTATION_METRICS,
+  FIXTURE_UNITS,
 } from './ui-verify/fixtures.ts';
 
 describe('UI verification suite contracts', () => {
@@ -30,7 +43,35 @@ describe('UI verification suite contracts', () => {
     expect(serialized).not.toMatch(/mrpPaise|offerPricePaise|discountType|discountValue|costPrice/);
   });
 
-  it('validates fixture quotation & metrics payloads against shared contracts', () => {
+  it('validates all public & admin fixture payloads against shared contracts', () => {
+    expect(() => PublicShopProfileSchema.parse(FIXTURE_PUBLIC_SHOP)).not.toThrow();
+    expect(() =>
+      PublicProductListResponseSchema.parse({
+        items: FIXTURE_PUBLIC_PRODUCTS,
+        total: FIXTURE_PUBLIC_PRODUCTS.length,
+      }),
+    ).not.toThrow();
+    expect(() =>
+      BrandListResponseSchema.parse({ items: FIXTURE_BRANDS, total: FIXTURE_BRANDS.length }),
+    ).not.toThrow();
+    expect(() =>
+      CategoryListResponseSchema.parse({
+        items: FIXTURE_CATEGORIES,
+        total: FIXTURE_CATEGORIES.length,
+      }),
+    ).not.toThrow();
+    expect(() =>
+      MasterUnitListResponseSchema.parse({ items: FIXTURE_UNITS, total: FIXTURE_UNITS.length }),
+    ).not.toThrow();
+    expect(() =>
+      MasterModelListResponseSchema.parse({ items: FIXTURE_MODELS, total: FIXTURE_MODELS.length }),
+    ).not.toThrow();
+    expect(() =>
+      AdminProductListResponseSchema.parse({
+        items: FIXTURE_ADMIN_PRODUCTS,
+        total: FIXTURE_ADMIN_PRODUCTS.length,
+      }),
+    ).not.toThrow();
     expect(() =>
       GuestQuotationListResponseSchema.parse({
         profile: FIXTURE_GUEST_PROFILE,
@@ -46,7 +87,7 @@ describe('UI verification suite contracts', () => {
     expect(() => QuotationMetricsResponseSchema.parse(FIXTURE_QUOTATION_METRICS)).not.toThrow();
   });
 
-  it('flags horizontal overflow, overlap, clipping, and small mobile touch targets', () => {
+  it('flags horizontal overflow, overlap, clipping, small touch targets, and WCAG low contrast', () => {
     const issues = assertDomAuditClean('storefront / @375x812', {
       overflowPx: 12,
       hasMain: false,
@@ -58,7 +99,8 @@ describe('UI verification suite contracts', () => {
       clippedControls: ['button:Submit'],
       overlaps: ['a:Cart <-> button:Menu'],
       smallTouchTargets: ['button:Add (40x32)'],
+      lowContrastElements: ['span("Muted") 2.50:1'],
     });
-    expect(issues).toHaveLength(10);
+    expect(issues).toHaveLength(11);
   });
 });

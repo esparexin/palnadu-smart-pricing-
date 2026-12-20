@@ -1,7 +1,13 @@
 'use client';
 
 import React from 'react';
-import { calculatePricing, PricingInputSchema, type PricingDiscountType } from '@palnadu/contracts';
+import {
+  calculatePricing,
+  formatPaiseDecimal,
+  PricingInputSchema,
+  rupeesToPaise,
+  type PricingDiscountType,
+} from '@palnadu/contracts';
 import { fieldInputClass, FormField } from './form-field';
 
 export interface PricingState {
@@ -17,11 +23,11 @@ function parseAmount(input: string) {
 
 export function productPricing(value: PricingState) {
   return {
-    mrpPaise: Math.round(parseAmount(value.mrpRupees) * 100),
-    offerPricePaise: Math.round(parseAmount(value.offerPriceRupees) * 100),
+    mrpPaise: rupeesToPaise(parseAmount(value.mrpRupees)),
+    offerPricePaise: rupeesToPaise(parseAmount(value.offerPriceRupees)),
     discountType: value.discountType,
     discountValue:
-      value.discountType === 'none' ? 0 : Math.round(parseAmount(value.discountValueInput) * 100),
+      value.discountType === 'none' ? 0 : rupeesToPaise(parseAmount(value.discountValueInput)),
   };
 }
 
@@ -31,8 +37,8 @@ export function pricingPreview(value: PricingState) {
   const mrp = parseAmount(value.mrpRupees);
   const offer = parseAmount(value.offerPriceRupees);
   const hasAnyPrice = mrp > 0 || offer > 0;
-  const netPriceRupees = result ? (result.finalUnitPricePaise / 100).toFixed(2) : '—';
-  const savingsRupees = result ? (result.savingsAgainstMrpPaise / 100).toFixed(2) : '—';
+  const netPriceRupees = result ? formatPaiseDecimal(result.finalUnitPricePaise) : '—';
+  const savingsRupees = result ? formatPaiseDecimal(result.savingsAgainstMrpPaise) : '—';
   const isOfferExceedingMrp = mrp > 0 && offer > mrp;
   return { netPriceRupees, savingsRupees, isOfferExceedingMrp, hasAnyPrice };
 }

@@ -52,13 +52,11 @@ export class ImportExportClient {
     return `/api/v1/admin/imports/batches/${batchId}/errors/export`;
   }
 
-  public async exportProducts(options: ExportProductsQuery): Promise<string> {
-    const res = await fetch('/api/v1/admin/exports/products', {
+  public exportProducts(options: ExportProductsQuery): Promise<string> {
+    return this.executor.request<string>('/api/v1/admin/exports/products', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { Accept: 'text/csv', 'Content-Type': 'application/json' },
       body: JSON.stringify(options),
     });
-    if (!res.ok) throw new Error(`Export failed with status ${res.status}`);
-    return res.text();
   }
 }

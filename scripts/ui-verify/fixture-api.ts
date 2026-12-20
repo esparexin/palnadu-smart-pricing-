@@ -1,16 +1,19 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import {
+  FIXTURE_ADMIN_PRODUCTS,
   FIXTURE_ADMIN_USER,
   FIXTURE_BRANDS,
   FIXTURE_CATEGORIES,
   FIXTURE_GUEST_PROFILE,
   FIXTURE_GUEST_QUOTATIONS,
+  FIXTURE_MODELS,
   FIXTURE_PUBLIC_PRODUCTS,
   FIXTURE_PUBLIC_SHOP,
   FIXTURE_QUOTATION_METRICS,
   FIXTURE_QUOTATIONS,
   FIXTURE_QUOTE_ID,
   FIXTURE_SHOP,
+  FIXTURE_UNITS,
 } from './fixtures.ts';
 
 const NOW = '2026-12-20T00:00:00.000Z';
@@ -78,22 +81,15 @@ const ADMIN_STATIC_ROUTES: Record<string, unknown> = {
     items: [{ ...FIXTURE_SHOP, membership: { role: 'owner', status: 'active' } }],
   },
   '/api/v1/admin/brands': { items: FIXTURE_BRANDS, total: FIXTURE_BRANDS.length },
-  '/api/v1/admin/categories': FIXTURE_CATEGORIES,
+  '/api/v1/admin/categories': { items: FIXTURE_CATEGORIES, total: FIXTURE_CATEGORIES.length },
+  '/api/v1/admin/master-data/units': { items: FIXTURE_UNITS, total: FIXTURE_UNITS.length },
+  '/api/v1/admin/master-data/models': { items: FIXTURE_MODELS, total: FIXTURE_MODELS.length },
   '/api/v1/admin/products': {
-    items: FIXTURE_PUBLIC_PRODUCTS.map((p) => ({
-      ...p,
-      status: 'published',
-      mrpPaise: 250000,
-      offerPricePaise: 240000,
-      discountType: 'none',
-      discountValue: 0,
-      variantCount: p.variants.length,
-      createdAt: NOW,
-      updatedAt: NOW,
-    })),
-    total: FIXTURE_PUBLIC_PRODUCTS.length,
+    items: FIXTURE_ADMIN_PRODUCTS,
+    total: FIXTURE_ADMIN_PRODUCTS.length,
   },
   '/api/v1/admin/quotations': { items: FIXTURE_QUOTATIONS, total: FIXTURE_QUOTATIONS.length },
+  [`/api/v1/admin/quotations/${FIXTURE_QUOTE_ID}`]: FIXTURE_QUOTATIONS[0],
   '/api/v1/admin/quotations/metrics': FIXTURE_QUOTATION_METRICS,
   '/api/v1/admin/settings/company': FIXTURE_PUBLIC_SHOP,
 };

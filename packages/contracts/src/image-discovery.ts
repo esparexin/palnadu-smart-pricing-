@@ -58,3 +58,15 @@ export const ApproveCandidateRequestSchema = z
   })
   .strict();
 export type ApproveCandidateRequest = z.infer<typeof ApproveCandidateRequestSchema>;
+
+export const MediaUploadResponseSchema = z
+  .object({
+    url: z.string().min(1),
+    key: z.string().min(1),
+    size: z.number().int().nonnegative(),
+    width: z.number().int().positive(),
+    height: z.number().int().positive(),
+    contentType: z.string().min(1),
+  })
+  .strict();
+export type MediaUploadResponse = z.infer<typeof MediaUploadResponseSchema>;

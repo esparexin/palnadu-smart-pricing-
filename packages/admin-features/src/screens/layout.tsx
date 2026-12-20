@@ -83,7 +83,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
         {/* Desktop Sidebar */}
         <aside className="hidden lg:block w-64 shrink-0 border-r border-line bg-surface-card p-4">
           <div className="sticky top-20">
-            <h2 className="mb-3 px-3 font-semibold text-xs text-slate-400 uppercase tracking-wider">
+            <h2 className="mb-3 px-3 font-semibold text-xs text-ink-muted uppercase tracking-wider">
               Management
             </h2>
             <AdminNav />

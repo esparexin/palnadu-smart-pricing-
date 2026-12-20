@@ -1,6 +1,5 @@
 import type { FastifyPluginAsync } from 'fastify';
-import { z } from 'zod';
-import { SlugSchema } from '@palnadu/contracts';
+import { IdParamSchema, PublicShopQuerySchema } from '@palnadu/contracts';
 import {
   findGuestQuotationById,
   isQuotationIssued,
@@ -10,16 +9,13 @@ import {
 import { errorResponse } from '../auth/auth.guards.js';
 import { requirePublicGuestContext, setPrivateGuestHeaders } from './guest-session.helpers.js';
 
-export const GuestIdParamSchema = z.object({ id: z.string().uuid() }).strict();
-export const PublicShopQuerySchema = z.object({ shopSlug: SlugSchema.optional() }).strict();
-
 export const guestQuotationPdfRoutes: FastifyPluginAsync<{ database: DatabaseClient }> = async (
   rawApp,
   { database },
 ) => {
   rawApp.get('/guest/quotations/:id/pdf', async (request, reply) => {
     setPrivateGuestHeaders(reply);
-    const parsedParams = GuestIdParamSchema.safeParse(request.params);
+    const parsedParams = IdParamSchema.safeParse(request.params);
     if (!parsedParams.success) {
       return reply
         .status(400)

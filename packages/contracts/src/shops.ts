@@ -61,6 +61,9 @@ export const ShopSlugSchema = SlugSchema.refine((val) => !isReservedShopSlug(val
   message: 'This shop URL slug is reserved and cannot be used',
 });
 
+export const PublicShopQuerySchema = z.object({ shopSlug: SlugSchema.optional() }).strict();
+export type PublicShopQuery = z.infer<typeof PublicShopQuerySchema>;
+
 export const ShopStatusSchema = z.enum(['active', 'suspended']);
 export const ShopMembershipRoleSchema = z.enum(['owner', 'operator', 'viewer']);
 export const ShopMembershipStatusSchema = z.enum(['active', 'suspended']);

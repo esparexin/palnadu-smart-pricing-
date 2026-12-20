@@ -1,5 +1,6 @@
 import React from 'react';
 import type { Metadata, MetadataRoute } from 'next';
+import { createPublicServerRequestExecutor } from '@palnadu/api-client/request';
 import { StorefrontClient } from '@palnadu/api-client/storefront-client';
 import {
   PublicShopListResponseSchema,
@@ -43,20 +44,13 @@ export async function readPublicShops(): Promise<{
   shops: PublicShopSummary[];
   unavailable: boolean;
 }> {
-  const base =
-    process.env.API_INTERNAL_URL || process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:3001';
-  const client = new StorefrontClient({
-    async request<T>(endpoint: string): Promise<T> {
-      const response = await fetch(base.replace(/\/$/, '') + endpoint, {
-        next: { revalidate: 30, tags: ['catalogue'] },
-        credentials: 'omit',
-        redirect: 'error',
-        signal: AbortSignal.timeout(2000),
-      });
-      if (!response.ok) throw new Error('Public shop directory unavailable');
-      return response.json();
-    },
-  });
+  const client = new StorefrontClient(
+    createPublicServerRequestExecutor({
+      revalidate: 30,
+      tags: ['catalogue'],
+      unavailableMessage: 'Public shop directory unavailable',
+    }),
+  );
 
   try {
     const res = PublicShopListResponseSchema.parse(await client.listPublicShops());

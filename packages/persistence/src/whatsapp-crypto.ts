@@ -10,10 +10,23 @@ const ALGORITHM = 'aes-256-gcm';
 const IV_LENGTH = 12;
 const DEFAULT_FALLBACK_KEY = 'palnadu-smart-pricing-secret-32b!'; // 32 bytes
 
+let configuredKey: string | undefined;
+let configuredNodeEnv: string | undefined;
+
+export function configureWhatsAppCrypto(options: { key?: string; nodeEnv?: string }): void {
+  configuredKey = options.key;
+  configuredNodeEnv = options.nodeEnv;
+}
+
 function resolveKey(customKey?: string): Buffer {
-  const source = customKey || process.env.SESSION_SECRET || process.env.ENCRYPTION_KEY;
+  const ambientKey =
+    configuredNodeEnv === undefined
+      ? process.env.SESSION_SECRET || process.env.ENCRYPTION_KEY
+      : undefined;
+  const source = customKey || configuredKey || ambientKey;
+  const nodeEnv = configuredNodeEnv ?? process.env.NODE_ENV;
   if (!source) {
-    if (process.env.NODE_ENV === 'production') {
+    if (nodeEnv === 'production') {
       throw new Error(
         'WhatsApp encryption key is not configured. Set SESSION_SECRET or ENCRYPTION_KEY in production.',
       );

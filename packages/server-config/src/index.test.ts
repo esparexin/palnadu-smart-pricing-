@@ -243,4 +243,19 @@ describe('parseServerConfig', () => {
     });
     expect(cfg.whatsappAutoDispatchEnabled).toBe(false);
   });
+
+  it('parses optional ENCRYPTION_KEY, STOREFRONT_REVALIDATE_URL, REVALIDATE_SECRET, and PUBLIC_APP_URL', () => {
+    const cfg = parseServerConfig({
+      DATABASE_URL: 'postgres://user:pass@localhost:5432/c',
+      PUBLIC_APP_URL: 'https://smartquote.example.com/',
+      ENCRYPTION_KEY: 'custom-encryption-key',
+      STOREFRONT_REVALIDATE_URL: 'https://storefront.example.com/api/revalidate',
+      REVALIDATE_SECRET: 'revalidate-secret',
+    });
+    expect(cfg.hasExplicitPublicAppUrl).toBe(true);
+    expect(cfg.publicAppUrl).toBe('https://smartquote.example.com');
+    expect(cfg.encryptionKey).toBe('custom-encryption-key');
+    expect(cfg.storefrontRevalidateUrl).toBe('https://storefront.example.com/api/revalidate');
+    expect(cfg.revalidateSecret).toBe('revalidate-secret');
+  });
 });
