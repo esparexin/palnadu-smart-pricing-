@@ -54,12 +54,12 @@ export function BasketSuccessView({
         )}
       </div>
 
-      <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-left">
-        <p className="text-xs font-medium text-slate-500">Reference</p>
-        <p className="mt-0.5 select-all font-mono text-lg font-bold text-blue-600 sm:text-xl">
+      <div className="rounded-lg border border-line bg-surface p-4 text-left">
+        <p className="text-xs font-medium text-ink-muted">Reference</p>
+        <p className="mt-0.5 select-all font-mono text-lg font-bold text-accent sm:text-xl">
           {referenceNumber}
         </p>
-        <p className="mt-1 text-xs text-slate-500">{formattedDate}</p>
+        <p className="mt-1 text-xs text-ink-muted">{formattedDate}</p>
       </div>
 
       {deliveryStatus === 'failed' && (
@@ -79,13 +79,13 @@ export function BasketSuccessView({
         <button
           type="button"
           onClick={onNewEnquiry}
-          className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-line bg-surface-card px-4 py-2 text-sm font-semibold text-ink hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus"
         >
           New Request
         </button>
         <Link
           href={href('/')}
-          className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+          className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-line bg-surface-card px-5 py-2 text-sm font-semibold text-ink hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus"
         >
           Browse Products
         </Link>

@@ -26,11 +26,11 @@ export function ImportPreviewSection({
   const pageRows = preview.previewRows.slice(start, start + 10);
 
   return (
-    <div className="space-y-6 rounded-lg border border-neutral-200 bg-white p-6 shadow-sm">
+    <div className="space-y-6 rounded-lg border border-line bg-surface-card p-6 shadow-sm">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-xl font-bold text-neutral-900">Import Preview</h2>
-          <p className="text-sm text-neutral-600">
+          <h2 className="text-xl font-bold text-ink">Import Preview</h2>
+          <p className="text-sm text-ink-muted">
             Mode: <span className="font-semibold">{preview.mode}</span> | Total: {preview.totalRows}{' '}
             rows
           </p>
@@ -48,9 +48,9 @@ export function ImportPreviewSection({
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-lg bg-neutral-50 p-4 border border-neutral-200">
-          <p className="text-xs font-medium uppercase text-neutral-500">Total Rows</p>
-          <p className="mt-1 text-2xl font-bold text-neutral-900">{preview.totalRows}</p>
+        <div className="rounded-lg bg-surface p-4 border border-line">
+          <p className="text-xs font-medium uppercase text-ink-muted">Total Rows</p>
+          <p className="mt-1 text-2xl font-bold text-ink">{preview.totalRows}</p>
         </div>
         <div className="rounded-lg bg-green-50 p-4 border border-green-200">
           <p className="text-xs font-medium uppercase text-green-700">Valid Rows</p>
@@ -82,7 +82,7 @@ export function ImportPreviewSection({
       )}
 
       <div>
-        <h3 className="mb-2 text-sm font-semibold text-neutral-900">
+        <h3 className="mb-2 text-sm font-semibold text-ink">
           Preview · {start + 1}–{Math.min(start + 10, preview.totalRows)} of {preview.totalRows}
         </h3>
         <ImportPreviewRows rows={pageRows} />
@@ -90,7 +90,7 @@ export function ImportPreviewSection({
           <div className="mt-3 flex justify-between">
             <button
               type="button"
-              className="min-h-[44px] rounded border border-neutral-200 px-3 text-xs font-medium disabled:opacity-50"
+              className="min-h-[44px] rounded border border-line px-3 text-xs font-medium text-ink disabled:opacity-50"
               disabled={page === 0}
               onClick={() => setPage(page - 1)}
             >
@@ -98,7 +98,7 @@ export function ImportPreviewSection({
             </button>
             <button
               type="button"
-              className="min-h-[44px] rounded border border-neutral-200 px-3 text-xs font-medium disabled:opacity-50"
+              className="min-h-[44px] rounded border border-line px-3 text-xs font-medium text-ink disabled:opacity-50"
               disabled={start + 10 >= preview.previewRows.length}
               onClick={() => setPage(page + 1)}
             >

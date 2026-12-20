@@ -52,10 +52,8 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
               aria-label={`View image ${idx + 1} of ${images.length}`}
               aria-pressed={selectedIndex === idx}
               onClick={() => setSelectedIndex(idx)}
-              className={`relative h-14 w-14 min-h-[44px] min-w-[44px] shrink-0 overflow-hidden rounded-lg border-2 bg-white p-1 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
-                selectedIndex === idx
-                  ? 'border-blue-600'
-                  : 'border-slate-200 opacity-75 hover:opacity-100'
+              className={`relative h-14 w-14 min-h-[44px] min-w-[44px] shrink-0 overflow-hidden rounded-lg border-2 bg-surface-card p-1 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus ${
+                selectedIndex === idx ? 'border-accent' : 'border-line opacity-75 hover:opacity-100'
               }`}
             >
               <CatalogueImage

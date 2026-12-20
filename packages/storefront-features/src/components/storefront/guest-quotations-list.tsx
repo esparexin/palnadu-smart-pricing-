@@ -27,7 +27,7 @@ export function GuestQuotationsList({
           >
             <div className="flex items-start justify-between gap-2">
               <div>
-                <div className="font-mono text-sm font-bold text-blue-600">{q.referenceNumber}</div>
+                <div className="font-mono text-sm font-bold text-accent">{q.referenceNumber}</div>
                 <div className="text-xs text-slate-500">
                   {formatDateDisplay(q.createdAt)} · {q.requestedItems.length}{' '}
                   {q.requestedItems.length === 1 ? 'item' : 'items'}
@@ -78,9 +78,7 @@ export function GuestQuotationsList({
           <tbody className="divide-y divide-slate-200">
             {quotations.map((q) => (
               <tr key={q.id} className="hover:bg-slate-50">
-                <td className="px-4 py-2.5 font-mono font-bold text-blue-600">
-                  {q.referenceNumber}
-                </td>
+                <td className="px-4 py-2.5 font-mono font-bold text-accent">{q.referenceNumber}</td>
                 <td className="px-4 py-2.5 text-xs text-slate-500">
                   {formatDateDisplay(q.createdAt)}
                 </td>

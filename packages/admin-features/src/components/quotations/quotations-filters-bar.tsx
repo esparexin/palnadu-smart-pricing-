@@ -33,10 +33,10 @@ export function QuotationsFiltersBar({
             key={filter.value}
             type="button"
             onClick={() => onStatusChange(filter.value)}
-            className={`touch-target rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+            className={`touch-target rounded-lg px-3 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus ${
               selectedStatus === filter.value
-                ? 'bg-blue-600 text-white shadow-sm'
-                : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50'
+                ? 'bg-accent text-white shadow-sm'
+                : 'bg-surface-card text-ink border border-line hover:bg-surface'
             }`}
           >
             {filter.label}
@@ -51,7 +51,7 @@ export function QuotationsFiltersBar({
           value={searchQuery}
           onChange={(e) => onSearchQueryChange(e.target.value)}
           placeholder="Search reference or customer..."
-          className="flex-1 rounded-lg border border-line bg-surface-card px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent min-h-[44px]"
+          className="flex-1 rounded-lg border border-line bg-surface-card px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent-focus min-h-[44px]"
         />
         <button
           type="submit"

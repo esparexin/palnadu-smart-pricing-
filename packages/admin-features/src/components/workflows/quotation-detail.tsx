@@ -15,13 +15,16 @@ import { useQuotationDetailState } from './quotation-detail-state';
 
 export default function QuotationDetailWorkflow({
   id,
+  headingLevel = 'h1',
   onClose,
   onSaved,
 }: {
   id: string;
+  headingLevel?: 'h1' | 'h2';
   onClose?: () => void;
   onSaved?: (quotation: AdminQuotationDetail) => void;
 }) {
+  const Heading = headingLevel;
   const [activeTab, setActiveTab] = useState<'review' | 'document'>('review');
   const state = useQuotationDetailState(id, onSaved);
 
@@ -55,9 +58,9 @@ export default function QuotationDetailWorkflow({
               {quotation.referenceNumber}
             </span>
           </nav>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          <Heading className="text-2xl font-bold tracking-tight text-ink">
             Quotation {quotation.referenceNumber}
-          </h1>
+          </Heading>
         </div>
 
         <div

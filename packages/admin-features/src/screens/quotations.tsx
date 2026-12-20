@@ -168,6 +168,7 @@ export default function AdminQuotationsPage() {
           <QuotationDetailWorkflow
             key={workflow}
             id={workflow}
+            headingLevel="h2"
             onClose={() => setWorkflow(null)}
             onSaved={(updated) =>
               setQuotations((items) =>

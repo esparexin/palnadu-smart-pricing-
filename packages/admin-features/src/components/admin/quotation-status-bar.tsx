@@ -23,17 +23,17 @@ const STATUS_ACTIONS: ReadonlyArray<{
   {
     target: 'draft',
     label: 'Move to Draft',
-    className: 'border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100',
+    className: 'border border-line bg-surface text-ink hover:bg-slate-100',
   },
   {
     target: 'issued',
     label: 'Issue Quotation',
-    className: 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm',
+    className: 'bg-accent text-white hover:bg-accent-hover shadow-sm',
   },
   {
     target: 'delivered',
     label: 'Mark Delivered',
-    className: 'bg-accent text-white hover:bg-accent-hover shadow-sm',
+    className: 'bg-slate-900 text-white hover:bg-slate-800 shadow-sm',
   },
   {
     target: 'rejected',
@@ -98,7 +98,7 @@ export function QuotationStatusBar({
                 type="button"
                 disabled={actionLoading}
                 onClick={onRetryDelivery}
-                className="touch-target rounded-lg border border-blue-300 bg-blue-50 px-3.5 py-2 text-xs font-semibold text-blue-700 shadow-sm hover:bg-blue-100 disabled:opacity-50"
+                className="touch-target rounded-lg border border-accent/30 bg-accent-soft px-3.5 py-2 text-xs font-semibold text-accent shadow-sm hover:bg-accent/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus disabled:opacity-50"
               >
                 Retry WhatsApp Delivery
               </button>

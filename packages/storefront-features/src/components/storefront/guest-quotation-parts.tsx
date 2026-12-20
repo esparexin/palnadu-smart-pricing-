@@ -27,7 +27,7 @@ export function QuotationRowActions({
       <button
         type="button"
         onClick={onSelect}
-        className={`inline-flex min-h-[44px] items-center justify-center rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50 ${mobile ? 'flex-1 py-2' : 'py-1.5'}`}
+        className={`inline-flex min-h-[44px] items-center justify-center rounded-lg border border-line bg-surface-card px-3 text-xs font-semibold text-ink hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus ${mobile ? 'flex-1 py-2' : 'py-1.5'}`}
       >
         {q.issuedDocument ? 'View / Print' : 'Details'}
       </button>
@@ -36,7 +36,7 @@ export function QuotationRowActions({
           <a
             href={pdfUrl}
             download={`Quotation-${q.referenceNumber}.pdf`}
-            className={`inline-flex min-h-[44px] items-center justify-center rounded-lg bg-blue-600 px-3 text-xs font-semibold text-white hover:bg-blue-700 ${mobile ? 'py-2' : 'py-1.5'}`}
+            className={`inline-flex min-h-[44px] items-center justify-center rounded-lg bg-accent px-3 text-xs font-semibold text-white hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus ${mobile ? 'py-2' : 'py-1.5'}`}
           >
             PDF
           </a>
@@ -44,7 +44,7 @@ export function QuotationRowActions({
             type="button"
             disabled={isSharing}
             onClick={onShare}
-            className={`inline-flex min-h-[44px] items-center justify-center rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50 ${mobile ? 'py-2' : 'py-1.5'}`}
+            className={`inline-flex min-h-[44px] items-center justify-center rounded-lg border border-line bg-surface-card px-3 text-xs font-semibold text-ink hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus disabled:opacity-50 ${mobile ? 'py-2' : 'py-1.5'}`}
           >
             {isSharing ? 'Sharing...' : 'Share'}
           </button>

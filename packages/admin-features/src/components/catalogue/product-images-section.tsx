@@ -39,7 +39,7 @@ export function ProductImagesSection({
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
         <div>
           <div className="flex items-center gap-2">
-            <h3 className="font-semibold text-base text-slate-900">Product Media &amp; Images</h3>
+            <h2 className="font-semibold text-base text-slate-900">Product Media &amp; Images</h2>
             <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
               {images.length} of {PRODUCT_IMAGE_LIMITS.MAX_PER_PRODUCT} images
             </span>

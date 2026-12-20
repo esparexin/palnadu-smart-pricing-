@@ -47,7 +47,7 @@ export function ProductVariantsSection({
     <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="flex items-center justify-between border-b border-slate-100 pb-3">
         <div>
-          <h3 className="font-semibold text-base text-slate-900">Product Variants</h3>
+          <h2 className="font-semibold text-base text-slate-900">Product Variants</h2>
           <p className="text-xs text-slate-500">Define SKU models and variant attribute options.</p>
         </div>
         {!isAdding && (

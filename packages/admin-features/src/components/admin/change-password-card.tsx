@@ -139,7 +139,7 @@ export function ChangePasswordCard() {
           <button
             type="submit"
             disabled={submitting}
-            className="touch-target inline-flex w-full items-center justify-center rounded-md bg-emerald-700 px-5 py-2.5 font-semibold text-sm text-white shadow-sm hover:bg-emerald-800 disabled:opacity-60 sm:w-auto"
+            className="touch-target inline-flex w-full items-center justify-center rounded-md bg-accent px-5 py-2.5 font-semibold text-sm text-white shadow-sm hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus disabled:opacity-60 sm:w-auto"
           >
             {submitting ? 'Updating...' : ui.button}
           </button>

@@ -49,9 +49,10 @@ export function QuotationDocument({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between print:hidden rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
         <div>
           <h2 className="text-sm font-bold text-slate-900">Quotation Document Preview</h2>
-          <p className="text-xs text-slate-500">
-            Official printable document using{' '}
-            {quotation.companySnapshot ? 'persisted issued snapshot' : 'live company profile'}.
+          <p className="text-xs text-ink-muted">
+            {quotation.companySnapshot
+              ? 'Official shop-issued quotation document.'
+              : 'Printable quotation document using current shop profile.'}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
