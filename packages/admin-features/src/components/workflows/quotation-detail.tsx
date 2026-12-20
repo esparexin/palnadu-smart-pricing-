@@ -5,6 +5,7 @@ import Link from 'next/link';
 import type { AdminQuotationDetail } from '@palnadu/contracts';
 import { ErrorState } from '@palnadu/ui/error-state';
 import { LoadingState } from '@palnadu/ui/loading-state';
+import { TabList } from '@palnadu/ui/tablist';
 import { QuotationDocument } from '../admin/quotation-document';
 import { QuotationItemsTable } from '../admin/quotation-items-table';
 import { QuotationOverviewCard } from '../admin/quotation-overview-card';
@@ -15,13 +16,16 @@ import { useQuotationDetailState } from './quotation-detail-state';
 
 export default function QuotationDetailWorkflow({
   id,
+  headingLevel = 'h1',
   onClose,
   onSaved,
 }: {
   id: string;
+  headingLevel?: 'h1' | 'h2';
   onClose?: () => void;
   onSaved?: (quotation: AdminQuotationDetail) => void;
 }) {
+  const Heading = headingLevel;
   const [activeTab, setActiveTab] = useState<'review' | 'document'>('review');
   const state = useQuotationDetailState(id, onSaved);
 
@@ -55,35 +59,21 @@ export default function QuotationDetailWorkflow({
               {quotation.referenceNumber}
             </span>
           </nav>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          <Heading className="text-2xl font-bold tracking-tight text-ink">
             Quotation {quotation.referenceNumber}
-          </h1>
+          </Heading>
         </div>
 
-        <div className="flex rounded-lg border border-slate-200 bg-white p-1 shadow-sm">
-          <button
-            type="button"
-            onClick={() => setActiveTab('review')}
-            className={`touch-target rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
-              activeTab === 'review'
-                ? 'bg-blue-600 text-white shadow-sm'
-                : 'text-slate-700 hover:bg-slate-50'
-            }`}
-          >
-            Commercial Review
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('document')}
-            className={`touch-target rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
-              activeTab === 'document'
-                ? 'bg-blue-600 text-white shadow-sm'
-                : 'text-slate-700 hover:bg-slate-50'
-            }`}
-          >
-            Printable Document
-          </button>
-        </div>
+        <TabList
+          ariaLabel="Quotation view"
+          tabs={[
+            { id: 'review', label: 'Commercial Review' },
+            { id: 'document', label: 'Printable Document' },
+          ]}
+          activeId={activeTab}
+          onSelect={setActiveTab}
+          className="flex rounded-lg border border-line bg-surface-card p-1 shadow-sm"
+        />
       </div>
 
       {activeTab === 'document' ? (

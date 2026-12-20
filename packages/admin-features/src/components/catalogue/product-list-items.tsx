@@ -29,7 +29,7 @@ export function ProductMobileCard({
           >
             {p.name}
           </Link>
-          <div className="mt-0.5 font-mono text-xs text-slate-500 break-all">
+          <div className="mt-0.5 font-mono text-xs text-slate-500 break-words">
             {p.model ? `${p.model} · ` : ''}
             {p.slug}
           </div>

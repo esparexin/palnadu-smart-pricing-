@@ -25,7 +25,7 @@ export function ProductRelationshipsSection({
     <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
       <div className="flex items-center justify-between border-b border-slate-100 pb-3">
         <div>
-          <h3 className="font-semibold text-base text-slate-900">Curated Product Relationships</h3>
+          <h2 className="font-semibold text-base text-slate-900">Curated Product Relationships</h2>
           <p className="text-xs text-slate-500">
             Link complementary or related items (e.g. CCTV camera with junction box or mount).
           </p>
@@ -70,7 +70,7 @@ export function ProductRelationshipsSection({
       )}
 
       {relationships.length === 0 && !s.isAdding ? (
-        <p className="text-xs text-slate-400 italic">No curated relationships established.</p>
+        <p className="text-xs text-ink-muted italic">No curated relationships established.</p>
       ) : (
         <div className="divide-y divide-slate-100">
           {relationships.map((rel) => (

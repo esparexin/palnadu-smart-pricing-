@@ -56,7 +56,7 @@ export function TemplateNewAttributeBox({
           type="button"
           disabled={disabled || busy}
           onClick={onCreate}
-          className="touch-target rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+          className="touch-target rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-hover disabled:opacity-50"
         >
           {busy ? 'Creating...' : 'Create & Add Field'}
         </button>
@@ -101,7 +101,7 @@ export function TemplateCategoryPicker({
                 className="h-4 w-4 rounded border-slate-300 text-emerald-600"
               />
               <span className="font-medium text-slate-800">{category.name}</span>
-              {parentName && <span className="text-xs text-slate-400">({parentName})</span>}
+              {parentName && <span className="text-xs text-ink-muted">({parentName})</span>}
             </span>
             <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] capitalize text-slate-500">
               {category.scope}

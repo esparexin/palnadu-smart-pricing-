@@ -29,19 +29,16 @@ function getStatusBadge(status: QuotationStatus) {
   }
 }
 
-function handleRowKeyDown(e: React.KeyboardEvent, onSelect: () => void) {
-  if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
-    e.preventDefault();
-    onSelect();
-  }
-}
-
 function handleReviewClick(e: React.MouseEvent, onSelect: () => void) {
   e.stopPropagation();
   if (!e.metaKey && !e.ctrlKey && !e.shiftKey) {
     e.preventDefault();
     onSelect();
   }
+}
+
+function itemCountLabel(count: number): string {
+  return `${count} ${count === 1 ? 'item' : 'items'}`;
 }
 
 export function QuotationMobileCard({
@@ -52,14 +49,7 @@ export function QuotationMobileCard({
   onSelect: () => void;
 }) {
   return (
-    <div
-      onClick={onSelect}
-      onKeyDown={(e) => handleRowKeyDown(e, onSelect)}
-      tabIndex={0}
-      role="button"
-      aria-label={`Review quotation ${q.referenceNumber}`}
-      className="rounded-xl border border-line bg-surface-card p-4 space-y-2.5"
-    >
+    <div className="rounded-xl border border-line bg-surface-card p-4 space-y-2.5">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="font-mono text-sm font-bold text-accent">{q.referenceNumber}</div>
@@ -71,19 +61,17 @@ export function QuotationMobileCard({
           {q.status}
         </span>
       </div>
-      <div className="flex items-center justify-between text-xs text-slate-500 border-t border-slate-100 pt-2">
+      <div className="flex items-center justify-between text-xs text-ink-muted border-t border-line pt-2">
         <span>
-          {q.items.length} items · {formatDateDisplay(q.createdAt)}
+          {itemCountLabel(q.items.length)} · {formatDateDisplay(q.createdAt)}
         </span>
-        <span className="font-mono font-bold text-slate-900">
-          {formatCurrency(q.grandTotalPaise)}
-        </span>
+        <span className="font-mono font-bold text-ink">{formatCurrency(q.grandTotalPaise)}</span>
       </div>
-      <div className="flex justify-end" onClick={(e) => e.stopPropagation()}>
+      <div className="flex justify-end">
         <Link
           href={`/admin/quotations/${q.id}`}
           onClick={(e) => handleReviewClick(e, onSelect)}
-          className="touch-target inline-flex items-center justify-center rounded-lg border border-slate-300 bg-surface-card px-3.5 py-1.5 text-xs font-semibold text-ink hover:bg-surface"
+          className="touch-target inline-flex items-center justify-center rounded-lg border border-line bg-surface-card px-3.5 py-1.5 text-xs font-semibold text-ink hover:bg-surface"
         >
           Review
         </Link>
@@ -100,15 +88,8 @@ export function QuotationTableRow({
   onSelect: () => void;
 }) {
   return (
-    <tr
-      onClick={onSelect}
-      onKeyDown={(e) => handleRowKeyDown(e, onSelect)}
-      tabIndex={0}
-      role="button"
-      aria-label={`Review quotation ${q.referenceNumber}`}
-      className="hover:bg-slate-50 transition cursor-pointer focus-visible:outline-none focus-visible:bg-slate-100 focus-visible:ring-2 focus-visible:ring-blue-500"
-    >
-      <td className="px-4 py-3 font-mono font-bold text-blue-600">
+    <tr className="hover:bg-surface transition">
+      <td className="px-4 py-3 font-mono font-bold text-accent">
         <Link
           href={`/admin/quotations/${q.id}`}
           onClick={(e) => handleReviewClick(e, onSelect)}
@@ -117,8 +98,8 @@ export function QuotationTableRow({
           {q.referenceNumber}
         </Link>
       </td>
-      <td className="px-4 py-3 font-medium text-slate-900 break-words">{q.customerName}</td>
-      <td className="px-4 py-3 text-xs text-slate-500 break-all">
+      <td className="px-4 py-3 font-medium text-ink break-words">{q.customerName}</td>
+      <td className="px-4 py-3 text-xs text-ink-muted break-all">
         {q.customerPhone || q.customerEmail || '—'}
       </td>
       <td className="px-4 py-3">
@@ -128,18 +109,20 @@ export function QuotationTableRow({
           {q.status}
         </span>
       </td>
-      <td className="px-4 py-3 text-xs text-slate-600 whitespace-nowrap">{q.items.length} items</td>
-      <td className="px-4 py-3 text-right font-mono font-semibold text-slate-900 whitespace-nowrap">
+      <td className="px-4 py-3 text-xs text-ink-muted whitespace-nowrap">
+        {itemCountLabel(q.items.length)}
+      </td>
+      <td className="px-4 py-3 text-right font-mono font-semibold text-ink whitespace-nowrap">
         {formatCurrency(q.grandTotalPaise)}
       </td>
-      <td className="px-4 py-3 text-right text-xs text-slate-500 whitespace-nowrap">
+      <td className="px-4 py-3 text-right text-xs text-ink-muted whitespace-nowrap">
         {formatDateDisplay(q.createdAt)}
       </td>
-      <td className="px-4 py-3 text-right" onClick={(e) => e.stopPropagation()}>
+      <td className="px-4 py-3 text-right">
         <Link
           href={`/admin/quotations/${q.id}`}
           onClick={(e) => handleReviewClick(e, onSelect)}
-          className="touch-target inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
+          className="touch-target inline-flex items-center justify-center rounded-lg border border-line bg-surface-card px-3 py-1.5 text-xs font-semibold text-ink shadow-sm hover:bg-surface"
         >
           Review
         </Link>

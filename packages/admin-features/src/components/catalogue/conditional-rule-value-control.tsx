@@ -39,9 +39,7 @@ export function RuleValueControl({
               disabled={disabled}
               onClick={() => toggle(opt.value)}
               className={`rounded px-2 py-1 text-[11px] font-medium ${
-                active
-                  ? 'bg-emerald-600 text-white'
-                  : 'border border-slate-300 bg-white text-slate-700'
+                active ? 'bg-accent text-white' : 'border border-slate-300 bg-white text-slate-700'
               }`}
             >
               {active ? '✓ ' : ''}

@@ -121,7 +121,7 @@ export function BasketSubmissionForm({
       <button
         type="submit"
         disabled={isSubmitting || items.length === 0}
-        className={`${showMobileSubmit ? 'inline-flex' : 'hidden md:inline-flex'} min-h-[44px] w-full items-center justify-center rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:bg-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500`}
+        className={`${showMobileSubmit ? 'inline-flex' : 'hidden md:inline-flex'} min-h-[44px] w-full items-center justify-center rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover disabled:bg-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus`}
       >
         {isSubmitting ? 'Sending...' : 'Request Quote'}
       </button>

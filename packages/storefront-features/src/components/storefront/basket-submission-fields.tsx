@@ -70,7 +70,10 @@ export function BasketConsentFields({
           <span className="leading-snug text-slate-700">
             I agree to the{' '}
             <strong className="font-semibold text-slate-900">Terms and Conditions</strong> for this
-            quote request. <span className="text-red-500">*</span>
+            quote request.{' '}
+            <span className="text-red-600" aria-hidden="true">
+              *
+            </span>
           </span>
         </label>
         <FieldError id="terms-acceptance-error" error={termsError} />

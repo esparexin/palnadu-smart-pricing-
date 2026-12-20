@@ -2,13 +2,10 @@ import React from 'react';
 
 export function fieldInputClass(
   hasError: boolean,
-  accent: 'emerald' | 'blue' = 'emerald',
+  _accent: 'emerald' | 'blue' = 'emerald',
   extra = '',
 ): string {
-  const focusStyle =
-    accent === 'blue'
-      ? 'border-line focus:border-blue-600 focus:ring-blue-600'
-      : 'border-line focus:border-accent focus:ring-accent';
+  const focusStyle = 'border-line focus:border-accent focus:ring-accent-focus';
   const errorStyle = 'border-red-500 bg-red-50/40 focus:border-red-600 focus:ring-red-600';
 
   return `block w-full rounded-lg border px-3 py-2 text-sm text-ink focus:outline-none focus:ring-1 disabled:cursor-not-allowed disabled:bg-surface disabled:text-ink-muted read-only:bg-surface min-h-[44px] ${

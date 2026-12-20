@@ -23,16 +23,19 @@ export interface CompanyIdentityFieldsProps {
 }
 
 const INPUT_CLASS =
-  'mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 min-h-[44px]';
+  'mt-1 block w-full rounded-lg border border-line bg-surface-card px-3 py-2 text-sm text-ink shadow-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent-focus min-h-[44px]';
 
 export function CompanyIdentityFields(props: CompanyIdentityFieldsProps) {
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
-      <h2 className="text-base font-bold text-slate-900">Organization Identity</h2>
+    <section className="rounded-xl border border-line bg-surface-card p-5 shadow-sm space-y-4">
+      <h2 className="text-base font-bold text-ink">Organization Identity</h2>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="companyName" className="block text-xs font-semibold text-slate-700">
-            Company Legal Name <span className="text-red-500">*</span>
+            Company Legal Name{' '}
+            <span className="text-red-600" aria-hidden="true">
+              *
+            </span>
           </label>
           <input
             id="companyName"
@@ -67,7 +70,7 @@ export function CompanyIdentityFields(props: CompanyIdentityFieldsProps) {
           rows={2}
           value={props.registeredAddress}
           onChange={(e) => props.setRegisteredAddress(e.target.value)}
-          className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+          className="mt-1 block w-full rounded-lg border border-line bg-surface-card px-3 py-2 text-sm text-ink shadow-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent-focus"
         />
       </div>
 

@@ -65,6 +65,12 @@ export function GuestProfileCard({ profile, onProfileChange }: GuestProfileCardP
       onProfileChange(updated);
       setExpanded(false);
       notify({ type: 'success', message: 'Contact details saved.' });
+    } catch (err) {
+      notify({
+        type: 'error',
+        message:
+          err instanceof Error ? err.message : 'Unable to save contact details. Please try again.',
+      });
     } finally {
       setSaving(false);
     }

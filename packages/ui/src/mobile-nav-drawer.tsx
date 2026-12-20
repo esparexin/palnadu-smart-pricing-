@@ -25,6 +25,7 @@ export function MobileNavDrawer({
   children,
 }: MobileNavDrawerProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
   const titleId = useId();
 
   useEffect(() => {
@@ -32,9 +33,17 @@ export function MobileNavDrawer({
     if (!dialog) return;
 
     if (open && !dialog.open) {
+      if (document.activeElement instanceof HTMLElement) {
+        previousFocusRef.current = document.activeElement;
+      }
       dialog.showModal();
     } else if (!open && dialog.open) {
       dialog.close();
+      const prev = previousFocusRef.current;
+      previousFocusRef.current = null;
+      if (prev && prev.isConnected) {
+        prev.focus({ preventScroll: true });
+      }
     }
   }, [open]);
 
@@ -53,19 +62,19 @@ export function MobileNavDrawer({
           onClose();
         }
       }}
-      className="sq-drawer fixed inset-0 m-0 h-[100dvh] max-h-none w-full max-w-none border-0 bg-transparent p-0 text-slate-900"
+      className="sq-drawer fixed inset-0 m-0 h-[100dvh] max-h-none w-full max-w-none border-0 bg-transparent p-0 text-ink"
     >
       <div className={`flex h-full w-full ${side === 'left' ? 'justify-start' : 'justify-end'}`}>
-        <div className="sq-drawer-panel flex h-full w-[min(20rem,85dvw)] flex-col overflow-y-auto overscroll-contain bg-white shadow-2xl">
-          <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-4 py-3">
-            <h2 id={titleId} className="text-base font-bold text-slate-900">
+        <div className="sq-drawer-panel flex h-full w-[min(20rem,85dvw)] flex-col overflow-y-auto overscroll-contain bg-surface-card shadow-2xl">
+          <div className="flex shrink-0 items-center justify-between border-b border-line px-4 py-3">
+            <h2 id={titleId} className="text-base font-bold text-ink">
               {title}
             </h2>
             <button
               type="button"
               onClick={onClose}
               aria-label="Close navigation menu"
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-ink-muted hover:bg-surface hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus"
             >
               <svg
                 className="h-5 w-5"

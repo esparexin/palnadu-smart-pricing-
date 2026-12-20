@@ -111,7 +111,7 @@ export function ProfileDetailsCard() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               disabled={saving}
-              className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-emerald-600 focus:outline-none"
+              className="mt-1 block w-full min-h-[44px] rounded-md border border-line bg-surface-card px-3 py-2 text-sm text-ink shadow-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent-focus"
             />
           </div>
           <div>
@@ -124,7 +124,7 @@ export function ProfileDetailsCard() {
               value={user?.email ?? ''}
               readOnly
               disabled
-              className="mt-1 block w-full rounded-md border border-slate-200 bg-slate-100 px-3 py-2 text-sm text-slate-600"
+              className="mt-1 block w-full min-h-[44px] rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink-muted"
             />
           </div>
         </div>
@@ -133,7 +133,7 @@ export function ProfileDetailsCard() {
           <button
             type="submit"
             disabled={saving}
-            className="touch-target rounded-md bg-emerald-700 px-4 py-2 font-semibold text-sm text-white hover:bg-emerald-800 disabled:opacity-50"
+            className="touch-target rounded-md bg-accent px-4 py-2 font-semibold text-sm text-white hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus disabled:opacity-50"
           >
             {saving ? 'Saving...' : 'Save Profile'}
           </button>

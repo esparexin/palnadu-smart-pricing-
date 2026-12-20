@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { GuestProfileDto, GuestQuotationDetail } from '@palnadu/contracts';
 import { EmptyState } from '@palnadu/ui/empty-state';
+import { ErrorState } from '@palnadu/ui/error-state';
 import { useNotification } from '@palnadu/ui/notification-context';
 import { shareOrDownloadPdf, type PdfShareOutcome } from '@palnadu/ui/pdf-share';
 import { TableSkeleton } from '@palnadu/ui/skeleton';
@@ -23,18 +24,22 @@ export default function GuestQuotationsPage() {
   const [quotations, setQuotations] = useState<GuestQuotationDetail[]>([]);
   const [selected, setSelected] = useState<GuestQuotationDetail | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [sharingId, setSharingId] = useState<string | null>(null);
 
   const loadQuotations = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
       const res = await storefront.listGuestQuotations();
       setProfile(res.profile);
       setQuotations(res.quotations);
     } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to load quotations.';
+      setError(message);
       notify({
         type: 'error',
-        message: err instanceof Error ? err.message : 'Failed to load quotations.',
+        message,
       });
     } finally {
       setLoading(false);
@@ -103,6 +108,13 @@ export default function GuestQuotationsPage() {
 
           {loading ? (
             <TableSkeleton label="Loading quotations..." rows={3} />
+          ) : error ? (
+            <ErrorState
+              title="Unable to load quotations"
+              message={error}
+              retry={() => void loadQuotations()}
+              retryLabel="Retry"
+            />
           ) : quotations.length === 0 ? (
             <EmptyState
               variant="blue"

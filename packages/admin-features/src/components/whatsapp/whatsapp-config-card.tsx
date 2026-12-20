@@ -98,7 +98,7 @@ export function WhatsAppConfigCard({ config, onUpdate, disabled }: WhatsAppConfi
 
         {message && (
           <p
-            className={`text-xs font-medium ${message.includes('success') ? 'text-emerald-600' : 'text-red-600'}`}
+            className={`text-xs font-medium ${message.includes('success') ? 'text-accent' : 'text-red-600'}`}
           >
             {message}
           </p>

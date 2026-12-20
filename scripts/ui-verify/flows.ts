@@ -30,17 +30,24 @@ export async function verifyInteractiveFlows(
     issues.push('interaction: MobileActionBar did not update to Review Quote Cart (1)');
   }
 
-  // 2. Open mobile navigation drawer and close with Escape
+  // 2. Open mobile navigation drawer, close with Escape, and verify focus returns to trigger
   const openedMenu = await page.eval<boolean>(`(() => {
     const btn = document.querySelector('button[aria-label*="menu" i], button[aria-label*="navigation" i]');
     if (!btn) return false;
+    btn.focus();
     btn.click();
     return true;
   })()`);
   if (!openedMenu) issues.push('interaction: mobile menu toggle button missing');
   await new Promise((r) => setTimeout(r, 200));
   await page.pressKey('Escape', 'Escape');
-  await new Promise((r) => setTimeout(r, 200));
+  await new Promise((r) => setTimeout(r, 250));
+  const menuRestoredFocus = await page.eval<boolean>(
+    'Boolean(document.activeElement?.getAttribute("aria-label")?.toLowerCase().includes("menu"))',
+  );
+  if (!menuRestoredFocus) {
+    issues.push('interaction: mobile menu drawer did not restore focus to trigger on Escape');
+  }
 
   // 3. Navigate to basket and verify unlisted form & keyboard Tab focus
   await page.navigate(`${storefrontUrl}/s/palnadu-demo/basket`);
@@ -58,10 +65,27 @@ export async function verifyInteractiveFlows(
     issues.push('interaction: Admin overview did not render expected workspace headings');
   }
 
-  // 5. Verify /admin/products/new loads masters cleanly without role="alert" error banners
+  // 5. Verify /admin/products/new loads masters cleanly and supports Brand combobox keyboard nav
   await page.navigate(`${adminUrl}/admin/products/new`);
   await new Promise((r) => setTimeout(r, 300));
   issues.push(...(await checkAlertAbsent(page, '/admin/products/new')));
+  await page.eval<void>('document.getElementById("p-brand")?.focus()');
+  await page.pressKey('ArrowDown', 'ArrowDown');
+  await new Promise((r) => setTimeout(r, 100));
+  const activeDesc = await page.eval<string | null>(
+    'document.getElementById("p-brand")?.getAttribute("aria-activedescendant") ?? null',
+  );
+  if (!activeDesc) {
+    issues.push('interaction: BrandComboboxField did not set aria-activedescendant on ArrowDown');
+  }
+  await page.pressKey('Enter', 'Enter');
+  await new Promise((r) => setTimeout(r, 100));
+  const brandSelected = await page.eval<string>(
+    '(document.getElementById("p-brand")?.value ?? "").trim()',
+  );
+  if (!brandSelected) {
+    issues.push('interaction: BrandComboboxField did not select brand on Enter');
+  }
 
   // 6. Verify /admin/quotations opens the quotation review dialog and closes cleanly
   await page.navigate(`${adminUrl}/admin/quotations`);

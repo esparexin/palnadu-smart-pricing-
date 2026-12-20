@@ -21,7 +21,7 @@ export function BasketItemRow({ item, onUpdateQuantity, onRemove }: BasketItemRo
 
   const infoContent = (
     <div className="flex min-w-0 flex-1 items-center gap-3">
-      <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
+      <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
         {item.imageUrl ? (
           <CatalogueImage
             sizes="56px"
@@ -104,7 +104,7 @@ export function BasketItemRow({ item, onUpdateQuantity, onRemove }: BasketItemRo
           type="button"
           onClick={onRemove}
           aria-label={`Remove ${item.productName} from basket`}
-          className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-600"
+          className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-ink-muted hover:bg-red-50 hover:text-red-600"
         >
           <svg
             className="h-5 w-5"

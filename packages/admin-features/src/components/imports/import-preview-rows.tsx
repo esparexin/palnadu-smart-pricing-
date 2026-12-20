@@ -43,7 +43,7 @@ export function ImportPreviewActions({
         type="button"
         onClick={onConfirm}
         disabled={committing || hasErrors || validRows === 0}
-        className={`touch-target inline-flex items-center justify-center rounded-md bg-emerald-600 font-semibold text-white shadow-sm hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:opacity-50 ${compact ? 'flex-1 px-4 text-sm' : 'px-6 py-2 text-sm'}`}
+        className={`touch-target inline-flex items-center justify-center rounded-md bg-accent font-semibold text-white shadow-sm hover:bg-accent-hover focus:outline-none focus:ring-2 focus:ring-accent-focus disabled:opacity-50 ${compact ? 'flex-1 px-4 text-sm' : 'px-6 py-2 text-sm'}`}
       >
         {committing
           ? compact

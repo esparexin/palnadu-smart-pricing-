@@ -65,7 +65,7 @@ export default function AdminMasterDataScreen() {
           <button
             type="button"
             onClick={openCreate}
-            className="touch-target hidden rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 md:inline-flex"
+            className="touch-target hidden rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-hover md:inline-flex"
           >
             {addButtonLabel}
           </button>
@@ -98,7 +98,7 @@ export default function AdminMasterDataScreen() {
         <button
           type="button"
           onClick={openCreate}
-          className="touch-target w-full rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700"
+          className="touch-target w-full rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover"
         >
           {addButtonLabel}
         </button>

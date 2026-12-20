@@ -10,26 +10,16 @@ export interface EmptyStateProps {
   title: string;
   description: string;
   variant?: 'emerald' | 'blue';
+  headingLevel?: 'h2' | 'h3';
   action?: EmptyStateAction;
   secondaryAction?: EmptyStateAction;
   children?: React.ReactNode;
 }
 
-function ActionButton({
-  action,
-  primary,
-  variant,
-}: {
-  action: EmptyStateAction;
-  primary: boolean;
-  variant: 'emerald' | 'blue';
-}) {
-  const primaryTone =
-    variant === 'blue'
-      ? 'bg-blue-600 text-white hover:bg-blue-700 focus-visible:ring-blue-500'
-      : 'bg-accent text-white hover:bg-accent-hover focus-visible:ring-accent';
+function ActionButton({ action, primary }: { action: EmptyStateAction; primary: boolean }) {
+  const primaryTone = 'bg-accent text-white hover:bg-accent-hover focus-visible:ring-accent-focus';
   const secondaryTone =
-    'border border-line bg-surface-card text-ink hover:bg-surface focus-visible:ring-accent';
+    'border border-line bg-surface-card text-ink hover:bg-surface focus-visible:ring-accent-focus';
   const className = `touch-target inline-flex items-center justify-center rounded-lg px-4 py-2 font-medium text-sm focus:outline-none focus-visible:ring-2 ${
     primary ? primaryTone : secondaryTone
   }`;
@@ -51,11 +41,13 @@ function ActionButton({
 export function EmptyState({
   title,
   description,
-  variant = 'emerald',
+  variant: _variant = 'emerald',
+  headingLevel = 'h2',
   action,
   secondaryAction,
   children,
 }: EmptyStateProps) {
+  const Heading = headingLevel;
   return (
     <div className="flex min-h-[240px] flex-col items-center justify-center rounded-xl border border-dashed border-line bg-surface-card p-8 text-center">
       <div className="flex h-12 w-12 items-center justify-center rounded-full bg-surface text-ink-muted">
@@ -74,14 +66,12 @@ export function EmptyState({
           />
         </svg>
       </div>
-      <h3 className="mt-3 font-semibold text-ink text-base">{title}</h3>
+      <Heading className="mt-3 font-semibold text-ink text-base">{title}</Heading>
       <p className="mt-1 max-w-sm text-sm text-ink-muted">{description}</p>
       {(action || secondaryAction || children) && (
         <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-          {action && <ActionButton action={action} primary variant={variant} />}
-          {secondaryAction && (
-            <ActionButton action={secondaryAction} primary={false} variant={variant} />
-          )}
+          {action && <ActionButton action={action} primary />}
+          {secondaryAction && <ActionButton action={secondaryAction} primary={false} />}
           {children}
         </div>
       )}

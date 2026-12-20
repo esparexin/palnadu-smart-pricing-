@@ -52,7 +52,7 @@ export function QuotationItemsTable({ items }: QuotationItemsTableProps) {
                     <td className="px-3 py-2.5 text-right font-mono">
                       {formatInr(item.offerPricePaise)}
                     </td>
-                    <td className="px-3 py-2.5 text-right font-mono text-emerald-600">
+                    <td className="px-3 py-2.5 text-right font-mono text-accent">
                       {item.discountAmountPaise > 0
                         ? `-${formatInr(item.discountAmountPaise)}`
                         : '—'}

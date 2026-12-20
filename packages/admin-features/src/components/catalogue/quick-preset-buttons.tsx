@@ -33,10 +33,10 @@ export function QuickPresetButtonsBar({
                 : onSelectPreset(categoryId, preset.specDefaults)
             }
             title={active && onClearPreset ? 'Click again to deselect' : undefined}
-            className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
+            className={`min-h-[44px] lg:min-h-[36px] rounded-md px-2.5 py-1.5 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus ${
               active
-                ? 'border border-emerald-600 bg-emerald-600 text-white'
-                : 'border border-slate-300 bg-white text-slate-700 hover:border-emerald-500 hover:bg-emerald-50'
+                ? 'border border-accent bg-accent text-white'
+                : 'border border-line bg-surface-card text-ink hover:border-accent hover:bg-accent-soft'
             }`}
           >
             {preset.label}

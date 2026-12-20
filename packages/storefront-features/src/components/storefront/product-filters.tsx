@@ -22,7 +22,7 @@ export function ProductFilters({
 }: ProductFiltersProps) {
   const filtered = Boolean(selectedBrand || (categories.length > 1 && selectedCategory));
   const control =
-    'min-h-[44px] min-w-0 flex-1 truncate rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-800 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600 sm:w-44 sm:flex-none';
+    'min-h-[44px] min-w-0 flex-1 truncate rounded-lg border border-line bg-surface-card px-2.5 text-sm text-ink focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent-focus sm:w-44 sm:flex-none';
 
   return (
     <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
@@ -64,7 +64,7 @@ export function ProductFilters({
         <button
           type="button"
           onClick={onReset}
-          className="inline-flex min-h-[44px] shrink-0 items-center px-2 text-sm font-medium text-blue-700 hover:underline"
+          className="inline-flex min-h-[44px] shrink-0 items-center px-2 text-sm font-medium text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus rounded-md"
         >
           Reset
         </button>

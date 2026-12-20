@@ -1,56 +1,4 @@
-export const MANDATORY_VIEWPORTS = [
-  { name: '320x568', width: 320, height: 568 },
-  { name: '360x640', width: 360, height: 640 },
-  { name: '375x812-iphone-13-mini', width: 375, height: 812 },
-  { name: '390x844', width: 390, height: 844 },
-  { name: '430x932', width: 430, height: 932 },
-  { name: '667x375-landscape', width: 667, height: 375 },
-  { name: '768x1024', width: 768, height: 1024 },
-  { name: '1024x768', width: 1024, height: 768 },
-  { name: '1280x800', width: 1280, height: 800 },
-  { name: '1366x768', width: 1366, height: 768 },
-  { name: '1440x900', width: 1440, height: 900 },
-  { name: '1920x1080', width: 1920, height: 1080 },
-] as const;
-
-export const APP_ROUTE_MATRIX = [
-  {
-    app: 'web',
-    dir: 'apps/web',
-    routes: [
-      '/',
-      '/storefronts',
-      '/s/palnadu-demo',
-      '/s/palnadu-demo/basket',
-      '/admin',
-      '/admin/products',
-      '/admin/quotations',
-    ],
-  },
-  {
-    app: 'storefront',
-    dir: 'apps/storefront',
-    routes: [
-      '/s/palnadu-demo',
-      '/s/palnadu-demo/categories',
-      '/s/palnadu-demo/products/demo-dome-camera',
-      '/s/palnadu-demo/basket',
-      '/s/palnadu-demo/quotations',
-    ],
-  },
-  {
-    app: 'admin',
-    dir: 'apps/admin',
-    routes: [
-      '/',
-      '/about',
-      '/admin',
-      '/admin/products',
-      '/admin/products/new',
-      '/admin/quotations',
-    ],
-  },
-] as const;
+export { APP_ROUTE_MATRIX, MANDATORY_VIEWPORTS } from './route-matrix.ts';
 
 export interface DomAuditResult {
   overflowPx: number;
@@ -108,8 +56,10 @@ export const DOM_AUDIT_EXPRESSION = `(() => {
       clippedControls.push(tag + ':' + label.slice(0, 30) + ' (x=' + Math.round(r.left) + '..' + Math.round(r.right) + ', vw=' + vw + ')');
     }
 
-    const isPrimaryControl = tag === 'button' || (tag === 'a' && (el.className.includes('rounded-') || el.className.includes('touch-target')));
-    if (vw <= 430 && isPrimaryControl && r.height < 42) {
+    const isPrimaryControl =
+      tag === 'button' ||
+      (tag === 'a' && (el.className.includes('rounded-') || el.className.includes('touch-target')));
+    if (vw <= 768 && isPrimaryControl && (r.height < 42 || r.width < 42)) {
       smallTouchTargets.push(tag + ':' + label.slice(0, 25) + ' (' + Math.round(r.width) + 'x' + Math.round(r.height) + ')');
     }
 

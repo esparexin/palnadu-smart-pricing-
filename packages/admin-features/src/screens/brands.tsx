@@ -97,7 +97,7 @@ export default function BrandsPage({ showLogo }: { showLogo?: boolean }) {
           <button
             type="button"
             onClick={openCreateBrand}
-            className="hidden md:inline-flex touch-target items-center justify-center rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700"
+            className="hidden md:inline-flex touch-target items-center justify-center rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-hover"
           >
             + Add Brand
           </button>
@@ -201,7 +201,7 @@ export default function BrandsPage({ showLogo }: { showLogo?: boolean }) {
         <button
           type="button"
           onClick={openCreateBrand}
-          className="touch-target flex w-full items-center justify-center rounded-lg bg-emerald-600 px-4 py-2.5 font-semibold text-sm text-white shadow-sm hover:bg-emerald-700"
+          className="touch-target flex w-full items-center justify-center rounded-lg bg-accent px-4 py-2.5 font-semibold text-sm text-white shadow-sm hover:bg-accent-hover"
         >
           + Add Brand
         </button>

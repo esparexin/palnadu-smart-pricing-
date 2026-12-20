@@ -39,8 +39,11 @@ export function WhatsAppConfigInputs({
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <div>
-        <label className="block font-medium text-xs text-slate-700">Phone Number ID</label>
+        <label htmlFor="wa-phone-number-id" className="block font-medium text-xs text-slate-700">
+          Phone Number ID
+        </label>
         <input
+          id="wa-phone-number-id"
           type="text"
           value={phoneNumberId}
           onChange={(e) => setPhoneNumberId(e.target.value)}
@@ -51,8 +54,11 @@ export function WhatsAppConfigInputs({
       </div>
 
       <div>
-        <label className="block font-medium text-xs text-slate-700">WABA ID (Account ID)</label>
+        <label htmlFor="wa-waba-id" className="block font-medium text-xs text-slate-700">
+          WABA ID (Account ID)
+        </label>
         <input
+          id="wa-waba-id"
           type="text"
           value={wabaId}
           onChange={(e) => setWabaId(e.target.value)}
@@ -63,8 +69,11 @@ export function WhatsAppConfigInputs({
       </div>
 
       <div>
-        <label className="block font-medium text-xs text-slate-700">Verified WhatsApp Number</label>
+        <label htmlFor="wa-verified-number" className="block font-medium text-xs text-slate-700">
+          Verified WhatsApp Number
+        </label>
         <input
+          id="wa-verified-number"
           type="text"
           value={verifiedNumber}
           onChange={(e) => setVerifiedNumber(e.target.value)}
@@ -75,8 +84,11 @@ export function WhatsAppConfigInputs({
       </div>
 
       <div>
-        <label className="block font-medium text-xs text-slate-700">Webhook Verify Token</label>
+        <label htmlFor="wa-verify-token" className="block font-medium text-xs text-slate-700">
+          Webhook Verify Token
+        </label>
         <input
+          id="wa-verify-token"
           type="text"
           value={verifyToken}
           onChange={(e) => setVerifyToken(e.target.value)}
@@ -86,10 +98,11 @@ export function WhatsAppConfigInputs({
       </div>
 
       <div>
-        <label className="block font-medium text-xs text-slate-700">
+        <label htmlFor="wa-access-token" className="block font-medium text-xs text-slate-700">
           Access Token {config.hasAccessToken ? '(Stored Encrypted)' : '(Not Set)'}
         </label>
         <input
+          id="wa-access-token"
           type="password"
           value={accessToken}
           onChange={(e) => setAccessToken(e.target.value)}
@@ -104,10 +117,11 @@ export function WhatsAppConfigInputs({
       </div>
 
       <div>
-        <label className="block font-medium text-xs text-slate-700">
+        <label htmlFor="wa-app-secret" className="block font-medium text-xs text-slate-700">
           App Secret {config.hasAppSecret ? '(Stored Encrypted)' : '(Not Set)'}
         </label>
         <input
+          id="wa-app-secret"
           type="password"
           value={appSecret}
           onChange={(e) => setAppSecret(e.target.value)}

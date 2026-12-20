@@ -28,21 +28,10 @@ export function CategoryMobileCard({
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          {isEditable ? (
-            <button
-              type="button"
-              onClick={() => onEdit(c)}
-              className="break-words text-left font-semibold text-sm text-slate-900 hover:text-emerald-700"
-            >
-              {depth > 0 ? '↳ ' : ''}
-              {c.name}
-            </button>
-          ) : (
-            <div className="break-words font-semibold text-sm text-slate-900">
-              {depth > 0 ? '↳ ' : ''}
-              {c.name}
-            </div>
-          )}
+          <div className="break-words font-semibold text-sm text-slate-900">
+            {depth > 0 ? '↳ ' : ''}
+            {c.name}
+          </div>
           {parentName && <div className="text-xs text-slate-500">Under {parentName}</div>}
         </div>
         {c.scope === 'global' && (

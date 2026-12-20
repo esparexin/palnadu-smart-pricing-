@@ -120,7 +120,7 @@ export function TemplateAttributeAdder({
             type="button"
             disabled={disabled || !effectiveSelectedId}
             onClick={handleAddSelected}
-            className="touch-target rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700 disabled:opacity-50 sm:col-span-2"
+            className="touch-target rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-accent-hover disabled:opacity-50 sm:col-span-2"
           >
             + Add
           </button>

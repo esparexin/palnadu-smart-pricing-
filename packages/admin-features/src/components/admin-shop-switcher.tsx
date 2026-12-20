@@ -14,13 +14,13 @@ export function AdminShopSwitcher() {
   return (
     <div className="flex items-center gap-2">
       {shops.length > 1 ? (
-        <label className="flex items-center gap-1.5 text-xs text-slate-600">
+        <label className="flex items-center gap-1.5 text-xs text-ink-muted">
           <span className="sr-only">Active shop</span>
           <select
             aria-label="Active shop"
             value={activeShopId ?? ''}
             onChange={(e) => setActiveShopId(e.target.value || null)}
-            className="min-h-[38px] max-w-[160px] sm:max-w-[220px] rounded-md border border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-800 focus:border-emerald-600 focus:outline-none"
+            className="min-h-[44px] lg:min-h-[38px] max-w-[140px] sm:max-w-[220px] rounded-md border border-line bg-surface px-2.5 py-1 text-xs font-semibold text-ink focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus"
           >
             {shops.map((shop) => (
               <option key={shop.id} value={shop.id}>
@@ -30,13 +30,13 @@ export function AdminShopSwitcher() {
           </select>
         </label>
       ) : (
-        <span className="hidden md:inline-flex max-w-[180px] truncate rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700">
+        <span className="hidden md:inline-flex max-w-[180px] truncate rounded-md border border-line bg-surface px-2.5 py-1 text-xs font-semibold text-ink-muted">
           {activeShop?.name}
         </span>
       )}
       <a
         href={buildStorefrontHref(storefrontPath)}
-        className="hidden sm:inline-flex min-h-[36px] items-center rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
+        className="hidden sm:inline-flex min-h-[44px] lg:min-h-[36px] items-center rounded-md border border-accent/30 bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent hover:bg-accent/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus"
       >
         Storefront &rarr;
       </a>

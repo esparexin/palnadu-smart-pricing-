@@ -71,9 +71,7 @@ export function DefaultValueControl({
               disabled={disabled}
               onClick={() => toggle(opt.value)}
               className={`rounded px-2 py-0.5 text-[11px] font-medium ${
-                active
-                  ? 'bg-emerald-600 text-white'
-                  : 'border border-slate-300 bg-white text-slate-600'
+                active ? 'bg-accent text-white' : 'border border-slate-300 bg-white text-slate-600'
               }`}
             >
               {opt.label}

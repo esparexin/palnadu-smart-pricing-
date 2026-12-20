@@ -123,7 +123,7 @@ export default function AdminSettingsPage() {
         {activeShop && (
           <a
             href={buildStorefrontHref(buildShopStorefrontPath(activeShop.slug))}
-            className="touch-target shrink-0 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
+            className="touch-target shrink-0 rounded-lg border border-accent/30 bg-accent-soft px-4 py-2 text-xs font-semibold text-accent hover:bg-accent/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus"
           >
             Preview Storefront &rarr;
           </a>
@@ -153,10 +153,10 @@ export default function AdminSettingsPage() {
         />
 
         {/* Quotation Defaults */}
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
-          <h2 className="text-base font-bold text-slate-900">Quotation Document Defaults</h2>
+        <section className="rounded-xl border border-line bg-surface-card p-5 shadow-sm space-y-4">
+          <h2 className="text-base font-bold text-ink">Quotation Document Defaults</h2>
           <div>
-            <label htmlFor="quotationTerms" className="block text-xs font-semibold text-slate-700">
+            <label htmlFor="quotationTerms" className="block text-xs font-semibold text-ink">
               Default Terms & Conditions
             </label>
             <textarea
@@ -164,12 +164,12 @@ export default function AdminSettingsPage() {
               rows={3}
               value={quotationTerms}
               onChange={(e) => setQuotationTerms(e.target.value)}
-              className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              className="mt-1 block w-full rounded-lg border border-line bg-surface-card px-3 py-2 text-sm text-ink shadow-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent-focus"
             />
           </div>
 
           <div>
-            <label htmlFor="bankDetails" className="block text-xs font-semibold text-slate-700">
+            <label htmlFor="bankDetails" className="block text-xs font-semibold text-ink">
               Optional Remittance / Bank Note (shown on estimate document if provided)
             </label>
             <textarea
@@ -177,20 +177,20 @@ export default function AdminSettingsPage() {
               rows={3}
               value={bankDetails}
               onChange={(e) => setBankDetails(e.target.value)}
-              className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              className="mt-1 block w-full rounded-lg border border-line bg-surface-card px-3 py-2 text-sm text-ink shadow-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent-focus"
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 pt-2 border-t border-slate-100">
-            <label className="flex items-start gap-2.5 text-xs text-slate-700 pt-1">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 pt-2 border-t border-line">
+            <label className="flex items-start gap-2.5 text-xs text-ink-muted pt-1">
               <input
                 type="checkbox"
                 checked={autoIssueQuotations}
                 onChange={(e) => setAutoIssueQuotations(e.target.checked)}
-                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-600"
+                className="mt-0.5 h-4 w-4 rounded border-line accent-emerald-700"
               />
               <span>
-                <strong className="block text-slate-900">Auto-issue priced items</strong>
+                <strong className="block text-ink">Auto-issue priced items</strong>
                 Immediately issue quotations for configured-price catalogue items; keep unlisted or
                 unpriced items as Price Awaited.
               </span>
@@ -209,7 +209,7 @@ export default function AdminSettingsPage() {
                 value={responseTimeframe}
                 onChange={(e) => setResponseTimeframe(e.target.value)}
                 placeholder="e.g. Within 2 business hours"
-                className="touch-target mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none"
+                className="touch-target mt-1 block w-full rounded-lg border border-line bg-surface-card px-3 py-2 text-sm text-ink shadow-sm focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent-focus"
               />
             </div>
           </div>
@@ -219,7 +219,7 @@ export default function AdminSettingsPage() {
           <button
             type="submit"
             disabled={saving}
-            className="touch-target inline-flex items-center justify-center rounded-lg bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 disabled:bg-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="touch-target inline-flex items-center justify-center rounded-lg bg-accent px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-accent-hover disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-accent-focus"
           >
             {saving ? 'Saving Settings...' : 'Save Settings'}
           </button>

@@ -132,7 +132,7 @@ export function MultiSelectSpecButtons({
               aria-pressed={active}
               className={`touch-target rounded-md px-2.5 py-1 text-xs font-medium transition ${
                 active
-                  ? 'bg-emerald-600 text-white'
+                  ? 'bg-accent text-white'
                   : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
               }`}
             >

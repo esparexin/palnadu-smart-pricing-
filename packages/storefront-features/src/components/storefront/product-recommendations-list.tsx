@@ -49,7 +49,7 @@ export function ProductRecommendationsList({ productId }: ProductRecommendations
               href={targetUrl}
               className="flex items-center gap-3 rounded-lg border border-slate-200 p-2.5 transition hover:border-blue-300 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
             >
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded border border-slate-100 bg-slate-50">
+              <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded border border-slate-100 bg-slate-50">
                 {image ? (
                   <CatalogueImage
                     sizes="48px"

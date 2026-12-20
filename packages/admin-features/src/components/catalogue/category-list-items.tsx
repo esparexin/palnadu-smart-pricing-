@@ -27,17 +27,7 @@ export function CategoryTableRow({
               ↳
             </span>
           )}
-          {isEditable ? (
-            <button
-              type="button"
-              onClick={() => onEdit(c)}
-              className="text-left font-semibold text-slate-900 hover:text-emerald-700 focus-visible:underline"
-            >
-              {c.name}
-            </button>
-          ) : (
-            <span className="font-semibold text-slate-900">{c.name}</span>
-          )}
+          <span className="font-semibold text-slate-900">{c.name}</span>
           {depth === 0 && parentName && (
             <span className="text-xs text-slate-500">({parentName})</span>
           )}

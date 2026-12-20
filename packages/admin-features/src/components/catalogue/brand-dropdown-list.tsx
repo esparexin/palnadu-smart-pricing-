@@ -6,11 +6,13 @@ import type { BrandResponse } from '@palnadu/contracts';
 export function BrandDropdownList({
   brands,
   selectedBrandId,
+  activeIndex = -1,
   onSelect,
   onClear,
 }: {
   brands: readonly BrandResponse[];
   selectedBrandId: string;
+  activeIndex?: number;
   onSelect: (brand: BrandResponse) => void;
   onClear: () => void;
 }) {
@@ -37,24 +39,31 @@ export function BrandDropdownList({
       {brands.length === 0 ? (
         <li className="px-3 py-2 text-xs text-slate-500">No matching brands.</li>
       ) : (
-        brands.map((b) => {
-          const active = b.id === selectedBrandId;
+        brands.map((b, idx) => {
+          const selected = b.id === selectedBrandId;
+          const highlighted = idx === activeIndex;
           return (
-            <li key={b.id} role="option" aria-selected={active}>
+            <li
+              key={b.id}
+              id={`p-brand-option-${b.id}`}
+              role="option"
+              aria-selected={selected || highlighted}
+            >
               <button
                 type="button"
+                tabIndex={-1}
                 onMouseDown={(e) => {
                   e.preventDefault();
                   onSelect(b);
                 }}
                 className={`flex w-full items-center justify-between px-3 py-2 text-left text-sm ${
-                  active
-                    ? 'bg-emerald-50 font-semibold text-emerald-800'
-                    : 'text-slate-800 hover:bg-slate-50'
+                  selected || highlighted
+                    ? 'bg-accent-soft font-semibold text-accent'
+                    : 'text-ink hover:bg-surface'
                 }`}
               >
                 <span className="truncate">{b.name}</span>
-                {active && <span className="text-xs text-emerald-600">✓</span>}
+                {selected && <span className="text-xs text-accent">✓</span>}
               </button>
             </li>
           );

@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { formatCurrencyFromPaise, type QuotationMetricsResponse } from '@palnadu/contracts';
 import { apiClient } from '@palnadu/api-client';
+import { ErrorState } from '@palnadu/ui/error-state';
 
 const formatCurrency = (paise: number) =>
   formatCurrencyFromPaise(paise, { maximumFractionDigits: 0 });
@@ -10,25 +11,24 @@ const formatCurrency = (paise: number) =>
 export function QuotationCommercialSummary() {
   const [metrics, setMetrics] = useState<QuotationMetricsResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadMetrics = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await apiClient.quotations.getMetrics();
+      setMetrics(res);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load quotation summary metrics.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    let isMounted = true;
-    apiClient.quotations
-      .getMetrics()
-      .then((res) => {
-        if (isMounted) {
-          setMetrics(res);
-          setLoading(false);
-        }
-      })
-      .catch(() => {
-        if (isMounted) setLoading(false);
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+    void loadMetrics();
+  }, [loadMetrics]);
 
   return (
     <section aria-labelledby="quote-summary-heading" className="space-y-3">
@@ -42,9 +42,26 @@ export function QuotationCommercialSummary() {
       </div>
 
       {loading ? (
-        <div className="rounded-xl border border-slate-200 bg-white py-5 text-center text-xs text-slate-400">
-          Loading quotation metrics...
+        <div role="status" aria-live="polite" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <span className="sr-only">Loading quotation metrics...</span>
+          {[0, 1, 2].map((idx) => (
+            <div
+              key={idx}
+              aria-hidden="true"
+              className="rounded-xl border border-line bg-surface-card p-4"
+            >
+              <div className="h-3.5 w-20 animate-pulse motion-reduce:animate-none rounded bg-slate-200" />
+              <div className="mt-2 h-8 w-24 animate-pulse motion-reduce:animate-none rounded bg-slate-100" />
+            </div>
+          ))}
         </div>
+      ) : error ? (
+        <ErrorState
+          title="Unable to load quotation metrics"
+          message={error}
+          retry={() => void loadMetrics()}
+          retryLabel="Retry"
+        />
       ) : metrics ? (
         <div className="space-y-3">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
