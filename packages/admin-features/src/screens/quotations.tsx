@@ -104,14 +104,14 @@ export default function AdminQuotationsPage() {
         </div>
       ) : (
         <div className="space-y-4">
-          <div className="md:hidden space-y-3">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:hidden">
             {quotations.map((q) => (
               <QuotationMobileCard key={q.id} quotation={q} onSelect={() => setWorkflow(q.id)} />
             ))}
           </div>
 
-          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-            <div className="hidden md:block overflow-x-auto">
+          <div className="overflow-hidden rounded-xl border border-line bg-surface-card">
+            <div className="hidden xl:block overflow-x-auto">
               <table className="w-full text-left text-sm text-slate-700">
                 <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase text-slate-900">
                   <tr>

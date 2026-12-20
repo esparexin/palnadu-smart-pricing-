@@ -3,6 +3,8 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./tokens.css": "./src/tokens.css",
+    "./tailwind-preset": "./src/tailwind-preset.ts",
     "./storefront-motion.css": "./src/storefront-motion.css",
     "./workflow-dialog": "./src/workflow-dialog.tsx",
     "./quotation-document": "./src/quotation-document.tsx",

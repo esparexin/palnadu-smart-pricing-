@@ -38,7 +38,7 @@ export default function StorefrontHomePage({
 
   return (
     <div
-      className={`storefront flex min-h-screen flex-col bg-slate-50 ${hasBottomBar ? 'pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:pb-0' : ''}`}
+      className={`storefront flex min-h-screen flex-col bg-surface ${hasBottomBar ? 'pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:pb-0' : ''}`}
     >
       <StorefrontHeader catalogue />
 
@@ -96,7 +96,7 @@ export default function StorefrontHomePage({
       <MobileActionBar ariaLabel="Quote Cart shortcut" visible={isMounted && itemCount > 0}>
         <Link
           href={href('/basket')}
-          className="flex min-h-[44px] items-center justify-center rounded-lg bg-blue-600 px-3 text-sm font-semibold text-white hover:bg-blue-700"
+          className="flex min-h-[44px] items-center justify-center rounded-lg bg-accent px-3 text-sm font-semibold text-white hover:bg-accent-hover"
         >
           Review Quote Cart ({itemCount})
         </Link>

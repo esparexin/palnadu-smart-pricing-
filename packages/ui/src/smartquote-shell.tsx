@@ -26,11 +26,11 @@ export function SmartQuoteHeader({
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white">
+      <header className="sticky top-0 z-40 border-b border-line bg-surface-card">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-3 py-2 sm:px-6 lg:px-8">
           <a
             href="/"
-            className="inline-flex min-h-[44px] items-center rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+            className="inline-flex min-h-[44px] items-center rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus"
             aria-label={SMARTQUOTE_BRAND.fullTitle}
           >
             <SmartQuoteBrandMark />
@@ -44,10 +44,10 @@ export function SmartQuoteHeader({
                   key={item.href}
                   href={item.href}
                   aria-current={active ? 'page' : undefined}
-                  className={`inline-flex min-h-[44px] items-center border-b-2 px-1 text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
+                  className={`inline-flex min-h-[44px] items-center border-b-2 px-1 text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus ${
                     active
-                      ? 'border-emerald-700 font-semibold text-emerald-800'
-                      : 'border-transparent font-medium text-slate-700 hover:text-emerald-700'
+                      ? 'border-accent font-semibold text-accent'
+                      : 'border-transparent font-medium text-ink-muted hover:text-accent'
                   }`}
                 >
                   {item.label}
@@ -59,13 +59,13 @@ export function SmartQuoteHeader({
           <div className="flex items-center gap-2">
             <a
               href={loginHref}
-              className="touch-target rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 sm:text-sm"
+              className="touch-target rounded-lg border border-slate-300 bg-surface-card px-3 py-2 text-xs font-semibold text-ink hover:bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus sm:text-sm"
             >
               Sign In
             </a>
             <a
               href={registerHref}
-              className="hidden touch-target rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 sm:inline-flex"
+              className="hidden touch-target rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus sm:inline-flex"
             >
               Register
             </a>
@@ -112,7 +112,7 @@ export function SmartQuotePageShell({
   currentPath,
 }: SmartQuoteShellProps) {
   return (
-    <div className="sq-platform flex min-h-screen flex-col bg-slate-50 text-slate-900">
+    <div className="sq-platform flex min-h-screen flex-col bg-surface text-ink">
       <a href="#main-content" className="skip-link">
         Skip to main content
       </a>

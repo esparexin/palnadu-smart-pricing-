@@ -87,13 +87,13 @@ function DashboardQuickLinks({ links, fullWidth }: { links: QuickLinkItem[]; ful
           <Link
             key={item.href}
             href={item.href}
-            className="flex min-h-[44px] flex-col items-start justify-between rounded-xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-emerald-300 hover:bg-emerald-50/20"
+            className="flex min-h-[44px] flex-col items-start justify-between rounded-xl border border-line bg-surface-card p-4 text-left transition hover:border-accent hover:bg-accent-soft"
           >
             <div>
-              <div className="font-semibold text-sm text-slate-900">{item.label}</div>
-              <p className="mt-1 text-xs text-slate-500">{item.hint}</p>
+              <div className="font-semibold text-sm text-ink">{item.label}</div>
+              <p className="mt-1 text-xs text-ink-muted">{item.hint}</p>
             </div>
-            <span className="mt-3 text-xs font-semibold text-emerald-700">Open &rarr;</span>
+            <span className="mt-3 text-xs font-semibold text-accent">Open &rarr;</span>
           </Link>
         ))}
       </div>
@@ -147,7 +147,7 @@ export default function AdminDashboardPage() {
           {canManageCatalogue && (
             <Link
               href="/admin/products/new"
-              className="touch-target inline-flex items-center justify-center rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
+              className="touch-target inline-flex items-center justify-center rounded-lg bg-accent px-3.5 py-2 text-xs font-semibold text-white hover:bg-accent-hover"
             >
               + New Product
             </Link>

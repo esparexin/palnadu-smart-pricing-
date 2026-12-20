@@ -69,7 +69,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
   const hasRouteAccess = canAccessAdminPath(pathname, hasAnyPermission);
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50">
+    <div className="admin-workspace flex min-h-screen flex-col bg-surface text-ink">
       <a href="#main-content" className="skip-link">
         Skip to main content
       </a>
@@ -81,7 +81,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
 
       <div className="flex flex-1">
         {/* Desktop Sidebar */}
-        <aside className="hidden lg:block w-64 shrink-0 border-r border-slate-200 bg-white p-4">
+        <aside className="hidden lg:block w-64 shrink-0 border-r border-line bg-surface-card p-4">
           <div className="sticky top-20">
             <h2 className="mb-3 px-3 font-semibold text-xs text-slate-400 uppercase tracking-wider">
               Management

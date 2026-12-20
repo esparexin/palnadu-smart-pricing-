@@ -33,7 +33,7 @@ export const ProductCard = React.memo(function ProductCard({
   const metaLine = [product.brand?.name, product.categories[0]?.name].filter(Boolean).join(' · ');
 
   return (
-    <article className="sq-card group relative flex flex-col justify-between overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm hover:border-slate-300 hover:shadow-md focus-within:ring-2 focus-within:ring-blue-500">
+    <article className="sq-card group relative flex flex-col justify-between overflow-hidden rounded-xl border border-line bg-surface-card hover:border-slate-300 focus-within:ring-2 focus-within:ring-accent-focus">
       <div className="relative flex h-32 w-full items-center justify-center overflow-hidden border-b border-slate-100 bg-white sm:h-36">
         {primaryImage ? (
           <CatalogueImage
@@ -64,7 +64,7 @@ export const ProductCard = React.memo(function ProductCard({
       <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 p-2.5">
         <div className="min-w-0">
           {metaLine && <p className="truncate text-[11px] text-slate-500">{metaLine}</p>}
-          <h2 className="mt-0.5 line-clamp-2 break-words text-xs font-semibold leading-snug text-slate-900 group-hover:text-blue-600 sm:text-sm">
+          <h2 className="mt-0.5 line-clamp-2 break-words text-xs font-semibold leading-snug text-ink group-hover:text-accent sm:text-sm">
             <Link
               href={productUrl}
               className="after:absolute after:inset-0 focus:outline-none focus:underline"
@@ -81,12 +81,12 @@ export const ProductCard = React.memo(function ProductCard({
           {hasVariants ? (
             <Link
               href={productUrl}
-              className="flex min-h-[44px] w-full items-center justify-center rounded-lg border border-blue-600 bg-white px-2.5 py-1.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:min-h-[36px]"
+              className="flex min-h-[44px] w-full items-center justify-center rounded-lg border border-accent bg-surface-card px-2.5 py-1.5 text-xs font-semibold text-accent transition hover:bg-accent-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus sm:min-h-[36px]"
             >
               Choose Option ({product.variants.length})
             </Link>
           ) : isInBasket ? (
-            <div className="flex min-h-[44px] items-center justify-between rounded-lg border border-blue-600 bg-blue-50 text-xs font-semibold text-blue-700 sm:min-h-[36px]">
+            <div className="flex min-h-[44px] items-center justify-between rounded-lg border border-accent bg-accent-soft text-xs font-semibold text-accent sm:min-h-[36px]">
               <button
                 type="button"
                 onClick={() => setCartQuantity(cartQuantity - 1)}
@@ -110,7 +110,7 @@ export const ProductCard = React.memo(function ProductCard({
               type="button"
               onClick={() => add()}
               aria-live="polite"
-              className="flex min-h-[44px] w-full items-center justify-center rounded-lg bg-blue-600 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:min-h-[36px]"
+              className="flex min-h-[44px] w-full items-center justify-center rounded-lg bg-accent px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus sm:min-h-[36px]"
             >
               {added ? 'Added' : 'Add to Quote'}
             </button>

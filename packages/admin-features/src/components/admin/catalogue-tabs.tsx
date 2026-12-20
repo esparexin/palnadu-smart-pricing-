@@ -17,7 +17,7 @@ export function CatalogueTabs() {
   return (
     <nav
       aria-label="Catalogue sections"
-      className="mb-5 flex items-center gap-2 overflow-x-auto border-b border-slate-200 pb-3"
+      className="mb-5 flex flex-wrap items-center gap-2 border-b border-line pb-3"
     >
       {visibleTabs.map((tab) => {
         const active = pathname.startsWith(tab.href);
@@ -28,8 +28,8 @@ export function CatalogueTabs() {
             aria-current={active ? 'page' : undefined}
             className={`touch-target inline-flex shrink-0 items-center rounded-lg px-3.5 py-2 text-xs font-semibold transition ${
               active
-                ? 'bg-emerald-700 text-white shadow-sm'
-                : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                ? 'bg-accent text-white'
+                : 'border border-line bg-surface-card text-ink hover:bg-surface'
             }`}
           >
             {tab.label}
