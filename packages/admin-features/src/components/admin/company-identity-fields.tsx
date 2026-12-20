@@ -32,7 +32,10 @@ export function CompanyIdentityFields(props: CompanyIdentityFieldsProps) {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="companyName" className="block text-xs font-semibold text-slate-700">
-            Company Legal Name <span className="text-red-500">*</span>
+            Company Legal Name{' '}
+            <span className="text-red-600" aria-hidden="true">
+              *
+            </span>
           </label>
           <input
             id="companyName"

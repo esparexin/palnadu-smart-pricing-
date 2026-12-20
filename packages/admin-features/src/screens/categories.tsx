@@ -115,7 +115,7 @@ export default function CategoriesPage() {
             <button
               type="button"
               onClick={() => openCreateCategory(null)}
-              className="hidden touch-target items-center justify-center rounded-lg bg-emerald-600 px-4 py-2 font-medium text-sm text-white hover:bg-emerald-700 md:inline-flex"
+              className="hidden touch-target items-center justify-center rounded-lg bg-accent px-4 py-2 font-medium text-sm text-white hover:bg-accent-hover md:inline-flex"
             >
               + Add Category
             </button>
@@ -152,7 +152,7 @@ export default function CategoriesPage() {
         <button
           type="button"
           onClick={() => openCreateCategory(null)}
-          className="touch-target flex w-full items-center justify-center rounded-lg bg-emerald-600 px-4 py-2.5 font-semibold text-sm text-white shadow-sm hover:bg-emerald-700"
+          className="touch-target flex w-full items-center justify-center rounded-lg bg-accent px-4 py-2.5 font-semibold text-sm text-white shadow-sm hover:bg-accent-hover"
         >
           + Add Category
         </button>

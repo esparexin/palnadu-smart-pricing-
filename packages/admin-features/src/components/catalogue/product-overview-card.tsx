@@ -129,7 +129,7 @@ export function ProductOverviewCard({
         <button
           type="submit"
           disabled={s.isSubmitting}
-          className="touch-target w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center rounded-lg bg-emerald-600 px-5 py-2 font-semibold text-sm text-white hover:bg-emerald-700 disabled:opacity-50"
+          className="touch-target w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center rounded-lg bg-accent px-5 py-2 font-semibold text-sm text-white hover:bg-accent-hover disabled:opacity-50"
         >
           {s.isSubmitting ? 'Saving...' : 'Save Changes'}
         </button>

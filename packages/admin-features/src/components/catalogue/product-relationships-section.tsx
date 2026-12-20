@@ -70,7 +70,7 @@ export function ProductRelationshipsSection({
       )}
 
       {relationships.length === 0 && !s.isAdding ? (
-        <p className="text-xs text-slate-400 italic">No curated relationships established.</p>
+        <p className="text-xs text-ink-muted italic">No curated relationships established.</p>
       ) : (
         <div className="divide-y divide-slate-100">
           {relationships.map((rel) => (

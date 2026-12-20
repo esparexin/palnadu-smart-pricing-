@@ -35,7 +35,7 @@ export function QuickPresetButtonsBar({
             title={active && onClearPreset ? 'Click again to deselect' : undefined}
             className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
               active
-                ? 'border border-emerald-600 bg-emerald-600 text-white'
+                ? 'border border-accent bg-accent text-white'
                 : 'border border-slate-300 bg-white text-slate-700 hover:border-emerald-500 hover:bg-emerald-50'
             }`}
           >

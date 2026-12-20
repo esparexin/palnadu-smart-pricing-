@@ -77,9 +77,11 @@ async function verifyAppViewports(
   const issues: string[] = [];
   let checks = 0;
   for (const route of routes) {
+    await page.setViewport(MANDATORY_VIEWPORTS[2].width, MANDATORY_VIEWPORTS[2].height);
+    await page.navigate(`${baseUrl}${route}`);
     for (const vp of MANDATORY_VIEWPORTS) {
       await page.setViewport(vp.width, vp.height);
-      await page.navigate(`${baseUrl}${route}`);
+      await new Promise((r) => setTimeout(r, 60));
       const audit = await page.eval<DomAuditResult>(DOM_AUDIT_EXPRESSION);
       checks++;
       issues.push(...assertDomAuditClean(`${app} ${route} @${vp.name}`, audit));
@@ -110,23 +112,18 @@ async function runVerification(): Promise<void> {
     if (process.env.UI_VERIFY_SCREENSHOT_DIR) {
       mkdirSync(process.env.UI_VERIFY_SCREENSHOT_DIR, { recursive: true });
     }
-    execFileSync(
-      'pnpm',
-      [
-        '--filter',
-        '@palnadu/web',
-        '--filter',
-        '@palnadu/storefront',
-        '--filter',
-        '@palnadu/admin',
-        'build',
-      ],
-      {
+    execFileSync('pnpm', ['--filter', '@palnadu/contracts', 'build'], {
+      cwd: root,
+      env: process.env,
+      stdio: 'inherit',
+    });
+    for (const filter of ['@palnadu/web', '@palnadu/storefront', '@palnadu/admin']) {
+      execFileSync('pnpm', ['--filter', filter, 'build'], {
         cwd: root,
         env: { ...process.env, API_INTERNAL_URL: apiServer.url, NEXT_PUBLIC_API_URL: '' },
         stdio: 'inherit',
-      },
-    );
+      });
+    }
     browser = await launchHeadlessBrowser();
     for (const entry of APP_ROUTE_MATRIX) {
       const srv = await startNextApp(root, entry.dir, apiServer.url);

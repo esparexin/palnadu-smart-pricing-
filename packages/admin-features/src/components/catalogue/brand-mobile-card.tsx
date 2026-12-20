@@ -23,17 +23,7 @@ export function BrandMobileCard({
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            {isEditable ? (
-              <button
-                type="button"
-                onClick={() => onEdit(b)}
-                className="break-words text-left text-sm font-semibold text-slate-900 hover:text-emerald-700 focus:outline-none focus-visible:underline"
-              >
-                {b.name}
-              </button>
-            ) : (
-              <div className="break-words text-sm font-semibold text-slate-900">{b.name}</div>
-            )}
+            <div className="break-words text-sm font-semibold text-slate-900">{b.name}</div>
             {b.scope === 'global' && (
               <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">
                 Global
@@ -47,7 +37,7 @@ export function BrandMobileCard({
             slug={b.slug}
             name={b.name}
             className="h-6 w-auto max-w-[72px] object-contain"
-            fallbackClassName="text-[10px] font-semibold text-slate-400"
+            fallbackClassName="text-[10px] font-semibold text-ink-muted"
           />
         )}
       </div>

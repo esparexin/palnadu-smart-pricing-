@@ -91,7 +91,7 @@ export function InlineNewAttributeForm({
           type="button"
           disabled={busy || !draft.name.trim() || Boolean(duplicate)}
           onClick={() => void handleCreate()}
-          className="min-h-11 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+          className="min-h-11 rounded-lg bg-accent px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
         >
           {busy ? 'Adding...' : 'Add & Select'}
         </button>

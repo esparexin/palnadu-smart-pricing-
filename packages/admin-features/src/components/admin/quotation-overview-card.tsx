@@ -35,13 +35,13 @@ export function QuotationOverviewCard({ quotation }: QuotationOverviewCardProps)
           </div>
           <div>
             <div className="text-xs text-slate-500">Product Line Discounts</div>
-            <div className="font-mono text-base font-semibold text-emerald-600">
+            <div className="font-mono text-base font-semibold text-accent">
               -{formatInr(quotation.discountTotalPaise)}
             </div>
           </div>
           <div>
             <div className="text-xs text-slate-500">Estimated Total</div>
-            <div className="font-mono text-lg font-black text-blue-600">
+            <div className="font-mono text-lg font-black text-accent">
               {formatInr(quotation.grandTotalPaise)}
             </div>
           </div>

@@ -96,7 +96,7 @@ export default function WhatsAppPage() {
           <button
             type="button"
             onClick={() => setIsSendModalOpen(true)}
-            className="touch-target inline-flex items-center justify-center rounded-lg bg-emerald-600 px-4 py-2 font-medium text-sm text-white hover:bg-emerald-700"
+            className="touch-target inline-flex items-center justify-center rounded-lg bg-accent px-4 py-2 font-medium text-sm text-white hover:bg-accent-hover"
           >
             + Send Message
           </button>

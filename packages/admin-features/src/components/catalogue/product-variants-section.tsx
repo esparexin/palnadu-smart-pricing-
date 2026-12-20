@@ -91,7 +91,7 @@ export function ProductVariantsSection({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="min-h-11 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+              className="min-h-11 rounded-lg bg-accent px-3.5 py-2 text-xs font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
             >
               {isSubmitting ? 'Saving...' : 'Save Variant'}
             </button>
@@ -100,7 +100,7 @@ export function ProductVariantsSection({
       )}
 
       {variants.length === 0 && !isAdding ? (
-        <p className="text-xs italic text-slate-400">No variants created for this product yet.</p>
+        <p className="text-xs italic text-ink-muted">No variants created for this product yet.</p>
       ) : (
         <div className="divide-y divide-slate-100">
           {variants.map((v) => {

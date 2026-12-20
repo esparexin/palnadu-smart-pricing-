@@ -26,7 +26,7 @@ export function QuotationFooter({ profile }: { profile: CompanyProfile | null })
       </div>
 
       <div className="mt-12 flex justify-between items-end pt-8 border-t border-slate-100 text-xs">
-        <div className="text-[11px] text-slate-400">
+        <div className="text-[11px] text-ink-muted">
           System Generated Quotation • {profile?.companyName || SMARTQUOTE_BRAND.fullTitle}
         </div>
         <div className="text-center">

@@ -79,7 +79,7 @@ export function WhatsAppMessageLog({ messages }: WhatsAppMessageLogProps) {
           <tbody className="divide-y divide-slate-100">
             {filtered.length === 0 ? (
               <tr>
-                <td colSpan={5} className="p-8 text-center text-xs text-slate-400">
+                <td colSpan={5} className="p-8 text-center text-xs text-ink-muted">
                   No WhatsApp events match the selected criteria.
                 </td>
               </tr>

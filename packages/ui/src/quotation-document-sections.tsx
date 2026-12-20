@@ -86,7 +86,7 @@ export function QuotationBillTo({ quotation }: { quotation: AdminQuotationDetail
   return (
     <div className="my-6 grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-lg bg-slate-50 p-4 border border-slate-100">
       <div>
-        <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+        <div className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
           Quotation Prepared For:
         </div>
         <div className="mt-1 text-sm font-bold text-slate-900">{quotation.customerName}</div>
@@ -99,7 +99,7 @@ export function QuotationBillTo({ quotation }: { quotation: AdminQuotationDetail
       </div>
       {quotation.customerNotes && (
         <div>
-          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
             Project / Site Notes:
           </div>
           <div className="mt-1 text-xs text-slate-600 italic whitespace-pre-line">

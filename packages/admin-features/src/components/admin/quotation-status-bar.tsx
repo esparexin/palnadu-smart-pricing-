@@ -33,7 +33,7 @@ const STATUS_ACTIONS: ReadonlyArray<{
   {
     target: 'delivered',
     label: 'Mark Delivered',
-    className: 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm',
+    className: 'bg-accent text-white hover:bg-accent-hover shadow-sm',
   },
   {
     target: 'rejected',

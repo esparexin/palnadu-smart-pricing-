@@ -33,7 +33,7 @@ export function BrandTableRow({
               slug={b.slug}
               name={b.name}
               className="h-6 w-auto max-w-[80px] object-contain"
-              fallbackClassName="text-[10px] font-semibold text-slate-400"
+              fallbackClassName="text-[10px] font-semibold text-ink-muted"
             />
           </div>
         </td>

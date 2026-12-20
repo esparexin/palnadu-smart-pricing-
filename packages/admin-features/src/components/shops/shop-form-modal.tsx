@@ -75,7 +75,7 @@ export function ShopFormModal({ shop, onClose, onSuccess }: ShopFormModalProps) 
             type="submit"
             form={formId}
             disabled={isSubmitting}
-            className="touch-target rounded-md bg-emerald-600 px-4 py-2 font-medium text-sm text-white hover:bg-emerald-700 disabled:opacity-50"
+            className="touch-target rounded-md bg-accent px-4 py-2 font-medium text-sm text-white hover:bg-accent-hover disabled:opacity-50"
           >
             {isSubmitting ? 'Saving...' : isEditing ? 'Save Changes' : 'Create Shop'}
           </button>

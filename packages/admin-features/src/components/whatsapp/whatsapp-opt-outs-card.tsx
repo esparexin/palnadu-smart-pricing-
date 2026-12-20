@@ -42,7 +42,7 @@ export function WhatsAppOptOutsCard({ optOuts }: WhatsAppOptOutsCardProps) {
                 <span className="font-mono font-medium text-slate-900">{item.phoneNumber}</span>
                 {item.reason && <span className="ml-2 text-slate-500">({item.reason})</span>}
               </div>
-              <span className="text-slate-400">{formatDateDisplay(item.optedOutAt)}</span>
+              <span className="text-ink-muted">{formatDateDisplay(item.optedOutAt)}</span>
             </div>
           ))}
         </div>

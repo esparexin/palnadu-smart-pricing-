@@ -66,7 +66,7 @@ export default function AdminShopsScreen() {
           <button
             type="button"
             onClick={() => setModalShop(null)}
-            className="touch-target hidden rounded-md bg-emerald-600 px-4 py-2 font-medium text-sm text-white hover:bg-emerald-700 md:inline-flex"
+            className="touch-target hidden rounded-md bg-accent px-4 py-2 font-medium text-sm text-white hover:bg-accent-hover md:inline-flex"
           >
             New Shop
           </button>
@@ -210,7 +210,7 @@ export default function AdminShopsScreen() {
         <button
           type="button"
           onClick={() => setModalShop(null)}
-          className="touch-target w-full rounded-md bg-emerald-600 px-4 py-2.5 font-medium text-sm text-white hover:bg-emerald-700"
+          className="touch-target w-full rounded-md bg-accent px-4 py-2.5 font-medium text-sm text-white hover:bg-accent-hover"
         >
           New Shop
         </button>

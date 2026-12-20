@@ -66,7 +66,7 @@ export function CatalogueImage({
         loading={priority ? 'eager' : 'lazy'}
         fetchPriority={priority ? 'high' : 'auto'}
         decoding={priority ? 'sync' : 'async'}
-        className={`absolute inset-0 ${className}`}
+        className={className}
       />
     );
   }
@@ -76,7 +76,7 @@ export function CatalogueImage({
       <span
         role="img"
         aria-label={alt}
-        className="flex h-full w-full items-center justify-center bg-slate-100 text-xs text-slate-400"
+        className="flex h-full w-full items-center justify-center bg-slate-100 text-xs text-ink-muted"
       >
         No image
       </span>

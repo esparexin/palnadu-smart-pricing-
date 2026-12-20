@@ -127,7 +127,7 @@ export function AddImageFormActions({
       <button
         type="submit"
         disabled={isSubmitting}
-        className="touch-target rounded-md bg-emerald-600 px-3 py-1.5 font-medium text-xs text-white hover:bg-emerald-700 disabled:opacity-50"
+        className="touch-target rounded-md bg-accent px-3 py-1.5 font-medium text-xs text-white hover:bg-accent-hover disabled:opacity-50"
       >
         {isSubmitting
           ? replaceImageId
