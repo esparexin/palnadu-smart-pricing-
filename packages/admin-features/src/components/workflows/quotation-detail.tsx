@@ -5,6 +5,7 @@ import Link from 'next/link';
 import type { AdminQuotationDetail } from '@palnadu/contracts';
 import { ErrorState } from '@palnadu/ui/error-state';
 import { LoadingState } from '@palnadu/ui/loading-state';
+import { TabList } from '@palnadu/ui/tablist';
 import { QuotationDocument } from '../admin/quotation-document';
 import { QuotationItemsTable } from '../admin/quotation-items-table';
 import { QuotationOverviewCard } from '../admin/quotation-overview-card';
@@ -63,38 +64,16 @@ export default function QuotationDetailWorkflow({
           </Heading>
         </div>
 
-        <div
-          role="tablist"
-          aria-label="Quotation view"
+        <TabList
+          ariaLabel="Quotation view"
+          tabs={[
+            { id: 'review', label: 'Commercial Review' },
+            { id: 'document', label: 'Printable Document' },
+          ]}
+          activeId={activeTab}
+          onSelect={setActiveTab}
           className="flex rounded-lg border border-line bg-surface-card p-1 shadow-sm"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'review'}
-            onClick={() => setActiveTab('review')}
-            className={`touch-target rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
-              activeTab === 'review'
-                ? 'bg-accent text-white shadow-sm'
-                : 'text-ink-muted hover:bg-surface'
-            }`}
-          >
-            Commercial Review
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'document'}
-            onClick={() => setActiveTab('document')}
-            className={`touch-target rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
-              activeTab === 'document'
-                ? 'bg-accent text-white shadow-sm'
-                : 'text-ink-muted hover:bg-surface'
-            }`}
-          >
-            Printable Document
-          </button>
-        </div>
+        />
       </div>
 
       {activeTab === 'document' ? (

@@ -41,7 +41,7 @@ export const ProductCard = React.memo(function ProductCard({
             priority={priority}
             src={primaryImage.url}
             alt={primaryImage.altText || product.name}
-            className="h-full w-full object-contain p-2.5"
+            className="h-full w-full object-contain p-2.5 transition-transform duration-200 group-hover:scale-[1.02] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
           />
         ) : (
           <svg

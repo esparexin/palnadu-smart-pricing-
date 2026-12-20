@@ -7,6 +7,7 @@ import type {
   MasterDataEntityType,
   PendingShareItemDto,
 } from '@palnadu/contracts';
+import { TabList } from '@palnadu/ui/tablist';
 import type { MasterDataTab } from './master-data-helpers';
 import { MasterDataRowList, PendingReviewList, type MasterDataListRow } from './master-data-lists';
 import type { TemplateModalMode } from './template-editor-modal';
@@ -23,36 +24,24 @@ export function MasterDataTabsBar({
   pendingCount: number;
   onSelect: (next: MasterDataTab) => void;
 }) {
+  const tabs: Array<{ id: MasterDataTab; label: string }> = [
+    { id: 'templates', label: 'Templates' },
+    { id: 'models', label: 'Models' },
+    { id: 'units', label: 'Units' },
+    { id: 'attributes', label: 'Attributes' },
+  ];
+  if (isSuperAdmin) {
+    tabs.push({ id: 'review', label: `Review (${pendingCount})` });
+  }
+
   return (
-    <div
-      role="tablist"
-      aria-label="Master data sections"
-      className="flex gap-2 overflow-x-auto border-b border-line pb-2"
-    >
-      {(['templates', 'models', 'units', 'attributes'] as const).map((t) => (
-        <button
-          key={t}
-          type="button"
-          role="tab"
-          aria-selected={tab === t}
-          onClick={() => onSelect(t)}
-          className={`touch-target rounded-md px-3 py-1.5 text-sm font-medium capitalize ${tab === t ? 'bg-accent text-white' : 'text-ink-muted hover:bg-surface'}`}
-        >
-          {t}
-        </button>
-      ))}
-      {isSuperAdmin && (
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'review'}
-          onClick={() => onSelect('review')}
-          className={`touch-target rounded-md px-3 py-1.5 text-sm font-medium ${tab === 'review' ? 'bg-accent text-white' : 'text-ink-muted hover:bg-surface'}`}
-        >
-          Review ({pendingCount})
-        </button>
-      )}
-    </div>
+    <TabList
+      ariaLabel="Master data sections"
+      tabs={tabs}
+      activeId={tab}
+      onSelect={onSelect}
+      className="flex flex-wrap gap-2 border-b border-line pb-2"
+    />
   );
 }
 
