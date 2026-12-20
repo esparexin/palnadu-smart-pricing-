@@ -182,14 +182,19 @@ async function runVerification(): Promise<void> {
       const srv = await startNextApp(root, entry.dir, apiServer.url);
       servers.push({ app: entry.app, ...srv });
     }
-    const page = await browser.openPage();
-    try {
-      for (const srv of servers) {
-        const entry = APP_ROUTE_MATRIX.find((e) => e.app === srv.app)!;
-        const result = await verifyAppViewports(page, srv.app, srv.url, entry.routes);
+    for (const srv of servers) {
+      const entry = APP_ROUTE_MATRIX.find((e) => e.app === srv.app)!;
+      const appPage = await browser.openPage();
+      try {
+        const result = await verifyAppViewports(appPage, srv.app, srv.url, entry.routes);
         checks += result.checks;
         issues.push(...result.issues);
+      } finally {
+        await appPage.close();
       }
+    }
+    const page = await browser.openPage();
+    try {
       const storefrontUrl = servers.find((s) => s.app === 'storefront')!.url;
       const adminUrl = servers.find((s) => s.app === 'admin')!.url;
       issues.push(...(await verifyInteractiveFlows(page, storefrontUrl, adminUrl)));

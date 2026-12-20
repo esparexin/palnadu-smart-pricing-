@@ -76,8 +76,12 @@ export class CdpSession {
         const details = (msg.params?.exceptionDetails ?? {}) as { text?: string };
         this.errors.push(`Page exception: ${details.text ?? 'unknown'}`);
       } else if (msg.method === 'Log.entryAdded') {
-        const entry = (msg.params?.entry ?? {}) as { level?: string; text?: string };
-        if (entry.level === 'error') this.errors.push(`Console error: ${entry.text ?? 'unknown'}`);
+        const entry = (msg.params?.entry ?? {}) as { level?: string; text?: string; url?: string };
+        if (entry.level === 'error') {
+          this.errors.push(
+            `Console error: ${entry.text ?? 'unknown'}${entry.url ? ` (${entry.url})` : ''}`,
+          );
+        }
       }
     });
     const rejectPending = (reason: string) => {
