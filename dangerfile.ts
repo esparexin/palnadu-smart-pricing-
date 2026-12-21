@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { promisify } from 'node:util';
 
@@ -37,6 +38,10 @@ interface GovernanceReport {
 const PROTECTED_GOVERNANCE_PATHS = [
   /^scripts\/governance-/,
   /^scripts\/check-governance\.ts$/,
+  /^scripts\/release-gate/,
+  /^scripts\/db-(?:migrate|ready)\.ts$/,
+  /^packages\/persistence\/src\/migration-/,
+  /^render\.yaml$/,
   /^check-line-budget\.sh$/,
   /^dangerfile\.ts$/,
   /^knip\.json$/,
@@ -44,6 +49,35 @@ const PROTECTED_GOVERNANCE_PATHS = [
   /^\.github\/CODEOWNERS$/,
   /^\.github\/workflows\//,
 ];
+
+function checkReleaseConfigInvariants(root: string): void {
+  const renderPath = resolve(root, 'render.yaml');
+  if (existsSync(renderPath)) {
+    const renderYaml = readFileSync(renderPath, 'utf8');
+    if (!/^\s*autoDeploy:\s*false\b/m.test(renderYaml)) {
+      fail(
+        'render.yaml must preserve `autoDeploy: false` to prevent automatic incompatible deploys.',
+      );
+    }
+    if (!/^\s*healthCheckPath:\s*\/api\/v1\/ready\b/m.test(renderYaml)) {
+      fail(
+        'render.yaml must preserve `healthCheckPath: /api/v1/ready` for schema-aware readiness.',
+      );
+    }
+  }
+
+  const persistencePkgPath = resolve(root, 'packages/persistence/package.json');
+  if (existsSync(persistencePkgPath)) {
+    const pkg = JSON.parse(readFileSync(persistencePkgPath, 'utf8')) as {
+      scripts?: Record<string, string>;
+    };
+    if (!pkg.scripts?.['db:migrate']?.includes('db-migrate.ts')) {
+      fail(
+        'packages/persistence/package.json `db:migrate` must route through controlled scripts/db-migrate.ts.',
+      );
+    }
+  }
+}
 
 export async function runDangerPrGovernance(root = process.cwd()): Promise<void> {
   const governanceScript = resolve(process.cwd(), 'scripts/check-governance.ts');
@@ -68,6 +102,8 @@ export async function runDangerPrGovernance(root = process.cwd()): Promise<void>
     fail('Temporary line-budget exceptions are disallowed under Zero-Baseline Permanent Lock.');
   }
 
+  checkReleaseConfigInvariants(root);
+
   for (const v of report.violations) {
     fail(`[${v.rule}] \`${v.file}\`: ${v.message}`);
   }
@@ -82,7 +118,7 @@ export async function runDangerPrGovernance(root = process.cwd()): Promise<void>
   );
   if (touchedGovernance.length > 0) {
     warn(
-      `Governance or CI configuration files modified (${touchedGovernance.join(', ')}). Independent CODEOWNER review is required.`,
+      `Governance or release-gate configuration files modified (${touchedGovernance.join(', ')}). Independent CODEOWNER review is required.`,
     );
   }
 

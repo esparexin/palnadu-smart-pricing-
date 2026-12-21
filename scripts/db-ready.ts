@@ -1,8 +1,11 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { DatabaseMigrationReport } from '../packages/persistence/src/migration-state.ts';
 import type { ServerConfig } from '../packages/server-config/src/index.ts';
+
+export { formatDbTargetSummary, isPooledDatabaseUrl } from '../packages/persistence/src/db-url.ts';
 
 export interface DbReadinessResult {
   targetSummary: string;
@@ -11,75 +14,14 @@ export interface DbReadinessResult {
   appliedMigrations: number;
   totalMigrations: number;
   pendingMigrations: number;
+  report: DatabaseMigrationReport;
   warnings: string[];
 }
 
-export function isPooledDatabaseUrl(rawUrl: string): boolean {
-  try {
-    const url = new URL(rawUrl);
-    const host = url.hostname.toLowerCase();
-    return (
-      host.includes('pooled') ||
-      host.includes('pooler') ||
-      url.searchParams.get('pgbouncer') === 'true'
-    );
-  } catch {
-    return false;
-  }
-}
-
-export function formatDbTargetSummary(rawUrl: string): string {
-  try {
-    const url = new URL(rawUrl);
-    const port = url.port || '5432';
-    const db = url.pathname.replace(/^\//, '') || 'postgres';
-    return `${url.hostname}:${port}/${db}`;
-  } catch {
-    return 'invalid-database-url';
-  }
-}
-
-function resolveSslOption(
-  targetUrl: string,
-  config: ServerConfig,
-): 'require' | boolean | undefined {
-  if (config.dbSsl === 'require' || config.nodeEnv === 'production') return 'require';
-  if (config.dbSsl === 'disable') return false;
-  if (targetUrl.includes('sslmode=require') || targetUrl.includes('prisma.io')) return 'require';
-  return undefined;
-}
-
-function loadEnvIfExists(root: string): void {
+export function loadEnvIfExists(root: string): void {
   const envFile = resolve(root, '.env');
   if (existsSync(envFile) && typeof process.loadEnvFile === 'function') {
     process.loadEnvFile(envFile);
-  }
-}
-
-function readLocalMigrationCount(root: string): number {
-  const journalPath = resolve(root, 'packages/persistence/drizzle/meta/_journal.json');
-  const raw = JSON.parse(readFileSync(journalPath, 'utf8')) as { entries?: unknown[] };
-  return Array.isArray(raw.entries) ? raw.entries.length : 0;
-}
-
-interface SqlClient {
-  <T = unknown[]>(strings: TemplateStringsArray, ...values: unknown[]): Promise<T>;
-  end: (options?: { timeout?: number }) => Promise<void>;
-}
-
-async function queryAppliedMigrations(sql: SqlClient): Promise<number> {
-  try {
-    const rows = await sql<{ count: number }[]>`
-      select count(*)::int as count from drizzle.__drizzle_migrations
-    `;
-    return rows[0]?.count ?? 0;
-  } catch (error) {
-    const pgCode =
-      typeof error === 'object' && error !== null && 'code' in error ? String(error.code) : '';
-    if (pgCode === '42P01' || pgCode === '3F000') {
-      return 0;
-    }
-    throw error;
   }
 }
 
@@ -88,20 +30,42 @@ export async function checkDatabaseReadiness(
   options: { forMigrate?: boolean } = {},
 ): Promise<DbReadinessResult> {
   loadEnvIfExists(root);
-  const serverConfigPath = resolve(root, 'packages/server-config/dist/index.js');
-  const { parseServerConfig } = (await import(serverConfigPath)) as {
+  const { parseServerConfig } = (await import(
+    resolve(root, 'packages/server-config/dist/index.js')
+  )) as {
     parseServerConfig: (env: Record<string, string | undefined>) => ServerConfig;
   };
+  const persistence = (await import(resolve(root, 'packages/persistence/dist/index.js'))) as {
+    formatDbTargetSummary: (rawUrl: string) => string;
+    isPooledDatabaseUrl: (rawUrl: string) => boolean;
+    resolveDbSslOption: (
+      targetUrl: string,
+      config: Pick<ServerConfig, 'dbSsl' | 'nodeEnv'>,
+    ) => 'require' | boolean | undefined;
+    inspectDatabaseCompatibility: (
+      sql: unknown,
+      opts?: { skipSchemaCheck?: boolean },
+    ) => Promise<DatabaseMigrationReport>;
+  };
+
   const config = parseServerConfig(process.env);
   const usedDirectUrl = Boolean(options.forMigrate && config.databaseDirectUrl);
   const targetUrl =
     usedDirectUrl && config.databaseDirectUrl ? config.databaseDirectUrl : config.databaseUrl;
-  const isPooledTarget = isPooledDatabaseUrl(targetUrl);
+  const isPooledTarget = persistence.isPooledDatabaseUrl(targetUrl);
   const warnings: string[] = [];
 
-  if (options.forMigrate && !config.databaseDirectUrl && isPooledTarget) {
+  if (options.forMigrate && config.nodeEnv === 'production' && !config.databaseDirectUrl) {
+    throw new Error('DATABASE_DIRECT_URL is required in production when running migrations.');
+  }
+  if (options.forMigrate && isPooledTarget) {
+    throw new Error(
+      'Migration preflight rejected a pooled connection target. Configure a direct DATABASE_DIRECT_URL.',
+    );
+  }
+  if (!config.databaseDirectUrl && isPooledTarget) {
     warnings.push(
-      'DATABASE_DIRECT_URL is not configured; using pooled DATABASE_URL for migrations may intermittently fail on connection poolers.',
+      'DATABASE_DIRECT_URL is not configured; using pooled DATABASE_URL (read-only check only).',
     );
   }
 
@@ -112,33 +76,44 @@ export async function checkDatabaseReadiness(
   const { default: postgres } = (await import(postgresPath)) as {
     default: (
       url: string,
-      options: {
+      opts: {
         connect_timeout: number;
         idle_timeout: number;
         max: number;
         ssl: 'require' | boolean | undefined;
       },
-    ) => SqlClient;
+    ) => { end: (o?: { timeout?: number }) => Promise<void> };
   };
 
   const sql = postgres(targetUrl, {
     connect_timeout: 10,
     idle_timeout: 5,
     max: 1,
-    ssl: resolveSslOption(targetUrl, config),
+    ssl: persistence.resolveDbSslOption(targetUrl, config),
   });
 
   try {
-    await sql`select 1`;
-    const appliedMigrations = await queryAppliedMigrations(sql);
-    const totalMigrations = readLocalMigrationCount(root);
+    const report = await persistence.inspectDatabaseCompatibility(sql, {
+      skipSchemaCheck: Boolean(options.forMigrate),
+    });
+    if (report.status === 'corrupted') {
+      throw new Error(
+        `Database migration journal/schema integrity failure: ${[
+          ...report.hashMismatches.map((m) => `hash mismatch(${m.tag})`),
+          ...report.orderViolations,
+          ...report.missingTables.map((t) => `missing table(${t})`),
+          ...report.missingColumns.map((c) => `missing column(${c})`),
+        ].join('; ')}`,
+      );
+    }
     return {
-      targetSummary: formatDbTargetSummary(targetUrl),
+      targetSummary: persistence.formatDbTargetSummary(targetUrl),
       usedDirectUrl,
       isPooledTarget,
-      appliedMigrations,
-      totalMigrations,
-      pendingMigrations: Math.max(0, totalMigrations - appliedMigrations),
+      appliedMigrations: report.appliedCount,
+      totalMigrations: report.expectedCount,
+      pendingMigrations: report.pendingTags.length,
+      report,
       warnings,
     };
   } finally {
@@ -156,8 +131,14 @@ if (scriptPath === fileURLToPath(import.meta.url)) {
       console.warn(`[db:ready] Warning: ${warning}`);
     }
     console.info(
-      `[db:ready] Connected to ${result.targetSummary} (${result.appliedMigrations}/${result.totalMigrations} migrations applied, ${result.pendingMigrations} pending).`,
+      `[db:ready] ${result.targetSummary} status=${result.report.status} (${result.appliedMigrations}/${result.totalMigrations} applied, ${result.pendingMigrations} pending, ${result.report.aheadCount} ahead).`,
     );
+    if (!forMigrate && !result.report.compatible) {
+      console.error(
+        `[db:ready] Incompatible schema: pending=${result.report.pendingTags.join(',') || 'none'} missingTables=${result.report.missingTables.length} missingColumns=${result.report.missingColumns.length}`,
+      );
+      process.exit(1);
+    }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.error(`[db:ready] Database readiness check failed: ${message}`);

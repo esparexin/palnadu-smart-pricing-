@@ -131,12 +131,51 @@ export async function buildServer({
     async (request, reply) => {
       try {
         await database.ping();
+        if (typeof database.verifySchemaCompatibility === 'function') {
+          const compatibility = await database.verifySchemaCompatibility();
+          if (!compatibility.compatible) {
+            request.log.error(
+              {
+                status: compatibility.status,
+                appliedCount: compatibility.appliedCount,
+                expectedCount: compatibility.expectedCount,
+                pendingCount: compatibility.pendingTags.length,
+                hashMismatchCount: compatibility.hashMismatches.length,
+                orderViolationCount: compatibility.orderViolations.length,
+                missingTableCount: compatibility.missingTables.length,
+                missingColumnCount: compatibility.missingColumns.length,
+                incompatibleChangeCount: compatibility.incompatibleSchemaChanges.length,
+              },
+              'Database schema compatibility check failed',
+            );
+            return reply
+              .status(503)
+              .send(
+                ApiErrorResponseSchema.parse(
+                  errorResponse('SERVICE_UNAVAILABLE', 'Service is not ready', request.id),
+                ),
+              );
+          }
+        } else if (config.nodeEnv !== 'test') {
+          request.log.error('Database schema verifier unavailable outside test mode');
+          return reply
+            .status(503)
+            .send(
+              ApiErrorResponseSchema.parse(
+                errorResponse('SERVICE_UNAVAILABLE', 'Service is not ready', request.id),
+              ),
+            );
+        }
         return ReadinessResponseSchema.parse({ status: 'ready' });
       } catch (error) {
         request.log.error({ errorCode: getErrorCode(error) }, 'Database readiness check failed');
         return reply
           .status(503)
-          .send(errorResponse('SERVICE_UNAVAILABLE', 'Service is not ready', request.id));
+          .send(
+            ApiErrorResponseSchema.parse(
+              errorResponse('SERVICE_UNAVAILABLE', 'Service is not ready', request.id),
+            ),
+          );
       }
     },
   );

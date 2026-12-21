@@ -93,19 +93,24 @@ All sensitive secrets must be configured via cloud environment variables (e.g., 
 
 ## 4. Database Migrations & Schema Deployment
 
-### 4.1 Running Migrations
+### 4.1 Running Controlled Migrations
 
 To verify database readiness and execute pending Drizzle migrations (without rebuilding Next.js frontends):
 
 ```bash
-# Verify DB connectivity and migration state
+# Verify DB connectivity, Drizzle journal hashes/ordering, and schema compatibility
 pnpm db:ready
 
-# Build compiled backend/shared packages and run Drizzle migrations
+# Execute preflight, advisory-lock, timeout-enforced direct migration, and post-flight verification
 pnpm db:migrate
 ```
 
-For pooled databases (e.g., `pooled.db.prisma.io`), configure `DATABASE_DIRECT_URL` in `.env` / deployment secrets so `drizzle-kit` runs DDL migrations over a direct non-pooled connection.
+Controlled migration invariants (`packages/persistence/src/migration-runner.ts` + `scripts/db-migrate.ts`):
+
+- **Direct URL required in production:** Requires `DATABASE_DIRECT_URL` (never pooled `DATABASE_URL`). Migrations refuse pooled endpoints (`isPooledDatabaseUrl`).
+- **Explicit session timeouts (not `PGOPTIONS`):** Connects via `postgres.js` `connection: { lock_timeout, statement_timeout }` (default `5000ms` / `60000ms`, tunable via `DB_LOCK_TIMEOUT_MS` / `DB_STATEMENT_TIMEOUT_MS`) and verifies `SHOW` / `current_setting(...)` values at runtime before running DDL. (`PGOPTIONS` is ignored by `postgres.js`.)
+- **Concurrency protection:** Acquires PostgreSQL session advisory lock (`749182041` via `pg_try_advisory_lock`) before pre-flight/migration and always unlocks in `finally`.
+- **Failure & rollback safety:** Refuses to advance when applied migration hashes or timestamps mismatch `meta/_journal.json`; Drizzle runs pending migrations inside a transaction so partial SQL errors roll back atomically without advancing `__drizzle_migrations`.
 
 ### 4.2 Verifying Migration Status
 
@@ -115,9 +120,9 @@ pnpm --filter @palnadu/persistence db:check
 
 ### 4.3 Safe Migration Rules
 
-- All schema migrations must be strictly additive and backward-compatible with running API services.
+- All schema migrations must be strictly additive and backward-compatible with running API services (`182f897`-style additive forward compatibility; older compatible builds accept `ahead_compatible` schemas).
 - Never drop columns or tables in the same release as application code changes.
-- Pre-deploy migrations run before new application containers take traffic.
+- Pre-deploy migrations always run inside a write-frozen maintenance window before new application containers take traffic.
 
 ---
 
@@ -127,25 +132,32 @@ pnpm --filter @palnadu/persistence db:check
 
 - Prisma Postgres and Render PostgreSQL provide daily automated backups with point-in-time recovery (PITR) retained for 7 days on standard plans.
 
-### 5.2 Manual Database Backup
+### 5.2 PostgreSQL 17 Manual Backup & Isolated Restore Rehearsal
 
-Before performing major deployments or administrative tasks, take an on-demand dump:
+Install/verify PostgreSQL 17 client tooling (`postgresql@17` `pg_dump`, `pg_restore`, `psql`) matching production PostgreSQL `17.2`:
 
 ```bash
-# Export custom-format PostgreSQL dump
+# 1. Export custom-format PostgreSQL 17 dump over direct connection
 pg_dump --format=custom --no-owner --no-acl --verbose "$DATABASE_DIRECT_URL" > palnadu_backup_$(date +%Y%m%d_%H%M%S).dump
+
+# 2. Rehearse restore into an isolated disposable PG 17 database (never production!)
+createdb -h 127.0.0.1 -U postgres palnadu_restore_rehearsal
+pg_restore --clean --if-exists --no-owner --no-acl -d "$REHEARSAL_DIRECT_URL" palnadu_backup_YYYYMMDD_HHMMSS.dump
 ```
+
+> Never assume restoring an older dump overwrites harmlessly: freeze writes before backup + migration, and do not overwrite post-backup production writes without an explicit data-reconciliation plan.
 
 ### 5.3 Database Restore Procedure
 
 In the event of database corruption or catastrophic failure:
 
 ```bash
-# 1. Terminate active application traffic (enter maintenance mode)
-# 2. Restore database from snapshot
+# 1. Freeze API writes / enter maintenance mode immediately
+# 2. Rehearse/validate the target dump against a disposable PG 17 database first
+# 3. Restore database from verified snapshot
 pg_restore --clean --if-exists --no-owner --no-acl --verbose -d "$DATABASE_DIRECT_URL" palnadu_backup_YYYYMMDD_HHMMSS.dump
-# 3. Verify database integrity
-# 4. Resume application traffic
+# 4. Verify schema/data integrity (pnpm db:ready)
+# 5. Resume application traffic only after smoke verification passes
 ```
 
 ---
@@ -156,11 +168,12 @@ pg_restore --clean --if-exists --no-owner --no-acl --verbose -d "$DATABASE_DIREC
 
 - **Liveness Probe**: `GET /api/v1/health`
   - Responds with HTTP `200 OK` `{ "status": "ok" }`.
-  - Verifies that the Fastify Node.js event loop is healthy and responding to requests.
-- **Readiness Probe**: `GET /api/v1/health/ready`
-  - Responds with HTTP `200 OK` `{ "status": "ok", "checks": { "database": "ok" } }`.
-  - Executes `SELECT 1` on the database pool to confirm database connectivity.
-  - If database is unreachable, returns HTTP `503 Service Unavailable`.
+  - Verifies that the Fastify Node.js event loop is alive and responding to requests.
+- **Schema-Aware Readiness Probe**: `GET /api/v1/ready`
+  - Responds with HTTP `200 OK` `{ "status": "ready" }` **only when**:
+    1. `SELECT 1` succeeds on PostgreSQL, AND
+    2. `verifySchemaCompatibility()` confirms Drizzle `_journal.json` hashes/ordering and required `schema.ts` tables/columns are compatible (`compatible` or `ahead_compatible`).
+  - Returns HTTP `503 Service Unavailable` (`{ error: { code: "SERVICE_UNAVAILABLE", message: "Service is not ready", requestId } }`) if PostgreSQL is unreachable OR migrations are uninitialized, behind, or corrupted — logging detailed counts privately without leaking schema internals publicly.
 
 ### 6.2 Monitoring & Alert Thresholds
 
@@ -204,23 +217,33 @@ To guarantee consistently fast public storefront performance (< 50ms) regardless
 
 ---
 
-## 7. Zero-Downtime Deployment & Rollback Strategy
+## 7. Coordinated Production Release Gate & Rollback Strategy
 
-### 7.1 Deployment Sequence
+Automatic production deployments remain **paused** on both Render (`autoDeploy: false` / `no`) and Vercel (`commandForIgnoringBuildStep`) so code merges on `main` never activate incompatible application releases against an unmigrated database.
 
-1. **Pre-flight Checks**: Run all automated quality gates (`check:governance`, `lint`, `typecheck`, `test:unit`, `audit`).
-2. **Database Migration**: Run `pnpm db:migrate` against the target database using `DATABASE_DIRECT_URL`.
-3. **API Deployment**: Deploy `palnadu-api` on Render. Render health check verifies `/api/v1/health` and `/api/v1/ready` before routing traffic.
-4. **Frontend Deployments**: Deploy `apps/storefront` and `apps/admin` on Vercel pointing to the deployed Render API endpoint.
-5. **Post-Deployment Verification**: Execute staging smoke test protocol (`docs/deployment/SMOKE_TESTS.md`).
+### 7.1 Nine-Stage Manual Release Gate
 
-### 7.2 Immediate Rollback Procedure
+1. **Code Quality Gates**: Confirm `main` passed `check:workspace`, `check:governance`, `check:knip`, `check:jscpd`, `lint`, `typecheck`, `test`, and `audit`.
+2. **Manual Write Freeze Enforcement (Platform Boundary)**:
+   - _Manual step required:_ Suspend Render web service/workers/scheduled jobs (or enable edge maintenance blocking all mutating API/Vercel endpoints) **before** taking the final pre-migration backup.
+   - `release:gate` automatically queries PostgreSQL `pg_stat_activity` & `pg_locks` to reject preflight if active writers, idle-in-transaction sessions, or conflicting exclusive locks exist, AND requires `--maintenance-window=<id>` + `--traffic-paused-by=<operator>`. DB idle inspection alone cannot prove upstream HTTP traffic is paused; operators must enforce the Render/edge suspension manually.
+3. **Database Preflight + Cryptographic Backup & Isolated Restore Parity**:
+   - Capture PG 17 `pg_dump --format=custom` over `DATABASE_DIRECT_URL` and restore into a **distinct disposable PG 17 database** (`--restore-db-url`).
+   - Run `pnpm release:gate -- --phase=preflight --require-direct --backup-file=<dump> --restore-db-url=<disposable-url> --maintenance-window=<id> --traffic-paused-by=<operator>`.
+   - The gate refuses pooled targets and self-restores, validates the archive TOC with `pg_restore --list`, hashes the dump (SHA-256), and verifies exact `__drizzle_migrations` + core row-count parity (`shops`, `categories`, `brands`, `products`, `quotation_requests`) between target DB and isolated restore DB.
+4. **Controlled Migration Execution**: Run `pnpm db:migrate` (and `pnpm --filter @palnadu/persistence db:migrate`, which delegates to `scripts/db-migrate.ts`) over `DATABASE_DIRECT_URL` with live-verified `lock_timeout` / `statement_timeout` and PostgreSQL session advisory lock `749182041`.
+5. **Post-Migration Verification**: Confirm zero pending migrations, matching journal hashes/ordering, full column/type/nullability parity against `schema.ts`, and preserved row counts.
+6. **Backend Deployment & Schema-Aware Readiness**: Trigger manual Render deploy; Render probes `GET /api/v1/ready` (`healthCheckPath`) and blocks cutover on `503 SERVICE_UNAVAILABLE` until compatibility succeeds (`200`). Incompatible future schemas (`incompatible_ahead`) fail readiness explicitly rather than assuming forward migrations are backward-safe.
+7. **Frontend Deployment & Compatibility Verification**: Deploy `apps/storefront` and `apps/admin` on Vercel pointing to the verified API release.
+8. **Production Smoke Tests & Safe Reopening**: Run `pnpm release:gate -- --phase=verify --api-url=... --storefront-url=... --admin-url=... --writes-reopened`, confirm `200` on `/api/v1/health`, `/api/v1/ready`, public APIs, Storefront, and Admin `/login`, then reopen Render/customer traffic.
 
-If post-deployment smoke tests or health probes fail:
+### 7.2 Immediate Rollback & Recovery Procedure
 
-1. **Application Rollback**:
-   - In Render Dashboard: Click **Rollback** on the failed service to immediately revert to the previous successful deploy commit.
-   - Or via Git: Revert merge commit on `main`, push, and trigger build.
-2. **Database Rollback**:
-   - Since all migrations are strictly additive, the previous application version continues to function with the current schema.
-   - If emergency data restoration is required, follow Section 5.3 using pre-deployment dump.
+If readiness probes (`503`), release-gate checks, or smoke tests fail:
+
+1. **Contain & Pause**: Keep automatic deployments paused on Render and Vercel; keep write freeze active if a restore is needed.
+2. **Application Rollback**:
+   - Roll back Render (`palnadu-api`) and Vercel (`apps/storefront`, `apps/admin`) to the previous compatible deployment.
+   - Additive schema migrations preserve `ahead_compatible` readiness for the prior compatible release when no column drops occurred.
+3. **Database Recovery**:
+   - Only restore the pre-migration PG 17 backup (Section 5.3) under a write freeze after accounting for or preserving any writes created after the backup timestamp.
