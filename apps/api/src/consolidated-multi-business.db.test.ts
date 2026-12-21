@@ -374,5 +374,188 @@ describe('Consolidated Multi-Business E2E Workflows (PostgreSQL)', () => {
     );
     expect(impPrev.statusCode).toBe(200);
     expect(impPrev.json().invalidRows).toBe(0);
+
+    // Revised Section 3: Pricing accuracy, manipulation defense, variants, accessories, revisions, and PDF parity
+    const pricingMain = await req(
+      'POST',
+      '/api/v1/admin/products',
+      ownerACookie,
+      {
+        name: `Fractional Cam ${s}`,
+        slug: `frac-cam-${s}`,
+        categoryIds: [sub2.json().id],
+        productRole: 'main_product',
+        specifications: { [rangeSlug]: 30 },
+        mrpPaise: 10000,
+        offerPricePaise: 9900,
+        discountType: 'percentage',
+        discountValue: 750, // 7.5% -> round(9900 * 750 / 10000) = 743 -> net 9157 paise
+        status: 'published',
+        images: [{ url: 'https://cdn.example.com/frac.png', altText: 'Frac', isPrimary: true }],
+      },
+      shopA.id,
+    );
+    expect(pricingMain.statusCode).toBe(201);
+    const pmId = pricingMain.json().id as string;
+
+    const pricingVar = await req(
+      'POST',
+      `/api/v1/admin/products/${pmId}/variants`,
+      ownerACookie,
+      {
+        sku: `VAR-${s}`,
+        model: 'Var-4K',
+        mrpPaise: 15000,
+        offerPricePaise: 12000,
+        discountType: 'fixed',
+        discountValue: 500, // net 11500 paise
+      },
+      shopA.id,
+    );
+    expect(pricingVar.statusCode).toBe(201);
+    const pvId = pricingVar.json().id as string;
+
+    const pricingAcc = await req(
+      'POST',
+      '/api/v1/admin/products',
+      ownerACookie,
+      {
+        name: `Mount Bracket ${s}`,
+        slug: `bracket-${s}`,
+        categoryIds: [sub2.json().id],
+        productRole: 'accessory',
+        specifications: { [rangeSlug]: 30 },
+        mrpPaise: 2500,
+        offerPricePaise: 2000,
+        discountType: 'none',
+        discountValue: 0,
+        status: 'published',
+        images: [{ url: 'https://cdn.example.com/acc.png', altText: 'Acc', isPrimary: true }],
+      },
+      shopA.id,
+    );
+    expect(pricingAcc.statusCode).toBe(201);
+    const paId = pricingAcc.json().id as string;
+
+    // Public catalogue strictly hides MRP/offer/discount prices
+    const pubCatRes = await server.inject({
+      method: 'GET',
+      url: `/api/v1/public/products/frac-cam-${s}?shopSlug=${shopA.slug}`,
+    });
+    expect(pubCatRes.statusCode).toBe(200);
+    expect(pubCatRes.body).not.toContain('offerPricePaise');
+    expect(pubCatRes.body).not.toContain('mrpPaise');
+
+    // Frontend price manipulation payload must be rejected by strict customer enquiry contract
+    const spoofRes = await req(
+      'POST',
+      `/api/v1/public/enquiries?shopSlug=${shopA.slug}`,
+      undefined,
+      {
+        customerName: 'Price Spoof Check',
+        items: [{ productId: pmId, quantity: 3, finalUnitPricePaise: 100 }],
+      },
+    );
+    expect(spoofRes.statusCode).toBe(400);
+
+    // Server computes base product (qty 3: 9157*3=27471, disc 743*3=2229), variant (qty 2: 11500*2=23000, disc 1000), accessory (qty 1: 2000), unlisted
+    const mixEnq = await req('POST', `/api/v1/public/enquiries?shopSlug=${shopA.slug}`, undefined, {
+      customerName: 'Pricing Audit Client',
+      customerAddress: {
+        line1: 'Plot 77 Verification Park',
+        city: 'Guntur',
+        state: 'Andhra Pradesh',
+        postalCode: '522001',
+        country: 'India',
+      },
+      items: [
+        { itemType: 'catalogue', productId: pmId, quantity: 3 },
+        { itemType: 'catalogue', productId: pmId, variantId: pvId, quantity: 2 },
+        { itemType: 'catalogue', productId: paId, quantity: 1 },
+        { itemType: 'unlisted', productName: `Custom UPS ${s}`, unit: 'unit', quantity: 2 },
+      ],
+    });
+    expect(mixEnq.statusCode).toBe(201);
+    const mixId = mixEnq.json().id as string;
+    const mixGuestCookieObj = mixEnq.cookies.find((c) =>
+      c.name.startsWith(GUEST_SESSION_COOKIE_NAME),
+    )!;
+    const mixGuestCookie = `${mixGuestCookieObj.name}=${mixGuestCookieObj.value}`;
+
+    // Submitted/unissued quotation PDF download must be blocked (409)
+    const unissuedPdf = await req(
+      'GET',
+      `/api/v1/public/guest/quotations/${mixId}/pdf?shopSlug=${shopA.slug}`,
+      mixGuestCookie,
+    );
+    expect(unissuedPdf.statusCode).toBe(409);
+
+    // Resolve unlisted item (qty 2 x 3000 paise = 6000) -> issues Revision #1 with grandTotal 27471+23000+2000+6000 = 58471 paise, savings 2229+1000 = 3229 paise
+    const preResolve = (
+      await req('GET', `/api/v1/admin/quotations/${mixId}`, ownerACookie, undefined, shopA.id)
+    ).json();
+    const unlistedLine = preResolve.items.find(
+      (i: { pricingStatus: string }) => i.pricingStatus === 'price_awaited',
+    );
+    const resolvedMix = await req(
+      'PATCH',
+      `/api/v1/admin/quotations/${mixId}/items`,
+      ownerACookie,
+      {
+        items: [
+          { itemId: unlistedLine.id, action: 'quote', mrpPaise: 3500, offerPricePaise: 3000 },
+        ],
+      },
+      shopA.id,
+    );
+    expect(resolvedMix.statusCode).toBe(200);
+    const resolvedJson = resolvedMix.json();
+    expect(resolvedJson.subtotalPaise).toBe(58471);
+    expect(resolvedJson.discountTotalPaise).toBe(3229);
+    expect(resolvedJson.grandTotalPaise).toBe(58471);
+    expect(resolvedJson.revisions[0].grandTotalPaise).toBe(58471);
+
+    // Verify downloadable PDF pricing, savings, address, and item totals match revision & admin detail
+    const mixPdf = await req(
+      'GET',
+      `/api/v1/public/guest/quotations/${mixId}/pdf?shopSlug=${shopA.slug}`,
+      mixGuestCookie,
+    );
+    expect(mixPdf.statusCode).toBe(200);
+    const mixPdfText = mixPdf.rawPayload.toString('utf8');
+    expect(mixPdfText).toContain('Unit: INR 91.57 | Total: INR 274.71');
+    expect(mixPdfText).toContain('Unit: INR 115.00 | Total: INR 230.00');
+    expect(mixPdfText).toContain('Unit: INR 20.00 | Total: INR 20.00');
+    expect(mixPdfText).toContain('Unit: INR 30.00 | Total: INR 60.00');
+    expect(mixPdfText).toContain('Subtotal: INR 584.71');
+    expect(mixPdfText).toContain('Savings: -INR 32.29');
+    expect(mixPdfText).toContain('Grand Total: INR 584.71');
+    expect(mixPdfText).toContain('Plot 77 Verification Park');
+
+    // Mutate catalogue product price after issuance -> historical quotation & PDF remain completely unchanged
+    expect(
+      (
+        await req(
+          'PATCH',
+          `/api/v1/admin/products/${pmId}`,
+          ownerACookie,
+          { mrpPaise: 50000, offerPricePaise: 45000 },
+          shopA.id,
+        )
+      ).statusCode,
+    ).toBe(200);
+    const postMutationAdmin = (
+      await req('GET', `/api/v1/admin/quotations/${mixId}`, ownerACookie, undefined, shopA.id)
+    ).json();
+    expect(postMutationAdmin.grandTotalPaise).toBe(58471);
+    expect(postMutationAdmin.revisions[0].grandTotalPaise).toBe(58471);
+    const postMutationPdf = (
+      await req(
+        'GET',
+        `/api/v1/public/guest/quotations/${mixId}/pdf?shopSlug=${shopA.slug}`,
+        mixGuestCookie,
+      )
+    ).rawPayload.toString('utf8');
+    expect(postMutationPdf).toContain('Grand Total: INR 584.71');
   });
 });

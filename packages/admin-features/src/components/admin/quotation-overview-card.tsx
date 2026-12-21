@@ -5,7 +5,7 @@ import {
   type AdminQuotationDetail,
 } from '@palnadu/contracts';
 
-const formatInr = (paise: number) => formatCurrencyFromPaise(paise, { maximumFractionDigits: 0 });
+const formatInr = (paise: number) => formatCurrencyFromPaise(paise, { maximumFractionDigits: 2 });
 
 export interface QuotationOverviewCardProps {
   quotation: AdminQuotationDetail;
