@@ -39,7 +39,7 @@ export function SelectedCategoryChips({
           type="button"
           disabled={disabled}
           onClick={() => onRemove(id)}
-          className="inline-flex max-w-full items-center gap-1 rounded-md bg-accent px-2.5 py-1 text-xs font-medium text-white hover:bg-accent-hover"
+          className="touch-target inline-flex max-w-full items-center gap-1 rounded-md bg-accent px-2.5 py-1 text-xs font-medium text-white hover:bg-accent-hover"
         >
           <span className="truncate">{categoryNameMap.get(id) ?? 'Category'}</span>
           <span aria-hidden="true" className="shrink-0">
@@ -113,7 +113,7 @@ export function CategorySelectionList({
                 onClick={() => onToggle(c.id)}
                 aria-pressed={isSelected}
                 style={depth > 0 ? { paddingLeft: `${depth * 14 + 10}px` } : undefined}
-                className={`flex min-h-[38px] w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium transition ${
+                className={`touch-target flex min-h-[44px] w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium transition ${
                   isSelected
                     ? 'bg-emerald-50 text-emerald-950 ring-1 ring-emerald-400'
                     : 'bg-white text-slate-700 ring-1 ring-slate-200/80 hover:bg-slate-100'

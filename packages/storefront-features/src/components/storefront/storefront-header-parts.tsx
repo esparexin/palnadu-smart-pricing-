@@ -5,6 +5,7 @@ import { PRICING_DISCLOSURES } from '@palnadu/contracts/pricing-disclosures';
 import { SMARTQUOTE_BRAND } from '@palnadu/contracts/brand';
 import type { PublicShopProfile } from '@palnadu/contracts';
 import { MobileNavDrawer } from '@palnadu/ui/mobile-nav-drawer';
+import { ShopContactSection } from './shop-contact-section';
 
 export function ShopMark({
   logoUrl,
@@ -28,57 +29,6 @@ export function ShopMark({
     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent text-sm font-bold text-white">
       {displayName.charAt(0).toUpperCase()}
     </span>
-  );
-}
-
-function ShopContactSection({ shop }: { shop: PublicShopProfile | null }) {
-  if (!shop) return null;
-  const { registeredAddress, contactPhone, contactEmail, websiteUrl } = shop;
-  if (!registeredAddress && !contactPhone && !contactEmail && !websiteUrl) return null;
-  const telHref = contactPhone ? `tel:${contactPhone.replace(/[^+\d]/g, '')}` : null;
-
-  return (
-    <div className="space-y-2 border-b border-line pb-3">
-      <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
-        Contact &amp; Address
-      </h3>
-      {registeredAddress && (
-        <address className="text-xs not-italic leading-relaxed text-ink">
-          {registeredAddress}
-        </address>
-      )}
-      <div className="flex flex-col gap-1">
-        {telHref && contactPhone && (
-          <a
-            href={telHref}
-            className="inline-flex min-h-[44px] items-center justify-between rounded-md px-2 text-sm font-medium text-accent hover:bg-surface"
-          >
-            <span>Call {contactPhone}</span>
-            <span aria-hidden="true">&rarr;</span>
-          </a>
-        )}
-        {contactEmail && (
-          <a
-            href={`mailto:${contactEmail}`}
-            className="inline-flex min-h-[44px] items-center justify-between rounded-md px-2 text-sm font-medium text-accent hover:bg-surface"
-          >
-            <span className="truncate">{contactEmail}</span>
-            <span aria-hidden="true">&rarr;</span>
-          </a>
-        )}
-        {websiteUrl && (
-          <a
-            href={websiteUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-[44px] items-center justify-between rounded-md px-2 text-sm font-medium text-ink hover:bg-surface hover:text-accent"
-          >
-            <span className="truncate">Visit Website</span>
-            <span aria-hidden="true">&rarr;</span>
-          </a>
-        )}
-      </div>
-    </div>
   );
 }
 
@@ -146,7 +96,7 @@ export function StorefrontSecondaryDrawer({
         </button>
 
         <details className="border-t border-line pt-3 text-xs text-ink-muted">
-          <summary className="cursor-pointer font-semibold text-ink select-none">
+          <summary className="cursor-pointer select-none font-semibold text-ink">
             Pricing, Privacy &amp; Terms
           </summary>
           <p className="mt-2 leading-relaxed">{PRICING_DISCLOSURES.PRIMARY}</p>

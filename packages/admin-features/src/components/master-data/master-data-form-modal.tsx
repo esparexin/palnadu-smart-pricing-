@@ -7,16 +7,15 @@ import { useFormValidation } from '@palnadu/ui/use-form-validation';
 import type { AttributeDraft } from '../catalogue/attribute-form-fields';
 import {
   buildMasterValidators,
-  checkMasterDirty,
   extractInitialMasterValues,
   initialAttributeDraft,
   MASTER_FIELD_IDS,
-  saveMasterRecord,
   validateBeforeMasterSave,
   type MasterDataCreatedEntity,
   type MasterDataKind,
   type MasterValues,
 } from './master-data-form-helpers';
+import { checkMasterDirty, saveMasterRecord } from './master-data-save';
 import { MasterDataModalBody } from './master-data-modal-body';
 
 export type { MasterDataCreatedEntity, MasterDataKind };
@@ -57,42 +56,35 @@ function MasterDataFormModalContent(props: Omit<MasterDataFormModalProps, 'isOpe
   });
   const values: MasterValues = { name: fields.name, symbolOrCode: fields.symbol };
   const isDirty = checkMasterDirty({
+    ...fields,
     kind,
     item,
     defaultBrandId,
-    name: fields.name,
     symbolOrCode: fields.symbol,
-    brandId: fields.brandId,
-    mpn: fields.mpn,
-    barcode: fields.barcode,
-    gtin: fields.gtin,
     attrDraft,
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const valid = validateBeforeMasterSave({
-      kind,
-      attrDraft,
-      existingAttributes,
-      itemId: item?.id,
-      values,
-      validateForm: validation.validateForm,
-      setAttrError,
-    });
-    if (!valid) return;
-
+    if (
+      !validateBeforeMasterSave({
+        kind,
+        attrDraft,
+        existingAttributes,
+        itemId: item?.id,
+        values,
+        validateForm: validation.validateForm,
+        setAttrError,
+      })
+    )
+      return;
     setSaving(true);
     try {
       const saved = await saveMasterRecord({
+        ...fields,
         kind,
         item,
-        name: fields.name,
         symbolOrCode: fields.symbol,
-        brandId: fields.brandId,
-        mpn: fields.mpn,
-        barcode: fields.barcode,
-        gtin: fields.gtin,
         defaultBrandId,
         defaultCategoryId,
         attrDraft,

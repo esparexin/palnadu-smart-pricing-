@@ -4,7 +4,7 @@ import type { DbExecutor } from './client.js';
 import {
   assertSafeCategoryParent,
   inspectCategoryDependencies,
-  listDirectlyEnabledCategoryIds,
+  resolveEffectiveEnabledCategoryIds,
 } from './category-hierarchy.js';
 import { scopedReadFilter } from './master-data.helpers.js';
 import { categories } from './schema.js';
@@ -129,9 +129,11 @@ export async function listCategories(
     conditions.push(eq(categories.status, status));
   }
   if (enabledOnly) {
-    const enabledIds = await listDirectlyEnabledCategoryIds(db, shopId);
-    if (enabledIds.length === 0) return { items: [], total: 0 };
-    conditions.push(inArray(categories.id, enabledIds));
+    const enabledIds = await resolveEffectiveEnabledCategoryIds(db, shopId);
+    if (enabledIds !== null) {
+      if (enabledIds.length === 0) return { items: [], total: 0 };
+      conditions.push(inArray(categories.id, enabledIds));
+    }
   }
   if (q) {
     const search = or(

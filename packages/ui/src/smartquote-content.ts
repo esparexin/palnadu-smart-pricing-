@@ -104,8 +104,6 @@ export const CORE_FEATURES: readonly FeatureItem[] = [
   },
 ];
 
-export const GETTING_STARTED_STEPS: readonly WorkflowStep[] = WORKFLOW_STEPS;
-
 export const FAQ_ITEMS: readonly FaqItem[] = [
   {
     question: 'Are my prices visible on the public catalogue?',

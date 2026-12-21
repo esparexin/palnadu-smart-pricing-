@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { fieldInputClass, FormField } from '@palnadu/ui/form-field';
-import type { BasketValues } from './basket-submission-fields';
+import type { BasketValues } from './basket-submission-validators';
 
 interface BasketContactFieldsProps {
   values: BasketValues;

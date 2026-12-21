@@ -62,7 +62,9 @@ export const productsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (
         );
         bumpCatalogueRevision(shopId, request.log);
         const detail = await fetchProductDetail(database.db, shopId, created.id);
-        return reply.status(201).send(toProductDetailDto(detail!));
+        return reply
+          .status(201)
+          .send(AdminProductDetailResponseSchema.parse(toProductDetailDto(detail!)));
       } catch (err: unknown) {
         const conflict = mapUniqueConstraintError(err, request.id);
         if (conflict) return reply.status(409).send(conflict);
@@ -124,7 +126,7 @@ export const productsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (
         );
         bumpCatalogueRevision(shopId, request.log);
         const detail = await fetchProductDetail(database.db, shopId, id);
-        return toProductDetailDto(detail!);
+        return AdminProductDetailResponseSchema.parse(toProductDetailDto(detail!));
       } catch (err: unknown) {
         const conflict = mapUniqueConstraintError(err, request.id);
         if (conflict) return reply.status(409).send(conflict);

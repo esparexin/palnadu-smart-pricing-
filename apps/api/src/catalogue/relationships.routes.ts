@@ -100,7 +100,7 @@ export const relationshipsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = as
           notes,
         });
         bumpCatalogueRevision(shopId, request.log);
-        return reply.status(201).send(toRelationshipDto(created));
+        return reply.status(201).send(RelationshipResponseSchema.parse(toRelationshipDto(created)));
       } catch (err: unknown) {
         if ((err as { code?: string }).code === 'DEPENDENCY_CYCLE') {
           return reply
@@ -163,7 +163,7 @@ export const relationshipsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = as
       try {
         const updated = await updateProductRelationship(database.db, shopId, productId, id, data);
         bumpCatalogueRevision(shopId, request.log);
-        return toRelationshipDto(updated!);
+        return RelationshipResponseSchema.parse(toRelationshipDto(updated!));
       } catch (err: unknown) {
         if ((err as { code?: string }).code === 'DEPENDENCY_CYCLE') {
           return reply

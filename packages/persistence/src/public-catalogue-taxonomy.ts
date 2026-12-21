@@ -76,10 +76,10 @@ export async function listPublicBrands(
   const conditions: SQL[] = [
     sql`(${brands.shopId} = ${shopId} OR ${brands.scope} = 'global')`,
     sql`EXISTS (
-      SELECT 1 FROM ${products} p
-      WHERE p.brand_id = ${brands.id}
-      AND p.shop_id = ${shopId}
-      AND p.status = 'published'
+      SELECT 1 FROM ${products}
+      WHERE ${products.brandId} = ${brands.id}
+      AND ${products.shopId} = ${shopId}
+      AND ${products.status} = 'published'
       ${enabledClause ? sql`AND ${enabledClause}` : sql``}
     )`,
   ];

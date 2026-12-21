@@ -255,6 +255,9 @@ describe('Consolidated Multi-Business E2E Workflows (PostgreSQL)', () => {
     ).toBe(409);
     const pubCatsA = await req('GET', `/api/v1/public/categories?shopSlug=${shopA.slug}`);
     expect(pubCatsA.json().some((c: { id: string }) => c.id === sub2.json().id)).toBe(true);
+    const pubBrandsA = await req('GET', `/api/v1/public/brands?shopSlug=${shopA.slug}`);
+    expect(pubBrandsA.statusCode).toBe(200);
+    expect(pubBrandsA.json().some((b: { id: string }) => b.id === gBrandId)).toBe(true);
     expect((await req('GET', `/api/v1/public/categories?shopSlug=${shopB.slug}`)).json()).toEqual(
       [],
     );

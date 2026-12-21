@@ -33,8 +33,9 @@ Keep one codebase and release train across four applications and seven shared pa
 - Custom hooks (`use-*.ts`, `use-*.tsx`): max 150 lines.
 - UI components (`packages/ui/src/*.tsx`, `packages/*/src/components/**/*.tsx`): max 150 lines.
 - Backend route handlers (`apps/api/src/**/*.routes.ts`): max 200 lines.
-- Maximum individual source file: 249 lines (enforced by `scripts/check-governance.ts`).
-- Never split files artificially solely to satisfy line limits; preserve cohesive responsibilities, zero circular dependencies, lowercase kebab-case filenames, and zero dummy/zombie code.
+- Maximum individual source file: 249 lines.
+- All category and ceiling limits above are mechanically enforced by `scripts/check-governance.ts`, `scripts/governance-policy.ts`, `scripts/governance-ratchet.ts` (Permanent Zero-Baseline Lock), `./check-line-budget.sh`, and `dangerfile.ts`.
+- Never split files artificially solely to satisfy line limits; preserve cohesive responsibilities, zero circular dependencies, lowercase kebab-case filenames, zero unused code/dependencies (`pnpm check:knip`), controlled duplication (`pnpm check:jscpd`), and zero dummy/zombie code.
 
 ## UI/UX & Visual Verification Governance
 
@@ -52,6 +53,9 @@ Run applicable root checks before proposing changes and report any unrun or inap
 ```sh
 pnpm check:workspace
 pnpm check:governance
+./check-line-budget.sh
+pnpm check:knip
+pnpm check:jscpd
 pnpm format:check
 pnpm lint
 pnpm build

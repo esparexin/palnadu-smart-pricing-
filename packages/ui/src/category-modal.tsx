@@ -1,34 +1,15 @@
 'use client';
 
-import React, { useId, useRef, useState } from 'react';
-import {
-  slugify,
-  validateSlug,
-  type CategoryResponse,
-  type CategoryStatus,
-} from '@palnadu/contracts';
+import React from 'react';
+import type { CategoryResponse } from '@palnadu/contracts';
 import { CategoryMetadataFields } from './category-metadata-fields';
-import {
-  CATEGORY_FIELD_IDS,
-  CATEGORY_VALIDATORS,
-  CategoryFormFields,
-  initialCategoryFields,
-  resolveCategoryModalTitle,
-  type CategoryValues,
-} from './category-modal-fields';
+import { CategoryFormFields } from './category-modal-fields';
+import type { CategorySavePayload } from './category-modal-helpers';
 import { InlineAlert } from './inline-alert';
-import { useFormValidation } from './use-form-validation';
+import { useCategoryModalState } from './use-category-modal-state';
 import { DialogFooterActions, WorkflowDialog } from './workflow-dialog';
 
-export interface CategorySavePayload {
-  name: string;
-  slug: string;
-  parentId?: string | null;
-  description?: string | null;
-  imageUrl?: string | null;
-  displayOrder?: number;
-  status?: CategoryStatus;
-}
+export type { CategorySavePayload };
 
 export interface CategoryModalProps {
   save: (data: CategorySavePayload) => Promise<unknown>;
@@ -42,15 +23,6 @@ export interface CategoryModalProps {
   onSuccess: (saved?: CategoryResponse) => void;
 }
 
-function hasCategoryChanged(
-  initial: ReturnType<typeof initialCategoryFields>,
-  current: ReturnType<typeof initialCategoryFields>,
-): boolean {
-  return (Object.keys(initial) as Array<keyof ReturnType<typeof initialCategoryFields>>).some(
-    (key) => initial[key] !== current[key],
-  );
-}
-
 export function CategoryModal({
   category,
   defaultParentId,
@@ -62,150 +34,81 @@ export function CategoryModal({
   save,
   uploadImage,
 }: CategoryModalProps) {
-  const initial = initialCategoryFields(category, defaultParentId);
-  const isEditing = Boolean(category);
-  const isSubcategory = Boolean(initial.parentId) && !isEditing;
-  const [name, setName] = useState(initial.name);
-  const [slug, setSlug] = useState(initial.slug);
-  const [parentId, setParentId] = useState<string>(initial.parentId);
-  const [description, setDescription] = useState(initial.description);
-  const [imageUrl, setImageUrl] = useState(initial.imageUrl);
-  const [displayOrder, setDisplayOrder] = useState(initial.displayOrder);
-  const [status, setStatus] = useState<CategoryStatus>(initial.status);
-  const [isManualSlug, setIsManualSlug] = useState(isEditing);
-  const [showSlugEditor, setShowSlugEditor] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const validation = useFormValidation<CategoryValues, 'name' | 'slug'>({
-    validators: CATEGORY_VALIDATORS,
-    fieldIds: CATEGORY_FIELD_IDS,
-  });
-  const submitting = useRef(false);
-  const formId = useId();
-  if (!isOpen) return null;
-
-  const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value;
-    const nextSlug = isManualSlug ? slug : slugify(val);
-    setName(val);
-    if (!isManualSlug) {
-      setSlug(nextSlug);
-      validation.onFieldChange('slug', { name: val, slug: nextSlug });
-    }
-    validation.onFieldChange('name', { name: val, slug: nextSlug });
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (submitting.current) return;
-    const normalizedSlug = isManualSlug ? slugify(slug) : slugify(name);
-    if (!isManualSlug) setSlug(normalizedSlug);
-    if (!validation.validateForm({ name, slug: normalizedSlug })) {
-      if (validateSlug(normalizedSlug)) setShowSlugEditor(true);
-      return;
-    }
-    submitting.current = true;
-    setIsSubmitting(true);
-    try {
-      const saved = await save({
-        name: name.trim(),
-        slug: normalizedSlug,
-        parentId: parentId.trim() || null,
-        description: description.trim() || null,
-        imageUrl: imageUrl.trim() || null,
-        displayOrder,
-        ...(isEditing ? { status } : {}),
-      });
-      onSuccess(saved as CategoryResponse | undefined);
-      onClose();
-    } catch (err: unknown) {
-      validation.applyServerError(err, 'Failed to save category.');
-    } finally {
-      submitting.current = false;
-      setIsSubmitting(false);
-    }
-  };
-
-  const dirty = hasCategoryChanged(initial, {
-    name,
-    slug,
-    parentId,
-    description,
-    imageUrl,
-    displayOrder,
-    status,
-  });
-  const title = resolveCategoryModalTitle({
-    isEditing,
-    isSubcategory,
+  const s = useCategoryModalState({
+    category,
+    defaultParentId,
     globalMode,
-    categoryScope: category?.scope,
+    onClose,
+    onSuccess,
+    save,
   });
+  if (!isOpen) return null;
 
   return (
     <WorkflowDialog
       size="md"
-      title={title}
+      title={s.title}
       onClose={onClose}
-      dirty={dirty}
-      busy={isSubmitting}
+      dirty={s.dirty}
+      busy={s.isSubmitting}
       footer={
         <DialogFooterActions
-          formId={formId}
-          busy={isSubmitting}
-          submitLabel={isEditing ? 'Save Changes' : 'Create Category'}
+          formId={s.formId}
+          busy={s.isSubmitting}
+          submitLabel={s.isEditing ? 'Save Changes' : 'Create Category'}
           onCancel={onClose}
         />
       }
     >
-      <form id={formId} onSubmit={handleSubmit} noValidate className="space-y-4">
-        {validation.formError && (
+      <form id={s.formId} onSubmit={s.handleSubmit} noValidate className="space-y-4">
+        {s.validation.formError && (
           <InlineAlert
             tone="error"
-            message={validation.formError}
-            onDismiss={() => validation.setFormError(null)}
+            message={s.validation.formError}
+            onDismiss={() => s.validation.setFormError(null)}
           />
         )}
         <CategoryFormFields
-          isSubcategory={isSubcategory}
-          isEditing={isEditing}
-          isSubmitting={isSubmitting}
-          name={name}
-          slug={slug}
-          parentId={parentId}
-          showSlugEditor={showSlugEditor}
-          nameError={validation.getError('name')}
-          slugError={validation.getError('slug')}
+          isSubcategory={s.isSubcategory}
+          isEditing={s.isEditing}
+          isSubmitting={s.isSubmitting}
+          name={s.name}
+          slug={s.slug}
+          parentId={s.parentId}
+          showSlugEditor={s.showSlugEditor}
+          nameError={s.validation.getError('name')}
+          slugError={s.validation.getError('slug')}
           categories={categories}
           editingCategoryId={category?.id}
           globalParentOnly={globalMode || category?.scope === 'global'}
-          onNameChange={handleNameChange}
-          onNameBlur={() => validation.onFieldBlur('name', { name, slug })}
-          onParentChange={setParentId}
-          onShowSlugEditor={() => setShowSlugEditor(true)}
-          onHideSlugEditor={() => setShowSlugEditor(false)}
+          onNameChange={s.handleNameChange}
+          onNameBlur={() => s.validation.onFieldBlur('name', { name: s.name, slug: s.slug })}
+          onParentChange={s.setParentId}
+          onShowSlugEditor={() => s.setShowSlugEditor(true)}
+          onHideSlugEditor={() => s.setShowSlugEditor(false)}
           onSlugChange={(next) => {
-            setIsManualSlug(true);
-            setSlug(next);
-            validation.onFieldChange('slug', { name, slug: next });
+            s.setIsManualSlug(true);
+            s.setSlug(next);
+            s.validation.onFieldChange('slug', { name: s.name, slug: next });
           }}
           onSlugBlur={(normalized) => {
-            setSlug(normalized);
-            validation.onFieldBlur('slug', { name, slug: normalized });
+            s.setSlug(normalized);
+            s.validation.onFieldBlur('slug', { name: s.name, slug: normalized });
           }}
         />
         <CategoryMetadataFields
-          isEditing={isEditing}
-          isSubmitting={isSubmitting}
-          description={description}
-          imageUrl={imageUrl}
-          displayOrder={displayOrder}
-          status={status}
+          isEditing={s.isEditing}
+          isSubmitting={s.isSubmitting}
+          description={s.description}
+          imageUrl={s.imageUrl}
+          displayOrder={s.displayOrder}
+          status={s.status}
           uploadImage={uploadImage}
-          onDescriptionChange={setDescription}
-          onImageUrlChange={setImageUrl}
-          onDisplayOrderChange={setDisplayOrder}
-          onStatusChange={setStatus}
-          onUploadError={(msg) => validation.setFormError(msg)}
+          onDescriptionChange={s.setDescription}
+          onImageUrlChange={s.setImageUrl}
+          onDisplayOrderChange={s.setDisplayOrder}
+          onStatusChange={s.setStatus}
+          onUploadError={(msg) => s.validation.setFormError(msg)}
         />
       </form>
     </WorkflowDialog>

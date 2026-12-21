@@ -5,20 +5,17 @@ import {
   AdminCategoryUpdateSchema,
   ApiErrorResponseSchema,
   CategoryResponseSchema,
-  ShopEnabledCategoriesResponseSchema,
-  ShopEnabledCategoriesUpdateSchema,
 } from '@palnadu/contracts';
 import {
   assertNoCategoryCycle,
   createCategory,
   findCategoryById,
   findCategoryByNormalizedNameOrSlug,
-  listShopEnabledCategories,
-  replaceShopEnabledCategories,
   updateCategory,
   type DatabaseClient,
 } from '@palnadu/persistence';
 import { errorResponse } from '../auth/auth.guards.js';
+import { categoriesEnabledRoutes } from './categories-enabled.routes.js';
 import { categoryReadDeleteRoutes } from './categories-read.routes.js';
 import { buildCatalogueGuards } from './catalogue-guards.js';
 import { bumpCatalogueRevision } from './catalogue-revision.js';
@@ -34,55 +31,7 @@ export const categoriesRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async
 ) => {
   const { database } = options;
   const app = rawApp.withTypeProvider<ZodTypeProvider>();
-  const { adminManage, adminRead } = buildCatalogueGuards(database);
-
-  app.get(
-    '/categories/enabled',
-    {
-      preHandler: adminRead,
-      schema: { response: { 200: ShopEnabledCategoriesResponseSchema } },
-    },
-    async (request) => {
-      const result = await listShopEnabledCategories(database.db, request.shop!.id);
-      return ShopEnabledCategoriesResponseSchema.parse({
-        isConfigured: result.isConfigured,
-        categoryIds: result.categoryIds,
-        categories: result.categories.map(formatAdminCategory),
-      });
-    },
-  );
-
-  app.put(
-    '/categories/enabled',
-    {
-      preHandler: adminManage,
-      schema: {
-        body: ShopEnabledCategoriesUpdateSchema,
-        response: { 200: ShopEnabledCategoriesResponseSchema, 404: ApiErrorResponseSchema },
-      },
-    },
-    async (request, reply) => {
-      const shopId = request.shop!.id;
-      try {
-        const result = await database.db.transaction((tx) =>
-          replaceShopEnabledCategories(tx, shopId, request.body.categoryIds),
-        );
-        bumpCatalogueRevision(shopId, request.log);
-        return ShopEnabledCategoriesResponseSchema.parse({
-          isConfigured: result.isConfigured,
-          categoryIds: result.categoryIds,
-          categories: result.categories.map(formatAdminCategory),
-        });
-      } catch (err: unknown) {
-        if ((err as { code?: string }).code === 'CATEGORY_NOT_FOUND') {
-          return reply
-            .status(404)
-            .send(errorResponse('CATEGORY_NOT_FOUND', (err as Error).message, request.id));
-        }
-        throw err;
-      }
-    },
-  );
+  const { adminManage } = buildCatalogueGuards(database);
 
   app.post(
     '/categories',
@@ -125,7 +74,7 @@ export const categoriesRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async
         status,
       });
       bumpCatalogueRevision(shopId, request.log);
-      return reply.status(201).send(formatAdminCategory(created));
+      return reply.status(201).send(CategoryResponseSchema.parse(formatAdminCategory(created)));
     },
   );
 
@@ -196,10 +145,11 @@ export const categoriesRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async
           status,
         });
         bumpCatalogueRevision(shopId, request.log);
-        return formatAdminCategory(updated!);
+        return CategoryResponseSchema.parse(formatAdminCategory(updated!));
       });
     },
   );
 
+  await rawApp.register(categoriesEnabledRoutes, { database });
   await rawApp.register(categoryReadDeleteRoutes, { database });
 };

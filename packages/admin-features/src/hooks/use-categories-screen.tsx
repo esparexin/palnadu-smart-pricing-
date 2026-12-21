@@ -6,30 +6,14 @@ import { apiClient } from '@palnadu/api-client';
 import { useNotification } from '@palnadu/ui/notification-context';
 import { fetchAllPaginated } from '../lib/catalogue-pagination';
 import { buildCategoryTreeRows } from '../lib/category-hierarchy';
+import {
+  filterCategoriesByTab,
+  haveIdsChanged,
+  toggleCategoryBranchIds,
+  type CategoryViewTab,
+} from './categories-screen-helpers';
 
-export type CategoryViewTab = 'active' | 'global' | 'archived';
-
-function collectDescendantIds(categories: readonly CategoryResponse[], rootId: string): string[] {
-  const byParent = new Map<string, string[]>();
-  for (const c of categories) {
-    if (!c.parentId) continue;
-    const list = byParent.get(c.parentId) ?? [];
-    list.push(c.id);
-    byParent.set(c.parentId, list);
-  }
-  const result = [rootId];
-  const queue = [rootId];
-  while (queue.length > 0) {
-    const curr = queue.shift()!;
-    for (const childId of byParent.get(curr) ?? []) {
-      if (!result.includes(childId)) {
-        result.push(childId);
-        queue.push(childId);
-      }
-    }
-  }
-  return result;
-}
+export type { CategoryViewTab };
 
 export function useCategoriesScreen(isSuperAdmin: boolean) {
   const { notify } = useNotification();
@@ -72,27 +56,19 @@ export function useCategoriesScreen(isSuperAdmin: boolean) {
     void loadCategories();
   }, [loadCategories]);
 
-  const filteredCategories = useMemo(() => {
-    if (viewTab === 'archived') {
-      return categories.filter((c) => c.status === 'archived');
-    }
-    if (viewTab === 'global') {
-      return categories.filter((c) => c.scope === 'global' && (c.status ?? 'active') === 'active');
-    }
-    return categories.filter((c) => (c.status ?? 'active') === 'active');
-  }, [categories, viewTab]);
-
+  const filteredCategories = useMemo(
+    () => filterCategoriesByTab(categories, viewTab),
+    [categories, viewTab],
+  );
   const treeRows = useMemo(
     () => buildCategoryTreeRows(filteredCategories, { search, collapsedIds }),
     [filteredCategories, search, collapsedIds],
   );
-
   const enabledSet = useMemo(() => new Set(enabledIds), [enabledIds]);
-  const hasEnabledChanges = useMemo(() => {
-    if (enabledIds.length !== savedEnabledIds.length) return true;
-    const saved = new Set(savedEnabledIds);
-    return enabledIds.some((id) => !saved.has(id));
-  }, [enabledIds, savedEnabledIds]);
+  const hasEnabledChanges = useMemo(
+    () => haveIdsChanged(enabledIds, savedEnabledIds),
+    [enabledIds, savedEnabledIds],
+  );
 
   const toggleExpand = (id: string) =>
     setCollapsedIds((prev) => {
@@ -108,21 +84,8 @@ export function useCategoriesScreen(isSuperAdmin: boolean) {
       new Set(filteredCategories.filter((c) => c.parentId === null).map((c) => c.id)),
     );
 
-  const toggleEnableCategory = (cat: CategoryResponse) => {
-    const branchIds = collectDescendantIds(
-      categories.filter((c) => (c.status ?? 'active') === 'active'),
-      cat.id,
-    );
-    setEnabledIds((prev) => {
-      const next = new Set(prev);
-      const currentlyEnabled = next.has(cat.id);
-      for (const id of branchIds) {
-        if (currentlyEnabled) next.delete(id);
-        else next.add(id);
-      }
-      return Array.from(next);
-    });
-  };
+  const toggleEnableCategory = (cat: CategoryResponse) =>
+    setEnabledIds((prev) => toggleCategoryBranchIds(prev, categories, cat.id));
 
   const saveEnabledCategories = async () => {
     setIsSavingEnabled(true);

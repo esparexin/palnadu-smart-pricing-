@@ -1,8 +1,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import Link from 'next/link';
-import { useShop } from '../../context/shop-context';
 import { useStorefrontSearch } from '../../context/search-context';
 import { useFilterViewportMode } from '../../screens/catalogue-filters';
 import type { useCatalogue } from '../../screens/use-catalogue';
@@ -10,26 +8,8 @@ import { ProductGridContent } from '../../screens/product-grid';
 import { CatalogueDiscoveryToolbar } from './catalogue-discovery-toolbar';
 import { CatalogueFilterDialog } from './catalogue-filter-dialog';
 import { CatalogueFilterSidebar } from './catalogue-filter-sidebar';
+import { CatalogueListingBreadcrumb, computeListingMeta } from './catalogue-listing-header';
 import { ActiveFiltersBar } from './product-filters';
-
-function computeListingMeta(catalogue: ReturnType<typeof useCatalogue>, query: string) {
-  const { categories, availableBrands, facets, selectedCategory, selectedBrand, selectedSpecs } =
-    catalogue;
-  const specCount = Object.values(selectedSpecs).reduce((acc, arr) => acc + arr.length, 0);
-  const hasFilters = categories.length > 1 || availableBrands.length > 0 || facets.length > 0;
-  const activeFilterCount =
-    (categories.length > 1 && selectedCategory ? 1 : 0) + (selectedBrand ? 1 : 0) + specCount;
-  const catLabel = selectedCategory
-    ? categories.find((c) => c.slug === selectedCategory)?.name
-    : undefined;
-  const brandLabel = selectedBrand
-    ? availableBrands.find((b) => b.slug === selectedBrand)?.name
-    : undefined;
-  const heading =
-    catLabel ||
-    (brandLabel ? `${brandLabel} Products` : query ? `Results for "${query}"` : 'All Products');
-  return { hasFilters, activeFilterCount, heading };
-}
 
 /** Reusable contextual catalogue listing surface with adaptive filters, backend sorting, and chips. */
 export function StorefrontCatalogueListing({
@@ -37,22 +17,12 @@ export function StorefrontCatalogueListing({
 }: {
   catalogue: ReturnType<typeof useCatalogue>;
 }) {
-  const { href } = useShop();
   const { query, clearSearch } = useStorefrontSearch();
   const mode = useFilterViewportMode();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
 
-  const {
-    loading,
-    categories,
-    availableBrands,
-    facets,
-    selectedCategory,
-    selectedBrand,
-    selectedSpecs,
-    sort,
-  } = catalogue;
+  const { loading, categories, availableBrands, facets, sort } = catalogue;
   const {
     hasFilters: hasFiltersAvailable,
     activeFilterCount,
@@ -62,15 +32,7 @@ export function StorefrontCatalogueListing({
 
   return (
     <div className="space-y-3">
-      <div className="flex min-w-0 items-center gap-2 text-xs text-ink-muted">
-        <Link href={href('/')} className="font-medium hover:text-accent hover:underline">
-          Home
-        </Link>
-        <span aria-hidden="true">/</span>
-        <h1 className="truncate text-base font-bold tracking-tight text-ink sm:text-xl">
-          {heading}
-        </h1>
-      </div>
+      <CatalogueListingBreadcrumb heading={heading} />
 
       <div
         className={
@@ -84,9 +46,9 @@ export function StorefrontCatalogueListing({
           categories={categories}
           brands={availableBrands}
           facets={facets}
-          selectedCategory={selectedCategory}
-          selectedBrand={selectedBrand}
-          selectedSpecs={selectedSpecs}
+          selectedCategory={catalogue.selectedCategory}
+          selectedBrand={catalogue.selectedBrand}
+          selectedSpecs={catalogue.selectedSpecs}
           onSelectCategory={catalogue.applyCategory}
           onSelectBrand={catalogue.applyBrand}
           onToggleSpec={catalogue.toggleSpecValue}
@@ -121,9 +83,9 @@ export function StorefrontCatalogueListing({
             categories={categories}
             brands={availableBrands}
             facets={facets}
-            selectedCategory={selectedCategory}
-            selectedBrand={selectedBrand}
-            selectedSpecs={selectedSpecs}
+            selectedCategory={catalogue.selectedCategory}
+            selectedBrand={catalogue.selectedBrand}
+            selectedSpecs={catalogue.selectedSpecs}
             query={query}
             onClearCategory={() => catalogue.applyCategory('')}
             onClearBrand={() => catalogue.applyBrand('')}
@@ -163,9 +125,9 @@ export function StorefrontCatalogueListing({
           categories={categories}
           brands={availableBrands}
           initialFacets={facets}
-          selectedCategory={selectedCategory}
-          selectedBrand={selectedBrand}
-          selectedSpecs={selectedSpecs}
+          selectedCategory={catalogue.selectedCategory}
+          selectedBrand={catalogue.selectedBrand}
+          selectedSpecs={catalogue.selectedSpecs}
           onApply={({ category, brand, specs }) => {
             catalogue.setViewAll(true);
             catalogue.setSelectedCategory(category);

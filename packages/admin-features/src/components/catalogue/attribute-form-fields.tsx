@@ -16,6 +16,7 @@ import {
   type AttributeDraft,
 } from './attribute-draft-helpers';
 import { AttributeMetadataControls } from './attribute-metadata-controls';
+import { AttributeValueOptionsFields } from './attribute-options-fields';
 import { ConditionalRuleEditor } from './conditional-rule-editor';
 
 export {
@@ -51,7 +52,6 @@ export function AttributeFormFields({
   nameError?: string | null;
   optionsError?: string | null;
 }) {
-  const needsOptions = draft.valueType === 'select' || draft.valueType === 'multi_select';
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -91,48 +91,17 @@ export function AttributeFormFields({
         </FormField>
       </div>
 
-      {draft.valueType === 'number' && units.length > 0 && (
-        <FormField id={`${idPrefix}-unit`} label="Unit (optional)">
-          {(controlProps) => (
-            <select
-              {...controlProps}
-              disabled={disabled}
-              value={draft.unitId}
-              onChange={(e) => onChange({ unitId: e.target.value })}
-              className={fieldInputClass(false)}
-            >
-              <option value="">None</option>
-              {units.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.name} ({u.symbol})
-                </option>
-              ))}
-            </select>
-          )}
-        </FormField>
-      )}
-
-      {needsOptions && (
-        <FormField
-          id={`${idPrefix}-options`}
-          label="Options (comma separated)"
-          required
-          error={optionsError}
-        >
-          {(controlProps) => (
-            <input
-              {...controlProps}
-              type="text"
-              required
-              disabled={disabled}
-              value={draft.optionsCsv}
-              onChange={(e) => onChange({ optionsCsv: e.target.value })}
-              placeholder="e.g. 2MP, 4MP, 8MP"
-              className={fieldInputClass(Boolean(optionsError))}
-            />
-          )}
-        </FormField>
-      )}
+      <AttributeValueOptionsFields
+        idPrefix={idPrefix}
+        valueType={draft.valueType}
+        unitId={draft.unitId}
+        optionsCsv={draft.optionsCsv}
+        units={units}
+        disabled={disabled}
+        optionsError={optionsError}
+        onUnitChange={(unitId) => onChange({ unitId })}
+        onOptionsChange={(optionsCsv) => onChange({ optionsCsv })}
+      />
 
       <AttributeMetadataControls
         idPrefix={idPrefix}

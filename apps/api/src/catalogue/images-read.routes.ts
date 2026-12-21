@@ -71,7 +71,7 @@ export const imageReadDeleteRoutes: FastifyPluginAsync<{ database: DatabaseClien
           .send(errorResponse('PRODUCT_NOT_FOUND', 'Product not found', request.id));
       }
       const items = await listProductImages(database.db, shopId, productId);
-      return items.map(toImageDto);
+      return z.array(ImageResponseSchema).parse(items.map(toImageDto));
     },
   );
 
@@ -100,7 +100,7 @@ export const imageReadDeleteRoutes: FastifyPluginAsync<{ database: DatabaseClien
       try {
         await database.db.transaction((tx) => deleteProductImage(tx, shopId, productId, id));
         bumpCatalogueRevision(shopId, request.log);
-        return { success: true as const };
+        return SuccessResponseSchema.parse({ success: true });
       } catch (err: unknown) {
         const errWithCode = err as { code?: string; message?: string };
         if (errWithCode.code === 'INSUFFICIENT_IMAGES') {

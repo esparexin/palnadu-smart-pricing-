@@ -4,8 +4,6 @@ import {
   AdminCategoryUpdateSchema,
   ApiErrorResponseSchema,
   CANONICAL_PERMISSIONS,
-  CategoryAttributeAssignSchema,
-  CategoryAttributeListResponseSchema,
   CategoryResponseSchema,
   SuccessResponseSchema,
 } from '@palnadu/contracts';
@@ -15,13 +13,12 @@ import {
   findCategoryByNormalizedNameOrSlug,
   findGlobalCategoryById,
   inspectCategoryDependencies,
-  replaceCategoryAttributes,
   updateCategory,
   type DatabaseClient,
 } from '@palnadu/persistence';
 import { errorResponse, requireAdminAuth, requireAdminPermission } from '../auth/auth.guards.js';
 import { formatAdminCategory, IdParamSchema } from '../catalogue/catalogue.helpers.js';
-import { formatMasterAttribute } from './master-data.helpers.js';
+import { superMasterDataCategoryAttributesRoutes } from './super-master-data-category-attributes.routes.js';
 
 export const superMasterDataMutationsRoutes: FastifyPluginAsync<{
   database: DatabaseClient;
@@ -101,7 +98,7 @@ export const superMasterDataMutationsRoutes: FastifyPluginAsync<{
           displayOrder,
           status,
         });
-        return formatAdminCategory(updated!);
+        return CategoryResponseSchema.parse(formatAdminCategory(updated!));
       });
     },
   );
@@ -163,39 +160,5 @@ export const superMasterDataMutationsRoutes: FastifyPluginAsync<{
     },
   );
 
-  app.put(
-    '/categories/:id/attributes',
-    {
-      preHandler: superOnly,
-      schema: {
-        params: IdParamSchema,
-        body: CategoryAttributeAssignSchema,
-        response: { 200: CategoryAttributeListResponseSchema, 404: ApiErrorResponseSchema },
-      },
-    },
-    async (request, reply) => {
-      try {
-        const rows = await replaceCategoryAttributes(
-          database.db,
-          null,
-          request.params.id,
-          request.body.items,
-        );
-        return CategoryAttributeListResponseSchema.parse({
-          items: (rows ?? []).map((r) => ({
-            attributeId: r.attribute.id,
-            isRequired: r.isRequired,
-            sortOrder: r.sortOrder,
-            attribute: formatMasterAttribute(r.attribute),
-          })),
-        });
-      } catch (err: unknown) {
-        const ec = (err as { code?: string }).code;
-        if (ec === 'CATEGORY_NOT_FOUND' || ec === 'ATTRIBUTE_NOT_FOUND') {
-          return reply.status(404).send(errorResponse(ec, (err as Error).message, request.id));
-        }
-        throw err;
-      }
-    },
-  );
+  await rawApp.register(superMasterDataCategoryAttributesRoutes, { database });
 };

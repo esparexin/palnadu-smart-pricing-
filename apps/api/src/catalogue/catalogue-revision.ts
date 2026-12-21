@@ -48,15 +48,3 @@ export function bumpCatalogueRevision(shopId: string, logger?: FastifyBaseLogger
 
   return revision;
 }
-
-export function resetCatalogueRevisionForTesting(revision?: string, shopId?: string): void {
-  if (shopId) {
-    if (revision) shopRevisions.set(shopId, revision);
-    else shopRevisions.delete(shopId);
-    return;
-  }
-  shopRevisions.clear();
-  if (revision) {
-    shopRevisions.set(DEFAULT_SHOP_ID, revision);
-  }
-}

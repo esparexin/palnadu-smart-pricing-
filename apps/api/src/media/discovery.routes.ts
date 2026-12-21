@@ -2,6 +2,7 @@ import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import {
   ApproveCandidateRequestSchema,
+  ApproveCandidateResponseSchema,
   IdParamSchema,
   ImageCandidateListResponseSchema,
   ImageCandidateResponseSchema,
@@ -143,10 +144,12 @@ export const discoveryRoutes: FastifyPluginAsync<DiscoveryRouteOptions> = async 
         const result = await database.db.transaction((tx) =>
           approveCandidateAndCreateImage(tx, shopId, params.data.candidateId, body.data),
         );
-        return reply.status(201).send({
-          candidate: toCandidateDto(result.candidate),
-          image: toImageDto(result.image),
-        });
+        return reply.status(201).send(
+          ApproveCandidateResponseSchema.parse({
+            candidate: toCandidateDto(result.candidate),
+            image: toImageDto(result.image),
+          }),
+        );
       } catch (err: unknown) {
         const ec = (err as { code?: string })?.code;
         if (ec === 'IMAGE_LIMIT_EXCEEDED') {

@@ -58,7 +58,11 @@ export const superMasterDataCreateRoutes: FastifyPluginAsync<{
       }
       return reply
         .status(201)
-        .send(formatBrand(await createBrand(database.db, null, request.body)));
+        .send(
+          BrandResponseSchema.parse(
+            formatBrand(await createBrand(database.db, null, request.body)),
+          ),
+        );
     },
   );
 
@@ -91,7 +95,11 @@ export const superMasterDataCreateRoutes: FastifyPluginAsync<{
       try {
         return reply
           .status(201)
-          .send(formatCategory(await createCategory(database.db, null, request.body)));
+          .send(
+            CategoryResponseSchema.parse(
+              formatCategory(await createCategory(database.db, null, request.body)),
+            ),
+          );
       } catch (err: unknown) {
         if ((err as { code?: string }).code === 'PARENT_NOT_FOUND') {
           return reply
@@ -120,7 +128,11 @@ export const superMasterDataCreateRoutes: FastifyPluginAsync<{
       }
       return reply
         .status(201)
-        .send(formatMasterUnit(await createMasterUnit(database.db, null, request.body)));
+        .send(
+          MasterUnitDtoSchema.parse(
+            formatMasterUnit(await createMasterUnit(database.db, null, request.body)),
+          ),
+        );
     },
   );
 

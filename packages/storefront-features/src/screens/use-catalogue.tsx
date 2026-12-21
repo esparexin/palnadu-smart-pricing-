@@ -3,42 +3,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   toggleSpecFilterValue,
-  type BrandResponse,
   type PublicAttributeFacet,
+  type PublicProductSort,
   type StorefrontCatalogueRouteState,
 } from '@palnadu/contracts';
 import { useStorefront } from '../provider';
 import { pageBrands, useCatalogueFilters, useRestoreScroll } from './catalogue-filters';
+import { useCatalogueOptions } from './use-catalogue-options';
 import { pageSize, type InitialCatalogue } from './catalogue-query';
-
-function useOptions(initial: InitialCatalogue | undefined) {
-  const storefront = useStorefront();
-  const [categories, setCategories] = useState(initial?.categories);
-  const [brands, setBrands] = useState<BrandResponse[]>([]);
-  useEffect(() => {
-    let active = true;
-    void storefront
-      .listBrands()
-      .then((data) => active && setBrands(data))
-      .catch(() => undefined);
-    if (initial) {
-      storefront.seedCatalogue(initial.categories, initial.data, {
-        limit: pageSize,
-        offset: 0,
-        categorySlug: initial.categories.length === 1 ? initial.categories[0].slug : undefined,
-      });
-    } else {
-      void storefront
-        .listCategories()
-        .catch(() => [])
-        .then((data) => active && setCategories(data));
-    }
-    return () => {
-      active = false;
-    };
-  }, [storefront, initial]);
-  return { categories, brands };
-}
 
 export function useCatalogue(
   initial?: InitialCatalogue,
@@ -57,7 +29,7 @@ export function useCatalogue(
     page,
     scroll,
   } = filters;
-  const { categories, brands } = useOptions(initial);
+  const { categories, brands } = useCatalogueOptions(initial);
   const [data, setData] = useState(initial?.data);
   const [facets, setFacets] = useState<PublicAttributeFacet[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -155,7 +127,7 @@ export function useCatalogue(
       filters.setSelectedBrand(slug);
       filters.setPage(1);
     },
-    applySort(nextSort: import('@palnadu/contracts').PublicProductSort) {
+    applySort(nextSort: PublicProductSort) {
       filters.setViewAll(true);
       filters.setSort(nextSort);
       filters.setPage(1);

@@ -14,12 +14,9 @@
   },
   "dependencies": {
     "@palnadu/contracts": "workspace:*",
-    "clsx": "2.1.1",
     "next": "15.5.29",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "tailwind-merge": "3.7.0",
-    "zod": "4.6.7",
     "@palnadu/ui": "workspace:*",
     "@palnadu/api-client": "workspace:*",
     "@palnadu/admin-features": "workspace:*",

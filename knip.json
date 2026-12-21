@@ -1,0 +1,24 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignoreExportsUsedInFile": true,
+  "workspaces": {
+    ".": {
+      "entry": ["scripts/ensure-contracts-built.ts"]
+    },
+    "apps/api": {
+      "entry": ["src/**/*.routes.ts"]
+    },
+    "packages/contracts": {
+      "entry": ["src/*.ts"]
+    },
+    "packages/api-client": {
+      "entry": ["src/*.ts"]
+    },
+    "packages/ui": {
+      "entry": ["src/*.{ts,tsx}"]
+    },
+    "packages/admin-features": {
+      "entry": ["src/components/workflows/product-create.tsx"]
+    }
+  }
+}

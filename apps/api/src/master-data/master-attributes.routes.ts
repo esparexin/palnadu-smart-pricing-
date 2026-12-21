@@ -2,7 +2,6 @@ import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import {
   ApiErrorResponseSchema,
-  findConditionalRuleCycle,
   MasterAttributeCreateSchema,
   MasterAttributeDtoSchema,
   MasterAttributeListResponseSchema,
@@ -15,7 +14,6 @@ import {
   createMasterAttribute,
   deleteMasterAttribute,
   findMasterAttributeById,
-  findMasterAttributeConflict,
   listMasterAttributes,
   updateMasterAttribute,
   type DatabaseClient,
@@ -23,6 +21,7 @@ import {
 import { errorResponse, requireAdminAuth, requireAdminPermission } from '../auth/auth.guards.js';
 import { requireShopContext } from '../auth/shop-context.guards.js';
 import { formatMasterAttribute, IdParamSchema } from './master-data.helpers.js';
+import { validateAttributeWrite } from './master-attributes.helpers.js';
 
 export const masterAttributesRoutes: FastifyPluginAsync<{ database: DatabaseClient }> = async (
   rawApp,
@@ -78,54 +77,21 @@ export const masterAttributesRoutes: FastifyPluginAsync<{ database: DatabaseClie
     },
     async (request, reply) => {
       const shopId = request.shop!.id;
-      if (request.body.conditionalRule?.dependsOnAttributeSlug === request.body.slug) {
-        return reply
-          .status(400)
-          .send(
-            errorResponse(
-              'CONDITIONAL_CYCLE',
-              'Attribute conditional rule cannot depend on itself',
-              request.id,
-            ),
-          );
-      }
-      if (request.body.conditionalRule) {
-        const existingAttrs = await listMasterAttributes(database.db, shopId, { limit: 100 });
-        const cycle = findConditionalRuleCycle([
-          ...existingAttrs.items.map((a) => ({ slug: a.slug, conditionalRule: a.conditionalRule })),
-          { slug: request.body.slug, conditionalRule: request.body.conditionalRule },
-        ]);
-        if (cycle) {
-          return reply
-            .status(400)
-            .send(
-              errorResponse(
-                'CONDITIONAL_CYCLE',
-                `Circular conditional rule detected involving "${cycle}"`,
-                request.id,
-              ),
-            );
-        }
-      }
-      if (
-        await findMasterAttributeConflict(database.db, shopId, {
-          name: request.body.name,
-          slug: request.body.slug,
-        })
-      ) {
-        return reply
-          .status(409)
-          .send(
-            errorResponse(
-              'DUPLICATE_ATTRIBUTE',
-              'Attribute name or slug already exists',
-              request.id,
-            ),
-          );
-      }
+      const err = await validateAttributeWrite(
+        database.db,
+        shopId,
+        request.body.slug,
+        request.body.conditionalRule,
+        { name: request.body.name, slug: request.body.slug },
+        request.id,
+      );
+      if (err) return reply.status(err.status).send(err.error);
+
       try {
         const created = await createMasterAttribute(database.db, shopId, request.body);
-        return reply.status(201).send(formatMasterAttribute(created));
+        return reply
+          .status(201)
+          .send(MasterAttributeDtoSchema.parse(formatMasterAttribute(created)));
       } catch (err: unknown) {
         if ((err as { code?: string }).code === 'UNIT_NOT_FOUND') {
           return reply
@@ -167,49 +133,21 @@ export const masterAttributesRoutes: FastifyPluginAsync<{ database: DatabaseClie
         request.body.conditionalRule !== undefined
           ? request.body.conditionalRule
           : existing.conditionalRule;
-      if (nextRule) {
-        const existingAttrs = await listMasterAttributes(database.db, shopId, { limit: 100 });
-        const cycle = findConditionalRuleCycle([
-          ...existingAttrs.items
-            .filter((a) => a.id !== existing.id)
-            .map((a) => ({ slug: a.slug, conditionalRule: a.conditionalRule })),
-          { slug: nextSlug, conditionalRule: nextRule },
-        ]);
-        if (cycle) {
-          return reply
-            .status(400)
-            .send(
-              errorResponse(
-                'CONDITIONAL_CYCLE',
-                `Circular conditional rule detected involving "${cycle}"`,
-                request.id,
-              ),
-            );
-        }
-      }
-      if (
-        (request.body.name || request.body.slug) &&
-        (await findMasterAttributeConflict(
-          database.db,
-          shopId,
-          { name: request.body.name, slug: request.body.slug },
-          existing.id,
-        ))
-      ) {
-        return reply
-          .status(409)
-          .send(
-            errorResponse(
-              'DUPLICATE_ATTRIBUTE',
-              'Attribute name or slug already exists',
-              request.id,
-            ),
-          );
-      }
+      const err = await validateAttributeWrite(
+        database.db,
+        shopId,
+        nextSlug,
+        nextRule,
+        { name: request.body.name, slug: request.body.slug },
+        request.id,
+        existing.id,
+      );
+      if (err) return reply.status(err.status).send(err.error);
+
       try {
         const updated = await updateMasterAttribute(database.db, shopId, existing.id, request.body);
         return updated
-          ? formatMasterAttribute(updated)
+          ? MasterAttributeDtoSchema.parse(formatMasterAttribute(updated))
           : reply
               .status(404)
               .send(errorResponse('ATTRIBUTE_NOT_FOUND', 'Attribute not found', request.id));
@@ -236,7 +174,7 @@ export const masterAttributesRoutes: FastifyPluginAsync<{ database: DatabaseClie
     async (request, reply) => {
       const deleted = await deleteMasterAttribute(database.db, request.shop!.id, request.params.id);
       return deleted
-        ? { success: true as const }
+        ? SuccessResponseSchema.parse({ success: true })
         : reply
             .status(404)
             .send(

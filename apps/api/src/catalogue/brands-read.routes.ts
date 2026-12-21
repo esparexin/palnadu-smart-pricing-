@@ -111,7 +111,7 @@ export const brandReadDeleteRoutes: FastifyPluginAsync<{ database: DatabaseClien
 
       await deleteBrand(database.db, shopId, id);
       bumpCatalogueRevision(shopId, request.log);
-      return { success: true as const };
+      return SuccessResponseSchema.parse({ success: true });
     },
   );
 };

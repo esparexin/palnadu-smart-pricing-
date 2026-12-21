@@ -1,15 +1,15 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   getRelatedCategoryIds,
-  PRODUCT_IMAGE_LIMITS,
+  resolveMatchedQuickPresets,
   type ProductGroupId,
 } from '@palnadu/contracts';
 import { PricingFields } from '@palnadu/ui/pricing-fields';
 import { ProductClassificationSection } from './product-classification-section';
+import { getMissingPublishedImages, ProductCoreIdentifiersBlock } from './product-core-identifiers';
 import { ProductNameModelInputs } from './product-core-inputs';
-import { ProductIdentifiersFields } from './product-identifiers-fields';
 import {
   CoreVariantsPanel,
   ProductStatusField,
@@ -20,71 +20,17 @@ import { QuickProductTypePicker } from './quick-product-presets';
 
 export type { ProductCoreFieldsProps };
 
-function getMissingPublishedImages(status: ProductCoreFieldsProps['status'], count?: number) {
-  if (status !== 'published') return 0;
-  return Math.max(0, PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED - (count ?? 0));
-}
-
-function ProductCoreIdentifiersBlock({
-  props,
-  disabled,
-}: {
-  props: ProductCoreFieldsProps;
-  disabled: boolean;
-}) {
-  if (
-    !props.onProductRoleChange ||
-    !props.onMpnChange ||
-    !props.onBarcodeChange ||
-    !props.onGtinChange
-  ) {
-    return null;
-  }
-  return (
-    <ProductIdentifiersFields
-      productRole={props.productRole ?? 'main_product'}
-      onProductRoleChange={props.onProductRoleChange}
-      mpn={props.mpn ?? ''}
-      onMpnChange={props.onMpnChange}
-      barcode={props.barcode ?? ''}
-      onBarcodeChange={props.onBarcodeChange}
-      gtin={props.gtin ?? ''}
-      onGtinChange={props.onGtinChange}
-      disabled={disabled}
-    />
-  );
-}
-
 export function ProductCoreFields(props: ProductCoreFieldsProps) {
-  const {
-    name,
-    onNameChange,
-    model,
-    onModelChange,
-    brandId,
-    onBrandChange,
-    brands,
-    onBrandCreated,
-    categories,
-    selectedCategoryIds,
-    onCategoryToggle,
-    onQuickPreset,
-    onClearPreset,
-    onCategoryCreated,
-    templates,
-    templateId,
-    onTemplateIdChange,
-    units,
-    specifications,
-    onSpecificationsChange,
-    onFieldsLoaded,
-    disabled,
-  } = props;
-  const isDisabled = Boolean(disabled);
+  const isDisabled = Boolean(props.disabled);
+  const { categories, selectedCategoryIds, onQuickPreset } = props;
   const [selectedGroup, setSelectedGroup] = useState<ProductGroupId | null>(null);
-  const relatedCategoryIds = React.useMemo(
+  const relatedCategoryIds = useMemo(
     () => getRelatedCategoryIds(selectedGroup, categories, selectedCategoryIds),
     [selectedGroup, categories, selectedCategoryIds],
+  );
+  const hasQuickPresets = useMemo(
+    () => Boolean(onQuickPreset) && resolveMatchedQuickPresets(categories).length > 0,
+    [onQuickPreset, categories],
   );
   const missingImages = getMissingPublishedImages(props.status, props.imagesCount);
 
@@ -95,36 +41,36 @@ export function ProductCoreFields(props: ProductCoreFieldsProps) {
           <QuickProductTypePicker
             categories={categories}
             selectedCategoryIds={selectedCategoryIds}
-            specifications={specifications}
+            specifications={props.specifications}
             selectedGroup={selectedGroup}
             onGroupChange={setSelectedGroup}
             disabled={isDisabled}
             onSelectPreset={onQuickPreset}
-            onClearPreset={onClearPreset}
+            onClearPreset={props.onClearPreset}
           />
         )}
 
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
           <ProductNameModelInputs
-            name={name}
-            onNameChange={onNameChange}
-            model={model}
-            onModelChange={onModelChange}
+            name={props.name}
+            onNameChange={props.onNameChange}
+            model={props.model}
+            onModelChange={props.onModelChange}
             disabled={isDisabled}
           />
 
           <div className="md:col-span-2">
             <ProductClassificationSection
-              brandId={brandId}
-              onBrandChange={onBrandChange}
-              brands={brands}
-              onBrandCreated={onBrandCreated}
+              brandId={props.brandId}
+              onBrandChange={props.onBrandChange}
+              brands={props.brands}
+              onBrandCreated={props.onBrandCreated}
               categories={categories}
               selectedCategoryIds={selectedCategoryIds}
               relatedCategoryIds={relatedCategoryIds}
-              deferEmptyList={Boolean(onQuickPreset)}
-              onCategoryToggle={onCategoryToggle}
-              onCategoryCreated={onCategoryCreated}
+              deferEmptyList={hasQuickPresets}
+              onCategoryToggle={props.onCategoryToggle}
+              onCategoryCreated={props.onCategoryCreated}
               disabled={isDisabled}
             />
           </div>
@@ -134,13 +80,13 @@ export function ProductCoreFields(props: ProductCoreFieldsProps) {
           <ProductSpecsSection
             selectedCategoryIds={selectedCategoryIds}
             categories={categories}
-            units={units}
-            templates={templates}
-            templateId={templateId}
-            onTemplateIdChange={onTemplateIdChange}
-            specifications={specifications}
-            onChange={onSpecificationsChange}
-            onFieldsLoaded={onFieldsLoaded}
+            units={props.units}
+            templates={props.templates}
+            templateId={props.templateId}
+            onTemplateIdChange={props.onTemplateIdChange}
+            specifications={props.specifications}
+            onChange={props.onSpecificationsChange}
+            onFieldsLoaded={props.onFieldsLoaded}
             disabled={isDisabled}
           />
         </div>

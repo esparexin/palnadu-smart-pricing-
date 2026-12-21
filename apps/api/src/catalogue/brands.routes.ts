@@ -55,7 +55,7 @@ export const brandsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (ra
 
       const created = await createBrand(database.db, shopId, { name, slug, aliases });
       bumpCatalogueRevision(shopId, request.log);
-      return reply.status(201).send(formatAdminBrand(created));
+      return reply.status(201).send(BrandResponseSchema.parse(formatAdminBrand(created)));
     },
   );
 
@@ -100,7 +100,7 @@ export const brandsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (ra
 
       const updated = await updateBrand(database.db, shopId, id, { name, slug, aliases });
       bumpCatalogueRevision(shopId, request.log);
-      return formatAdminBrand(updated!);
+      return BrandResponseSchema.parse(formatAdminBrand(updated!));
     },
   );
 

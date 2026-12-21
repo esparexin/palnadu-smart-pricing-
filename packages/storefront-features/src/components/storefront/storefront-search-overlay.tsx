@@ -1,9 +1,8 @@
 'use client';
 
-import React, { useId, useLayoutEffect, useRef, useState } from 'react';
-import { useModalHistoryAndScrollLock } from '@palnadu/ui/use-modal-lifecycle';
-import { useProductSearch } from '../../hooks/use-product-search';
+import React from 'react';
 import { StorefrontSearchResults } from './storefront-search-results';
+import { useSearchOverlayDialog } from './use-search-overlay-dialog';
 
 export interface StorefrontSearchOverlayProps {
   open: boolean;
@@ -13,9 +12,7 @@ export interface StorefrontSearchOverlayProps {
   onApplySearch?: (query: string) => void;
 }
 
-/**
- * Full-screen mobile search experience strictly separated from category/brand filters.
- */
+/** Full-screen mobile search experience strictly separated from category/brand filters. */
 export function StorefrontSearchOverlay({
   open,
   initialQuery,
@@ -23,58 +20,19 @@ export function StorefrontSearchOverlay({
   onClose,
   onApplySearch,
 }: StorefrontSearchOverlayProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const previousFocusRef = useRef<HTMLElement | null>(null);
-  const suppressBackRef = useRef(false);
-  const modalId = useId();
-  const inputId = useId();
-
-  const [draft, setDraft] = useState(initialQuery);
-  const { trimmed, items, total, loading, error, retry } = useProductSearch({
-    active: open,
-    query: draft,
-    limit: 24,
-  });
-
-  useModalHistoryAndScrollLock({ open, modalId, onBackRequest: onClose, suppressBackRef });
-
-  useLayoutEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog || !open) return;
-    setDraft(initialQuery);
-    if (document.activeElement instanceof HTMLElement) {
-      previousFocusRef.current = document.activeElement;
-    }
-    if (dialog.isConnected && !dialog.open) dialog.showModal();
-    inputRef.current?.focus({ preventScroll: true });
-    return () => {
-      if (dialog.open) dialog.close();
-      const target =
-        previousFocusRef.current && previousFocusRef.current !== document.body
-          ? previousFocusRef.current
-          : (triggerRef?.current ?? null);
-      previousFocusRef.current = null;
-      if (!suppressBackRef.current && target?.isConnected) {
-        requestAnimationFrame(() => {
-          if (target.isConnected) target.focus({ preventScroll: true });
-        });
-      }
-    };
-  }, [open, initialQuery, triggerRef]);
-
+  const s = useSearchOverlayDialog({ open, initialQuery, triggerRef, onClose });
   if (!open) return null;
 
   return (
     <dialog
-      ref={dialogRef}
+      ref={s.dialogRef}
       aria-label="Search products"
       onCancel={(e) => {
         e.preventDefault();
         onClose();
       }}
       onClick={(e) => {
-        if (e.target === dialogRef.current) onClose();
+        if (e.target === s.dialogRef.current) onClose();
       }}
       className="fixed inset-0 m-0 flex h-[100dvh] max-h-none w-full max-w-none flex-col bg-surface p-0"
     >
@@ -83,8 +41,8 @@ export function StorefrontSearchOverlay({
           role="search"
           onSubmit={(e) => {
             e.preventDefault();
-            suppressBackRef.current = true;
-            onApplySearch?.(draft);
+            s.suppressBackRef.current = true;
+            onApplySearch?.(s.draft);
             onClose();
           }}
           className="flex shrink-0 items-center gap-1 border-b border-line bg-surface-card px-2 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-3"
@@ -111,28 +69,28 @@ export function StorefrontSearchOverlay({
             </svg>
           </button>
 
-          <label htmlFor={inputId} className="sr-only">
+          <label htmlFor={s.inputId} className="sr-only">
             Search products, brands, and models
           </label>
           <input
-            ref={inputRef}
-            id={inputId}
+            ref={s.inputRef}
+            id={s.inputId}
             type="search"
             enterKeyHint="search"
             autoComplete="off"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
+            value={s.draft}
+            onChange={(e) => s.setDraft(e.target.value)}
             placeholder="Search products, brands, models..."
             className="sq-search-input min-h-[44px] min-w-0 flex-1 bg-transparent px-1 text-base text-ink placeholder:text-ink-muted focus:outline-none sm:text-sm"
           />
 
-          {draft && (
+          {s.draft && (
             <button
               type="button"
               aria-label="Clear search"
               onClick={() => {
-                setDraft('');
-                inputRef.current?.focus({ preventScroll: true });
+                s.setDraft('');
+                s.inputRef.current?.focus({ preventScroll: true });
               }}
               className="touch-target inline-flex h-11 w-11 min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg text-lg text-ink-muted hover:bg-surface hover:text-ink"
             >
@@ -143,14 +101,14 @@ export function StorefrontSearchOverlay({
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom,0px)]">
           <StorefrontSearchResults
-            trimmed={trimmed}
-            loading={loading}
-            error={error}
-            items={items}
-            total={total}
-            onRetry={retry}
+            trimmed={s.trimmed}
+            loading={s.loading}
+            error={s.error}
+            items={s.items}
+            total={s.total}
+            onRetry={s.retry}
             onProductLinkClick={() => {
-              suppressBackRef.current = true;
+              s.suppressBackRef.current = true;
               onClose();
             }}
           />

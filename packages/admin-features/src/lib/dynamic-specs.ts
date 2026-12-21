@@ -2,9 +2,7 @@ import {
   applyFieldDefaultValues,
   cleanSpecificationsForSave as cleanSpecsContract,
   formatPaiseDecimal,
-  hasSpecValue,
   isConditionalRuleSatisfied,
-  isFieldVisiblySatisfied,
   paiseToRupeeInput,
   PRODUCT_IMAGE_LIMITS,
   slugify,
@@ -21,9 +19,7 @@ import {
 
 export {
   applyFieldDefaultValues,
-  hasSpecValue,
   isConditionalRuleSatisfied,
-  isFieldVisiblySatisfied,
   toResolvedFieldFromCategoryAttribute,
   validateSpecificationsAgainstFields,
 };

@@ -8,12 +8,7 @@ import {
   type PublicShopSummary,
 } from '@palnadu/contracts';
 import { SMARTQUOTE_BRAND } from '@palnadu/contracts/brand';
-import {
-  FAQ_ITEMS,
-  GETTING_STARTED_STEPS,
-  WORKFLOW_STEPS,
-  type WorkflowStep,
-} from '@palnadu/ui/smartquote-content';
+import { FAQ_ITEMS, WORKFLOW_STEPS, type WorkflowStep } from '@palnadu/ui/smartquote-content';
 import { SmartQuotePageShell } from '@palnadu/ui/smartquote-shell';
 import {
   SmartQuoteAboutPage,
@@ -196,7 +191,7 @@ export function PlatformSupportPage() {
       {origin && (
         <JsonLd
           nodes={[
-            howToSchemaNode('Getting Started with SmartQuote', GETTING_STARTED_STEPS),
+            howToSchemaNode('Getting Started with SmartQuote', WORKFLOW_STEPS),
             itemList(
               [
                 { name: 'Home', url: origin },

@@ -1,18 +1,16 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
-import {
-  encodeSpecFilters,
-  toggleSpecFilterValue,
-  type BrandResponse,
-  type CategoryResponse,
-  type PublicAttributeFacet,
-  type SpecFilterMap,
+import React from 'react';
+import type {
+  BrandResponse,
+  CategoryResponse,
+  PublicAttributeFacet,
+  SpecFilterMap,
 } from '@palnadu/contracts';
 import { MobileNavDrawer } from '@palnadu/ui/mobile-nav-drawer';
 import { WorkflowDialog } from '@palnadu/ui/workflow-dialog';
-import { useStorefront } from '../../provider';
 import { CatalogueFilterContent } from './catalogue-filter-tree';
+import { useFilterDialogState } from './use-filter-dialog';
 
 interface CatalogueFilterDialogProps {
   open: boolean;
@@ -40,59 +38,26 @@ export function CatalogueFilterDialog({
   onApply,
   onClose,
 }: CatalogueFilterDialogProps) {
-  const storefront = useStorefront();
-  const [draftCategory, setDraftCategory] = useState(selectedCategory);
-  const [draftBrand, setDraftBrand] = useState(selectedBrand);
-  const [draftSpecs, setDraftSpecs] = useState<SpecFilterMap>(selectedSpecs);
-  const [draftFacets, setDraftFacets] = useState<PublicAttributeFacet[]>(initialFacets);
-  const swipeStartYRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    setDraftCategory(selectedCategory);
-    setDraftBrand(selectedBrand);
-    setDraftSpecs(selectedSpecs);
-    setDraftFacets(initialFacets);
-  }, [open, selectedCategory, selectedBrand, selectedSpecs, initialFacets]);
-
-  useEffect(() => {
-    if (!open) return;
-    let active = true;
-    void storefront
-      .listFacets({
-        categorySlug: draftCategory || undefined,
-        brandSlug: draftBrand || undefined,
-        specs: encodeSpecFilters(draftSpecs),
-      })
-      .then((res) => active && setDraftFacets(res.attributes))
-      .catch(() => undefined);
-    return () => {
-      active = false;
-    };
-  }, [open, storefront, draftCategory, draftBrand, draftSpecs]);
-
+  const s = useFilterDialogState({
+    open,
+    categoriesCount: categories.length,
+    initialFacets,
+    selectedCategory,
+    selectedBrand,
+    selectedSpecs,
+    onApply,
+    onClose,
+  });
   if (!open) return null;
 
-  const hasDraft = Boolean(
-    draftBrand || (categories.length > 1 && draftCategory) || Object.keys(draftSpecs).length > 0,
-  );
-  const applyDraft = () => {
-    onApply({ category: draftCategory, brand: draftBrand, specs: draftSpecs });
-    onClose();
-  };
-  const clearDraft = () => {
-    setDraftCategory('');
-    setDraftBrand('');
-    setDraftSpecs({});
-  };
   const btnCls =
     'touch-target min-h-[44px] flex-1 rounded-lg px-4 text-sm font-semibold sm:flex-initial';
   const footer = (
     <div className="flex items-center gap-2 sm:justify-end">
-      {hasDraft && (
+      {s.hasDraft && (
         <button
           type="button"
-          onClick={clearDraft}
+          onClick={s.clearDraft}
           className={`${btnCls} border border-line-strong bg-surface-card text-ink hover:bg-surface`}
         >
           Clear Filters
@@ -100,7 +65,7 @@ export function CatalogueFilterDialog({
       )}
       <button
         type="button"
-        onClick={applyDraft}
+        onClick={s.applyDraft}
         className={`${btnCls} bg-accent text-white hover:bg-accent-hover`}
       >
         Apply Filters
@@ -112,19 +77,16 @@ export function CatalogueFilterDialog({
     <CatalogueFilterContent
       categories={categories}
       brands={brands}
-      facets={draftFacets}
-      selectedCategory={draftCategory}
-      selectedBrand={draftBrand}
-      selectedSpecs={draftSpecs}
+      facets={s.draftFacets}
+      selectedCategory={s.draftCategory}
+      selectedBrand={s.draftBrand}
+      selectedSpecs={s.draftSpecs}
       onSelectCategory={(slug) => {
-        setDraftCategory(slug);
-        setDraftBrand('');
-        setDraftSpecs({});
+        s.setDraftCategory(slug);
+        s.setDraftBrand('');
       }}
-      onSelectBrand={setDraftBrand}
-      onToggleSpec={(key, value) =>
-        setDraftSpecs((prev) => toggleSpecFilterValue(prev, key, value))
-      }
+      onSelectBrand={s.setDraftBrand}
+      onToggleSpec={s.toggleSpec}
     />
   );
 
@@ -143,12 +105,12 @@ export function CatalogueFilterDialog({
     <WorkflowDialog title="Filters" size="md" mobileSheet onClose={onClose} footer={footer}>
       <div
         onTouchStart={(e) => {
-          swipeStartYRef.current = e.touches[0]?.clientY ?? null;
+          s.swipeStartYRef.current = e.touches[0]?.clientY ?? null;
         }}
         onTouchEnd={(e) => {
-          const startY = swipeStartYRef.current;
+          const startY = s.swipeStartYRef.current;
           const endY = e.changedTouches[0]?.clientY;
-          swipeStartYRef.current = null;
+          s.swipeStartYRef.current = null;
           if (startY !== null && endY !== undefined && endY - startY > 64) onClose();
         }}
         className="space-y-3"

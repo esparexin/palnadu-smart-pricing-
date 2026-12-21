@@ -6,9 +6,7 @@ import { usePathname } from 'next/navigation';
 import { buildShopStorefrontPath, CANONICAL_PERMISSIONS } from '@palnadu/contracts';
 import { useAuth } from '../context/auth-context';
 import { buildStorefrontHref } from '../lib/quote-links';
-import { isCataloguePath, NAV_ITEMS, type NavItem } from './admin-nav-items';
-
-export type { NavItem };
+import { isCataloguePath, NAV_ITEMS } from './admin-nav-items';
 
 export interface AdminNavProps {
   onItemClick?: () => void;

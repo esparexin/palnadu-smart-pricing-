@@ -29,7 +29,12 @@ export function useCatalogueMasters() {
           apiClient.catalogue.listBrands({ limit, offset }),
         ),
         fetchAllPaginated<CategoryResponse>((offset, limit) =>
-          apiClient.catalogue.listCategories({ limit, offset }),
+          apiClient.catalogue.listCategories({
+            limit,
+            offset,
+            status: 'active',
+            enabledOnly: true,
+          }),
         ),
         fetchAllPaginated<MasterUnitDto>((offset, limit) =>
           apiClient.masterData.listUnits({ limit, offset }),

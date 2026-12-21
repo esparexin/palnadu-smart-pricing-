@@ -3,6 +3,7 @@
 import React from 'react';
 import type { BrandResponse } from '@palnadu/contracts';
 import { fieldInputClass, FormField } from '@palnadu/ui/form-field';
+import { ModelIdentifierFields } from './model-identifier-fields';
 
 export function UnitAndModelFields({
   kind,
@@ -118,45 +119,15 @@ export function UnitAndModelFields({
             </FormField>
           </div>
           {onMpnChange && onBarcodeChange && onGtinChange && (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <FormField id="master-model-mpn" label="MPN">
-                {(p) => (
-                  <input
-                    {...p}
-                    type="text"
-                    disabled={saving}
-                    value={mpn}
-                    onChange={(e) => onMpnChange(e.target.value)}
-                    className={fieldInputClass(false)}
-                  />
-                )}
-              </FormField>
-              <FormField id="master-model-barcode" label="Barcode">
-                {(p) => (
-                  <input
-                    {...p}
-                    type="text"
-                    disabled={saving}
-                    value={barcode}
-                    onChange={(e) => onBarcodeChange(e.target.value)}
-                    className={fieldInputClass(false)}
-                  />
-                )}
-              </FormField>
-              <FormField id="master-model-gtin" label="GTIN">
-                {(p) => (
-                  <input
-                    {...p}
-                    type="text"
-                    inputMode="numeric"
-                    disabled={saving}
-                    value={gtin}
-                    onChange={(e) => onGtinChange(e.target.value)}
-                    className={fieldInputClass(false)}
-                  />
-                )}
-              </FormField>
-            </div>
+            <ModelIdentifierFields
+              mpn={mpn}
+              barcode={barcode}
+              gtin={gtin}
+              saving={saving}
+              onMpnChange={onMpnChange}
+              onBarcodeChange={onBarcodeChange}
+              onGtinChange={onGtinChange}
+            />
           )}
         </div>
       )}

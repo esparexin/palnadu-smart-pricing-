@@ -159,7 +159,7 @@ export const masterModelsRoutes: FastifyPluginAsync<{ database: DatabaseClient }
       }
       const deleted = await deleteMasterModel(database.db, shopId, request.params.id);
       return deleted
-        ? { success: true as const }
+        ? SuccessResponseSchema.parse({ success: true })
         : reply
             .status(404)
             .send(errorResponse('MODEL_NOT_FOUND', 'Editable shop model not found', request.id));
