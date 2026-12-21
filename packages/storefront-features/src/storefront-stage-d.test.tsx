@@ -1,12 +1,20 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import type { CategoryResponse } from '@palnadu/contracts';
+import { parseStorefrontCatalogueRouteState, type CategoryResponse } from '@palnadu/contracts';
+import { StorefrontClient, type RequestExecutor } from '@palnadu/api-client/storefront-client';
 import { CustomerAddressFields } from '@palnadu/ui/customer-address-fields';
 import { NotificationProvider } from '@palnadu/ui/notification-context';
 import { QuotationBillTo } from '@palnadu/ui/quotation-document-sections';
 import { DiscoveryCategorySection } from './components/storefront/discovery-sections';
 import { BasketAddressSection } from './components/storefront/basket-address-section';
+import { StorefrontProvider } from './provider';
+import StorefrontHomePage from './screens/home';
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), prefetch: vi.fn() }),
+  usePathname: () => '/s/laptop-world',
+}));
 
 describe('Stage D Storefront Discovery & Customer Quotation Address UI', () => {
   it('renders structured CustomerAddressFields and collapsible BasketAddressSection', () => {
@@ -116,5 +124,16 @@ describe('Stage D Storefront Discovery & Customer Quotation Address UI', () => {
     expect(html).toContain('Cables');
     // Only the category with a configured imageUrl renders an <img>
     expect(html.match(/<img /g)?.length ?? 0).toBe(1);
+  });
+
+  it('renders contextual listing (not discovery home) when SSR deep-link has ?q= search query', () => {
+    const client = new StorefrontClient(vi.fn() as unknown as RequestExecutor);
+    const html = renderToStaticMarkup(
+      <StorefrontProvider client={client} shopSlug="laptop-world" shop={null}>
+        <StorefrontHomePage routeState={parseStorefrontCatalogueRouteState({ q: 'dome' })} />
+      </StorefrontProvider>,
+    );
+    expect(html).not.toContain('Browse by Category');
+    expect(html).toContain('Newest First');
   });
 });

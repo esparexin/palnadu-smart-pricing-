@@ -129,12 +129,19 @@ export function useCatalogueFilters(
   const [selectedSpecs, setSelectedSpecs] = useState<SpecFilterMap>(seeded.specs);
   const [sort, setSort] = useState<PublicProductSort | undefined>(seeded.sort);
   const [page, setPage] = useState(seeded.page);
+  const [didMount, setDidMount] = useState(false);
   const scroll = useRef(seeded.scroll);
   const prevQueryRef = useRef(query);
 
+  useEffect(() => {
+    setDidMount(true);
+  }, []);
+
+  // Preserve SSR deep-link ?q=... during initial hydration before parent SearchProvider syncs.
+  const activeQuery = didMount ? query : query || initialRouteState?.q || '';
   const encodedSpecs = useMemo(() => encodeSpecFilters(selectedSpecs) ?? '', [selectedSpecs]);
   const isListing = Boolean(
-    viewAll || query || selectedCategory || selectedBrand || encodedSpecs || sort,
+    viewAll || activeQuery || selectedCategory || selectedBrand || encodedSpecs || sort,
   );
 
   const applyRouteState = useCallback((parsed: StorefrontCatalogueRouteState) => {
@@ -162,14 +169,14 @@ export function useCatalogueFilters(
   useEffect(() => {
     replaceUrlState({
       viewAll,
-      q: query,
+      q: activeQuery,
       category: selectedCategory,
       brand: selectedBrand,
       specs: encodedSpecs,
       sort,
       page,
     });
-  }, [viewAll, query, selectedCategory, selectedBrand, encodedSpecs, sort, page]);
+  }, [viewAll, activeQuery, selectedCategory, selectedBrand, encodedSpecs, sort, page]);
 
   useEffect(() => {
     if (prevQueryRef.current === query) return;
@@ -205,7 +212,7 @@ export function useCatalogueFilters(
     sort: sort ?? 'name_asc',
     setSort,
     search,
-    query,
+    query: activeQuery,
     clearSearch,
     setBusy,
     selectedCategory,
