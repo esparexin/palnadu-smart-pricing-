@@ -166,8 +166,7 @@ export async function validateGovernance(root: string): Promise<GovernanceViolat
   ];
 }
 
-const scriptPath = process.argv[1] === undefined ? '' : resolve(process.argv[1]);
-if (scriptPath === fileURLToPath(import.meta.url)) {
+async function runGovernanceCli(): Promise<void> {
   const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
   const violations = await validateGovernance(repositoryRoot);
   if (violations.length > 0) {
@@ -176,4 +175,12 @@ if (scriptPath === fileURLToPath(import.meta.url)) {
     process.exit(1);
   }
   console.info('Engineering governance checks passed successfully.');
+}
+
+const scriptPath = process.argv[1] === undefined ? '' : resolve(process.argv[1]);
+if (scriptPath === fileURLToPath(import.meta.url)) {
+  void runGovernanceCli().catch((err: unknown) => {
+    console.error(err);
+    process.exit(1);
+  });
 }

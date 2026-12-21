@@ -16,6 +16,7 @@ declare const danger: {
 declare function fail(message: string): void;
 declare function warn(message: string): void;
 declare function markdown(message: string): void;
+declare function schedule(task: Promise<unknown> | (() => Promise<unknown>)): void;
 
 const PROTECTED_GOVERNANCE_PATHS = [
   /^scripts\/governance-/,
@@ -78,5 +79,9 @@ export async function runDangerPrGovernance(root = process.cwd()): Promise<void>
 }
 
 if (typeof danger !== 'undefined') {
-  void runDangerPrGovernance();
+  if (typeof schedule === 'function') {
+    schedule(runDangerPrGovernance());
+  } else {
+    void runDangerPrGovernance();
+  }
 }
