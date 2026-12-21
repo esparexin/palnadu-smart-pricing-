@@ -21,7 +21,12 @@ import {
 import { errorResponse } from '../auth/auth.guards.js';
 import { buildCatalogueGuards } from './catalogue-guards.js';
 import { bumpCatalogueRevision } from './catalogue-revision.js';
-import { ProductIdParamSchema, toVariantDto, VariantIdParamSchema } from './catalogue.helpers.js';
+import {
+  mapUniqueConstraintError,
+  ProductIdParamSchema,
+  toVariantDto,
+  VariantIdParamSchema,
+} from './catalogue.helpers.js';
 import { variantReadRoutes } from './variants-read.routes.js';
 
 export interface CatalogueRouteOptions {
@@ -82,9 +87,15 @@ export const variantsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (
         return reply.status(400).send(errorResponse('INVALID_PRICING', message, request.id));
       }
 
-      const created = await createVariant(database.db, shopId, productId, data);
-      bumpCatalogueRevision(shopId, request.log);
-      return reply.status(201).send(toVariantDto(created));
+      try {
+        const created = await createVariant(database.db, shopId, productId, data);
+        bumpCatalogueRevision(shopId, request.log);
+        return reply.status(201).send(toVariantDto(created));
+      } catch (err: unknown) {
+        const conflict = mapUniqueConstraintError(err, request.id);
+        if (conflict) return reply.status(409).send(conflict);
+        throw err;
+      }
     },
   );
 
@@ -152,9 +163,15 @@ export const variantsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (
         return reply.status(400).send(errorResponse('INVALID_PRICING', message, request.id));
       }
 
-      const updated = await updateVariant(database.db, shopId, productId, id, data);
-      bumpCatalogueRevision(shopId, request.log);
-      return toVariantDto(updated!);
+      try {
+        const updated = await updateVariant(database.db, shopId, productId, id, data);
+        bumpCatalogueRevision(shopId, request.log);
+        return toVariantDto(updated!);
+      } catch (err: unknown) {
+        const conflict = mapUniqueConstraintError(err, request.id);
+        if (conflict) return reply.status(409).send(conflict);
+        throw err;
+      }
     },
   );
 

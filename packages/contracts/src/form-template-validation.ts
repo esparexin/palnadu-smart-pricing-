@@ -77,23 +77,53 @@ function validateSelectSpecValue(
   return hasInvalid ? `"${field.name}" contains an invalid option.` : null;
 }
 
+function validateNumberSpecValue(
+  field: Pick<ResolvedProductFieldDto, 'name' | 'minValue' | 'maxValue'>,
+  value: unknown,
+): string | null {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return `"${field.name}" must be a valid number.`;
+  }
+  if (typeof field.minValue === 'number' && value < field.minValue) {
+    return `"${field.name}" must be at least ${field.minValue}.`;
+  }
+  if (typeof field.maxValue === 'number' && value > field.maxValue) {
+    return `"${field.name}" must be at most ${field.maxValue}.`;
+  }
+  return null;
+}
+
+function validateTextSpecValue(
+  field: Pick<ResolvedProductFieldDto, 'name' | 'validationRegex'>,
+  value: unknown,
+): string | null {
+  if (typeof value !== 'string') return `"${field.name}" must be text.`;
+  if (!field.validationRegex) return null;
+  try {
+    return new RegExp(field.validationRegex).test(value)
+      ? null
+      : `"${field.name}" does not match the required format.`;
+  } catch {
+    return null;
+  }
+}
+
 export function validateSpecValueType(
-  field: Pick<ResolvedProductFieldDto, 'name' | 'valueType' | 'options'>,
+  field: Pick<
+    ResolvedProductFieldDto,
+    'name' | 'valueType' | 'options' | 'minValue' | 'maxValue' | 'validationRegex'
+  >,
   value: unknown,
 ): string | null {
   if (!hasSpecValue(value)) return null;
   if (field.valueType === 'boolean') {
     return typeof value === 'boolean' ? null : `"${field.name}" must be true or false.`;
   }
-  if (field.valueType === 'number') {
-    return typeof value === 'number' && Number.isFinite(value)
-      ? null
-      : `"${field.name}" must be a valid number.`;
-  }
+  if (field.valueType === 'number') return validateNumberSpecValue(field, value);
   if (field.valueType === 'select' || field.valueType === 'multi_select') {
     return validateSelectSpecValue(field, value);
   }
-  return typeof value === 'string' ? null : `"${field.name}" must be text.`;
+  return validateTextSpecValue(field, value);
 }
 
 /** Validates supplied field types always; enforces required fields only when enforceRequired is true. */

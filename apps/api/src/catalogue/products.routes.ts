@@ -17,7 +17,11 @@ import { errorResponse } from '../auth/auth.guards.js';
 import { buildCatalogueGuards } from './catalogue-guards.js';
 import { bumpCatalogueRevision } from './catalogue-revision.js';
 import { prepareProductCreate, prepareProductPatch } from './catalogue-specs.helpers.js';
-import { IdParamSchema, toProductDetailDto } from './catalogue.helpers.js';
+import {
+  IdParamSchema,
+  mapUniqueConstraintError,
+  toProductDetailDto,
+} from './catalogue.helpers.js';
 import { productReadDeleteRoutes } from './products-read.routes.js';
 
 export interface CatalogueRouteOptions {
@@ -60,6 +64,8 @@ export const productsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (
         const detail = await fetchProductDetail(database.db, shopId, created.id);
         return reply.status(201).send(toProductDetailDto(detail!));
       } catch (err: unknown) {
+        const conflict = mapUniqueConstraintError(err, request.id);
+        if (conflict) return reply.status(409).send(conflict);
         const ec = (err as { code?: string; message?: string }).code;
         if (ec === 'INSUFFICIENT_IMAGES' || ec === 'IMAGE_LIMIT_EXCEEDED') {
           return reply.status(400).send(errorResponse(ec, (err as Error).message, request.id));
@@ -120,6 +126,8 @@ export const productsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (
         const detail = await fetchProductDetail(database.db, shopId, id);
         return toProductDetailDto(detail!);
       } catch (err: unknown) {
+        const conflict = mapUniqueConstraintError(err, request.id);
+        if (conflict) return reply.status(409).send(conflict);
         const ec = (err as { code?: string; message?: string }).code;
         if (ec === 'INSUFFICIENT_IMAGES' || ec === 'IMAGE_LIMIT_EXCEEDED') {
           return reply.status(400).send(errorResponse(ec, (err as Error).message, request.id));

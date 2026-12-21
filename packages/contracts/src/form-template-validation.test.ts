@@ -242,4 +242,46 @@ describe('form-template-validation SSOT', () => {
       ),
     ).toEqual({ kind: 'smartphone' });
   });
+
+  it('enforces numeric bounds and validationRegex metadata cleanly', () => {
+    const fields = [
+      makeField({
+        attributeId: 'c1',
+        slug: 'channels',
+        name: 'Channels',
+        valueType: 'number',
+        minValue: 4,
+        maxValue: 64,
+      }),
+      makeField({
+        attributeId: 'm1',
+        slug: 'model-code',
+        name: 'Model Code',
+        valueType: 'text',
+        validationRegex: '^[A-Z0-9-]+$',
+      }),
+    ];
+
+    expect(
+      validateSpecificationsAgainstFields(
+        fields,
+        { channels: 16, 'model-code': 'DS-2CD2043' },
+        { enforceRequired: true },
+      ),
+    ).toBeNull();
+
+    expect(
+      validateSpecificationsAgainstFields(fields, { channels: 2 }, { enforceRequired: false }),
+    ).toContain('at least 4');
+    expect(
+      validateSpecificationsAgainstFields(fields, { channels: 128 }, { enforceRequired: false }),
+    ).toContain('at most 64');
+    expect(
+      validateSpecificationsAgainstFields(
+        fields,
+        { 'model-code': 'bad lowercase!' },
+        { enforceRequired: false },
+      ),
+    ).toContain('required format');
+  });
 });

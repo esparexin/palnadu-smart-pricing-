@@ -7,6 +7,8 @@ import {
   ImportModeSchema,
   MasterDataScopeSchema,
   PricingDiscountTypeSchema,
+  ProductRelationshipTypeSchema,
+  ProductRoleSchema,
   ProductStatusSchema,
   QuotationDeliveryStatusSchema,
   QuotationLineItemTypeSchema,
@@ -33,7 +35,13 @@ describe('Drizzle CHECK constraint <-> @palnadu/contracts enum parity', () => {
   it('keeps database enum CHECK constraints identical to canonical contract schemas', async () => {
     const pairs: Array<[string, string, readonly string[]]> = [
       ['catalogue.schema.ts', 'products_status_ck', ProductStatusSchema.options],
+      ['catalogue.schema.ts', 'products_product_role_ck', ProductRoleSchema.options],
       ['catalogue.schema.ts', 'products_discount_type_ck', PricingDiscountTypeSchema.options],
+      [
+        'catalogue-relations.schema.ts',
+        'product_relationships_type_ck',
+        ProductRelationshipTypeSchema.options,
+      ],
       ['catalogue-classification.schema.ts', 'brands_scope_ck', MasterDataScopeSchema.options],
       ['catalogue-classification.schema.ts', 'categories_scope_ck', MasterDataScopeSchema.options],
       ['shops.schema.ts', 'shops_status_ck', ShopStatusSchema.options],

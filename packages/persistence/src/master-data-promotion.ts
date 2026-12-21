@@ -19,6 +19,7 @@ async function resolveGlobalBrandCopy(tx: DbExecutor, source: typeof brands.$inf
       visibility: 'approved_global',
       name: source.name,
       slug: source.slug,
+      aliases: source.aliases,
     })
     .returning({ id: brands.id });
   return created.id;
@@ -100,6 +101,9 @@ async function resolveGlobalModelCopy(tx: DbExecutor, source: typeof masterModel
       name: source.name,
       slug: source.slug,
       modelNumber: source.modelNumber,
+      mpn: source.mpn,
+      barcode: source.barcode,
+      gtin: source.gtin,
     })
     .returning({ id: masterModels.id });
   return created.id;
@@ -144,6 +148,15 @@ async function resolveGlobalAttributeCopy(
       allowMultiple: source.allowMultiple,
       options: source.options,
       conditionalRule: source.conditionalRule,
+      minValue: source.minValue,
+      maxValue: source.maxValue,
+      stepValue: source.stepValue,
+      validationRegex: source.validationRegex,
+      displayGroup: source.displayGroup,
+      isSearchable: source.isSearchable,
+      isFilterable: source.isFilterable,
+      isDisplayable: source.isDisplayable,
+      schemaVersion: source.schemaVersion,
     })
     .returning({ id: masterAttributes.id });
   return created.id;

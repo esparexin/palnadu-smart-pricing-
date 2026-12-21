@@ -41,6 +41,7 @@ export const productFormTemplates = pgTable(
     slug: text('slug').notNull(),
     description: text('description'),
     isActive: boolean('is_active').default(true).notNull(),
+    schemaVersion: integer('schema_version').default(1).notNull(),
     ...timestamps,
   },
   (table) => [

@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   bigint,
+  boolean,
   check,
   index,
   jsonb,
@@ -38,10 +39,15 @@ export const products = pgTable(
     unitId: uuid('unit_id').references(() => masterUnits.id, { onDelete: 'set null' }),
     name: text('name').notNull(),
     slug: text('slug').notNull(),
+    productRole: text('product_role').default('main_product').notNull(),
     model: text('model'),
+    mpn: text('mpn'),
+    barcode: text('barcode'),
+    gtin: text('gtin'),
     description: text('description'),
     unit: text('unit').default('piece').notNull(),
     specifications: jsonb('specifications').$type<Record<string, unknown>>().default({}).notNull(),
+    specReviewRequired: boolean('spec_review_required').default(false).notNull(),
     status: text('status').default('draft').notNull(),
     mrpPaise: bigint('mrp_paise', { mode: 'number' }).default(0).notNull(),
     offerPricePaise: bigint('offer_price_paise', { mode: 'number' }).default(0).notNull(),
@@ -51,6 +57,10 @@ export const products = pgTable(
   },
   (table) => [
     check('products_status_ck', sql`${table.status} in ('draft', 'published', 'archived')`),
+    check(
+      'products_product_role_ck',
+      sql`${table.productRole} in ('main_product', 'accessory', 'component', 'spare_part', 'consumable')`,
+    ),
     check(
       'products_discount_type_ck',
       sql`${table.discountType} in ('none', 'fixed', 'percentage')`,
@@ -71,6 +81,18 @@ export const products = pgTable(
     index('products_model_id_idx').on(table.modelId),
     index('products_status_idx').on(table.status),
     index('products_status_name_idx').on(table.status, table.name),
+    uniqueIndex('products_shop_brand_mpn_uq')
+      .on(table.shopId, table.brandId, sql`lower(btrim(${table.mpn}))`)
+      .where(sql`${table.brandId} is not null and ${table.mpn} is not null`),
+    index('products_mpn_idx')
+      .on(sql`lower(btrim(${table.mpn}))`)
+      .where(sql`${table.mpn} is not null`),
+    index('products_barcode_idx')
+      .on(sql`lower(btrim(${table.barcode}))`)
+      .where(sql`${table.barcode} is not null`),
+    index('products_gtin_idx')
+      .on(sql`lower(btrim(${table.gtin}))`)
+      .where(sql`${table.gtin} is not null`),
     index('products_specifications_gin_idx').using('gin', table.specifications),
   ],
 );
@@ -104,6 +126,9 @@ export const productVariants = pgTable(
       .references(() => products.id, { onDelete: 'restrict' }),
     sku: text('sku'),
     model: text('model'),
+    mpn: text('mpn'),
+    barcode: text('barcode'),
+    gtin: text('gtin'),
     options: jsonb('options').$type<Record<string, unknown>>().default({}).notNull(),
     mrpPaise: bigint('mrp_paise', { mode: 'number' }),
     offerPricePaise: bigint('offer_price_paise', { mode: 'number' }),
@@ -139,6 +164,9 @@ export const productVariants = pgTable(
     uniqueIndex('product_variants_shop_normalized_sku_uq')
       .on(table.shopId, sql`lower(btrim(${table.sku}))`)
       .where(sql`${table.sku} is not null`),
+    uniqueIndex('product_variants_product_mpn_uq')
+      .on(table.productId, sql`lower(btrim(${table.mpn}))`)
+      .where(sql`${table.mpn} is not null`),
     index('product_variants_shop_id_idx').on(table.shopId),
     index('product_variants_product_id_idx').on(table.productId),
     index('product_variants_model_idx').on(table.model),

@@ -204,6 +204,20 @@
       "when": 1797795000000,
       "tag": "0028_products_specifications_gin_idx",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1797880000000,
+      "tag": "0029_phase1_multi_business_foundation",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1797880600000,
+      "tag": "0030_cctv_and_multi_business_master_data",
+      "breakpoints": true
     }
   ]
 }

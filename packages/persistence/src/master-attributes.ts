@@ -1,13 +1,15 @@
-import { and, asc, count, eq, ilike, inArray, or, sql } from 'drizzle-orm';
+import { and, count, eq, ilike, or, sql } from 'drizzle-orm';
+import { omitUndefined } from '@palnadu/contracts';
 import type {
   MasterAttributeOption,
   MasterAttributeValueType,
   MasterConditionalRule,
 } from '@palnadu/contracts';
 import type { DbExecutor } from './client.js';
-import { categories } from './catalogue-classification.schema.js';
-import { categoryAttributes, masterAttributes, masterUnits } from './master-data.schema.js';
+import { masterAttributes, masterUnits } from './master-data.schema.js';
 import { persistenceError, scopedReadFilter } from './master-data.helpers.js';
+
+export * from './category-attributes.js';
 
 export interface MasterAttributeInput {
   name: string;
@@ -17,6 +19,15 @@ export interface MasterAttributeInput {
   allowMultiple?: boolean;
   options?: MasterAttributeOption[];
   conditionalRule?: MasterConditionalRule | null;
+  minValue?: number | null;
+  maxValue?: number | null;
+  stepValue?: number | null;
+  validationRegex?: string | null;
+  displayGroup?: string | null;
+  isSearchable?: boolean;
+  isFilterable?: boolean;
+  isDisplayable?: boolean;
+  schemaVersion?: number;
 }
 
 async function assertUnitAllowed(db: DbExecutor, shopId: string | null, unitId?: string | null) {
@@ -32,6 +43,27 @@ async function assertUnitAllowed(db: DbExecutor, shopId: string | null, unitId?:
   if (!unit) throw persistenceError('UNIT_NOT_FOUND', 'Referenced unit does not exist');
 }
 
+function buildAttributePatch(input: Partial<MasterAttributeInput>) {
+  return omitUndefined({
+    name: input.name ? input.name.trim() : undefined,
+    slug: input.slug ? input.slug.trim().toLowerCase() : undefined,
+    valueType: input.valueType,
+    unitId: input.unitId,
+    allowMultiple: input.allowMultiple,
+    options: input.options,
+    conditionalRule: input.conditionalRule,
+    minValue: input.minValue,
+    maxValue: input.maxValue,
+    stepValue: input.stepValue,
+    validationRegex: input.validationRegex,
+    displayGroup: input.displayGroup,
+    isSearchable: input.isSearchable,
+    isFilterable: input.isFilterable,
+    isDisplayable: input.isDisplayable,
+    schemaVersion: input.schemaVersion,
+  });
+}
+
 export async function createMasterAttribute(
   db: DbExecutor,
   shopId: string | null,
@@ -43,16 +75,12 @@ export async function createMasterAttribute(
   const [created] = await db
     .insert(masterAttributes)
     .values({
+      ...buildAttributePatch(input),
       shopId,
       scope,
       visibility,
       name: input.name.trim(),
       slug: input.slug.trim().toLowerCase(),
-      valueType: input.valueType ?? 'text',
-      unitId: input.unitId ?? null,
-      allowMultiple: input.allowMultiple ?? false,
-      options: input.options ?? [],
-      conditionalRule: input.conditionalRule ?? null,
     })
     .returning();
   return created;
@@ -149,13 +177,7 @@ export async function updateMasterAttribute(
   const [updated] = await db
     .update(masterAttributes)
     .set({
-      ...(input.name ? { name: input.name.trim() } : {}),
-      ...(input.slug ? { slug: input.slug.trim().toLowerCase() } : {}),
-      ...(input.valueType ? { valueType: input.valueType } : {}),
-      ...(input.unitId !== undefined ? { unitId: input.unitId } : {}),
-      ...(input.allowMultiple !== undefined ? { allowMultiple: input.allowMultiple } : {}),
-      ...(input.options !== undefined ? { options: input.options } : {}),
-      ...(input.conditionalRule !== undefined ? { conditionalRule: input.conditionalRule } : {}),
+      ...buildAttributePatch(input),
       updatedAt: new Date(),
     })
     .where(and(eq(masterAttributes.id, id), eq(masterAttributes.shopId, shopId)))
@@ -169,77 +191,4 @@ export async function deleteMasterAttribute(db: DbExecutor, shopId: string, id: 
     .where(and(eq(masterAttributes.id, id), eq(masterAttributes.shopId, shopId)))
     .returning({ id: masterAttributes.id });
   return deleted.length > 0;
-}
-
-export async function listCategoryAttributes(db: DbExecutor, shopId: string, categoryId: string) {
-  const [cat] = await db
-    .select({ id: categories.id })
-    .from(categories)
-    .where(
-      and(
-        eq(categories.id, categoryId),
-        scopedReadFilter(categories.shopId, categories.scope, shopId),
-      ),
-    )
-    .limit(1);
-  if (!cat) return null;
-
-  return db
-    .select({
-      isRequired: categoryAttributes.isRequired,
-      sortOrder: categoryAttributes.sortOrder,
-      attribute: masterAttributes,
-    })
-    .from(categoryAttributes)
-    .innerJoin(masterAttributes, eq(categoryAttributes.attributeId, masterAttributes.id))
-    .where(
-      and(
-        eq(categoryAttributes.categoryId, categoryId),
-        scopedReadFilter(masterAttributes.shopId, masterAttributes.scope, shopId),
-      ),
-    )
-    .orderBy(asc(categoryAttributes.sortOrder), asc(masterAttributes.name));
-}
-
-export async function replaceCategoryAttributes(
-  db: DbExecutor,
-  shopId: string,
-  categoryId: string,
-  items: Array<{ attributeId: string; isRequired: boolean; sortOrder: number }>,
-) {
-  const [cat] = await db
-    .select({ id: categories.id })
-    .from(categories)
-    .where(and(eq(categories.id, categoryId), eq(categories.shopId, shopId)))
-    .limit(1);
-  if (!cat) throw persistenceError('CATEGORY_NOT_FOUND', 'Editable shop category not found');
-
-  if (items.length > 0) {
-    const attrIds = items.map((i) => i.attributeId);
-    const valid = await db
-      .select({ id: masterAttributes.id })
-      .from(masterAttributes)
-      .where(
-        and(
-          inArray(masterAttributes.id, attrIds),
-          scopedReadFilter(masterAttributes.shopId, masterAttributes.scope, shopId),
-        ),
-      );
-    if (valid.length !== new Set(attrIds).size) {
-      throw persistenceError('ATTRIBUTE_NOT_FOUND', 'One or more attributes do not exist');
-    }
-  }
-
-  await db.delete(categoryAttributes).where(eq(categoryAttributes.categoryId, categoryId));
-  if (items.length > 0) {
-    await db.insert(categoryAttributes).values(
-      items.map((item) => ({
-        categoryId,
-        attributeId: item.attributeId,
-        isRequired: item.isRequired,
-        sortOrder: item.sortOrder,
-      })),
-    );
-  }
-  return listCategoryAttributes(db, shopId, categoryId);
 }

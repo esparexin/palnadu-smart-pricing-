@@ -3,10 +3,22 @@ import type { DbExecutor } from './client.js';
 import { scopedReadFilter } from './master-data.helpers.js';
 import { brands, products } from './schema.js';
 
+function normalizeAliases(aliases?: readonly string[]): string[] {
+  if (!aliases?.length) return [];
+  const seen = new Map<string, string>();
+  for (const raw of aliases) {
+    const trimmed = raw.trim();
+    if (!trimmed) continue;
+    const key = trimmed.toLowerCase();
+    if (!seen.has(key)) seen.set(key, trimmed);
+  }
+  return Array.from(seen.values());
+}
+
 export async function createBrand(
   db: DbExecutor,
   shopId: string | null,
-  input: { name: string; slug: string },
+  input: { name: string; slug: string; aliases?: string[] },
 ) {
   const [created] = await db
     .insert(brands)
@@ -16,6 +28,7 @@ export async function createBrand(
       visibility: shopId ? 'private' : 'approved_global',
       name: input.name.trim(),
       slug: input.slug.trim().toLowerCase(),
+      aliases: normalizeAliases(input.aliases),
     })
     .returning();
   return created;
@@ -83,13 +96,14 @@ export async function updateBrand(
   db: DbExecutor,
   shopId: string,
   id: string,
-  input: { name?: string; slug?: string },
+  input: { name?: string; slug?: string; aliases?: string[] },
 ) {
   const [updated] = await db
     .update(brands)
     .set({
       ...(input.name ? { name: input.name.trim() } : {}),
       ...(input.slug ? { slug: input.slug.trim().toLowerCase() } : {}),
+      ...(input.aliases !== undefined ? { aliases: normalizeAliases(input.aliases) } : {}),
       updatedAt: new Date(),
     })
     .where(and(eq(brands.id, id), eq(brands.shopId, shopId)))

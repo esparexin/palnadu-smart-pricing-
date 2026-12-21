@@ -5,12 +5,16 @@ import {
   AdminCategoryUpdateSchema,
   ApiErrorResponseSchema,
   CategoryResponseSchema,
+  ShopEnabledCategoriesResponseSchema,
+  ShopEnabledCategoriesUpdateSchema,
 } from '@palnadu/contracts';
 import {
   assertNoCategoryCycle,
   createCategory,
   findCategoryById,
   findCategoryByNormalizedNameOrSlug,
+  listShopEnabledCategories,
+  replaceShopEnabledCategories,
   updateCategory,
   type DatabaseClient,
 } from '@palnadu/persistence';
@@ -30,7 +34,53 @@ export const categoriesRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async
 ) => {
   const { database } = options;
   const app = rawApp.withTypeProvider<ZodTypeProvider>();
-  const { adminManage } = buildCatalogueGuards(database);
+  const { adminManage, adminRead } = buildCatalogueGuards(database);
+
+  app.get(
+    '/categories/enabled',
+    {
+      preHandler: adminRead,
+      schema: { response: { 200: ShopEnabledCategoriesResponseSchema } },
+    },
+    async (request) => {
+      const result = await listShopEnabledCategories(database.db, request.shop!.id);
+      return ShopEnabledCategoriesResponseSchema.parse({
+        categoryIds: result.categoryIds,
+        categories: result.categories.map(formatAdminCategory),
+      });
+    },
+  );
+
+  app.put(
+    '/categories/enabled',
+    {
+      preHandler: adminManage,
+      schema: {
+        body: ShopEnabledCategoriesUpdateSchema,
+        response: { 200: ShopEnabledCategoriesResponseSchema, 404: ApiErrorResponseSchema },
+      },
+    },
+    async (request, reply) => {
+      const shopId = request.shop!.id;
+      try {
+        const result = await database.db.transaction((tx) =>
+          replaceShopEnabledCategories(tx, shopId, request.body.categoryIds),
+        );
+        bumpCatalogueRevision(shopId, request.log);
+        return ShopEnabledCategoriesResponseSchema.parse({
+          categoryIds: result.categoryIds,
+          categories: result.categories.map(formatAdminCategory),
+        });
+      } catch (err: unknown) {
+        if ((err as { code?: string }).code === 'CATEGORY_NOT_FOUND') {
+          return reply
+            .status(404)
+            .send(errorResponse('CATEGORY_NOT_FOUND', (err as Error).message, request.id));
+        }
+        throw err;
+      }
+    },
+  );
 
   app.post(
     '/categories',

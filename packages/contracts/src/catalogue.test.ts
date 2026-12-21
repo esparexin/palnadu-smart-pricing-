@@ -8,6 +8,9 @@ import {
   PublicProductListResponseSchema,
   PublicProductQuerySchema,
   PublicRecommendationItemSchema,
+  ProductRoleSchema,
+  ProductRelationshipTypeSchema,
+  ShopEnabledCategoriesUpdateSchema,
   SlugSchema,
   slugify,
   validateSlug,
@@ -357,5 +360,38 @@ describe('Catalogue Contracts (packages/contracts)', () => {
         ],
       }),
     ).toThrow(/Duplicate attributes/);
+  });
+
+  it('validates multi-business roles, relationships, identifiers, and shop-enabled categories', () => {
+    expect(ProductRoleSchema.options).toEqual([
+      'main_product',
+      'accessory',
+      'component',
+      'spare_part',
+      'consumable',
+    ]);
+    expect(ProductRelationshipTypeSchema.options).toContain('required_dependency');
+    expect(ProductRelationshipTypeSchema.options).toContain('installation_requirement');
+
+    const catA = randomUUID();
+    expect(ShopEnabledCategoriesUpdateSchema.parse({ categoryIds: [catA] }).categoryIds).toEqual([
+      catA,
+    ]);
+    expect(() => ShopEnabledCategoriesUpdateSchema.parse({ categoryIds: [catA, catA] })).toThrow();
+
+    const parsed = AdminProductCreateSchema.parse({
+      name: 'WD Purple 4TB Surveillance HDD',
+      slug: 'wd-purple-4tb',
+      productRole: 'component',
+      mpn: 'WD42EJRX',
+      barcode: '718037885919',
+      gtin: '00718037885919',
+      variants: [{ sku: 'WD-4TB', mpn: 'WD42EJRX-V1' }],
+    });
+    expect(parsed.productRole).toBe('component');
+    expect(parsed.gtin).toBe('00718037885919');
+    expect(() =>
+      AdminProductCreateSchema.parse({ name: 'Bad GTIN', slug: 'bad-gtin', gtin: '123' }),
+    ).toThrow(/GTIN/);
   });
 });

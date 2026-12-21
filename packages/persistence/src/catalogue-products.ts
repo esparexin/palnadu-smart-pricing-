@@ -1,5 +1,5 @@
 import { and, count, eq, sql } from 'drizzle-orm';
-import { omitUndefined } from '@palnadu/contracts';
+import { omitUndefined, type ProductRole } from '@palnadu/contracts';
 import type { DbExecutor } from './client.js';
 import { findProductById } from './catalogue-product-queries.js';
 import { assertProductReferencesInShop, validateImageCount } from './catalogue-product-refs.js';
@@ -16,6 +16,9 @@ export { fetchProductDetail, findProductById, listProducts } from './catalogue-p
 export interface ProductVariantItemInput {
   sku?: string | null;
   model?: string | null;
+  mpn?: string | null;
+  barcode?: string | null;
+  gtin?: string | null;
   options?: Record<string, unknown>;
   mrpPaise?: number | null;
   offerPricePaise?: number | null;
@@ -37,13 +40,18 @@ export interface ProductInputPayload {
   brandId?: string | null;
   categoryIds?: string[];
   templateId?: string | null;
+  productRole?: ProductRole;
   model?: string | null;
   modelId?: string | null;
+  mpn?: string | null;
+  barcode?: string | null;
+  gtin?: string | null;
   compatibleModelIds?: string[];
   description?: string | null;
   unit?: string;
   unitId?: string | null;
   specifications?: Record<string, unknown>;
+  specReviewRequired?: boolean;
   status?: 'draft' | 'published' | 'archived';
   mrpPaise?: number;
   offerPricePaise?: number;

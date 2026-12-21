@@ -11,6 +11,7 @@ export * from './pin-otp.js';
 export * from './owner-auth.js';
 export * from './email.js';
 export * from './shops.js';
+export * from './shop-enabled-categories.js';
 export * from './shop-context.js';
 export * from './pricing.js';
 export * from './catalogue-brands.js';

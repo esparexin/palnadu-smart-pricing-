@@ -52,22 +52,27 @@ export function formatBrand(b: {
   id: string;
   name: string;
   slug: string;
+  aliases?: string[] | null;
   createdAt: Date;
   updatedAt: Date;
 }): BrandResponse {
-  return BrandResponseSchema.parse({
-    id: b.id,
-    name: b.name,
-    slug: b.slug,
-    createdAt: b.createdAt.toISOString(),
-    updatedAt: b.updatedAt.toISOString(),
-  });
+  return BrandResponseSchema.parse(
+    omitUndefined({
+      id: b.id,
+      name: b.name,
+      slug: b.slug,
+      aliases: b.aliases && b.aliases.length > 0 ? b.aliases : undefined,
+      createdAt: b.createdAt.toISOString(),
+      updatedAt: b.updatedAt.toISOString(),
+    }),
+  );
 }
 
 export function formatAdminBrand(b: {
   id: string;
   name: string;
   slug: string;
+  aliases?: string[] | null;
   scope: string;
   visibility: string;
   canonicalId: string | null;
@@ -87,19 +92,24 @@ export function formatAdminBrand(b: {
 export function toVariantDto(
   v: NonNullable<Awaited<ReturnType<typeof findVariantById>>>,
 ): VariantResponse {
-  return VariantResponseSchema.parse({
-    id: v.id,
-    productId: v.productId,
-    sku: v.sku,
-    model: v.model,
-    options: v.options,
-    mrpPaise: v.mrpPaise,
-    offerPricePaise: v.offerPricePaise,
-    discountType: v.discountType,
-    discountValue: v.discountValue,
-    createdAt: v.createdAt.toISOString(),
-    updatedAt: v.updatedAt.toISOString(),
-  });
+  return VariantResponseSchema.parse(
+    omitUndefined({
+      id: v.id,
+      productId: v.productId,
+      sku: v.sku,
+      model: v.model,
+      mpn: nullToUndefined(v.mpn),
+      barcode: nullToUndefined(v.barcode),
+      gtin: nullToUndefined(v.gtin),
+      options: v.options,
+      mrpPaise: v.mrpPaise,
+      offerPricePaise: v.offerPricePaise,
+      discountType: v.discountType,
+      discountValue: v.discountValue,
+      createdAt: v.createdAt.toISOString(),
+      updatedAt: v.updatedAt.toISOString(),
+    }),
+  );
 }
 
 export function toImageDto(
@@ -121,21 +131,29 @@ export function toImageDto(
 export function toProductListItemDto(
   p: NonNullable<Awaited<ReturnType<typeof findProductById>>>,
 ): AdminProductListItem {
-  return AdminProductListItemSchema.parse({
-    id: p.id,
-    brandId: p.brandId,
-    name: p.name,
-    slug: p.slug,
-    model: p.model,
-    unit: p.unit,
-    status: p.status,
-    mrpPaise: p.mrpPaise,
-    offerPricePaise: p.offerPricePaise,
-    discountType: p.discountType,
-    discountValue: p.discountValue,
-    createdAt: p.createdAt.toISOString(),
-    updatedAt: p.updatedAt.toISOString(),
-  });
+  return AdminProductListItemSchema.parse(
+    omitUndefined({
+      id: p.id,
+      brandId: p.brandId,
+      templateId: p.templateId,
+      name: p.name,
+      slug: p.slug,
+      productRole: p.productRole,
+      model: p.model,
+      mpn: nullToUndefined(p.mpn),
+      barcode: nullToUndefined(p.barcode),
+      gtin: nullToUndefined(p.gtin),
+      unit: p.unit,
+      specReviewRequired: p.specReviewRequired,
+      status: p.status,
+      mrpPaise: p.mrpPaise,
+      offerPricePaise: p.offerPricePaise,
+      discountType: p.discountType,
+      discountValue: p.discountValue,
+      createdAt: p.createdAt.toISOString(),
+      updatedAt: p.updatedAt.toISOString(),
+    }),
+  );
 }
 
 export function toProductDetailDto(
@@ -148,13 +166,18 @@ export function toProductDetailDto(
       templateId: p.templateId,
       name: p.name,
       slug: p.slug,
+      productRole: p.productRole,
       model: p.model,
       modelId: p.modelId,
+      mpn: nullToUndefined(p.mpn),
+      barcode: nullToUndefined(p.barcode),
+      gtin: nullToUndefined(p.gtin),
       compatibleModelIds: p.compatibleModelIds,
       description: p.description,
       unit: p.unit,
       unitId: p.unitId,
       specifications: p.specifications,
+      specReviewRequired: p.specReviewRequired,
       status: p.status,
       mrpPaise: p.mrpPaise,
       offerPricePaise: p.offerPricePaise,

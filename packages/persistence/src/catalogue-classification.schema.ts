@@ -3,6 +3,7 @@ import {
   type AnyPgColumn,
   check,
   index,
+  jsonb,
   pgTable,
   text,
   timestamp,
@@ -30,6 +31,7 @@ export const brands = pgTable(
     }),
     name: text('name').notNull(),
     slug: text('slug').notNull(),
+    aliases: jsonb('aliases').$type<string[]>().default([]).notNull(),
     ...timestamps,
   },
   (table) => [
@@ -107,5 +109,22 @@ export const categories = pgTable(
     index('categories_shop_id_idx').on(table.shopId),
     index('categories_parent_id_idx').on(table.parentId),
     index('categories_scope_visibility_idx').on(table.scope, table.visibility),
+  ],
+);
+
+export const shopEnabledCategories = pgTable(
+  'shop_enabled_categories',
+  {
+    shopId: uuid('shop_id')
+      .notNull()
+      .references(() => shops.id, { onDelete: 'cascade' }),
+    categoryId: uuid('category_id')
+      .notNull()
+      .references(() => categories.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('shop_enabled_categories_uq').on(table.shopId, table.categoryId),
+    index('shop_enabled_categories_category_id_idx').on(table.categoryId),
   ],
 );

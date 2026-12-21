@@ -41,6 +41,20 @@ export function collectCategoryBranchIds<T extends CategoryHierarchyNode>(
   return Array.from(ids);
 }
 
+function buildAttributeConstraintMetadata(attr: TemplateFieldDto['attribute']) {
+  return {
+    minValue: attr.minValue ?? null,
+    maxValue: attr.maxValue ?? null,
+    stepValue: attr.stepValue ?? null,
+    validationRegex: attr.validationRegex ?? null,
+    displayGroup: attr.displayGroup ?? null,
+    isSearchable: attr.isSearchable ?? true,
+    isFilterable: attr.isFilterable ?? true,
+    isDisplayable: attr.isDisplayable ?? true,
+    schemaVersion: attr.schemaVersion ?? 1,
+  };
+}
+
 export function toResolvedFieldFromTemplate(
   field: TemplateFieldDto,
   unitSymbols: ReadonlyMap<string, string>,
@@ -48,8 +62,6 @@ export function toResolvedFieldFromTemplate(
 ): ResolvedProductFieldDto {
   const attr = field.attribute;
   const effectiveUnitId = field.unitIdOverride ?? attr.unitId ?? null;
-  const effectiveOptions = field.optionsOverride ?? attr.options;
-  const effectiveRule = field.conditionalRuleOverride ?? attr.conditionalRule ?? null;
 
   return {
     attributeId: attr.id,
@@ -58,8 +70,8 @@ export function toResolvedFieldFromTemplate(
     valueType: attr.valueType,
     unitId: effectiveUnitId,
     unitSymbol: effectiveUnitId ? (unitSymbols.get(effectiveUnitId) ?? null) : null,
-    options: effectiveOptions,
-    conditionalRule: effectiveRule,
+    options: field.optionsOverride ?? attr.options,
+    conditionalRule: field.conditionalRuleOverride ?? attr.conditionalRule ?? null,
     isRequired: field.isRequired,
     section: field.section,
     sortOrder: field.sortOrder,
@@ -68,6 +80,7 @@ export function toResolvedFieldFromTemplate(
     source: 'template',
     sourceTemplateId: field.templateId,
     sourceCategoryId: categoryId,
+    ...buildAttributeConstraintMetadata(attr),
   };
 }
 
@@ -96,6 +109,7 @@ export function toResolvedFieldFromCategoryAttribute(
     source: 'category',
     sourceTemplateId: null,
     sourceCategoryId: categoryId,
+    ...buildAttributeConstraintMetadata(attr),
   };
 }
 

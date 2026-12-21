@@ -1,4 +1,5 @@
 import { and, eq, sql } from 'drizzle-orm';
+import type { ProductRelationshipType } from '@palnadu/contracts';
 import type { DbExecutor } from './client.js';
 import { productRelationships, products } from './schema.js';
 
@@ -17,7 +18,7 @@ export async function createProductRelationship(
   sourceProductId: string,
   input: {
     targetProductId: string;
-    relationshipType: 'related' | 'complementary' | 'compatible';
+    relationshipType: ProductRelationshipType;
     confirmedByAdmin?: boolean;
     notes?: string | null;
   },
@@ -113,7 +114,7 @@ export async function updateProductRelationship(
   sourceProductId: string,
   id: string,
   input: {
-    relationshipType?: 'related' | 'complementary' | 'compatible';
+    relationshipType?: ProductRelationshipType;
     confirmedByAdmin?: boolean;
     notes?: string | null;
   },
