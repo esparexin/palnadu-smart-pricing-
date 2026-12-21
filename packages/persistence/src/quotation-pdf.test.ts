@@ -68,5 +68,76 @@ describe('renderQuotationPdf', () => {
     expect(pdfText).toContain('GSTIN: 36AABCL1234D1Z9');
     expect(pdfText).toContain('sales@laptopworld.test');
     expect(pdfText).toContain('Web: https://laptopworld.test');
+    expect(pdfText).not.toContain('Quotation / Site Address:');
+  });
+
+  it('wraps long customer quotation addresses without truncation or missing-field noise', () => {
+    const quotation: AdminQuotationDetail = {
+      id: '00000000-0000-4000-8000-000000000020',
+      referenceNumber: 'QT-2026-ADDR9',
+      customerName: 'Sri Sai Infrastructure & Surveillance Solutions Private Limited',
+      customerEmail: null,
+      customerPhone: '+919848012345',
+      customerAddress: {
+        line1:
+          'Plot No. 142-B, Industrial Development Park Phase III, Opposite Regional Transport Office Main Gate',
+        line2: null,
+        landmark: null,
+        city: 'Peapully',
+        state: 'Andhra Pradesh',
+        postalCode: '518221',
+        country: 'India',
+      },
+      customerNotes: null,
+      status: 'issued',
+      revisionNumber: 2,
+      deliveryStatus: 'not_applicable',
+      deliveryProviderId: null,
+      deliveryError: null,
+      deliveryAttempts: 0,
+      lastDeliveryAttemptAt: null,
+      subtotalPaise: 100000,
+      discountTotalPaise: 0,
+      grandTotalPaise: 100000,
+      items: [
+        {
+          id: '00000000-0000-4000-8000-000000000021',
+          productId: null,
+          itemType: 'unlisted',
+          pricingStatus: 'quoted',
+          productName: '8CH PoE NVR',
+          productSlug: 'custom',
+          variantId: null,
+          variantModel: null,
+          sku: null,
+          unit: 'piece',
+          quantity: 1,
+          mrpPaise: 100000,
+          offerPricePaise: 100000,
+          discountType: 'none',
+          discountValue: 0,
+          discountAmountPaise: 0,
+          finalUnitPricePaise: 100000,
+          lineTotalPaise: 100000,
+        },
+      ],
+      companySnapshot: null,
+      createdAt: '2026-01-02T00:00:00.000Z',
+      updatedAt: '2026-01-02T00:00:00.000Z',
+    };
+
+    const pdfText = renderQuotationPdf(quotation).toString('utf8');
+    expect(pdfText).toContain('Quotation / Site Address:');
+    expect(pdfText).toContain('Industrial Development Park Phase III');
+    expect(pdfText).toContain('Opposite Regional Transport Office Main Gate');
+    expect(pdfText).toContain('Peapully, Andhra Pradesh - 518221, India');
+    expect(pdfText).toContain('Grand Total: INR 1000.00');
+    expect(pdfText).not.toContain('null');
+    expect(pdfText).not.toContain('undefined');
+    const tjLines = Array.from(pdfText.matchAll(/\(([^)]*)\) Tj/g), (m) => m[1] ?? '');
+    expect(tjLines.length).toBeGreaterThan(5);
+    for (const line of tjLines) {
+      expect(line.length).toBeLessThanOrEqual(90);
+    }
   });
 });

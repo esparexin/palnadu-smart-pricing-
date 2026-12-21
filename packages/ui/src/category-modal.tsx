@@ -42,6 +42,15 @@ export interface CategoryModalProps {
   onSuccess: (saved?: CategoryResponse) => void;
 }
 
+function hasCategoryChanged(
+  initial: ReturnType<typeof initialCategoryFields>,
+  current: ReturnType<typeof initialCategoryFields>,
+): boolean {
+  return (Object.keys(initial) as Array<keyof ReturnType<typeof initialCategoryFields>>).some(
+    (key) => initial[key] !== current[key],
+  );
+}
+
 export function CategoryModal({
   category,
   defaultParentId,
@@ -116,14 +125,15 @@ export function CategoryModal({
     }
   };
 
-  const dirty =
-    name !== initial.name ||
-    slug !== initial.slug ||
-    parentId !== initial.parentId ||
-    description !== initial.description ||
-    imageUrl !== initial.imageUrl ||
-    displayOrder !== initial.displayOrder ||
-    status !== initial.status;
+  const dirty = hasCategoryChanged(initial, {
+    name,
+    slug,
+    parentId,
+    description,
+    imageUrl,
+    displayOrder,
+    status,
+  });
   const title = resolveCategoryModalTitle({
     isEditing,
     isSubcategory,

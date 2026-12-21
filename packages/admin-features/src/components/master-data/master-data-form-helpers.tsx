@@ -64,23 +64,43 @@ export const MASTER_KIND_LABELS: Record<MasterDataKind, string> = {
   attributes: 'Attribute',
 };
 
+function strOrEmpty(v: unknown): string {
+  return v !== undefined && v !== null ? String(v) : '';
+}
+
 export function initialAttributeDraft(item?: MasterDataCreatedEntity | null): AttributeDraft {
   const attr = item && 'valueType' in item ? item : null;
+  if (!attr) {
+    return {
+      name: '',
+      valueType: 'text',
+      unitId: '',
+      optionsCsv: '',
+      conditionalRule: null,
+      minValue: '',
+      maxValue: '',
+      stepValue: '',
+      validationRegex: '',
+      displayGroup: '',
+      isSearchable: true,
+      isFilterable: true,
+      isDisplayable: true,
+    };
+  }
   return {
-    name: attr?.name ?? '',
-    valueType: attr?.valueType ?? 'text',
-    unitId: attr?.unitId ?? '',
-    optionsCsv: attr ? formatAttributeOptionsCsv(attr.options) : '',
-    conditionalRule: attr?.conditionalRule ?? null,
-    minValue: attr?.minValue !== undefined && attr?.minValue !== null ? String(attr.minValue) : '',
-    maxValue: attr?.maxValue !== undefined && attr?.maxValue !== null ? String(attr.maxValue) : '',
-    stepValue:
-      attr?.stepValue !== undefined && attr?.stepValue !== null ? String(attr.stepValue) : '',
-    validationRegex: attr?.validationRegex ?? '',
-    displayGroup: attr?.displayGroup ?? '',
-    isSearchable: attr?.isSearchable ?? true,
-    isFilterable: attr?.isFilterable ?? true,
-    isDisplayable: attr?.isDisplayable ?? true,
+    name: attr.name,
+    valueType: attr.valueType,
+    unitId: strOrEmpty(attr.unitId),
+    optionsCsv: formatAttributeOptionsCsv(attr.options),
+    conditionalRule: attr.conditionalRule ?? null,
+    minValue: strOrEmpty(attr.minValue),
+    maxValue: strOrEmpty(attr.maxValue),
+    stepValue: strOrEmpty(attr.stepValue),
+    validationRegex: strOrEmpty(attr.validationRegex),
+    displayGroup: strOrEmpty(attr.displayGroup),
+    isSearchable: attr.isSearchable ?? true,
+    isFilterable: attr.isFilterable ?? true,
+    isDisplayable: attr.isDisplayable ?? true,
   };
 }
 
@@ -91,12 +111,12 @@ export function extractInitialMasterValues(
   const unitItem = item && 'symbol' in item ? item : null;
   const modelItem = item && 'modelNumber' in item ? item : null;
   return {
-    name: item?.name ?? '',
-    symbol: unitItem?.symbol ?? modelItem?.modelNumber ?? '',
-    brandId: modelItem?.brandId ?? defaultBrandId ?? '',
-    mpn: modelItem?.mpn ?? '',
-    barcode: modelItem?.barcode ?? '',
-    gtin: modelItem?.gtin ?? '',
+    name: strOrEmpty(item?.name),
+    symbol: strOrEmpty(unitItem?.symbol ?? modelItem?.modelNumber),
+    brandId: strOrEmpty(modelItem?.brandId ?? defaultBrandId),
+    mpn: strOrEmpty(modelItem?.mpn),
+    barcode: strOrEmpty(modelItem?.barcode),
+    gtin: strOrEmpty(modelItem?.gtin),
   };
 }
 
@@ -126,6 +146,37 @@ export function checkMasterDirty(params: {
   );
 }
 
+const trimOrNull = (v?: string) => v?.trim() || null;
+
+function saveModelRecord(params: {
+  item?: MasterDataCreatedEntity | null;
+  trimmed: string;
+  slug: string;
+  symbolOrCode: string;
+  brandId: string;
+  mpn?: string;
+  barcode?: string;
+  gtin?: string;
+  defaultBrandId?: string;
+  defaultCategoryId?: string;
+}) {
+  const existing = params.item;
+  const modelItem = existing && 'modelNumber' in existing ? existing : null;
+  const payload = {
+    name: params.trimmed,
+    slug: params.slug,
+    brandId: params.brandId || params.defaultBrandId || null,
+    categoryId: modelItem?.categoryId ?? params.defaultCategoryId ?? null,
+    modelNumber: trimOrNull(params.symbolOrCode),
+    mpn: trimOrNull(params.mpn),
+    barcode: trimOrNull(params.barcode),
+    gtin: trimOrNull(params.gtin),
+  };
+  return existing
+    ? apiClient.masterData.updateModel(existing.id, payload)
+    : apiClient.masterData.createModel(payload);
+}
+
 export async function saveMasterRecord(params: {
   kind: MasterDataKind;
   item?: MasterDataCreatedEntity | null;
@@ -148,20 +199,7 @@ export async function saveMasterRecord(params: {
       : apiClient.masterData.createUnit(payload);
   }
   if (params.kind === 'models') {
-    const modelItem = params.item && 'modelNumber' in params.item ? params.item : null;
-    const payload = {
-      name: trimmed,
-      slug,
-      brandId: params.brandId || params.defaultBrandId || null,
-      categoryId: modelItem?.categoryId ?? params.defaultCategoryId ?? null,
-      modelNumber: params.symbolOrCode.trim() || null,
-      mpn: params.mpn?.trim() || null,
-      barcode: params.barcode?.trim() || null,
-      gtin: params.gtin?.trim() || null,
-    };
-    return params.item
-      ? apiClient.masterData.updateModel(params.item.id, payload)
-      : apiClient.masterData.createModel(payload);
+    return saveModelRecord({ ...params, trimmed, slug });
   }
   const payload = toMasterAttributePayload(params.attrDraft);
   return params.item

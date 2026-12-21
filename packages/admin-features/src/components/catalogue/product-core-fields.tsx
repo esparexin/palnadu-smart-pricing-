@@ -20,6 +20,41 @@ import { QuickProductTypePicker } from './quick-product-presets';
 
 export type { ProductCoreFieldsProps };
 
+function getMissingPublishedImages(status: ProductCoreFieldsProps['status'], count?: number) {
+  if (status !== 'published') return 0;
+  return Math.max(0, PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED - (count ?? 0));
+}
+
+function ProductCoreIdentifiersBlock({
+  props,
+  disabled,
+}: {
+  props: ProductCoreFieldsProps;
+  disabled: boolean;
+}) {
+  if (
+    !props.onProductRoleChange ||
+    !props.onMpnChange ||
+    !props.onBarcodeChange ||
+    !props.onGtinChange
+  ) {
+    return null;
+  }
+  return (
+    <ProductIdentifiersFields
+      productRole={props.productRole ?? 'main_product'}
+      onProductRoleChange={props.onProductRoleChange}
+      mpn={props.mpn ?? ''}
+      onMpnChange={props.onMpnChange}
+      barcode={props.barcode ?? ''}
+      onBarcodeChange={props.onBarcodeChange}
+      gtin={props.gtin ?? ''}
+      onGtinChange={props.onGtinChange}
+      disabled={disabled}
+    />
+  );
+}
+
 export function ProductCoreFields(props: ProductCoreFieldsProps) {
   const {
     name,
@@ -51,11 +86,7 @@ export function ProductCoreFields(props: ProductCoreFieldsProps) {
     () => getRelatedCategoryIds(selectedGroup, categories, selectedCategoryIds),
     [selectedGroup, categories, selectedCategoryIds],
   );
-
-  const missingImages =
-    props.status === 'published'
-      ? Math.max(0, PRODUCT_IMAGE_LIMITS.MIN_FOR_PUBLISHED - (props.imagesCount ?? 0))
-      : 0;
+  const missingImages = getMissingPublishedImages(props.status, props.imagesCount);
 
   return (
     <div className="space-y-3">
@@ -114,22 +145,7 @@ export function ProductCoreFields(props: ProductCoreFieldsProps) {
           />
         </div>
 
-        {props.onProductRoleChange &&
-          props.onMpnChange &&
-          props.onBarcodeChange &&
-          props.onGtinChange && (
-            <ProductIdentifiersFields
-              productRole={props.productRole ?? 'main_product'}
-              onProductRoleChange={props.onProductRoleChange}
-              mpn={props.mpn ?? ''}
-              onMpnChange={props.onMpnChange}
-              barcode={props.barcode ?? ''}
-              onBarcodeChange={props.onBarcodeChange}
-              gtin={props.gtin ?? ''}
-              onGtinChange={props.onGtinChange}
-              disabled={isDisabled}
-            />
-          )}
+        <ProductCoreIdentifiersBlock props={props} disabled={isDisabled} />
 
         <div className="border-t border-slate-100 pt-2.5">
           <PricingFields

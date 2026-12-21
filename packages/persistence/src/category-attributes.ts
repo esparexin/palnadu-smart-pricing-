@@ -75,17 +75,19 @@ export async function replaceCategoryAttributes(
     }
   }
 
-  await db.delete(categoryAttributes).where(eq(categoryAttributes.categoryId, categoryId));
-  if (items.length > 0) {
-    await db.insert(categoryAttributes).values(
-      items.map((item) => ({
-        categoryId,
-        attributeId: item.attributeId,
-        isRequired: item.isRequired,
-        sortOrder: item.sortOrder,
-      })),
-    );
-  }
+  await db.transaction(async (tx) => {
+    await tx.delete(categoryAttributes).where(eq(categoryAttributes.categoryId, categoryId));
+    if (items.length > 0) {
+      await tx.insert(categoryAttributes).values(
+        items.map((item) => ({
+          categoryId,
+          attributeId: item.attributeId,
+          isRequired: item.isRequired,
+          sortOrder: item.sortOrder,
+        })),
+      );
+    }
+  });
   if (!shopId) {
     return db
       .select({

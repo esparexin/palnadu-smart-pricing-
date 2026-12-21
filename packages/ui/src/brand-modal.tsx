@@ -30,6 +30,18 @@ function parseAliasesCsv(raw: string): string[] {
   return Array.from(seen.values()).slice(0, 50);
 }
 
+function isBrandDirty(
+  brand: BrandResponse | null | undefined,
+  name: string,
+  slug: string,
+  aliasesCsv: string,
+  initialAliases: string,
+): boolean {
+  return (
+    name !== (brand?.name ?? '') || slug !== (brand?.slug ?? '') || aliasesCsv !== initialAliases
+  );
+}
+
 export function BrandModal({ brand, isOpen, onClose, onSuccess, save }: BrandModalProps) {
   const isEditing = Boolean(brand);
   const initialAliases = (brand?.aliases ?? []).join(', ');
@@ -92,8 +104,7 @@ export function BrandModal({ brand, isOpen, onClose, onSuccess, save }: BrandMod
     }
   };
 
-  const dirty =
-    name !== (brand?.name ?? '') || slug !== (brand?.slug ?? '') || aliasesCsv !== initialAliases;
+  const dirty = isBrandDirty(brand, name, slug, aliasesCsv, initialAliases);
 
   return (
     <WorkflowDialog

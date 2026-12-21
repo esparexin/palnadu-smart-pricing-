@@ -32,6 +32,57 @@ function resolveProfileValues(
   };
 }
 
+function GuestProfileSummaryList({
+  values,
+  formattedAddress,
+}: {
+  values: GuestProfileValues;
+  formattedAddress: string;
+}) {
+  const rows = [
+    { label: 'Name', value: values.customerName, cls: 'font-medium text-ink' },
+    { label: 'Email', value: values.customerEmail, cls: 'break-all font-medium text-ink' },
+    { label: 'Phone', value: values.customerPhone, cls: 'font-medium text-ink' },
+    { label: 'Address', value: formattedAddress, cls: 'whitespace-pre-line font-medium text-ink' },
+  ].filter((row) => Boolean(row.value));
+
+  if (rows.length === 0) {
+    return (
+      <p className="text-sm text-ink-muted">
+        Save your contact details once to prefill quote requests.
+      </p>
+    );
+  }
+
+  return (
+    <dl className="space-y-1 text-sm">
+      {rows.map((row) => (
+        <div key={row.label} className="flex flex-wrap gap-x-2">
+          <dt className="text-ink-muted">{row.label}:</dt>
+          <dd className={row.cls}>{row.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function hasAnyProfileData(
+  profile: {
+    customerName?: string | null;
+    customerEmail?: string | null;
+    customerPhone?: string | null;
+    customerAddress?: unknown;
+  } | null,
+): boolean {
+  return Boolean(
+    profile &&
+    (profile.customerName ||
+      profile.customerEmail ||
+      profile.customerPhone ||
+      profile.customerAddress),
+  );
+}
+
 export function GuestProfileCard({
   profile,
   loaded = true,
@@ -50,24 +101,11 @@ export function GuestProfileCard({
   const formattedAddress = formatCustomerAddress(
     parseCustomerAddressDraft(addressDraft).address ?? profile?.customerAddress,
   );
-  const hasSavedProfile = Boolean(
-    profile?.customerName ||
-    profile?.customerEmail ||
-    profile?.customerPhone ||
-    profile?.customerAddress,
-  );
-  const summary = [
-    values.customerName,
-    values.customerEmail,
-    values.customerPhone,
-    formattedAddress ? formattedAddress.replace(/\n/g, ', ') : '',
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  const hasSavedProfile = hasAnyProfileData(profile);
+  const hasAnyValue = Boolean(hasAnyProfileData(values) || formattedAddress);
 
   useEffect(() => {
-    if (!loaded) return;
-    if (defaultOpenWhenEmpty && !hasSavedProfile) {
+    if (loaded && defaultOpenWhenEmpty && !hasSavedProfile) {
       setExpanded(true);
     }
   }, [loaded, defaultOpenWhenEmpty, hasSavedProfile]);
@@ -116,38 +154,7 @@ export function GuestProfileCard({
       <div className="flex items-start justify-between gap-3 py-3">
         <div className="min-w-0 space-y-1">
           <div className="text-xs font-medium text-ink-muted">Contact Details</div>
-          {summary ? (
-            <dl className="space-y-1 text-sm">
-              {values.customerName && (
-                <div className="flex flex-wrap gap-x-2">
-                  <dt className="text-ink-muted">Name:</dt>
-                  <dd className="font-medium text-ink">{values.customerName}</dd>
-                </div>
-              )}
-              {values.customerEmail && (
-                <div className="flex flex-wrap gap-x-2">
-                  <dt className="text-ink-muted">Email:</dt>
-                  <dd className="break-all font-medium text-ink">{values.customerEmail}</dd>
-                </div>
-              )}
-              {values.customerPhone && (
-                <div className="flex flex-wrap gap-x-2">
-                  <dt className="text-ink-muted">Phone:</dt>
-                  <dd className="font-medium text-ink">{values.customerPhone}</dd>
-                </div>
-              )}
-              {formattedAddress && (
-                <div className="flex flex-wrap gap-x-2">
-                  <dt className="text-ink-muted">Address:</dt>
-                  <dd className="whitespace-pre-line font-medium text-ink">{formattedAddress}</dd>
-                </div>
-              )}
-            </dl>
-          ) : (
-            <p className="text-sm text-ink-muted">
-              Save your contact details once to prefill quote requests.
-            </p>
-          )}
+          <GuestProfileSummaryList values={values} formattedAddress={formattedAddress} />
         </div>
         <button
           type="button"
@@ -155,7 +162,7 @@ export function GuestProfileCard({
           onClick={() => setExpanded((prev) => !prev)}
           className="touch-target shrink-0 rounded-lg border border-line bg-surface-card px-3 text-xs font-semibold text-ink hover:bg-surface"
         >
-          {expanded ? 'Close' : summary ? 'Edit' : 'Add details'}
+          {expanded ? 'Close' : hasAnyValue ? 'Edit' : 'Add details'}
         </button>
       </div>
 

@@ -159,7 +159,7 @@ export const superMasterDataMutationsRoutes: FastifyPluginAsync<{
       }
 
       await deleteCategory(database.db, null, id);
-      return { success: true as const };
+      return SuccessResponseSchema.parse({ success: true });
     },
   );
 

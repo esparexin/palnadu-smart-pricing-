@@ -34,18 +34,33 @@ export function resolveCategoryModalTitle(params: {
   return params.isSubcategory ? 'Add Subcategory' : 'Add Category';
 }
 
+function orEmpty(value: string | null | undefined): string {
+  return value || '';
+}
+
 export function initialCategoryFields(
   category?: CategoryResponse | null,
   defaultParentId?: string | null,
 ) {
+  if (!category) {
+    return {
+      name: '',
+      slug: '',
+      parentId: orEmpty(defaultParentId),
+      description: '',
+      imageUrl: '',
+      displayOrder: 0,
+      status: 'active' as CategoryStatus,
+    };
+  }
   return {
-    name: category?.name ?? '',
-    slug: category?.slug ?? '',
-    parentId: category?.parentId ?? defaultParentId ?? '',
-    description: category?.description ?? '',
-    imageUrl: category?.imageUrl ?? '',
-    displayOrder: category?.displayOrder ?? 0,
-    status: (category?.status ?? 'active') as CategoryStatus,
+    name: category.name,
+    slug: category.slug,
+    parentId: orEmpty(category.parentId ?? defaultParentId),
+    description: orEmpty(category.description),
+    imageUrl: orEmpty(category.imageUrl),
+    displayOrder: category.displayOrder ?? 0,
+    status: (category.status || 'active') as CategoryStatus,
   };
 }
 

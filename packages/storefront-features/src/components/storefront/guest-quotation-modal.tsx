@@ -79,6 +79,44 @@ function QuotationModalFooter({
   );
 }
 
+function GuestQuotationBody({
+  quotation,
+  pdfUrl,
+  onShareResult,
+}: {
+  quotation: GuestQuotationDetail;
+  pdfUrl?: string;
+  onShareResult?: GuestQuotationModalProps['onShareResult'];
+}) {
+  if (quotation.issuedDocument) {
+    return (
+      <QuotationDocument
+        quotation={quotation.issuedDocument}
+        companyProfile={null}
+        pdfDownloadUrl={pdfUrl}
+        hideToolbar
+        onShareResult={onShareResult}
+      />
+    );
+  }
+  const siteAddress = formatCustomerAddress(quotation.customerAddress);
+  return (
+    <div className="space-y-3">
+      <div className="rounded-lg border border-line bg-surface-card p-3 text-xs">
+        <div className="font-semibold text-ink">Customer: {quotation.customerName}</div>
+        {siteAddress && (
+          <div className="mt-1 whitespace-pre-line text-ink-muted">
+            <span className="font-medium text-ink">Site / Quotation Address:</span>
+            {'\n'}
+            {siteAddress}
+          </div>
+        )}
+      </div>
+      <GuestRequestedItemsList items={quotation.requestedItems} />
+    </div>
+  );
+}
+
 export function GuestQuotationModal({
   quotation,
   onClose,
@@ -203,29 +241,7 @@ export function GuestQuotationModal({
           )}
         </div>
 
-        {quotation.issuedDocument ? (
-          <QuotationDocument
-            quotation={quotation.issuedDocument}
-            companyProfile={null}
-            pdfDownloadUrl={pdfUrl}
-            hideToolbar
-            onShareResult={onShareResult}
-          />
-        ) : (
-          <div className="space-y-3">
-            <div className="rounded-lg border border-line bg-surface-card p-3 text-xs">
-              <div className="font-semibold text-ink">Customer: {quotation.customerName}</div>
-              {formatCustomerAddress(quotation.customerAddress) && (
-                <div className="mt-1 whitespace-pre-line text-ink-muted">
-                  <span className="font-medium text-ink">Site / Quotation Address:</span>
-                  {'\n'}
-                  {formatCustomerAddress(quotation.customerAddress)}
-                </div>
-              )}
-            </div>
-            <GuestRequestedItemsList items={quotation.requestedItems} />
-          </div>
-        )}
+        <GuestQuotationBody quotation={quotation} pdfUrl={pdfUrl} onShareResult={onShareResult} />
       </div>
     </WorkflowDialog>
   );
