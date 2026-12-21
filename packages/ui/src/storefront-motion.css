@@ -1,32 +1,48 @@
 /* Shared scrolling, focus-safe padding, and reduced-motion-aware transitions */
 html {
-  scroll-padding-top: 4.5rem;
-  scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+  scroll-padding-top: 7rem;
+  scroll-padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 768px) {
+  html {
+    scroll-padding-top: 4.25rem;
+  }
+
+  .storefront {
+    scroll-padding-top: 4.25rem;
+  }
 }
 
 .storefront {
-  --feedback-duration: 120ms;
+  --feedback-duration: var(--sq-motion-fast, 120ms);
   --feedback-easing: ease-out;
-  scroll-padding-block: 4.5rem calc(5.5rem + env(safe-area-inset-bottom, 0px));
+  scroll-padding-block: 7rem calc(5.25rem + env(safe-area-inset-bottom, 0px));
+}
+
+.sq-header-scroll {
+  background-color: var(--sq-card);
 }
 
 .storefront :is(button, a, select, input, textarea) {
-  transition-property: background-color, border-color, color, box-shadow, opacity;
+  transition-property: background-color, border-color, color, opacity;
   transition-duration: var(--feedback-duration);
   transition-timing-function: var(--feedback-easing);
   touch-action: manipulation;
 }
 
 .storefront button:enabled:active {
-  opacity: 0.78;
+  opacity: 0.82;
 }
 
 .storefront button:disabled {
   cursor: not-allowed;
 }
 
-.storefront #catalogue-search::-webkit-search-cancel-button {
+.storefront #catalogue-search::-webkit-search-cancel-button,
+.sq-search-input::-webkit-search-cancel-button {
   display: none;
+  -webkit-appearance: none;
 }
 
 .storefront #catalogue-search:not(:placeholder-shown) {
@@ -34,12 +50,36 @@ html {
 }
 
 @media (max-width: 767px) {
+  .storefront {
+    padding-bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px));
+  }
+
   .storefront :is(input, select, textarea) {
     font-size: 1rem;
   }
 }
 
-/* Prevent background page scroll chaining under native modal dialogs */
+/* Purposeful horizontal scroll-snap container utilities */
+.sq-snap-x {
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+}
+
+.sq-snap-start {
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+.sq-no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.sq-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Native modal dialogs & drawer top-layer visibility */
 dialog:modal {
   overscroll-behavior: contain;
 }
@@ -49,99 +89,176 @@ dialog::backdrop {
   overscroll-behavior: contain;
 }
 
+.sq-drawer {
+  display: none;
+}
+
+.sq-drawer[open] {
+  display: block;
+}
+
+.sq-drawer .sq-drawer-panel {
+  will-change: transform;
+}
+
+@view-transition {
+  navigation: auto;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;
   }
 
-  .sq-drawer {
-    display: none;
-    transition:
-      display 260ms,
-      overlay 260ms;
-    transition-behavior: allow-discrete;
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  .sq-press {
+    transition: transform var(--sq-motion-press) var(--sq-ease-exit);
   }
 
-  .sq-drawer[open] {
-    display: block;
-    transition-duration: 320ms;
+  button:not(:disabled):active,
+  [role='button']:not([aria-disabled='true']):active,
+  .sq-press:not([aria-disabled='true']):active {
+    transform: scale(var(--sq-scale-press));
   }
 
-  .sq-drawer::backdrop {
-    background-color: rgb(15 23 42 / 0);
-    transition:
-      background-color 260ms ease,
-      display 260ms,
-      overlay 260ms;
-    transition-behavior: allow-discrete;
+  @supports (animation-timeline: scroll()) {
+    @keyframes sq-header-elevate {
+      0%,
+      2% {
+        border-bottom-color: var(--sq-line);
+        box-shadow: none;
+      }
+
+      8%,
+      100% {
+        border-bottom-color: var(--sq-line-strong);
+        box-shadow: 0 1px 3px rgb(15 23 42 / 0.06);
+      }
+    }
+
+    .sq-header-scroll {
+      background-color: var(--sq-card);
+      animation: sq-header-elevate linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 72px;
+    }
   }
 
-  .sq-drawer[open]::backdrop {
-    background-color: rgb(15 23 42 / 0.45);
-    transition-duration: 320ms;
+  @supports (animation-timeline: view()) {
+    @keyframes sq-section-settle {
+      from {
+        opacity: 0.92;
+        transform: translate3d(0, 8px, 0);
+      }
+
+      to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+      }
+    }
+
+    .sq-scroll-settle {
+      animation: sq-section-settle var(--sq-ease-enter) both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 18%;
+    }
   }
 
-  .sq-drawer .sq-drawer-panel {
-    translate: 100% 0;
-    transition: translate 260ms cubic-bezier(0.4, 0, 0.2, 1);
+  @keyframes sq-drawer-panel-in-right {
+    from {
+      transform: translate3d(100%, 0, 0);
+    }
+    to {
+      transform: translate3d(0, 0, 0);
+    }
   }
 
-  .sq-drawer[data-side='left'] .sq-drawer-panel {
-    translate: -100% 0;
+  @keyframes sq-drawer-panel-out-right {
+    from {
+      transform: translate3d(0, 0, 0);
+    }
+    to {
+      transform: translate3d(100%, 0, 0);
+    }
   }
 
-  .sq-drawer[open] .sq-drawer-panel {
-    translate: 0 0;
-    transition: translate 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  @keyframes sq-drawer-panel-in-left {
+    from {
+      transform: translate3d(-100%, 0, 0);
+    }
+    to {
+      transform: translate3d(0, 0, 0);
+    }
   }
 
-  @starting-style {
-    .sq-drawer[open]::backdrop {
+  @keyframes sq-drawer-panel-out-left {
+    from {
+      transform: translate3d(0, 0, 0);
+    }
+    to {
+      transform: translate3d(-100%, 0, 0);
+    }
+  }
+
+  @keyframes sq-drawer-backdrop-in {
+    from {
       background-color: rgb(15 23 42 / 0);
     }
-
-    .sq-drawer[open] .sq-drawer-panel {
-      translate: 100% 0;
-    }
-
-    .sq-drawer[open][data-side='left'] .sq-drawer-panel {
-      translate: -100% 0;
+    to {
+      background-color: rgb(15 23 42 / 0.42);
     }
   }
 
-  .sq-card {
-    transition:
-      transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
-      border-color 180ms ease-out,
-      box-shadow 180ms ease-out;
+  @keyframes sq-drawer-backdrop-out {
+    from {
+      background-color: rgb(15 23 42 / 0.42);
+    }
+    to {
+      background-color: rgb(15 23 42 / 0);
+    }
   }
 
-  .sq-card:hover {
-    transform: translateY(-2px);
+  .sq-drawer[open][data-state='open']::backdrop {
+    background-color: rgb(15 23 42 / 0.42);
+    animation: sq-drawer-backdrop-in var(--sq-motion-drawer-enter, 280ms)
+      var(--sq-ease-enter, cubic-bezier(0.16, 1, 0.3, 1)) both;
   }
 
-  @supports ((animation-timeline: view()) and (animation-range: entry)) {
-    @keyframes sq-reveal-in {
-      entry 0% {
-        opacity: 0.85;
-        translate: 0 12px;
-      }
-      entry 35%,
-      exit 0% {
-        opacity: 1;
-        translate: 0 0;
-      }
-    }
+  .sq-drawer[open][data-state='closing']::backdrop {
+    background-color: rgb(15 23 42 / 0);
+    animation: sq-drawer-backdrop-out var(--sq-motion-drawer-exit, 200ms)
+      var(--sq-ease-exit, cubic-bezier(0.4, 0, 1, 1)) both;
+  }
 
-    .sq-reveal {
-      animation: sq-reveal-in linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 40%;
-    }
+  .sq-drawer[open][data-state='open'] .sq-drawer-panel {
+    animation: sq-drawer-panel-in-right var(--sq-motion-drawer-enter, 280ms)
+      var(--sq-ease-enter, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  }
+
+  .sq-drawer[open][data-state='closing'] .sq-drawer-panel {
+    animation: sq-drawer-panel-out-right var(--sq-motion-drawer-exit, 200ms)
+      var(--sq-ease-exit, cubic-bezier(0.4, 0, 1, 1)) both;
+  }
+
+  .sq-drawer[open][data-side='left'][data-state='open'] .sq-drawer-panel {
+    animation: sq-drawer-panel-in-left var(--sq-motion-drawer-enter, 280ms)
+      var(--sq-ease-enter, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  }
+
+  .sq-drawer[open][data-side='left'][data-state='closing'] .sq-drawer-panel {
+    animation: sq-drawer-panel-out-left var(--sq-motion-drawer-exit, 200ms)
+      var(--sq-ease-exit, cubic-bezier(0.4, 0, 1, 1)) both;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+
   *,
   *::before,
   *::after {

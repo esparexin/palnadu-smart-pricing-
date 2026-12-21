@@ -8,6 +8,7 @@ import { NotificationBanner } from '@palnadu/ui/notification-banner';
 import { NotificationProvider } from '@palnadu/ui/notification-context';
 import { NavigationProvider } from './context/navigation';
 import { BasketProvider } from './context/basket-context';
+import { StorefrontSearchProvider } from './context/search-context';
 import { ShopProvider } from './context/shop-context';
 
 const ClientContext = createContext<StorefrontClient | null>(null);
@@ -42,7 +43,9 @@ export function StorefrontProvider({
           <ConnectivityBanner />
           <NotificationBanner variant="floating" />
           <NavigationProvider key={tenantKey}>
-            <BasketProvider shopSlug={shopSlug}>{children}</BasketProvider>
+            <StorefrontSearchProvider>
+              <BasketProvider shopSlug={shopSlug}>{children}</BasketProvider>
+            </StorefrontSearchProvider>
           </NavigationProvider>
         </NotificationProvider>
       </ClientContext.Provider>

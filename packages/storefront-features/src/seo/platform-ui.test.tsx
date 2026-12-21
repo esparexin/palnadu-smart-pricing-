@@ -7,7 +7,7 @@ import { SmartQuotePageShell } from '@palnadu/ui/smartquote-shell';
 import { StorefrontsDirectory } from '@palnadu/ui/smartquote-storefronts';
 
 describe('Simplified SmartQuote public platform UI', () => {
-  it('renders single Sign In in navigation with Storefronts last in desktop and mobile menus', () => {
+  it('renders desktop-only header Sign In, mobile drawer auth actions, and Storefronts last', () => {
     const html = renderToStaticMarkup(
       <SmartQuotePageShell currentPath="/about">
         <div>Body</div>
@@ -19,7 +19,9 @@ describe('Simplified SmartQuote public platform UI', () => {
     expect(html).toContain('Contact Us');
     expect(html).toContain('Support');
     expect(html).toContain('aria-current="page"');
-    expect(html.match(/>Sign In</g)?.length).toBe(1);
+    expect(html.match(/>Sign In</g)?.length).toBe(2);
+    expect(html).toContain('lg:inline-flex');
+    expect(html).toContain('lg:hidden');
     expect(html).toContain('aria-label="Open navigation menu"');
     expect(html.indexOf('>Support<')).toBeLessThan(html.indexOf('>Storefronts<'));
     expect(html.lastIndexOf('>Support<')).toBeLessThan(html.lastIndexOf('>Storefronts<'));

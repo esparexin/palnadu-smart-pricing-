@@ -3,11 +3,24 @@ import { useNavigationDrafts } from '../../context/navigation';
 import type { BasketItem } from '../../context/basket-context';
 import type { GuestProfileDto } from '@palnadu/contracts';
 
+function resolveInitialField(
+  draft: string | undefined,
+  profile: string | null | undefined,
+): string {
+  return draft ?? profile ?? '';
+}
+
 export function useBasketDraft(items: BasketItem[], initialProfile?: GuestProfileDto | null) {
   const drafts = useNavigationDrafts();
-  const [customerName, setCustomerName] = useState(drafts.basket?.customerName ?? '');
-  const [customerEmail, setCustomerEmail] = useState(drafts.basket?.customerEmail ?? '');
-  const [customerPhone, setCustomerPhone] = useState(drafts.basket?.customerPhone ?? '');
+  const [customerName, setCustomerName] = useState(() =>
+    resolveInitialField(drafts.basket?.customerName, initialProfile?.customerName),
+  );
+  const [customerEmail, setCustomerEmail] = useState(() =>
+    resolveInitialField(drafts.basket?.customerEmail, initialProfile?.customerEmail),
+  );
+  const [customerPhone, setCustomerPhone] = useState(() =>
+    resolveInitialField(drafts.basket?.customerPhone, initialProfile?.customerPhone),
+  );
   const [customerNotes, setCustomerNotes] = useState(drafts.basket?.customerNotes ?? '');
   const [termsAccepted, setTermsAccepted] = useState(
     drafts.basket?.items === items && drafts.basket.termsAccepted,

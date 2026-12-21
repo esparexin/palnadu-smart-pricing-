@@ -40,7 +40,7 @@ export function GuestProfileForm({
   };
 
   return (
-    <div className="mt-3 space-y-3 border-t border-slate-100 pt-3">
+    <div className="mt-3 space-y-3 border-t border-line pt-3">
       {validation.formError && (
         <InlineAlert
           tone="error"
@@ -68,7 +68,7 @@ export function GuestProfileForm({
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-50"
           >
             {saving ? 'Saving...' : 'Save'}
           </button>

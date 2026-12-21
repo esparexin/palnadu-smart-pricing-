@@ -25,7 +25,7 @@ describe('SmartQuote platform landing & SEO', () => {
     vi.unstubAllEnvs();
   });
 
-  it('renders Home, About Us, and Contact Us with single Sign In and Contact Us FAQs/JSON-LD', () => {
+  it('renders Home, About Us, and Contact Us with responsive Sign In and Contact Us FAQs/JSON-LD', () => {
     const html = renderToStaticMarkup(<PlatformHomePage />);
     expect(html).toContain('SmartQuote — Powered by Palnadu.dev');
     expect(html).toContain('Before SmartQuote vs. After SmartQuote');
@@ -33,7 +33,7 @@ describe('SmartQuote platform landing & SEO', () => {
     expect(html).toContain('WebSite');
     expect(html).not.toContain('FAQPage');
     expect(html).not.toContain('Frequently Asked Questions');
-    expect(html.match(/>Sign In</g)?.length).toBe(1);
+    expect(html.match(/>Sign In</g)?.length).toBe(2);
 
     const aboutHtml = renderToStaticMarkup(<PlatformAboutPage />);
     expect(aboutHtml).toContain('AboutPage');

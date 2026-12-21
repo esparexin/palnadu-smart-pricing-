@@ -20,14 +20,14 @@ export function LoadingState({
     <div
       role="status"
       aria-live="polite"
-      className="flex min-h-[200px] flex-col items-center justify-center p-8 text-center"
+      className="flex min-h-[180px] flex-col items-center justify-center p-8 text-center"
     >
       <div
-        className="h-8 w-8 animate-spin motion-reduce:animate-none rounded-full border-4 border-slate-200 border-t-emerald-600"
+        className="h-7 w-7 animate-spin motion-reduce:animate-none rounded-full border-2 border-line border-t-accent"
         aria-hidden="true"
       />
-      <span className="mt-3 font-medium text-sm text-slate-700">{label}</span>
-      {description && <p className="mt-1 text-xs text-slate-500">{description}</p>}
+      <span className="mt-3 font-medium text-sm text-ink">{label}</span>
+      {description && <p className="mt-1 text-xs text-ink-muted">{description}</p>}
     </div>
   );
 }

@@ -1,8 +1,16 @@
 'use client';
 
-import React from 'react';
-import { formatDateDisplay, type GuestQuotationDetail } from '@palnadu/contracts';
-import { formatQuotationStatus, QuotationRowActions } from './guest-quotation-parts';
+import React, { useState } from 'react';
+import {
+  formatCurrencyFromPaise,
+  formatDateDisplay,
+  type GuestQuotationDetail,
+} from '@palnadu/contracts';
+import {
+  formatQuotationStatus,
+  GuestQuotationsDesktopTable,
+  QuotationRowActions,
+} from './guest-quotation-parts';
 
 export function GuestQuotationsList({
   quotations,
@@ -17,77 +25,85 @@ export function GuestQuotationsList({
   onSelect: (q: GuestQuotationDetail) => void;
   onShare: (q: GuestQuotationDetail) => void;
 }) {
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+
   return (
     <>
-      <div className="space-y-2.5 md:hidden">
-        {quotations.map((q) => (
-          <div
-            key={q.id}
-            className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm"
-          >
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <div className="font-mono text-sm font-bold text-accent">{q.referenceNumber}</div>
-                <div className="text-xs text-slate-500">
-                  {formatDateDisplay(q.createdAt)} · {q.requestedItems.length}{' '}
-                  {q.requestedItems.length === 1 ? 'item' : 'items'}
-                </div>
-              </div>
-              <span className="text-xs font-semibold text-slate-700">
-                {formatQuotationStatus(q.status)}
-              </span>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <QuotationRowActions
-                quotation={q}
-                pdfUrl={getPdfUrl(q.id)}
-                isSharing={sharingId === q.id}
-                mobile
-                onSelect={() => onSelect(q)}
-                onShare={() => onShare(q)}
-              />
-            </div>
-          </div>
-        ))}
-      </div>
+      <ul className="divide-y divide-line border-b border-line md:hidden">
+        {quotations.map((q) => {
+          const isExpanded = expandedId === q.id;
+          const itemsLabel = `${q.requestedItems.length} ${q.requestedItems.length === 1 ? 'item' : 'items'}`;
+          const meta = [
+            q.revisionNumber > 0 ? `Rev #${q.revisionNumber}` : null,
+            q.customerEmail || null,
+          ]
+            .filter(Boolean)
+            .join(' · ');
 
-      <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm md:block">
-        <table className="w-full text-left text-sm text-slate-700">
-          <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-800">
-            <tr>
-              <th scope="col" className="px-4 py-2.5">
-                Reference
-              </th>
-              <th scope="col" className="px-4 py-2.5">
-                Date
-              </th>
-              <th scope="col" className="px-4 py-2.5">
-                Items
-              </th>
-              <th scope="col" className="px-4 py-2.5">
-                Status
-              </th>
-              <th scope="col" className="px-4 py-2.5">
-                Email
-              </th>
-              <th scope="col" className="px-4 py-2.5 text-right">
-                Actions
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-200">
-            {quotations.map((q) => (
-              <tr key={q.id} className="hover:bg-slate-50">
-                <td className="px-4 py-2.5 font-mono font-bold text-accent">{q.referenceNumber}</td>
-                <td className="px-4 py-2.5 text-xs text-slate-500">
-                  {formatDateDisplay(q.createdAt)}
-                </td>
-                <td className="px-4 py-2.5">{q.requestedItems.length}</td>
-                <td className="px-4 py-2.5 text-xs font-semibold text-slate-700">
-                  {formatQuotationStatus(q.status)}
-                </td>
-                <td className="px-4 py-2.5 text-xs text-slate-600">{q.customerEmail || '—'}</td>
-                <td className="space-x-2 px-4 py-2.5 text-right">
+          return (
+            <li key={q.id}>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => onSelect(q)}
+                  className="min-w-0 flex-1 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus"
+                >
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="truncate font-mono text-sm font-semibold text-accent">
+                      {q.referenceNumber}
+                    </span>
+                    <span className="shrink-0 text-xs font-semibold text-ink">
+                      {formatQuotationStatus(q.status)}
+                    </span>
+                  </div>
+                  <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-ink-muted">
+                    <span>
+                      {formatDateDisplay(q.createdAt)} · {itemsLabel}
+                    </span>
+                    {q.issuedDocument && (
+                      <span className="font-mono font-semibold text-ink">
+                        ·{' '}
+                        {formatCurrencyFromPaise(q.issuedDocument.grandTotalPaise, {
+                          maximumFractionDigits: 2,
+                        })}
+                      </span>
+                    )}
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  aria-expanded={isExpanded}
+                  aria-label={`More actions for ${q.referenceNumber}`}
+                  onClick={() => setExpandedId(isExpanded ? null : q.id)}
+                  className="touch-target shrink-0 rounded-lg text-ink-muted hover:bg-surface-card hover:text-ink"
+                >
+                  <svg
+                    className={`h-4 w-4 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M19 9l-7 7-7-7"
+                    />
+                  </svg>
+                </button>
+              </div>
+
+              {isExpanded && (
+                <div className="space-y-2 pb-3 text-xs text-ink-muted">
+                  {meta && <p>{meta}</p>}
+                  <p className="truncate">
+                    {q.requestedItems
+                      .slice(0, 3)
+                      .map((item) => `${item.productName} ×${item.quantity}`)
+                      .join(', ')}
+                    {q.requestedItems.length > 3 ? ` +${q.requestedItems.length - 3} more` : ''}
+                  </p>
                   <QuotationRowActions
                     quotation={q}
                     pdfUrl={getPdfUrl(q.id)}
@@ -95,12 +111,20 @@ export function GuestQuotationsList({
                     onSelect={() => onSelect(q)}
                     onShare={() => onShare(q)}
                   />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+
+      <GuestQuotationsDesktopTable
+        quotations={quotations}
+        sharingId={sharingId}
+        getPdfUrl={getPdfUrl}
+        onSelect={onSelect}
+        onShare={onShare}
+      />
     </>
   );
 }

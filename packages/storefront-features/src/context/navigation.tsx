@@ -1,12 +1,16 @@
 'use client';
 import React, { createContext, useContext, useState } from 'react';
 
+import type { PublicProductSort } from '@palnadu/contracts';
 import type { BasketItem } from './basket-helpers';
 interface Drafts {
   catalogue?: {
+    viewAll: boolean;
+    sort?: PublicProductSort;
     search: string;
     category: string;
     brand: string;
+    specs: string;
     page: number;
     scroll: number;
     url: string;

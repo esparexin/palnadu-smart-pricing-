@@ -12,6 +12,7 @@ interface ProductGridContentProps {
   total: number;
   page: number;
   totalPages: number;
+  sidebarOpen?: boolean;
   onPageChange: (newPage: number) => void;
   onRetry: () => void;
   onResetFilters: () => void;
@@ -24,6 +25,7 @@ export function ProductGridContent({
   total,
   page,
   totalPages,
+  sidebarOpen = false,
   onPageChange,
   onRetry,
   onResetFilters,
@@ -55,42 +57,46 @@ export function ProductGridContent({
     <>
       <div
         role="status"
-        className="mb-2.5 flex items-center justify-between text-xs font-medium text-slate-500"
+        className="mb-2 flex items-center justify-between text-xs font-medium text-ink-muted lg:hidden"
       >
         <span>
           {products.length} of {total} {total === 1 ? 'product' : 'products'}
         </span>
         {totalPages > 1 && (
-          <span>
+          <span className="sq-tabular">
             Page {page} of {totalPages}
           </span>
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 xl:grid-cols-5">
+      <div
+        className={`grid grid-cols-1 gap-2.5 min-[360px]:grid-cols-2 sm:grid-cols-3 sm:gap-3 ${
+          sidebarOpen ? 'lg:grid-cols-3 xl:grid-cols-4' : 'lg:grid-cols-4 xl:grid-cols-5'
+        }`}
+      >
         {products.map((p, index) => (
           <ProductCard key={p.id} product={p} priority={index === 0} />
         ))}
       </div>
 
       {totalPages > 1 && (
-        <div className="mt-6 flex items-center justify-center gap-3">
+        <div className="mt-5 flex items-center justify-center gap-3">
           <button
             type="button"
             disabled={page <= 1}
             onClick={() => onPageChange(Math.max(1, page - 1))}
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+            className="sq-press flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-line bg-surface-card px-4 py-2 text-sm font-medium text-ink hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
           >
             Previous
           </button>
-          <span className="text-sm font-medium text-slate-600">
+          <span className="sq-tabular text-sm font-medium text-ink-muted">
             {page} / {totalPages}
           </span>
           <button
             type="button"
             disabled={page >= totalPages}
             onClick={() => onPageChange(Math.min(totalPages, page + 1))}
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+            className="sq-press flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-line bg-surface-card px-4 py-2 text-sm font-medium text-ink hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
           >
             Next
           </button>

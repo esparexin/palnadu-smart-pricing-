@@ -57,7 +57,12 @@ export function ConfirmDialog({
         event.preventDefault();
         if (!busy) onCancel();
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-line bg-surface-card p-0 text-ink shadow-xl backdrop:bg-slate-900/50"
+      onClick={(event) => {
+        if (event.target === dialogRef.current && !busy) {
+          onCancel();
+        }
+      }}
+      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-lg border border-line bg-surface-card p-0 text-ink backdrop:bg-slate-900/50"
     >
       <div className="flex items-center justify-between gap-4 border-b border-line px-5 py-4">
         <h2 id={titleId} className="text-base font-bold text-ink">

@@ -5,10 +5,10 @@ import React from 'react';
 export type WorkflowDialogSize = 'sm' | 'md' | 'lg' | 'xl' | 'full';
 
 export const DIALOG_SIZE_CLASS: Readonly<Record<WorkflowDialogSize, string>> = {
-  sm: 'w-[calc(100%-1.5rem)] max-w-md h-fit max-h-[88dvh] rounded-xl border border-line shadow-xl sm:max-h-[90dvh]',
-  md: 'w-[calc(100%-1.5rem)] max-w-xl h-fit max-h-[88dvh] rounded-xl border border-line shadow-xl sm:max-h-[90dvh]',
-  lg: 'w-[calc(100%-1.5rem)] max-w-3xl h-fit max-h-[90dvh] rounded-xl border border-line shadow-xl sm:max-h-[92dvh]',
-  xl: 'w-[calc(100%-1.5rem)] max-w-6xl h-fit max-h-[90dvh] rounded-xl border border-line shadow-xl sm:max-h-[92dvh]',
+  sm: 'w-[calc(100%-1.5rem)] max-w-md h-fit max-h-[88dvh] rounded-lg border border-line sm:max-h-[90dvh]',
+  md: 'w-[calc(100%-1.5rem)] max-w-xl h-fit max-h-[88dvh] rounded-lg border border-line sm:max-h-[90dvh]',
+  lg: 'w-[calc(100%-1.5rem)] max-w-3xl h-fit max-h-[90dvh] rounded-lg border border-line sm:max-h-[92dvh]',
+  xl: 'w-[calc(100%-1.5rem)] max-w-6xl h-fit max-h-[90dvh] rounded-lg border border-line sm:max-h-[92dvh]',
   full: 'h-[100dvh] max-h-[100dvh] w-full max-w-none',
 };
 
@@ -19,6 +19,9 @@ export const WRAPPER_SIZE_CLASS: Readonly<Record<WorkflowDialogSize, string>> = 
   xl: 'flex max-h-[90dvh] flex-col sm:max-h-[92dvh]',
   full: 'flex h-full max-h-[100dvh] flex-col',
 };
+
+export const MOBILE_SHEET_DIALOG_CLASS =
+  'max-sm:mb-0 max-sm:mt-auto max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none max-sm:rounded-t-2xl max-sm:border-x-0 max-sm:border-b-0 sm:m-auto';
 
 export interface DialogFooterActionsProps {
   cancelLabel?: string;

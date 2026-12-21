@@ -11,10 +11,71 @@ import {
 } from './quotation-document-sections';
 import { QuotationItemsTable } from './quotation-document-table';
 
+export interface QuotationDocumentActionsProps {
+  referenceNumber: string;
+  pdfDownloadUrl?: string;
+  sharing?: boolean;
+  onSharePdf?: () => void;
+  onClose?: () => void;
+}
+
+/** Compact single-row document actions for inline preview or fixed viewer footer. */
+export function QuotationDocumentActions({
+  referenceNumber,
+  pdfDownloadUrl,
+  sharing = false,
+  onSharePdf,
+  onClose,
+}: QuotationDocumentActionsProps) {
+  const btnBase =
+    'touch-target inline-flex h-11 min-h-[44px] flex-1 items-center justify-center whitespace-nowrap rounded-lg px-2 text-[11px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus min-[360px]:px-3 min-[360px]:text-xs sm:flex-initial sm:px-4 sm:text-sm';
+
+  return (
+    <div className="flex w-full items-center justify-end gap-2 print:hidden">
+      {onClose && (
+        <button
+          type="button"
+          onClick={onClose}
+          className={`${btnBase} border border-line-strong bg-surface-card text-ink hover:bg-surface`}
+        >
+          Close
+        </button>
+      )}
+      {pdfDownloadUrl && (
+        <a
+          href={pdfDownloadUrl}
+          download={`Quotation-${referenceNumber}.pdf`}
+          className={`${btnBase} border border-line-strong bg-surface-card text-ink hover:bg-surface`}
+        >
+          Download PDF
+        </a>
+      )}
+      {pdfDownloadUrl && onSharePdf && (
+        <button
+          type="button"
+          disabled={sharing}
+          onClick={onSharePdf}
+          className={`${btnBase} border border-line-strong bg-surface-card text-ink hover:bg-surface disabled:opacity-50`}
+        >
+          {sharing ? 'Sharing...' : 'Share'}
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={() => window.print()}
+        className={`${btnBase} bg-accent text-white hover:bg-accent-hover`}
+      >
+        Print
+      </button>
+    </div>
+  );
+}
+
 export interface QuotationDocumentProps {
   quotation: AdminQuotationDetail;
   companyProfile: CompanyProfile | null;
   pdfDownloadUrl?: string;
+  hideToolbar?: boolean;
   onShareResult?: (outcome: PdfShareOutcome | 'error', errorMessage?: string) => void;
 }
 
@@ -22,6 +83,7 @@ export function QuotationDocument({
   quotation,
   companyProfile,
   pdfDownloadUrl,
+  hideToolbar = false,
   onShareResult,
 }: QuotationDocumentProps) {
   const [sharing, setSharing] = useState(false);
@@ -45,47 +107,19 @@ export function QuotationDocument({
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between print:hidden rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-        <div>
-          <h2 className="text-sm font-bold text-slate-900">Quotation Document Preview</h2>
-          <p className="text-xs text-ink-muted">
-            {quotation.companySnapshot
-              ? 'Official shop-issued quotation document.'
-              : 'Printable quotation document using current shop profile.'}
-          </p>
+    <div className="space-y-3 sm:space-y-4">
+      {!hideToolbar && (
+        <div className="border-b border-line pb-3 print:hidden">
+          <QuotationDocumentActions
+            referenceNumber={quotation.referenceNumber}
+            pdfDownloadUrl={pdfDownloadUrl}
+            sharing={sharing}
+            onSharePdf={() => void handleSharePdf()}
+          />
         </div>
-        <div className="flex flex-wrap gap-2">
-          {pdfDownloadUrl && (
-            <>
-              <a
-                href={pdfDownloadUrl}
-                download={`Quotation-${quotation.referenceNumber}.pdf`}
-                className="touch-target inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                Download PDF
-              </a>
-              <button
-                type="button"
-                disabled={sharing}
-                onClick={handleSharePdf}
-                className="touch-target inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                {sharing ? 'Preparing PDF...' : 'Share PDF'}
-              </button>
-            </>
-          )}
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="touch-target inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
-          >
-            Print / Save PDF
-          </button>
-        </div>
-      </div>
+      )}
 
-      <div className="quotation-print-page mx-auto max-w-4xl rounded-xl border border-slate-200 bg-white p-6 sm:p-10 shadow-sm print:border-none print:shadow-none print:p-0">
+      <div className="quotation-print-page mx-auto max-w-4xl bg-white sm:rounded-xl sm:border sm:border-line sm:p-8 sm:shadow-sm print:border-none print:shadow-none print:p-0">
         <QuotationDocumentHeader profile={profile} quotation={quotation} />
         <QuotationBillTo quotation={quotation} />
         <QuotationItemsTable items={quotation.items} />

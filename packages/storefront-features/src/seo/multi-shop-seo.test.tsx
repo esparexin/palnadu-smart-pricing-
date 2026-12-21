@@ -105,6 +105,26 @@ describe('Multi-shop SEO, canonicals, sitemap, and duplicate-index guard', () =>
     expect(meta.alternates?.canonical).toBe(`${origin}/s/cctv-hub`);
     expect(meta.openGraph?.images).toEqual([`${origin}/social-card?shopSlug=cctv-hub`]);
 
+    jsonResponse(secondaryShop);
+    jsonResponse([
+      {
+        id: '00000000-0000-4000-8000-000000000050',
+        name: 'Cameras',
+        slug: 'cameras',
+        parentId: null,
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      },
+    ]);
+    jsonResponse({ items: [sampleProduct], total: 1 });
+    jsonResponse({ items: [sampleProduct], total: 1 });
+    const filteredMeta = await homeMetadata({
+      params: Promise.resolve({ shopSlug: 'cctv-hub' }),
+      searchParams: Promise.resolve({ category: 'cameras', sort: 'newest' }),
+    });
+    expect(filteredMeta.title).toBe('Cameras | CCTV Hub');
+    expect(filteredMeta.robots).toEqual({ index: false, follow: false });
+
     jsonResponse(sampleProduct);
     jsonResponse(secondaryShop);
     const pMeta = await productMetadata({

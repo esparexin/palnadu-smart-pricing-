@@ -50,9 +50,9 @@ describe('ShopContext & Storefront Branding', () => {
     expect(html).toContain('Laptop World');
     expect(html).toContain('https://cdn.example.test/laptop-world.png');
     expect(html).toContain('href="/s/laptop-world"');
-    expect(html).toContain('href="/s/laptop-world/categories"');
     expect(html).toContain('href="/s/laptop-world/basket"');
     expect(html).toContain('href="/s/laptop-world/quotations"');
+    expect(html).toContain('href="/s/laptop-world/profile"');
     expect(html).toContain('100 IT Park, Hyderabad');
     expect(html).toContain('quotes@laptopworld.test');
     expect(html).toContain('+91 90000 22222');

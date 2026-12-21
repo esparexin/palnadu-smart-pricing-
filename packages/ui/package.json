@@ -33,6 +33,8 @@
     "./skeleton": "./src/skeleton.tsx",
     "./tablist": "./src/tablist.tsx",
     "./use-form-validation": "./src/use-form-validation.tsx",
+    "./use-horizontal-scroll-index": "./src/use-horizontal-scroll-index.ts",
+    "./use-modal-lifecycle": "./src/use-modal-lifecycle.ts",
     "./smartquote-brand-mark": "./src/smartquote-brand-mark.tsx",
     "./smartquote-content": "./src/smartquote-content.ts",
     "./smartquote-shell": "./src/smartquote-shell.tsx",

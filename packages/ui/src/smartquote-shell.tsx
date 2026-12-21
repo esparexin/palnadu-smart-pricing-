@@ -26,17 +26,17 @@ export function SmartQuoteHeader({
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-line bg-surface-card">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-3 py-2 sm:px-6 lg:px-8">
+      <header className="sq-header-scroll sticky top-0 z-40 border-b border-line bg-surface-card">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
           <a
             href="/"
-            className="inline-flex min-h-[44px] items-center rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus"
+            className="inline-flex min-h-[44px] min-w-0 items-center rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus"
             aria-label={SMARTQUOTE_BRAND.fullTitle}
           >
             <SmartQuoteBrandMark />
           </a>
 
-          <nav aria-label="Primary" className="hidden items-center gap-5 lg:flex">
+          <nav aria-label="Primary" className="hidden items-center gap-6 lg:flex">
             {PRIMARY_NAV_LINKS.map((item) => {
               const active = isSmartQuoteLinkActive(item.href, currentPath);
               return (
@@ -47,7 +47,7 @@ export function SmartQuoteHeader({
                   className={`inline-flex min-h-[44px] items-center border-b-2 px-1 text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus ${
                     active
                       ? 'border-accent font-semibold text-accent'
-                      : 'border-transparent font-medium text-ink-muted hover:text-accent'
+                      : 'border-transparent font-medium text-ink-muted hover:text-ink'
                   }`}
                 >
                   {item.label}
@@ -56,16 +56,16 @@ export function SmartQuoteHeader({
             })}
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2.5">
             <a
               href={loginHref}
-              className="touch-target rounded-lg border border-slate-300 bg-surface-card px-3 py-2 text-xs font-semibold text-ink hover:bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus sm:text-sm"
+              className="sq-press hidden touch-target rounded-md border border-line-strong bg-surface-card px-3.5 py-2 text-sm font-semibold text-ink hover:bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus lg:inline-flex"
             >
               Sign In
             </a>
             <a
               href={registerHref}
-              className="hidden touch-target rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus sm:inline-flex"
+              className="sq-press hidden touch-target rounded-md bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus lg:inline-flex"
             >
               Register
             </a>
@@ -74,7 +74,7 @@ export function SmartQuoteHeader({
               onClick={() => setMenuOpen(true)}
               aria-expanded={menuOpen}
               aria-label="Open navigation menu"
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 lg:hidden"
+              className="touch-target rounded-md border border-line bg-surface-card text-ink hover:bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus lg:hidden"
             >
               <svg
                 className="h-5 w-5"
@@ -98,6 +98,7 @@ export function SmartQuoteHeader({
       <SmartQuoteMobileNav
         open={menuOpen}
         currentPath={currentPath}
+        loginHref={loginHref}
         registerHref={registerHref}
         onClose={() => setMenuOpen(false)}
       />

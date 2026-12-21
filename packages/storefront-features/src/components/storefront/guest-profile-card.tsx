@@ -9,6 +9,8 @@ import { GuestProfileForm, type GuestProfileValues } from './guest-profile-form'
 
 export interface GuestProfileCardProps {
   profile: GuestProfileDto | null;
+  loaded?: boolean;
+  defaultOpenWhenEmpty?: boolean;
   onProfileChange: (profile: GuestProfileDto) => void;
 }
 
@@ -23,12 +25,12 @@ function resolveProfileValues(
   };
 }
 
-function getProfileToggleLabel(expanded: boolean, hasSummary: boolean): string {
-  if (expanded) return 'Close';
-  return hasSummary ? 'Edit' : 'Add';
-}
-
-export function GuestProfileCard({ profile, onProfileChange }: GuestProfileCardProps) {
+export function GuestProfileCard({
+  profile,
+  loaded = true,
+  defaultOpenWhenEmpty = false,
+  onProfileChange,
+}: GuestProfileCardProps) {
   const drafts = useNavigationDrafts();
   const storefront = useStorefront();
   const { notify } = useNotification();
@@ -36,16 +38,20 @@ export function GuestProfileCard({ profile, onProfileChange }: GuestProfileCardP
   const [saving, setSaving] = useState(false);
   const [expanded, setExpanded] = useState(false);
 
-  useEffect(() => {
-    if (typeof window !== 'undefined' && window.location.hash === '#guest-profile') {
-      setExpanded(true);
-    }
-  }, []);
-
   const values = resolveProfileValues(edits, profile);
+  const hasSavedProfile = Boolean(
+    profile?.customerName || profile?.customerEmail || profile?.customerPhone,
+  );
   const summary = [values.customerName, values.customerEmail, values.customerPhone]
     .filter(Boolean)
     .join(' · ');
+
+  useEffect(() => {
+    if (!loaded) return;
+    if (defaultOpenWhenEmpty && !hasSavedProfile) {
+      setExpanded(true);
+    }
+  }, [loaded, defaultOpenWhenEmpty, hasSavedProfile]);
 
   function edit(field: 'name' | 'email' | 'phone', value: string) {
     drafts.profile = { ...drafts.profile, [field]: value };
@@ -78,28 +84,53 @@ export function GuestProfileCard({ profile, onProfileChange }: GuestProfileCardP
 
   return (
     <section
-      id="guest-profile"
-      className="scroll-mt-20 rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm sm:p-4"
+      aria-label="Saved contact details"
+      className="divide-y divide-line border-y border-line"
     >
-      <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="text-sm font-bold text-slate-900">Profile (Guest)</h2>
-          <p className="truncate text-xs text-slate-500">
-            {summary || 'Save your name, email, or phone for faster quote requests.'}
-          </p>
+      <div className="flex items-start justify-between gap-3 py-3">
+        <div className="min-w-0 space-y-1">
+          <div className="text-xs font-medium text-ink-muted">Contact Details</div>
+          {summary ? (
+            <dl className="space-y-1 text-sm">
+              {values.customerName && (
+                <div className="flex flex-wrap gap-x-2">
+                  <dt className="text-ink-muted">Name:</dt>
+                  <dd className="font-medium text-ink">{values.customerName}</dd>
+                </div>
+              )}
+              {values.customerEmail && (
+                <div className="flex flex-wrap gap-x-2">
+                  <dt className="text-ink-muted">Email:</dt>
+                  <dd className="break-all font-medium text-ink">{values.customerEmail}</dd>
+                </div>
+              )}
+              {values.customerPhone && (
+                <div className="flex flex-wrap gap-x-2">
+                  <dt className="text-ink-muted">Phone:</dt>
+                  <dd className="font-medium text-ink">{values.customerPhone}</dd>
+                </div>
+              )}
+            </dl>
+          ) : (
+            <p className="text-sm text-ink-muted">
+              Save your contact details once to prefill quote requests.
+            </p>
+          )}
         </div>
         <button
           type="button"
           aria-expanded={expanded}
           onClick={() => setExpanded((prev) => !prev)}
-          className="inline-flex min-h-[44px] shrink-0 items-center rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+          className="touch-target shrink-0 rounded-lg border border-line bg-surface-card px-3 text-xs font-semibold text-ink hover:bg-surface"
         >
-          {getProfileToggleLabel(expanded, Boolean(summary))}
+          {expanded ? 'Close' : summary ? 'Edit' : 'Add details'}
         </button>
       </div>
 
       {expanded && (
-        <GuestProfileForm values={values} saving={saving} onEdit={edit} onSave={handleSave} />
+        <div className="pb-4">
+          <GuestProfileForm values={values} saving={saving} onEdit={edit} onSave={handleSave} />
+        </div>
       )}
     </section>
   );

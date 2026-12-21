@@ -1,15 +1,17 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { BrandResponse } from '@palnadu/contracts';
+import {
+  toggleSpecFilterValue,
+  type BrandResponse,
+  type PublicAttributeFacet,
+  type StorefrontCatalogueRouteState,
+} from '@palnadu/contracts';
 import { useStorefront } from '../provider';
 import { pageBrands, useCatalogueFilters, useRestoreScroll } from './catalogue-filters';
 import { pageSize, type InitialCatalogue } from './catalogue-query';
 
-function useOptions(
-  initial: InitialCatalogue | undefined,
-  select: ReturnType<typeof useCatalogueFilters>['setSelectedCategory'],
-) {
+function useOptions(initial: InitialCatalogue | undefined) {
   const storefront = useStorefront();
   const [categories, setCategories] = useState(initial?.categories);
   const [brands, setBrands] = useState<BrandResponse[]>([]);
@@ -17,12 +19,8 @@ function useOptions(
     let active = true;
     void storefront
       .listBrands()
-      .then((data) => {
-        if (active) setBrands(data);
-      })
-      .catch(() => {
-        /* Use brands on the visible page. */
-      });
+      .then((data) => active && setBrands(data))
+      .catch(() => undefined);
     if (initial) {
       storefront.seedCatalogue(initial.categories, initial.data, {
         limit: pageSize,
@@ -33,114 +31,142 @@ function useOptions(
       void storefront
         .listCategories()
         .catch(() => [])
-        .then((data) => {
-          if (!active) return;
-          setCategories(data);
-          if (data.length === 1) select((current) => current || data[0].slug);
-        });
+        .then((data) => active && setCategories(data));
     }
     return () => {
       active = false;
     };
-  }, [storefront, initial, select]);
+  }, [storefront, initial]);
   return { categories, brands };
 }
 
-function useResults(
-  filters: ReturnType<typeof useCatalogueFilters>,
-  initial: InitialCatalogue | undefined,
-  ready: boolean,
+export function useCatalogue(
+  initial?: InitialCatalogue,
+  initialRouteState?: StorefrontCatalogueRouteState,
 ) {
   const storefront = useStorefront();
-  const { query, search, selectedCategory, selectedBrand, page, scroll } = filters;
+  const filters = useCatalogueFilters(initial, initialRouteState);
+  const {
+    isListing,
+    query,
+    search,
+    selectedCategory,
+    selectedBrand,
+    encodedSpecs,
+    sort,
+    page,
+    scroll,
+  } = filters;
+  const { categories, brands } = useOptions(initial);
   const [data, setData] = useState(initial?.data);
+  const [facets, setFacets] = useState<PublicAttributeFacet[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
-  const pending = query !== search.trim();
-  const seeded = useRef(
-    Boolean(
-      initial &&
-      !query &&
-      !selectedBrand &&
-      page === 1 &&
-      selectedCategory === (initial.categories.length === 1 ? initial.categories[0].slug : ''),
-    ),
-  );
-  const [loading, setLoading] = useState(!seeded.current);
+  const pending = isListing && query !== search.trim();
+  const ready = Boolean(categories);
+  const seeded = useRef(Boolean(initial && !isListing));
+  const [loading, setLoading] = useState(Boolean(isListing && !seeded.current));
+
   useEffect(() => {
-    if (!ready || pending) return;
-    if (seeded.current) {
-      seeded.current = false;
-      return;
-    }
+    if (!ready || !isListing || pending) return;
+    if (seeded.current) seeded.current = false;
     let active = true;
+    const facetParams = {
+      q: query || undefined,
+      categorySlug: selectedCategory || undefined,
+      brandSlug: selectedBrand || undefined,
+      specs: encodedSpecs || undefined,
+    };
+    void storefront.listFacets(facetParams).then(
+      (res) => active && setFacets(res.attributes),
+      () => active && setFacets([]),
+    );
     setLoading(true);
     setError(null);
     void storefront
-      .listProducts({
-        limit: pageSize,
-        offset: (page - 1) * pageSize,
-        q: query || undefined,
-        categorySlug: selectedCategory || undefined,
-        brandSlug: selectedBrand || undefined,
-      })
-      .then((result) => {
-        if (active) {
+      .listProducts({ limit: pageSize, offset: (page - 1) * pageSize, sort, ...facetParams })
+      .then(
+        (result) => {
+          if (!active) return;
           setData(result);
           setLoading(false);
-        }
-      })
-      .catch((err) => {
-        if (active) {
+        },
+        (err) => {
+          if (!active) return;
           setError(err instanceof Error ? err.message : 'Failed to load products');
           setLoading(false);
-        }
-      });
+        },
+      );
     return () => {
       active = false;
     };
-  }, [storefront, ready, pending, query, selectedCategory, selectedBrand, page, retry]);
-  useRestoreScroll(scroll, !(loading || pending));
-  return {
-    products: data?.items ?? [],
-    total: data?.total ?? 0,
-    loading: loading || pending,
-    error,
-    fetchProducts: () => setRetry((n) => n + 1),
-  };
-}
+  }, [
+    storefront,
+    ready,
+    isListing,
+    pending,
+    query,
+    selectedCategory,
+    selectedBrand,
+    encodedSpecs,
+    sort,
+    page,
+    retry,
+  ]);
 
-export function useCatalogue(initial?: InitialCatalogue) {
-  const filters = useCatalogueFilters(initial);
-  const { categories, brands } = useOptions(initial, filters.setSelectedCategory);
-  const results = useResults(filters, initial, Boolean(categories));
+  useRestoreScroll(scroll, !(loading || pending));
+  const products = useMemo(() => data?.items ?? [], [data]);
+  const total = data?.total ?? 0;
   const availableBrands = useMemo(
-    () => (brands.length ? brands : pageBrands(results.products)),
-    [brands, results.products],
+    () => (brands.length ? brands : pageBrands(products)),
+    [brands, products],
   );
-  const { setPage, setSearch, setQuery } = filters;
+  const { setBusy, clearSearch } = filters;
+
+  useEffect(() => {
+    setBusy(loading || pending);
+    return () => setBusy(false);
+  }, [loading, pending, setBusy]);
+
   return {
     ...filters,
-    ...results,
+    products,
+    total,
+    facets,
+    loading: loading || pending,
+    error,
     categories: categories ?? [],
     availableBrands,
-    totalPages: Math.ceil(results.total / pageSize),
-    setSearch(value: string) {
-      setSearch(value);
-      setPage(1);
-      if (!value.trim()) setQuery('');
+    totalPages: Math.ceil(total / pageSize),
+    fetchProducts: () => setRetry((n) => n + 1),
+    toggleSpecValue(slug: string, value: string) {
+      filters.setSelectedSpecs((prev) => toggleSpecFilterValue(prev, slug, value));
+      filters.setPage(1);
     },
-    submitSearch() {
-      setPage(1);
-      setQuery(filters.search.trim());
-      if (results.error) results.fetchProducts();
+    applyCategory(slug: string) {
+      filters.setViewAll(true);
+      filters.setSelectedCategory(slug);
+      filters.setSelectedBrand('');
+      filters.setSelectedSpecs({});
+      filters.setPage(1);
+    },
+    applyBrand(slug: string) {
+      filters.setViewAll(true);
+      filters.setSelectedBrand(slug);
+      filters.setPage(1);
+    },
+    applySort(nextSort: import('@palnadu/contracts').PublicProductSort) {
+      filters.setViewAll(true);
+      filters.setSort(nextSort);
+      filters.setPage(1);
     },
     handleResetFilters() {
-      setSearch('');
-      setQuery('');
-      if (categories && categories.length > 1) filters.setSelectedCategory('');
+      filters.setViewAll(true);
+      clearSearch();
+      filters.setSelectedCategory('');
       filters.setSelectedBrand('');
-      setPage(1);
+      filters.setSelectedSpecs({});
+      filters.setPage(1);
     },
   };
 }

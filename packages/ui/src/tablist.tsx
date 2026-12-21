@@ -53,8 +53,8 @@ export function TabList<T extends string>({
             aria-selected={selected}
             onClick={() => onSelect(t.id)}
             onKeyDown={(e) => handleKeyDown(e, idx)}
-            className={`touch-target shrink-0 rounded-md px-2.5 sm:px-3.5 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus sm:text-sm ${
-              selected ? 'bg-accent text-white shadow-sm' : 'text-ink-muted hover:bg-surface'
+            className={`touch-target shrink-0 rounded-md px-3 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus sm:text-sm ${
+              selected ? 'bg-accent text-white' : 'text-ink-muted hover:bg-surface hover:text-ink'
             }`}
           >
             {t.label}
