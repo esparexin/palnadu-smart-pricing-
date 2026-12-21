@@ -1,10 +1,8 @@
-import { loadLineBudgetBaseline } from './scripts/governance-ratchet.ts';
-import {
-  JUSTIFIED_FILE_SIZE_EXCEPTIONS,
-  LINE_BUDGET_LIMITS,
-  ZERO_BASELINE_LOCKED,
-} from './scripts/governance-policy.ts';
-import { validateGovernance } from './scripts/check-governance.ts';
+import { execFile } from 'node:child_process';
+import { resolve } from 'node:path';
+import { promisify } from 'node:util';
+
+const execFileAsync = promisify(execFile);
 
 declare const danger: {
   git: {
@@ -18,6 +16,24 @@ declare function warn(message: string): void;
 declare function markdown(message: string): void;
 declare function schedule(task: Promise<unknown> | (() => Promise<unknown>)): void;
 
+interface GovernanceReport {
+  limits: {
+    pageShell: number;
+    customHook: number;
+    uiComponent: number;
+    backendHandler: number;
+    defaultSource: number;
+  };
+  zeroBaselineLocked: boolean;
+  exceptionCount: number;
+  baseline: {
+    locked: boolean;
+    maxBaselineCount: number;
+    violations: unknown[];
+  };
+  violations: Array<{ file: string; rule: string; message: string }>;
+}
+
 const PROTECTED_GOVERNANCE_PATHS = [
   /^scripts\/governance-/,
   /^scripts\/check-governance\.ts$/,
@@ -30,23 +46,29 @@ const PROTECTED_GOVERNANCE_PATHS = [
 ];
 
 export async function runDangerPrGovernance(root = process.cwd()): Promise<void> {
-  const baseline = await loadLineBudgetBaseline(root);
+  const governanceScript = resolve(process.cwd(), 'scripts/check-governance.ts');
+  const { stdout } = await execFileAsync(process.execPath, [
+    governanceScript,
+    '--danger-report',
+    root,
+  ]);
+  const report = JSON.parse(stdout) as GovernanceReport;
+
   if (
-    !ZERO_BASELINE_LOCKED ||
-    !baseline.locked ||
-    baseline.violations.length > 0 ||
-    baseline.maxBaselineCount > 0
+    !report.zeroBaselineLocked ||
+    !report.baseline.locked ||
+    report.baseline.violations.length > 0 ||
+    report.baseline.maxBaselineCount > 0
   ) {
     fail(
       'Zero-Baseline Permanent Lock was weakened or non-empty baseline entries were added in scripts/governance-baseline.json.',
     );
   }
-  if (JUSTIFIED_FILE_SIZE_EXCEPTIONS.size > 0) {
+  if (report.exceptionCount > 0) {
     fail('Temporary line-budget exceptions are disallowed under Zero-Baseline Permanent Lock.');
   }
 
-  const violations = await validateGovernance(root);
-  for (const v of violations) {
+  for (const v of report.violations) {
     fail(`[${v.rule}] \`${v.file}\`: ${v.message}`);
   }
 
@@ -67,13 +89,13 @@ export async function runDangerPrGovernance(root = process.cwd()): Promise<void>
   markdown(
     [
       '### Engineering Governance Summary',
-      `- Page Shells: <= ${LINE_BUDGET_LIMITS.pageShell} lines`,
-      `- Custom Hooks: <= ${LINE_BUDGET_LIMITS.customHook} lines`,
-      `- UI Components: <= ${LINE_BUDGET_LIMITS.uiComponent} lines`,
-      `- Backend Handlers: <= ${LINE_BUDGET_LIMITS.backendHandler} lines`,
-      `- Other Governed Source Files: <= ${LINE_BUDGET_LIMITS.defaultSource} lines`,
-      `- Zero-Baseline Permanent Lock: ${baseline.locked ? 'ENABLED (0 baseline violations)' : 'UNLOCKED'}`,
-      `- Governance Violations: ${violations.length}`,
+      `- Page Shells: <= ${report.limits.pageShell} lines`,
+      `- Custom Hooks: <= ${report.limits.customHook} lines`,
+      `- UI Components: <= ${report.limits.uiComponent} lines`,
+      `- Backend Handlers: <= ${report.limits.backendHandler} lines`,
+      `- Other Governed Source Files: <= ${report.limits.defaultSource} lines`,
+      `- Zero-Baseline Permanent Lock: ${report.baseline.locked ? 'ENABLED (0 baseline violations)' : 'UNLOCKED'}`,
+      `- Governance Violations: ${report.violations.length}`,
     ].join('\n'),
   );
 }

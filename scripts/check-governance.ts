@@ -4,7 +4,9 @@ import { fileURLToPath } from 'node:url';
 import {
   isTestOrDeclarationFile,
   JUSTIFIED_FILE_SIZE_EXCEPTIONS,
+  LINE_BUDGET_LIMITS,
   SCANNED_DIRS,
+  ZERO_BASELINE_LOCKED,
   type GovernanceViolation,
 } from './governance-policy.ts';
 import {
@@ -168,6 +170,25 @@ export async function validateGovernance(root: string): Promise<GovernanceViolat
 
 async function runGovernanceCli(): Promise<void> {
   const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+  const args = process.argv.slice(2);
+  if (args[0] === '--danger-report') {
+    const targetRoot = args[1] ? resolve(args[1]) : repositoryRoot;
+    const [baseline, violations] = await Promise.all([
+      loadLineBudgetBaseline(targetRoot),
+      validateGovernance(targetRoot),
+    ]);
+    console.log(
+      JSON.stringify({
+        limits: LINE_BUDGET_LIMITS,
+        zeroBaselineLocked: ZERO_BASELINE_LOCKED,
+        exceptionCount: JUSTIFIED_FILE_SIZE_EXCEPTIONS.size,
+        baseline,
+        violations,
+      }),
+    );
+    return;
+  }
+
   const violations = await validateGovernance(repositoryRoot);
   if (violations.length > 0) {
     console.error(`Found ${violations.length} engineering governance violation(s):`);

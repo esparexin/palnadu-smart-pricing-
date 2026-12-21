@@ -238,7 +238,7 @@ describe('Phase 1 Multi-Business Foundation & Global Category Preservation (Post
 
     const listedAfter = await req(
       'GET',
-      '/api/v1/admin/categories',
+      `/api/v1/admin/categories?limit=100&q=${suffix}`,
       ownerACookie,
       undefined,
       shopAId,
