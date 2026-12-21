@@ -36,16 +36,26 @@ export async function listCategoryAttributes(db: DbExecutor, shopId: string, cat
 
 export async function replaceCategoryAttributes(
   db: DbExecutor,
-  shopId: string,
+  shopId: string | null,
   categoryId: string,
   items: Array<{ attributeId: string; isRequired: boolean; sortOrder: number }>,
 ) {
   const [cat] = await db
     .select({ id: categories.id })
     .from(categories)
-    .where(and(eq(categories.id, categoryId), eq(categories.shopId, shopId)))
+    .where(
+      and(
+        eq(categories.id, categoryId),
+        shopId ? eq(categories.shopId, shopId) : eq(categories.scope, 'global'),
+      ),
+    )
     .limit(1);
-  if (!cat) throw persistenceError('CATEGORY_NOT_FOUND', 'Editable shop category not found');
+  if (!cat) {
+    throw persistenceError(
+      'CATEGORY_NOT_FOUND',
+      shopId ? 'Editable shop category not found' : 'Editable global category not found',
+    );
+  }
 
   if (items.length > 0) {
     const attrIds = items.map((i) => i.attributeId);
@@ -55,7 +65,9 @@ export async function replaceCategoryAttributes(
       .where(
         and(
           inArray(masterAttributes.id, attrIds),
-          scopedReadFilter(masterAttributes.shopId, masterAttributes.scope, shopId),
+          shopId
+            ? scopedReadFilter(masterAttributes.shopId, masterAttributes.scope, shopId)
+            : eq(masterAttributes.scope, 'global'),
         ),
       );
     if (valid.length !== new Set(attrIds).size) {
@@ -73,6 +85,18 @@ export async function replaceCategoryAttributes(
         sortOrder: item.sortOrder,
       })),
     );
+  }
+  if (!shopId) {
+    return db
+      .select({
+        isRequired: categoryAttributes.isRequired,
+        sortOrder: categoryAttributes.sortOrder,
+        attribute: masterAttributes,
+      })
+      .from(categoryAttributes)
+      .innerJoin(masterAttributes, eq(categoryAttributes.attributeId, masterAttributes.id))
+      .where(eq(categoryAttributes.categoryId, categoryId))
+      .orderBy(asc(categoryAttributes.sortOrder), asc(masterAttributes.name));
   }
   return listCategoryAttributes(db, shopId, categoryId);
 }

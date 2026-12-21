@@ -12,6 +12,7 @@
     "./pdf-share": "./src/pdf-share.ts",
     "./confirm-dialog": "./src/confirm-dialog.tsx",
     "./brand-logo": "./src/brand-logo.tsx",
+    "./customer-address-fields": "./src/customer-address-fields.tsx",
     "./connectivity-banner": "./src/connectivity-banner.tsx",
     "./brand-modal": "./src/brand-modal.tsx",
     "./category-modal": "./src/category-modal.tsx",

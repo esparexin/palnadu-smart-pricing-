@@ -22,6 +22,8 @@ import type {
   PaginationQuery,
   ProductListQuery,
   RelationshipResponse,
+  ShopEnabledCategoriesResponse,
+  ShopEnabledCategoriesUpdate,
   SuccessResponse,
   VariantResponse,
 } from '@palnadu/contracts';
@@ -92,6 +94,22 @@ export class CatalogueClient {
     return this.executor.request<SuccessResponse>(`/api/v1/admin/categories/${id}`, {
       method: 'DELETE',
     });
+  }
+
+  public getEnabledCategories(): Promise<ShopEnabledCategoriesResponse> {
+    return this.executor.request<ShopEnabledCategoriesResponse>('/api/v1/admin/categories/enabled');
+  }
+
+  public setEnabledCategories(
+    data: ShopEnabledCategoriesUpdate,
+  ): Promise<ShopEnabledCategoriesResponse> {
+    return this.executor.request<ShopEnabledCategoriesResponse>(
+      '/api/v1/admin/categories/enabled',
+      {
+        method: 'PUT',
+        body: JSON.stringify(data),
+      },
+    );
   }
 
   // Products

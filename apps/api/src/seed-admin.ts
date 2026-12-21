@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { CANONICAL_PERMISSIONS } from '@palnadu/contracts';
 import {
   assignShopMembership,
   createDatabase,
@@ -53,9 +54,11 @@ export async function seedAdmin(
     loadLocalEnvFile();
   }
 
-  const email = env.ADMIN_EMAIL || argv[0];
-  const name = env.ADMIN_NAME || argv[1];
-  const password = env.ADMIN_PASSWORD || argv[2];
+  const isSuperAdmin = env.ADMIN_SUPER === 'true' || argv.includes('--super-admin');
+  const positionalArgs = argv.filter((a) => a !== '--super-admin');
+  const email = env.ADMIN_EMAIL || positionalArgs[0];
+  const name = env.ADMIN_NAME || positionalArgs[1];
+  const password = env.ADMIN_PASSWORD || positionalArgs[2];
 
   if (!email || !name || !password) {
     throw new Error(
@@ -65,13 +68,19 @@ export async function seedAdmin(
 
   const config = parseServerConfig(env);
   const database = createDatabase(config);
+  const permissions = [
+    CANONICAL_PERMISSIONS.CATALOGUE_MANAGE,
+    CANONICAL_PERMISSIONS.PRICING_MANAGE,
+    CANONICAL_PERMISSIONS.ADMIN_MANAGE,
+    ...(isSuperAdmin ? [CANONICAL_PERMISSIONS.SUPER_ADMIN_MANAGE] : []),
+  ];
 
   try {
     const user = await provisionAdminUser(database.db, {
       email,
       name,
       password,
-      permissions: ['catalogue:manage', 'pricing:manage', 'admin:manage'],
+      permissions,
     });
     await assignShopMembership(database.db, {
       shopId: DEFAULT_SHOP_ID,

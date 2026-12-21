@@ -19,6 +19,12 @@ export function VariantEditorFields({
   onSkuChange,
   model,
   onModelChange,
+  mpn = '',
+  onMpnChange,
+  barcode = '',
+  onBarcodeChange,
+  gtin = '',
+  onGtinChange,
   options,
   onOptionsChange,
   variantOptionFields = [],
@@ -29,6 +35,12 @@ export function VariantEditorFields({
   onSkuChange: (val: string) => void;
   model: string;
   onModelChange: (val: string) => void;
+  mpn?: string;
+  onMpnChange?: (val: string) => void;
+  barcode?: string;
+  onBarcodeChange?: (val: string) => void;
+  gtin?: string;
+  onGtinChange?: (val: string) => void;
   options: Record<string, unknown>;
   onOptionsChange: (next: Record<string, unknown>) => void;
   variantOptionFields?: readonly ResolvedProductFieldDto[];
@@ -63,6 +75,52 @@ export function VariantEditorFields({
           />
         )}
       </FormField>
+      {onMpnChange && (
+        <FormField id={`${idPrefix}-mpn`} label="MPN (optional)">
+          {(props) => (
+            <input
+              {...props}
+              type="text"
+              disabled={disabled}
+              value={mpn}
+              onChange={(e) => onMpnChange(e.target.value)}
+              placeholder="Part No."
+              className={fieldInputClass(false, 'emerald', 'bg-white')}
+            />
+          )}
+        </FormField>
+      )}
+      {onBarcodeChange && (
+        <FormField id={`${idPrefix}-barcode`} label="Barcode (optional)">
+          {(props) => (
+            <input
+              {...props}
+              type="text"
+              disabled={disabled}
+              value={barcode}
+              onChange={(e) => onBarcodeChange(e.target.value)}
+              placeholder="Barcode"
+              className={fieldInputClass(false, 'emerald', 'bg-white')}
+            />
+          )}
+        </FormField>
+      )}
+      {onGtinChange && (
+        <FormField id={`${idPrefix}-gtin`} label="GTIN (optional)">
+          {(props) => (
+            <input
+              {...props}
+              type="text"
+              inputMode="numeric"
+              disabled={disabled}
+              value={gtin}
+              onChange={(e) => onGtinChange(e.target.value)}
+              placeholder="8/12/13/14 digits"
+              className={fieldInputClass(false, 'emerald', 'bg-white')}
+            />
+          )}
+        </FormField>
+      )}
 
       {variantOptionFields.map((field) => {
         const rawVal = options[field.slug];
@@ -77,7 +135,7 @@ export function VariantEditorFields({
         const selectProps = createSelectAutoAdvanceProps(setVal, arrowNavRef);
         return (
           <FormField
-            key={field.attributeId}
+            key={field.attributeId || field.slug}
             id={`${idPrefix}-opt-${field.slug}`}
             label={field.unitSymbol ? `${field.name} (${field.unitSymbol})` : field.name}
           >

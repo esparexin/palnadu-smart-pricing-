@@ -9,6 +9,7 @@ import {
 import { PricingFields } from '@palnadu/ui/pricing-fields';
 import { ProductClassificationSection } from './product-classification-section';
 import { ProductNameModelInputs } from './product-core-inputs';
+import { ProductIdentifiersFields } from './product-identifiers-fields';
 import {
   CoreVariantsPanel,
   ProductStatusField,
@@ -112,6 +113,23 @@ export function ProductCoreFields(props: ProductCoreFieldsProps) {
             disabled={isDisabled}
           />
         </div>
+
+        {props.onProductRoleChange &&
+          props.onMpnChange &&
+          props.onBarcodeChange &&
+          props.onGtinChange && (
+            <ProductIdentifiersFields
+              productRole={props.productRole ?? 'main_product'}
+              onProductRoleChange={props.onProductRoleChange}
+              mpn={props.mpn ?? ''}
+              onMpnChange={props.onMpnChange}
+              barcode={props.barcode ?? ''}
+              onBarcodeChange={props.onBarcodeChange}
+              gtin={props.gtin ?? ''}
+              onGtinChange={props.onGtinChange}
+              disabled={isDisabled}
+            />
+          )}
 
         <div className="border-t border-slate-100 pt-2.5">
           <PricingFields

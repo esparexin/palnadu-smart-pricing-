@@ -10,6 +10,9 @@ export function useProductVariantsActions(productId: string, onRefresh: () => vo
   const [isAdding, setIsAdding] = useState(false);
   const [sku, setSku] = useState('');
   const [model, setModel] = useState('');
+  const [mpn, setMpn] = useState('');
+  const [barcode, setBarcode] = useState('');
+  const [gtin, setGtin] = useState('');
   const [options, setOptions] = useState<Record<string, unknown>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const activity = useWorkflowActivity(isSubmitting);
@@ -28,10 +31,16 @@ export function useProductVariantsActions(productId: string, onRefresh: () => vo
       await apiClient.catalogue.createVariant(productId, {
         sku: sku.trim() || undefined,
         model: model.trim() || undefined,
+        mpn: mpn.trim() || null,
+        barcode: barcode.trim() || null,
+        gtin: gtin.trim() || null,
         options,
       });
       setSku('');
       setModel('');
+      setMpn('');
+      setBarcode('');
+      setGtin('');
       setOptions({});
       setIsAdding(false);
       activity.markSaved();
@@ -70,6 +79,12 @@ export function useProductVariantsActions(productId: string, onRefresh: () => vo
     setSku,
     model,
     setModel,
+    mpn,
+    setMpn,
+    barcode,
+    setBarcode,
+    gtin,
+    setGtin,
     options,
     setOptions,
     isSubmitting,

@@ -18,6 +18,7 @@ export type ReadinessResponse = z.infer<typeof ReadinessResponseSchema>;
 export * from './errors.js';
 export * from './common.js';
 export * from './currency.js';
+export * from './customer-address.js';
 export * from './auth.js';
 export * from './owner-auth.js';
 export * from './shops.js';

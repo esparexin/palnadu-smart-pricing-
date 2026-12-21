@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   AdminUserStatusSchema,
+  CategoryStatusSchema,
   ImportModeSchema,
   MasterDataScopeSchema,
   PricingDiscountTypeSchema,
@@ -44,6 +45,7 @@ describe('Drizzle CHECK constraint <-> @palnadu/contracts enum parity', () => {
       ],
       ['catalogue-classification.schema.ts', 'brands_scope_ck', MasterDataScopeSchema.options],
       ['catalogue-classification.schema.ts', 'categories_scope_ck', MasterDataScopeSchema.options],
+      ['catalogue-classification.schema.ts', 'categories_status_ck', CategoryStatusSchema.options],
       ['shops.schema.ts', 'shops_status_ck', ShopStatusSchema.options],
       ['shops.schema.ts', 'shop_memberships_role_ck', ShopMembershipRoleSchema.options],
       ['shops.schema.ts', 'shop_memberships_status_ck', ShopMembershipStatusSchema.options],

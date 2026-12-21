@@ -2,6 +2,21 @@ import { z } from 'zod';
 
 export const MasterDataScopeSchema = z.enum(['global', 'shop']);
 export const MasterDataVisibilitySchema = z.enum(['private', 'shared_pending', 'approved_global']);
+export const CategoryStatusSchema = z.enum(['active', 'archived']);
+
+export const OptionalCategoryImageUrlSchema = z
+  .string()
+  .trim()
+  .max(500)
+  .refine(
+    (val) =>
+      /^https?:\/\/[^\s]+$/i.test(val) ||
+      val.startsWith('/api/v1/media/files/') ||
+      val.startsWith('/uploads/'),
+    { message: 'Image URL must be an http(s) URL or media file path' },
+  )
+  .nullable()
+  .optional();
 
 export const SlugSchema = z
   .string()
@@ -57,6 +72,10 @@ export const AdminCategoryCreateSchema = z
     name: z.string().trim().min(1).max(100),
     slug: SlugSchema,
     parentId: z.string().uuid().nullable().optional(),
+    description: z.string().trim().max(1000).nullable().optional(),
+    imageUrl: OptionalCategoryImageUrlSchema,
+    displayOrder: z.number().int().min(0).max(10000).optional(),
+    status: CategoryStatusSchema.optional(),
   })
   .strict();
 
@@ -66,6 +85,10 @@ export const CategoryResponseSchema = z
     name: z.string(),
     slug: z.string(),
     parentId: z.string().uuid().nullable(),
+    description: z.string().nullable().optional(),
+    imageUrl: z.string().nullable().optional(),
+    displayOrder: z.number().int().nonnegative().optional(),
+    status: CategoryStatusSchema.optional(),
     scope: MasterDataScopeSchema.optional(),
     visibility: MasterDataVisibilitySchema.optional(),
     canonicalId: z.string().uuid().nullable().optional(),
@@ -87,6 +110,7 @@ export const ShopEnabledCategoriesUpdateSchema = z
 
 export const ShopEnabledCategoriesResponseSchema = z
   .object({
+    isConfigured: z.boolean().optional(),
     categoryIds: z.array(z.string().uuid()),
     categories: z.array(CategoryResponseSchema),
   })
@@ -94,6 +118,7 @@ export const ShopEnabledCategoriesResponseSchema = z
 
 export type MasterDataScope = z.infer<typeof MasterDataScopeSchema>;
 export type MasterDataVisibility = z.infer<typeof MasterDataVisibilitySchema>;
+export type CategoryStatus = z.infer<typeof CategoryStatusSchema>;
 export type AdminBrandCreate = z.infer<typeof AdminBrandCreateSchema>;
 export type BrandResponse = z.infer<typeof BrandResponseSchema>;
 export type AdminCategoryCreate = z.infer<typeof AdminCategoryCreateSchema>;

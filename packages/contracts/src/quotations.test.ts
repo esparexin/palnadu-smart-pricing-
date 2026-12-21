@@ -6,6 +6,13 @@ import {
   CustomerEnquiryResponseSchema,
   QuotationLineItemDtoSchema,
 } from './quotations.js';
+import {
+  CustomerAddressSchema,
+  EMPTY_CUSTOMER_ADDRESS_DRAFT,
+  formatCustomerAddress,
+  hasAnyAddressInput,
+  parseCustomerAddressDraft,
+} from './customer-address.js';
 
 describe('Quotation Contracts', () => {
   it('validates CustomerEnquiryCreateSchema with name only (email and phone optional)', () => {
@@ -108,5 +115,45 @@ describe('Quotation Contracts', () => {
     });
     expect(quotation.subtotalPaise).toBe(162000);
     expect(quotation.grandTotalPaise).toBe(162000);
+  });
+
+  it('validates, formats, and parses structured quotation site addresses cleanly', () => {
+    expect(formatCustomerAddress(null)).toBe('');
+    const formatted = formatCustomerAddress({
+      line1: 'Plot 42, Auto Nagar',
+      line2: 'Phase 2',
+      landmark: 'Near Substation',
+      city: 'Guntur',
+      state: 'Andhra Pradesh',
+      postalCode: '522001',
+      country: 'India',
+    });
+    expect(formatted).toContain('Plot 42, Auto Nagar, Phase 2');
+    expect(formatted).toContain('Landmark: Near Substation');
+    expect(formatted).toContain('Guntur, Andhra Pradesh - 522001, India');
+
+    expect(hasAnyAddressInput(EMPTY_CUSTOMER_ADDRESS_DRAFT)).toBe(false);
+    expect(parseCustomerAddressDraft(EMPTY_CUSTOMER_ADDRESS_DRAFT)).toEqual({
+      address: null,
+      fieldErrors: {},
+    });
+
+    const partial = parseCustomerAddressDraft({
+      ...EMPTY_CUSTOMER_ADDRESS_DRAFT,
+      line1: 'Plot 12',
+    });
+    expect(partial.address).toBeNull();
+    expect(partial.fieldErrors.city).toBeTruthy();
+    expect(partial.fieldErrors.state).toBeTruthy();
+    expect(partial.fieldErrors.postalCode).toBeTruthy();
+
+    expect(() =>
+      CustomerAddressSchema.parse({
+        line1: 'Plot 12',
+        city: 'Guntur',
+        state: 'AP',
+        postalCode: '522001',
+      }),
+    ).not.toThrow();
   });
 });

@@ -61,8 +61,12 @@ export function AddRelationshipForm({
               className={fieldInputClass(false, 'emerald', 'bg-white')}
             >
               <option value="related">Related Product</option>
-              <option value="complementary">Complementary (Recommended Addon)</option>
+              <option value="complementary">Complementary (Recommended Add-on)</option>
               <option value="compatible">Compatible Hardware</option>
+              <option value="required_dependency">Required Dependency</option>
+              <option value="optional_accessory">Optional Accessory</option>
+              <option value="recommended_upgrade">Recommended Upgrade</option>
+              <option value="installation_requirement">Installation Requirement</option>
             </select>
           )}
         </FormField>

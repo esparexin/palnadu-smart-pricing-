@@ -2,7 +2,9 @@
 
 import React, { useState } from 'react';
 import { PRODUCT_IMAGE_LIMITS, type ImageResponse, type ProductStatus } from '@palnadu/contracts';
+import { apiClient } from '@palnadu/api-client';
 import { ConfirmDialog } from '@palnadu/ui/confirm-dialog';
+import { ImageDiscoveryModal } from '@palnadu/ui/image-discovery-modal';
 import { InlineAlert } from '@palnadu/ui/inline-alert';
 import { AddImageForm } from './add-image-form';
 import { ProductImageCard } from './product-image-card';
@@ -22,6 +24,7 @@ export function ProductImagesSection({
   productStatus = 'draft',
 }: ProductImagesSectionProps) {
   const [isAdding, setIsAdding] = useState(false);
+  const [discoveryOpen, setDiscoveryOpen] = useState(false);
   const [replacingImageId, setReplacingImageId] = useState<string | null>(null);
   const [replacingAltText, setReplacingAltText] = useState('');
   const actions = useProductImagesActions(productId, images, productStatus, onRefresh);
@@ -51,15 +54,26 @@ export function ProductImagesSection({
           </p>
         </div>
         {!editingImage && (
-          <button
-            type="button"
-            disabled={actions.addDisabled}
-            onClick={() => setIsAdding(true)}
-            title={limitTitle}
-            className="touch-target rounded-lg border border-emerald-600 bg-white px-3 py-1.5 font-semibold text-xs text-emerald-700 hover:bg-emerald-50 disabled:opacity-50"
-          >
-            + Add Image
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={actions.addDisabled}
+              onClick={() => setDiscoveryOpen(true)}
+              title={limitTitle}
+              className="touch-target rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            >
+              Discover Images
+            </button>
+            <button
+              type="button"
+              disabled={actions.addDisabled}
+              onClick={() => setIsAdding(true)}
+              title={limitTitle}
+              className="touch-target rounded-lg border border-emerald-600 bg-white px-3 py-1.5 font-semibold text-xs text-emerald-700 hover:bg-emerald-50 disabled:opacity-50"
+            >
+              + Add Image
+            </button>
+          </div>
         )}
       </div>
 
@@ -131,6 +145,14 @@ export function ProductImagesSection({
         busy={actions.isBusy}
         onConfirm={actions.handleDelete}
         onCancel={() => actions.setPendingDeleteImageId(null)}
+      />
+
+      <ImageDiscoveryModal
+        productId={productId}
+        media={apiClient.media}
+        isOpen={discoveryOpen}
+        onClose={() => setDiscoveryOpen(false)}
+        onImageApproved={onRefresh}
       />
     </div>
   );

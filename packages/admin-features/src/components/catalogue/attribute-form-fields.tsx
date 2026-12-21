@@ -15,6 +15,7 @@ import {
   validateAttributeDraft,
   type AttributeDraft,
 } from './attribute-draft-helpers';
+import { AttributeMetadataControls } from './attribute-metadata-controls';
 import { ConditionalRuleEditor } from './conditional-rule-editor';
 
 export {
@@ -132,6 +133,13 @@ export function AttributeFormFields({
           )}
         </FormField>
       )}
+
+      <AttributeMetadataControls
+        idPrefix={idPrefix}
+        draft={draft}
+        disabled={disabled}
+        onChange={onChange}
+      />
 
       {availableAttributes.length > 0 && (
         <ConditionalRuleEditor

@@ -94,3 +94,89 @@ export function BasketConsentFields({
     </div>
   );
 }
+
+export function BasketOrderSummary({
+  items,
+  totalQty,
+}: {
+  items: readonly {
+    productId: string;
+    variantId: string | null;
+    productName: string;
+    quantity: number;
+    unit: string;
+  }[];
+  totalQty: number;
+}) {
+  return (
+    <details className="border-b border-line pb-3 text-xs">
+      <summary className="flex min-h-[36px] cursor-pointer items-center justify-between font-semibold text-ink select-none">
+        <span>
+          Order summary ({totalQty} {totalQty === 1 ? 'item' : 'items'}, {items.length}{' '}
+          {items.length === 1 ? 'line' : 'lines'})
+        </span>
+        <span className="text-accent">Review</span>
+      </summary>
+      <ul className="mt-2 divide-y divide-line border-t border-line">
+        {items.map((item) => (
+          <li
+            key={`${item.productId}-${item.variantId ?? 'base'}`}
+            className="flex items-baseline justify-between gap-3 py-1.5"
+          >
+            <span className="min-w-0 truncate text-ink">{item.productName}</span>
+            <span className="sq-tabular shrink-0 font-medium text-ink-muted">
+              {item.quantity} {item.unit}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+export function BasketContactSectionHeader({
+  editingContact,
+  hasSavedSummary,
+  contactSummary,
+  onEdit,
+  onDone,
+}: {
+  editingContact: boolean;
+  hasSavedSummary: boolean;
+  contactSummary: string;
+  onEdit: () => void;
+  onDone: () => void;
+}) {
+  if (!editingContact && hasSavedSummary) {
+    return (
+      <div className="flex items-center justify-between gap-3 border-b border-line pb-3">
+        <div className="min-w-0">
+          <h2 className="text-xs font-semibold text-ink sm:text-sm">Contact Details</h2>
+          <p className="mt-0.5 truncate text-xs text-ink-muted sm:text-sm">{contactSummary}</p>
+        </div>
+        <button
+          type="button"
+          onClick={onEdit}
+          aria-expanded={false}
+          className="sq-press touch-target shrink-0 rounded-lg border border-line bg-surface-card px-3 text-xs font-semibold text-ink hover:border-accent hover:text-accent"
+        >
+          Edit
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className="flex items-center justify-between">
+      <h2 className="text-sm font-bold text-ink sm:text-base">Contact Details</h2>
+      {hasSavedSummary && (
+        <button
+          type="button"
+          onClick={onDone}
+          className="inline-flex min-h-[36px] items-center text-xs font-semibold text-accent hover:underline"
+        >
+          Done
+        </button>
+      )}
+    </div>
+  );
+}

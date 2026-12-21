@@ -1,3 +1,4 @@
+import { and, eq, inArray } from 'drizzle-orm';
 import {
   formatSpecificationLabel,
   formatSpecificationValue,
@@ -9,9 +10,16 @@ import {
   type SpecFilterMap,
 } from '@palnadu/contracts';
 import type { DbExecutor } from './client.js';
+import { resolveEffectiveEnabledCategoryIds } from './category-hierarchy.js';
 import { buildPublicCatalogueFilter } from './public-catalogue-filters.js';
 import { resolveFacetAttributeMeta, type FacetAttributeMeta } from './public-facet-meta.js';
-import { products } from './schema.js';
+import { products, productVariants } from './schema.js';
+
+interface FacetProductSpecRow {
+  id: string;
+  specifications: Record<string, unknown>;
+  variantOptionsList: Array<Record<string, unknown>>;
+}
 
 function extractRawValues(raw: unknown): string[] {
   if (raw === undefined || raw === null) return [];
@@ -21,29 +29,42 @@ function extractRawValues(raw: unknown): string[] {
   return str ? [str] : [];
 }
 
+function collectRowValuesForKey(row: FacetProductSpecRow, key: string): string[] {
+  const vals = new Set<string>(extractRawValues(row.specifications[key]));
+  for (const opts of row.variantOptionsList) {
+    for (const v of extractRawValues(opts[key])) vals.add(v);
+  }
+  return [...vals];
+}
+
 function productMatchesSpecsExcept(
-  specifications: Record<string, unknown>,
+  row: FacetProductSpecRow,
   activeSpecs: SpecFilterMap,
   skipKey?: string,
 ): boolean {
   for (const [k, allowed] of Object.entries(activeSpecs)) {
     if (k === skipKey || allowed.length === 0) continue;
-    if (!extractRawValues(specifications[k]).some((v) => allowed.includes(v))) return false;
+    if (!collectRowValuesForKey(row, k).some((v) => allowed.includes(v))) return false;
   }
   return true;
 }
 
 function collectCandidateSpecKeys(
-  productRows: Array<{ specifications: Record<string, unknown> | null }>,
+  productRows: readonly FacetProductSpecRow[],
   activeSpecs: SpecFilterMap,
   scopedSlugs: Set<string> | null,
+  metaBySlug: ReadonlyMap<string, FacetAttributeMeta>,
 ): Set<string> {
   const keys = new Set<string>(Object.keys(activeSpecs));
+  const addKey = (k: string) => {
+    if (scopedSlugs && !scopedSlugs.has(k) && !(k in activeSpecs)) return;
+    if (metaBySlug.get(k)?.isFilterable === false && !(k in activeSpecs)) return;
+    keys.add(k);
+  };
   for (const row of productRows) {
-    const specs = row.specifications ?? {};
-    for (const k of Object.keys(specs)) {
-      if (scopedSlugs && !scopedSlugs.has(k) && !(k in activeSpecs)) continue;
-      keys.add(k);
+    for (const k of Object.keys(row.specifications)) addKey(k);
+    for (const opts of row.variantOptionsList) {
+      for (const k of Object.keys(opts)) addKey(k);
     }
   }
   return keys;
@@ -74,15 +95,14 @@ function includeMissingActiveValues(
 
 function tallySpecValues(
   key: string,
-  productRows: Array<{ specifications: Record<string, unknown> | null }>,
+  productRows: readonly FacetProductSpecRow[],
   activeSpecs: SpecFilterMap,
   formatOpts: { unitSymbol?: string | null; optionLabels?: ReadonlyMap<string, string> },
 ): Map<string, { label: string; count: number }> {
   const counts = new Map<string, { label: string; count: number }>();
   for (const row of productRows) {
-    const specs = row.specifications ?? {};
-    if (!productMatchesSpecsExcept(specs, activeSpecs, key)) continue;
-    for (const rawValue of new Set(extractRawValues(specs[key]))) {
+    if (!productMatchesSpecsExcept(row, activeSpecs, key)) continue;
+    for (const rawValue of collectRowValuesForKey(row, key)) {
       const label = formatSpecificationValue(key, rawValue, formatOpts);
       if (label) incrementCount(counts, rawValue, label);
     }
@@ -93,7 +113,7 @@ function tallySpecValues(
 function buildAttributeFacet(
   key: string,
   meta: FacetAttributeMeta | undefined,
-  productRows: Array<{ specifications: Record<string, unknown> | null }>,
+  productRows: readonly FacetProductSpecRow[],
   activeSpecs: SpecFilterMap,
 ): PublicAttributeFacet | null {
   const formatOpts = { unitSymbol: meta?.unitSymbol, optionLabels: meta?.optionLabels };
@@ -122,8 +142,12 @@ export async function listPublicCatalogueFacets(
   shopId: string,
   query: Partial<PublicFacetQuery>,
 ): Promise<PublicCatalogueFacetsResponse> {
-  const baseFilter = buildPublicCatalogueFilter(shopId, query, { includeSpecs: false });
-  const [productRows, metaResult] = await Promise.all([
+  const enabledCategoryIds = await resolveEffectiveEnabledCategoryIds(db, shopId);
+  const baseFilter = buildPublicCatalogueFilter(shopId, query, {
+    includeSpecs: false,
+    enabledCategoryIds,
+  });
+  const [rawProducts, metaResult] = await Promise.all([
     db
       .select({ id: products.id, specifications: products.specifications })
       .from(products)
@@ -132,12 +156,36 @@ export async function listPublicCatalogueFacets(
     resolveFacetAttributeMeta(db, shopId, query),
   ]);
 
-  if (productRows.length === 0) {
+  if (rawProducts.length === 0) {
     return PublicCatalogueFacetsResponseSchema.parse({ attributes: [] });
   }
 
+  const productIds = rawProducts.map((p) => p.id);
+  const variantRows = await db
+    .select({ productId: productVariants.productId, options: productVariants.options })
+    .from(productVariants)
+    .where(and(inArray(productVariants.productId, productIds), eq(productVariants.shopId, shopId)));
+
+  const variantsByProduct = new Map<string, Array<Record<string, unknown>>>();
+  for (const v of variantRows) {
+    const list = variantsByProduct.get(v.productId) ?? [];
+    list.push(v.options ?? {});
+    variantsByProduct.set(v.productId, list);
+  }
+
+  const productRows: FacetProductSpecRow[] = rawProducts.map((p) => ({
+    id: p.id,
+    specifications: p.specifications ?? {},
+    variantOptionsList: variantsByProduct.get(p.id) ?? [],
+  }));
+
   const activeSpecs = parseSpecFilters(query.specs);
-  const candidateKeys = collectCandidateSpecKeys(productRows, activeSpecs, metaResult.scopedSlugs);
+  const candidateKeys = collectCandidateSpecKeys(
+    productRows,
+    activeSpecs,
+    metaResult.scopedSlugs,
+    metaResult.metaBySlug,
+  );
   const attributes: PublicAttributeFacet[] = [];
 
   for (const key of candidateKeys) {

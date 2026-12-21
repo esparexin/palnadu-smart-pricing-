@@ -3,6 +3,7 @@ import {
   type AnyPgColumn,
   check,
   index,
+  integer,
   jsonb,
   pgTable,
   text,
@@ -78,6 +79,10 @@ export const categories = pgTable(
     }),
     name: text('name').notNull(),
     slug: text('slug').notNull(),
+    description: text('description'),
+    imageUrl: text('image_url'),
+    displayOrder: integer('display_order').default(0).notNull(),
+    status: text('status').default('active').notNull(),
     ...timestamps,
   },
   (table) => [
@@ -86,6 +91,7 @@ export const categories = pgTable(
       'categories_visibility_ck',
       sql`${table.visibility} in ('private', 'shared_pending', 'approved_global')`,
     ),
+    check('categories_status_ck', sql`${table.status} in ('active', 'archived')`),
     check(
       'categories_scope_shop_ck',
       sql`(${table.scope} = 'global' and ${table.shopId} is null) or (${table.scope} = 'shop' and ${table.shopId} is not null)`,
@@ -109,6 +115,7 @@ export const categories = pgTable(
     index('categories_shop_id_idx').on(table.shopId),
     index('categories_parent_id_idx').on(table.parentId),
     index('categories_scope_visibility_idx').on(table.scope, table.visibility),
+    index('categories_status_order_idx').on(table.status, table.displayOrder, table.name),
   ],
 );
 

@@ -94,6 +94,7 @@ export const discoveryRoutes: FastifyPluginAsync<DiscoveryRouteOptions> = async 
       brandName,
       model: product.model,
       productName: product.name,
+      sku: product.mpn ?? product.barcode ?? product.gtin ?? null,
     });
 
     const saved = await saveImageCandidates(database.db, discovered);

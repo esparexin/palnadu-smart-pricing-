@@ -1,7 +1,12 @@
 'use client';
 
 import React from 'react';
-import { slugify, validateSlug, type CategoryResponse } from '@palnadu/contracts';
+import {
+  slugify,
+  validateSlug,
+  type CategoryResponse,
+  type CategoryStatus,
+} from '@palnadu/contracts';
 import { fieldInputClass, FormField } from './form-field';
 import { SlugEditorControl } from './slug-editor-control';
 
@@ -12,6 +17,23 @@ export const CATEGORY_VALIDATORS = {
   slug: (v: CategoryValues) => validateSlug(v.slug),
 };
 
+export function resolveCategoryModalTitle(params: {
+  isEditing: boolean;
+  isSubcategory: boolean;
+  globalMode: boolean;
+  categoryScope?: string;
+}): string {
+  if (params.isEditing) {
+    return params.globalMode || params.categoryScope === 'global'
+      ? 'Edit Global Category'
+      : 'Edit Category';
+  }
+  if (params.globalMode) {
+    return params.isSubcategory ? 'Add Global Subcategory' : 'Add Global Category';
+  }
+  return params.isSubcategory ? 'Add Subcategory' : 'Add Category';
+}
+
 export function initialCategoryFields(
   category?: CategoryResponse | null,
   defaultParentId?: string | null,
@@ -20,6 +42,10 @@ export function initialCategoryFields(
     name: category?.name ?? '',
     slug: category?.slug ?? '',
     parentId: category?.parentId ?? defaultParentId ?? '',
+    description: category?.description ?? '',
+    imageUrl: category?.imageUrl ?? '',
+    displayOrder: category?.displayOrder ?? 0,
+    status: (category?.status ?? 'active') as CategoryStatus,
   };
 }
 
@@ -35,6 +61,7 @@ export function CategoryFormFields({
   slugError,
   categories,
   editingCategoryId,
+  globalParentOnly = false,
   onNameChange,
   onNameBlur,
   onParentChange,
@@ -54,6 +81,7 @@ export function CategoryFormFields({
   slugError: string | null;
   categories: CategoryResponse[];
   editingCategoryId?: string;
+  globalParentOnly?: boolean;
   onNameChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onNameBlur: () => void;
   onParentChange: (value: string) => void;
@@ -63,7 +91,9 @@ export function CategoryFormFields({
   onSlugBlur: (normalized: string) => void;
 }) {
   const validParentOptions = categories.filter(
-    (c) => !editingCategoryId || c.id !== editingCategoryId,
+    (c) =>
+      (!editingCategoryId || c.id !== editingCategoryId) &&
+      (!globalParentOnly || c.scope === 'global'),
   );
   const parentNameMap = new Map(categories.map((c) => [c.id, c.name]));
 

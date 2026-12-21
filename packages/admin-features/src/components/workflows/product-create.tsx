@@ -98,6 +98,18 @@ export default function ProductCreateWorkflow({
           unitId={draft.unitId}
           model={draft.model}
           modelId={draft.modelId}
+          onModelChange={(m, mid) => {
+            setField('model', m);
+            setField('modelId', mid);
+          }}
+          productRole={draft.productRole}
+          onProductRoleChange={(v) => setField('productRole', v)}
+          mpn={draft.mpn}
+          onMpnChange={(v) => setField('mpn', v)}
+          barcode={draft.barcode}
+          onBarcodeChange={(v) => setField('barcode', v)}
+          gtin={draft.gtin}
+          onGtinChange={(v) => setField('gtin', v)}
           compatibleModelIds={draft.compatibleModelIds}
           onCompatibleToggle={toggleCompatibleModel}
           units={masters.units}

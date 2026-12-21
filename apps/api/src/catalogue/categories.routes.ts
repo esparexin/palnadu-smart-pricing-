@@ -45,6 +45,7 @@ export const categoriesRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async
     async (request) => {
       const result = await listShopEnabledCategories(database.db, request.shop!.id);
       return ShopEnabledCategoriesResponseSchema.parse({
+        isConfigured: result.isConfigured,
         categoryIds: result.categoryIds,
         categories: result.categories.map(formatAdminCategory),
       });
@@ -68,6 +69,7 @@ export const categoriesRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async
         );
         bumpCatalogueRevision(shopId, request.log);
         return ShopEnabledCategoriesResponseSchema.parse({
+          isConfigured: result.isConfigured,
           categoryIds: result.categoryIds,
           categories: result.categories.map(formatAdminCategory),
         });
@@ -98,7 +100,7 @@ export const categoriesRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async
     },
     async (request, reply) => {
       const shopId = request.shop!.id;
-      const { name, slug, parentId } = request.body;
+      const { name, slug, parentId, description, imageUrl, displayOrder, status } = request.body;
       if (parentId) {
         const parent = await findCategoryById(database.db, shopId, parentId);
         if (!parent) {
@@ -113,7 +115,15 @@ export const categoriesRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async
           .status(409)
           .send(errorResponse('DUPLICATE_CATEGORY', 'Category name or slug exists', request.id));
       }
-      const created = await createCategory(database.db, shopId, { name, slug, parentId });
+      const created = await createCategory(database.db, shopId, {
+        name,
+        slug,
+        parentId,
+        description,
+        imageUrl,
+        displayOrder,
+        status,
+      });
       bumpCatalogueRevision(shopId, request.log);
       return reply.status(201).send(formatAdminCategory(created));
     },
@@ -137,7 +147,7 @@ export const categoriesRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async
     async (request, reply) => {
       const shopId = request.shop!.id;
       const { id } = request.params;
-      const { name, slug, parentId } = request.body;
+      const { name, slug, parentId, description, imageUrl, displayOrder, status } = request.body;
 
       return database.db.transaction(async (tx) => {
         const existing = await findCategoryById(tx, shopId, id);
@@ -152,9 +162,9 @@ export const categoriesRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async
             await assertNoCategoryCycle(tx, shopId, id, parentId);
           } catch (err: unknown) {
             const errWithCode = err as { code?: string; message?: string };
-            const status = errWithCode.code === 'PARENT_NOT_FOUND' ? 404 : 400;
+            const codeStatus = errWithCode.code === 'PARENT_NOT_FOUND' ? 404 : 400;
             return reply
-              .status(status)
+              .status(codeStatus)
               .send(
                 errorResponse(
                   errWithCode.code || 'CYCLE_DETECTED',
@@ -176,7 +186,15 @@ export const categoriesRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async
           }
         }
 
-        const updated = await updateCategory(tx, shopId, id, { name, slug, parentId });
+        const updated = await updateCategory(tx, shopId, id, {
+          name,
+          slug,
+          parentId,
+          description,
+          imageUrl,
+          displayOrder,
+          status,
+        });
         bumpCatalogueRevision(shopId, request.log);
         return formatAdminCategory(updated!);
       });

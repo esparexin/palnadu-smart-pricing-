@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CustomerAddressSchema } from './customer-address.js';
 import { AdminQuotationDetailSchema, QuotationStatusSchema } from './quotations.js';
 import {
   QuotationItemPricingStatusSchema,
@@ -11,6 +12,7 @@ export const GuestProfileDtoSchema = z
     customerName: z.string().nullable(),
     customerEmail: z.string().nullable(),
     customerPhone: z.string().nullable(),
+    customerAddress: CustomerAddressSchema.nullable().optional(),
     expiresAt: z.string().datetime(),
   })
   .strict();
@@ -20,6 +22,7 @@ export const GuestProfileUpdateSchema = z
     customerName: z.string().trim().min(1).max(100).nullable().optional(),
     customerEmail: z.string().trim().email().toLowerCase().nullable().optional(),
     customerPhone: z.string().trim().min(10).max(20).nullable().optional(),
+    customerAddress: CustomerAddressSchema.nullable().optional(),
   })
   .strict();
 
@@ -47,6 +50,7 @@ export const GuestQuotationDetailSchema = z
     customerName: z.string(),
     customerEmail: z.string().nullable(),
     customerPhone: z.string().nullable(),
+    customerAddress: CustomerAddressSchema.nullable().optional(),
     customerNotes: z.string().nullable(),
     status: QuotationStatusSchema,
     revisionNumber: z.number().int().nonnegative().default(0),

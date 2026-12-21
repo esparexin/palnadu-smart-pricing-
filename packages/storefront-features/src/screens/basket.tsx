@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import type { CustomerEnquiryResponse, GuestProfileDto } from '@palnadu/contracts';
+import type { CustomerAddress, CustomerEnquiryResponse, GuestProfileDto } from '@palnadu/contracts';
 import { DetailSkeleton } from '@palnadu/ui/skeleton';
 import { useNavigationDrafts } from '../context/navigation';
 import { useBasket } from '../context/basket-context';
@@ -94,6 +94,7 @@ export default function BasketPage() {
     customerName: string;
     customerEmail?: string;
     customerPhone?: string;
+    customerAddress?: CustomerAddress | null;
     customerNotes?: string;
   }) => {
     if (submitLock.current || items.length === 0) return;
@@ -114,6 +115,7 @@ export default function BasketPage() {
         customerName: formData.customerName,
         customerEmail: formData.customerEmail || null,
         customerPhone: formData.customerPhone || null,
+        customerAddress: formData.customerAddress ?? null,
         customerNotes: formData.customerNotes || null,
         idempotencyKey: activeIdempotencyKey,
         items: payloadItems,

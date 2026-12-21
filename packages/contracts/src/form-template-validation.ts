@@ -1,5 +1,5 @@
 import type { ResolvedProductFieldDto } from './form-templates.js';
-import type { MasterConditionalRule } from './master-data.js';
+import { isSafeValidationRegex, type MasterConditionalRule } from './master-data.js';
 
 export function isConditionalRuleSatisfied(
   rule: MasterConditionalRule | null | undefined,
@@ -77,8 +77,16 @@ function validateSelectSpecValue(
   return hasInvalid ? `"${field.name}" contains an invalid option.` : null;
 }
 
+export function isAlignedToStep(value: number, step: number, base = 0): boolean {
+  if (!Number.isFinite(step) || step <= 0) return true;
+  const diff = Math.abs(value - base);
+  const ratio = diff / step;
+  const nearest = Math.round(ratio);
+  return Math.abs(ratio - nearest) <= 1e-6;
+}
+
 function validateNumberSpecValue(
-  field: Pick<ResolvedProductFieldDto, 'name' | 'minValue' | 'maxValue'>,
+  field: Pick<ResolvedProductFieldDto, 'name' | 'minValue' | 'maxValue' | 'stepValue'>,
   value: unknown,
 ): string | null {
   if (typeof value !== 'number' || !Number.isFinite(value)) {
@@ -90,6 +98,12 @@ function validateNumberSpecValue(
   if (typeof field.maxValue === 'number' && value > field.maxValue) {
     return `"${field.name}" must be at most ${field.maxValue}.`;
   }
+  if (typeof field.stepValue === 'number' && field.stepValue > 0) {
+    const base = typeof field.minValue === 'number' ? field.minValue : 0;
+    if (!isAlignedToStep(value, field.stepValue, base)) {
+      return `"${field.name}" must increment in steps of ${field.stepValue}.`;
+    }
+  }
   return null;
 }
 
@@ -98,7 +112,7 @@ function validateTextSpecValue(
   value: unknown,
 ): string | null {
   if (typeof value !== 'string') return `"${field.name}" must be text.`;
-  if (!field.validationRegex) return null;
+  if (!field.validationRegex || !isSafeValidationRegex(field.validationRegex)) return null;
   try {
     return new RegExp(field.validationRegex).test(value)
       ? null
@@ -108,10 +122,32 @@ function validateTextSpecValue(
   }
 }
 
+/** Detects circular conditionalRule dependencies across a set of attribute/template fields. */
+export function findConditionalRuleCycle(
+  fields: ReadonlyArray<{ slug: string; conditionalRule?: MasterConditionalRule | null }>,
+): string | null {
+  const deps = new Map<string, string>();
+  for (const field of fields) {
+    if (field.conditionalRule?.dependsOnAttributeSlug) {
+      deps.set(field.slug, field.conditionalRule.dependsOnAttributeSlug);
+    }
+  }
+  for (const start of deps.keys()) {
+    const seen = new Set<string>([start]);
+    let curr = deps.get(start);
+    while (curr) {
+      if (seen.has(curr)) return start;
+      seen.add(curr);
+      curr = deps.get(curr);
+    }
+  }
+  return null;
+}
+
 export function validateSpecValueType(
   field: Pick<
     ResolvedProductFieldDto,
-    'name' | 'valueType' | 'options' | 'minValue' | 'maxValue' | 'validationRegex'
+    'name' | 'valueType' | 'options' | 'minValue' | 'maxValue' | 'stepValue' | 'validationRegex'
   >,
   value: unknown,
 ): string | null {

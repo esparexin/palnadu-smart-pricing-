@@ -2,6 +2,7 @@ import type { FastifyPluginAsync } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import {
   ApiErrorResponseSchema,
+  findConditionalRuleCycle,
   MasterAttributeCreateSchema,
   MasterAttributeDtoSchema,
   MasterAttributeListResponseSchema,
@@ -69,6 +70,7 @@ export const masterAttributesRoutes: FastifyPluginAsync<{ database: DatabaseClie
         body: MasterAttributeCreateSchema,
         response: {
           201: MasterAttributeDtoSchema,
+          400: ApiErrorResponseSchema,
           404: ApiErrorResponseSchema,
           409: ApiErrorResponseSchema,
         },
@@ -76,6 +78,35 @@ export const masterAttributesRoutes: FastifyPluginAsync<{ database: DatabaseClie
     },
     async (request, reply) => {
       const shopId = request.shop!.id;
+      if (request.body.conditionalRule?.dependsOnAttributeSlug === request.body.slug) {
+        return reply
+          .status(400)
+          .send(
+            errorResponse(
+              'CONDITIONAL_CYCLE',
+              'Attribute conditional rule cannot depend on itself',
+              request.id,
+            ),
+          );
+      }
+      if (request.body.conditionalRule) {
+        const existingAttrs = await listMasterAttributes(database.db, shopId, { limit: 100 });
+        const cycle = findConditionalRuleCycle([
+          ...existingAttrs.items.map((a) => ({ slug: a.slug, conditionalRule: a.conditionalRule })),
+          { slug: request.body.slug, conditionalRule: request.body.conditionalRule },
+        ]);
+        if (cycle) {
+          return reply
+            .status(400)
+            .send(
+              errorResponse(
+                'CONDITIONAL_CYCLE',
+                `Circular conditional rule detected involving "${cycle}"`,
+                request.id,
+              ),
+            );
+        }
+      }
       if (
         await findMasterAttributeConflict(database.db, shopId, {
           name: request.body.name,
@@ -115,6 +146,7 @@ export const masterAttributesRoutes: FastifyPluginAsync<{ database: DatabaseClie
         body: MasterAttributeUpdateSchema,
         response: {
           200: MasterAttributeDtoSchema,
+          400: ApiErrorResponseSchema,
           404: ApiErrorResponseSchema,
           409: ApiErrorResponseSchema,
         },
@@ -129,6 +161,31 @@ export const masterAttributesRoutes: FastifyPluginAsync<{ database: DatabaseClie
           .send(
             errorResponse('ATTRIBUTE_NOT_FOUND', 'Editable shop attribute not found', request.id),
           );
+      }
+      const nextSlug = request.body.slug ?? existing.slug;
+      const nextRule =
+        request.body.conditionalRule !== undefined
+          ? request.body.conditionalRule
+          : existing.conditionalRule;
+      if (nextRule) {
+        const existingAttrs = await listMasterAttributes(database.db, shopId, { limit: 100 });
+        const cycle = findConditionalRuleCycle([
+          ...existingAttrs.items
+            .filter((a) => a.id !== existing.id)
+            .map((a) => ({ slug: a.slug, conditionalRule: a.conditionalRule })),
+          { slug: nextSlug, conditionalRule: nextRule },
+        ]);
+        if (cycle) {
+          return reply
+            .status(400)
+            .send(
+              errorResponse(
+                'CONDITIONAL_CYCLE',
+                `Circular conditional rule detected involving "${cycle}"`,
+                request.id,
+              ),
+            );
+        }
       }
       if (
         (request.body.name || request.body.slug) &&

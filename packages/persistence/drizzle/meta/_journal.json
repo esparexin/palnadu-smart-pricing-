@@ -218,6 +218,13 @@
       "when": 1797880600000,
       "tag": "0030_cctv_and_multi_business_master_data",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1797966400000,
+      "tag": "0031_category_metadata_and_quotation_address",
+      "breakpoints": true
     }
   ]
 }

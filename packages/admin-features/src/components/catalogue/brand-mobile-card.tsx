@@ -31,6 +31,9 @@ export function BrandMobileCard({
             )}
           </div>
           <div className="break-all font-mono text-xs text-slate-500">{b.slug}</div>
+          {b.aliases && b.aliases.length > 0 && (
+            <div className="mt-0.5 text-xs text-slate-500">Aliases: {b.aliases.join(', ')}</div>
+          )}
         </div>
         {showLogo && (
           <BrandLogo

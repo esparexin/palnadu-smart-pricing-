@@ -29,10 +29,28 @@ async function createRow(db: DbExecutor, shopId: string, row: PlannedRow) {
     slug: data.slug!,
     brandId,
     categoryIds: categoryId ? [categoryId] : [],
+    productRole: data.productRole,
+    model: data.model,
+    mpn: data.mpn,
+    barcode: data.barcode,
+    gtin: data.gtin,
     description: data.description,
     status: data.status ?? 'draft',
     images: imagesFor(row),
-    ...(data.sku ? { variants: [{ sku: data.sku, ...prices(data) }] } : prices(data)),
+    ...(data.sku
+      ? {
+          variants: [
+            {
+              sku: data.sku,
+              model: data.model,
+              mpn: data.mpn,
+              barcode: data.barcode,
+              gtin: data.gtin,
+              ...prices(data),
+            },
+          ],
+        }
+      : prices(data)),
   });
   return product.id;
 }
@@ -43,7 +61,13 @@ async function applyRow(db: DbExecutor, shopId: string, row: PlannedRow) {
   const id = target.product.id;
   if (!changes.length) return id;
   if (target.variant) {
-    const updated = await updateVariant(db, shopId, id, target.variant.id, prices(data));
+    const updated = await updateVariant(db, shopId, id, target.variant.id, {
+      ...prices(data),
+      model: data.model,
+      mpn: data.mpn,
+      barcode: data.barcode,
+      gtin: data.gtin,
+    });
     if (!updated) throw new Error('Variant changed. Preview again.');
     return id;
   }
@@ -54,6 +78,11 @@ async function applyRow(db: DbExecutor, shopId: string, row: PlannedRow) {
   }
   await updateProduct(db, shopId, id, {
     name: data.name,
+    productRole: data.productRole,
+    model: data.model,
+    mpn: data.mpn,
+    barcode: data.barcode,
+    gtin: data.gtin,
     description: data.description,
     status: data.status,
     brandId: changes.includes('brandName')

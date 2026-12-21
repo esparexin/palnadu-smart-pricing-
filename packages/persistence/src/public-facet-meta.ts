@@ -23,6 +23,7 @@ export interface FacetAttributeMeta {
   unitSymbol: string | null;
   optionLabels: Map<string, string>;
   sortOrder: number;
+  isFilterable: boolean;
 }
 
 function collectSelectedBranchAndDescendants(
@@ -60,6 +61,7 @@ function upsertAttributeMeta(
     unitSymbol: meta.unitSymbol ?? existing?.unitSymbol ?? null,
     optionLabels,
     sortOrder: existing ? Math.min(existing.sortOrder, meta.sortOrder) : meta.sortOrder,
+    isFilterable: meta.isFilterable,
   });
 }
 
@@ -76,6 +78,7 @@ function seedBaseAttributeMeta(
       unitSymbol: a.unitId ? (unitMap.get(a.unitId) ?? null) : null,
       options: a.options,
       sortOrder: 500,
+      isFilterable: a.isFilterable,
     });
   }
   return { attrById, metaBySlug };
@@ -121,6 +124,7 @@ function applyFieldAndDirectMeta(params: {
       unitSymbol: unitId ? (params.unitMap.get(unitId) ?? null) : null,
       options: field.optionsOverride ?? attr.options,
       sortOrder: field.sortOrder,
+      isFilterable: attr.isFilterable,
     });
   }
   for (const ca of params.directAttrs) {
@@ -133,6 +137,7 @@ function applyFieldAndDirectMeta(params: {
       unitSymbol: attr.unitId ? (params.unitMap.get(attr.unitId) ?? null) : null,
       options: attr.options,
       sortOrder: ca.sortOrder,
+      isFilterable: attr.isFilterable,
     });
   }
   return scopedSlugs.size > 0 ? scopedSlugs : null;

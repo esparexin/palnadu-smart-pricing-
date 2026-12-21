@@ -63,6 +63,9 @@ function MasterDataFormModalContent(props: Omit<MasterDataFormModalProps, 'isOpe
     name: fields.name,
     symbolOrCode: fields.symbol,
     brandId: fields.brandId,
+    mpn: fields.mpn,
+    barcode: fields.barcode,
+    gtin: fields.gtin,
     attrDraft,
   });
 
@@ -87,6 +90,9 @@ function MasterDataFormModalContent(props: Omit<MasterDataFormModalProps, 'isOpe
         name: fields.name,
         symbolOrCode: fields.symbol,
         brandId: fields.brandId,
+        mpn: fields.mpn,
+        barcode: fields.barcode,
+        gtin: fields.gtin,
         defaultBrandId,
         defaultCategoryId,
         attrDraft,
@@ -122,10 +128,13 @@ function MasterDataFormModalContent(props: Omit<MasterDataFormModalProps, 'isOpe
       excludeAttributeId={item?.id}
       values={values}
       brandId={fields.brandId}
+      mpn={fields.mpn}
+      barcode={fields.barcode}
+      gtin={fields.gtin}
       brands={brands}
       onFieldChange={(key, val) => {
         setFields((p) => ({ ...p, [key]: val }));
-        if (key !== 'brandId') {
+        if (key === 'name' || key === 'symbol') {
           const vKey = key === 'name' ? 'name' : 'symbolOrCode';
           validation.onFieldChange(vKey, { ...values, [vKey]: val });
         }

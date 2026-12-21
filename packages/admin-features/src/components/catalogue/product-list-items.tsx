@@ -31,8 +31,14 @@ export function ProductMobileCard({
           </Link>
           <div className="mt-0.5 font-mono text-xs text-slate-500 break-words">
             {p.model ? `${p.model} · ` : ''}
+            {p.mpn ? `MPN ${p.mpn} · ` : ''}
             {p.slug}
           </div>
+          {p.specReviewRequired && (
+            <span className="mt-1 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
+              Spec Review
+            </span>
+          )}
         </div>
         <span
           className={`shrink-0 inline-flex items-center rounded-full px-2.5 py-0.5 font-medium text-xs capitalize ${statusBadgeClass(p.status)}`}
@@ -93,8 +99,24 @@ export function ProductTableRow({
           {p.name}
         </Link>
         <div className="font-mono text-xs text-ink-muted break-all">
-          {p.model ? `Model: ${p.model} | ` : ''}slug: {p.slug}
+          {p.model ? `Model: ${p.model} | ` : ''}
+          {p.mpn ? `MPN: ${p.mpn} | ` : ''}
+          slug: {p.slug}
         </div>
+        {(p.specReviewRequired || (p.productRole && p.productRole !== 'main_product')) && (
+          <div className="mt-1 flex flex-wrap gap-1">
+            {p.productRole && p.productRole !== 'main_product' && (
+              <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium capitalize text-slate-700">
+                {p.productRole.replaceAll('_', ' ')}
+              </span>
+            )}
+            {p.specReviewRequired && (
+              <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
+                Spec Review
+              </span>
+            )}
+          </div>
+        )}
       </td>
       <td className="px-6 py-4 text-xs text-slate-600">
         {brandName ? (

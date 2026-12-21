@@ -29,8 +29,14 @@ export function MasterDataModalBody(props: {
   excludeAttributeId?: string;
   values: MasterValues;
   brandId: string;
+  mpn: string;
+  barcode: string;
+  gtin: string;
   brands: BrandResponse[];
-  onFieldChange: (field: 'name' | 'symbol' | 'brandId', val: string) => void;
+  onFieldChange: (
+    field: 'name' | 'symbol' | 'brandId' | 'mpn' | 'barcode' | 'gtin',
+    val: string,
+  ) => void;
   onBlur: (field: 'name' | 'symbolOrCode') => void;
   getError: (field: 'name' | 'symbolOrCode') => string | null;
 }) {
@@ -75,11 +81,17 @@ export function MasterDataModalBody(props: {
             name={props.values.name}
             symbolOrCode={props.values.symbolOrCode}
             brandId={props.brandId}
+            mpn={props.mpn}
+            barcode={props.barcode}
+            gtin={props.gtin}
             brands={props.brands}
             saving={saving}
             onNameChange={(v) => props.onFieldChange('name', v)}
             onSymbolChange={(v) => props.onFieldChange('symbol', v)}
             onBrandChange={(v) => props.onFieldChange('brandId', v)}
+            onMpnChange={(v) => props.onFieldChange('mpn', v)}
+            onBarcodeChange={(v) => props.onFieldChange('barcode', v)}
+            onGtinChange={(v) => props.onFieldChange('gtin', v)}
             onBlur={props.onBlur}
             getError={props.getError}
           />

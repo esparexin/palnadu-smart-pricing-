@@ -72,6 +72,15 @@ export function initialAttributeDraft(item?: MasterDataCreatedEntity | null): At
     unitId: attr?.unitId ?? '',
     optionsCsv: attr ? formatAttributeOptionsCsv(attr.options) : '',
     conditionalRule: attr?.conditionalRule ?? null,
+    minValue: attr?.minValue !== undefined && attr?.minValue !== null ? String(attr.minValue) : '',
+    maxValue: attr?.maxValue !== undefined && attr?.maxValue !== null ? String(attr.maxValue) : '',
+    stepValue:
+      attr?.stepValue !== undefined && attr?.stepValue !== null ? String(attr.stepValue) : '',
+    validationRegex: attr?.validationRegex ?? '',
+    displayGroup: attr?.displayGroup ?? '',
+    isSearchable: attr?.isSearchable ?? true,
+    isFilterable: attr?.isFilterable ?? true,
+    isDisplayable: attr?.isDisplayable ?? true,
   };
 }
 
@@ -85,6 +94,9 @@ export function extractInitialMasterValues(
     name: item?.name ?? '',
     symbol: unitItem?.symbol ?? modelItem?.modelNumber ?? '',
     brandId: modelItem?.brandId ?? defaultBrandId ?? '',
+    mpn: modelItem?.mpn ?? '',
+    barcode: modelItem?.barcode ?? '',
+    gtin: modelItem?.gtin ?? '',
   };
 }
 
@@ -95,6 +107,9 @@ export function checkMasterDirty(params: {
   name: string;
   symbolOrCode: string;
   brandId: string;
+  mpn?: string;
+  barcode?: string;
+  gtin?: string;
   attrDraft: AttributeDraft;
 }): boolean {
   if (params.kind === 'attributes') {
@@ -104,7 +119,10 @@ export function checkMasterDirty(params: {
   return (
     params.name !== initial.name ||
     params.symbolOrCode !== initial.symbol ||
-    params.brandId !== initial.brandId
+    params.brandId !== initial.brandId ||
+    (params.mpn ?? '') !== initial.mpn ||
+    (params.barcode ?? '') !== initial.barcode ||
+    (params.gtin ?? '') !== initial.gtin
   );
 }
 
@@ -114,6 +132,9 @@ export async function saveMasterRecord(params: {
   name: string;
   symbolOrCode: string;
   brandId: string;
+  mpn?: string;
+  barcode?: string;
+  gtin?: string;
   defaultBrandId?: string;
   defaultCategoryId?: string;
   attrDraft: AttributeDraft;
@@ -134,6 +155,9 @@ export async function saveMasterRecord(params: {
       brandId: params.brandId || params.defaultBrandId || null,
       categoryId: modelItem?.categoryId ?? params.defaultCategoryId ?? null,
       modelNumber: params.symbolOrCode.trim() || null,
+      mpn: params.mpn?.trim() || null,
+      barcode: params.barcode?.trim() || null,
+      gtin: params.gtin?.trim() || null,
     };
     return params.item
       ? apiClient.masterData.updateModel(params.item.id, payload)

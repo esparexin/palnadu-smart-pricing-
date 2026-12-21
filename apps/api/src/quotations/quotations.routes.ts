@@ -5,6 +5,7 @@ import {
   CustomerEnquiryCreateSchema,
   CustomerEnquiryResponseSchema,
   PublicShopQuerySchema,
+  type CustomerAddress,
 } from '@palnadu/contracts';
 import {
   and,
@@ -45,7 +46,12 @@ async function attachEnquiryGuestSession(
   shop: ResolvedPublicShop,
   existingGuest: Awaited<ReturnType<typeof resolveGuestSession>>,
   createdId: string,
-  body: { customerName: string; customerEmail?: string | null; customerPhone?: string | null },
+  body: {
+    customerName: string;
+    customerEmail?: string | null;
+    customerPhone?: string | null;
+    customerAddress?: CustomerAddress | null;
+  },
 ) {
   if (existingGuest) {
     const expiry = computeGuestExpiry(config);

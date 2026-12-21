@@ -3,7 +3,15 @@ import { and, eq, inArray, or, sql } from 'drizzle-orm';
 import type { ProductImportUpdate } from '@palnadu/contracts';
 import type { DbExecutor } from './client.js';
 import { fetchExistingSkuMap } from './catalogue-import-export.js';
-import { brands, products, productImages, productVariants } from './schema.js';
+import { scopedReadFilter } from './master-data.helpers.js';
+import {
+  brands,
+  categories,
+  productCategories,
+  products,
+  productImages,
+  productVariants,
+} from './schema.js';
 
 export type Product = typeof products.$inferSelect;
 export type Variant = typeof productVariants.$inferSelect;
@@ -12,6 +20,7 @@ export interface Target {
   variants: Variant[];
   variant?: Variant;
   brandName?: string;
+  categoryNames: string[];
   fingerprint?: string;
   images: (typeof productImages.$inferSelect)[];
 }
@@ -58,12 +67,36 @@ export async function loadCatalogue(
       .where(inArray(productImages.productId, parentIds))
       .orderBy(productImages.id);
     const images = lock ? await imageQuery.for('update') : await imageQuery;
-    const brandRows = await db
-      .select()
-      .from(brands)
-      .where(
-        and(eq(brands.shopId, shopId), inArray(brands.id, values(parents.map((p) => p.brandId)))),
-      );
+    const brandIds = values(parents.map((p) => p.brandId));
+    const brandRows =
+      brandIds.length > 0
+        ? await db
+            .select()
+            .from(brands)
+            .where(
+              and(
+                scopedReadFilter(brands.shopId, brands.scope, shopId),
+                inArray(brands.id, brandIds),
+              ),
+            )
+        : [];
+    const catLinks = await db
+      .select({ productId: productCategories.productId, name: categories.name })
+      .from(productCategories)
+      .innerJoin(
+        categories,
+        and(
+          eq(productCategories.categoryId, categories.id),
+          scopedReadFilter(categories.shopId, categories.scope, shopId),
+        ),
+      )
+      .where(inArray(productCategories.productId, parentIds));
+    const catsByProduct = new Map<string, string[]>();
+    for (const link of catLinks) {
+      const list = catsByProduct.get(link.productId) ?? [];
+      list.push(link.name);
+      catsByProduct.set(link.productId, list);
+    }
     const names = new Map(brandRows.map((b) => [b.id, b.name]));
     for (const product of parents) {
       const target: Target = {
@@ -71,6 +104,7 @@ export async function loadCatalogue(
         variants: [],
         images: [],
         brandName: names.get(product.brandId ?? ''),
+        categoryNames: catsByProduct.get(product.id) ?? [],
       };
       byId.set(product.id, target);
       bySlug.set(product.slug.trim().toLowerCase(), target);

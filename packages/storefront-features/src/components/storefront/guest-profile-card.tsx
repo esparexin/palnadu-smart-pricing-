@@ -1,7 +1,13 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import type { GuestProfileDto } from '@palnadu/contracts';
+import {
+  addressToDraft,
+  formatCustomerAddress,
+  parseCustomerAddressDraft,
+  type CustomerAddressDraft,
+  type GuestProfileDto,
+} from '@palnadu/contracts';
 import { useNotification } from '@palnadu/ui/notification-context';
 import { useNavigationDrafts } from '../../context/navigation';
 import { useStorefront } from '../../provider';
@@ -15,7 +21,8 @@ export interface GuestProfileCardProps {
 }
 
 function resolveProfileValues(
-  edits: { name?: string; email?: string; phone?: string } | undefined,
+  edits:
+    { name?: string; email?: string; phone?: string; address?: CustomerAddressDraft } | undefined,
   profile: GuestProfileDto | null,
 ): GuestProfileValues {
   return {
@@ -39,10 +46,22 @@ export function GuestProfileCard({
   const [expanded, setExpanded] = useState(false);
 
   const values = resolveProfileValues(edits, profile);
-  const hasSavedProfile = Boolean(
-    profile?.customerName || profile?.customerEmail || profile?.customerPhone,
+  const addressDraft = edits?.address ?? addressToDraft(profile?.customerAddress);
+  const formattedAddress = formatCustomerAddress(
+    parseCustomerAddressDraft(addressDraft).address ?? profile?.customerAddress,
   );
-  const summary = [values.customerName, values.customerEmail, values.customerPhone]
+  const hasSavedProfile = Boolean(
+    profile?.customerName ||
+    profile?.customerEmail ||
+    profile?.customerPhone ||
+    profile?.customerAddress,
+  );
+  const summary = [
+    values.customerName,
+    values.customerEmail,
+    values.customerPhone,
+    formattedAddress ? formattedAddress.replace(/\n/g, ', ') : '',
+  ]
     .filter(Boolean)
     .join(' · ');
 
@@ -58,13 +77,20 @@ export function GuestProfileCard({
     setEdits(drafts.profile);
   }
 
+  function editAddress(next: CustomerAddressDraft) {
+    drafts.profile = { ...drafts.profile, address: next };
+    setEdits(drafts.profile);
+  }
+
   async function handleSave() {
     setSaving(true);
     try {
+      const parsedAddr = parseCustomerAddressDraft(addressDraft);
       const updated = await storefront.updateGuestProfile({
         customerName: values.customerName.trim() || null,
         customerEmail: values.customerEmail.trim() || null,
         customerPhone: values.customerPhone.trim() || null,
+        customerAddress: parsedAddr.address,
       });
       delete drafts.profile;
       setEdits(undefined);
@@ -110,6 +136,12 @@ export function GuestProfileCard({
                   <dd className="font-medium text-ink">{values.customerPhone}</dd>
                 </div>
               )}
+              {formattedAddress && (
+                <div className="flex flex-wrap gap-x-2">
+                  <dt className="text-ink-muted">Address:</dt>
+                  <dd className="whitespace-pre-line font-medium text-ink">{formattedAddress}</dd>
+                </div>
+              )}
             </dl>
           ) : (
             <p className="text-sm text-ink-muted">
@@ -129,7 +161,14 @@ export function GuestProfileCard({
 
       {expanded && (
         <div className="pb-4">
-          <GuestProfileForm values={values} saving={saving} onEdit={edit} onSave={handleSave} />
+          <GuestProfileForm
+            values={values}
+            address={addressDraft}
+            saving={saving}
+            onEdit={edit}
+            onAddressChange={editAddress}
+            onSave={handleSave}
+          />
         </div>
       )}
     </section>

@@ -64,6 +64,16 @@ export function ProductOverviewCard({
           action={{ label: 'Retry', onClick: () => void reloadMasters() }}
         />
       )}
+      {product.specReviewRequired && (
+        <InlineAlert
+          tone="warning"
+          message="Specification review requested: verify technical fields and confirm once accurate."
+          action={{
+            label: 'Confirm Specs Reviewed',
+            onClick: () => void s.handleConfirmSpecReview(),
+          }}
+        />
+      )}
       {s.error && <InlineAlert tone="error" message={s.error} onDismiss={() => s.setError(null)} />}
       {s.successMessage && (
         <InlineAlert
@@ -103,6 +113,14 @@ export function ProductOverviewCard({
           s.setModel(m);
           s.setModelId(mid);
         }}
+        productRole={s.productRole}
+        onProductRoleChange={s.setProductRole}
+        mpn={s.mpn}
+        onMpnChange={s.setMpn}
+        barcode={s.barcode}
+        onBarcodeChange={s.setBarcode}
+        gtin={s.gtin}
+        onGtinChange={s.setGtin}
         compatibleModelIds={s.compatibleModelIds}
         onCompatibleToggle={(id) =>
           s.setCompatibleModelIds((prev) =>

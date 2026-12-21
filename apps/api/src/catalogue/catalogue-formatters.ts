@@ -25,14 +25,20 @@ import type {
 export function formatCategory(
   c: NonNullable<Awaited<ReturnType<typeof findCategoryById>>>,
 ): CategoryResponse {
-  return CategoryResponseSchema.parse({
-    id: c.id,
-    name: c.name,
-    slug: c.slug,
-    parentId: c.parentId,
-    createdAt: c.createdAt.toISOString(),
-    updatedAt: c.updatedAt.toISOString(),
-  });
+  return CategoryResponseSchema.parse(
+    omitUndefined({
+      id: c.id,
+      name: c.name,
+      slug: c.slug,
+      parentId: c.parentId,
+      description: c.description ?? null,
+      imageUrl: c.imageUrl ?? null,
+      displayOrder: c.displayOrder,
+      status: c.status,
+      createdAt: c.createdAt.toISOString(),
+      updatedAt: c.updatedAt.toISOString(),
+    }),
+  );
 }
 
 export function formatAdminCategory(

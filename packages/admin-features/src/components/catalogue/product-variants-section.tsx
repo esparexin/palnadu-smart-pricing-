@@ -31,6 +31,12 @@ export function ProductVariantsSection({
     setSku,
     model,
     setModel,
+    mpn,
+    setMpn,
+    barcode,
+    setBarcode,
+    gtin,
+    setGtin,
     options,
     setOptions,
     isSubmitting,
@@ -75,6 +81,12 @@ export function ProductVariantsSection({
             onSkuChange={setSku}
             model={model}
             onModelChange={setModel}
+            mpn={mpn}
+            onMpnChange={setMpn}
+            barcode={barcode}
+            onBarcodeChange={setBarcode}
+            gtin={gtin}
+            onGtinChange={setGtin}
             options={options}
             onOptionsChange={setOptions}
             variantOptionFields={variantOptionFields}

@@ -1,5 +1,9 @@
 import React from 'react';
-import { formatCurrencyFromPaise, type AdminQuotationDetail } from '@palnadu/contracts';
+import {
+  formatCurrencyFromPaise,
+  formatCustomerAddress,
+  type AdminQuotationDetail,
+} from '@palnadu/contracts';
 
 const formatInr = (paise: number) => formatCurrencyFromPaise(paise, { maximumFractionDigits: 0 });
 
@@ -8,6 +12,7 @@ export interface QuotationOverviewCardProps {
 }
 
 export function QuotationOverviewCard({ quotation }: QuotationOverviewCardProps) {
+  const formattedAddress = formatCustomerAddress(quotation.customerAddress);
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
       <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
@@ -17,6 +22,12 @@ export function QuotationOverviewCard({ quotation }: QuotationOverviewCardProps)
           {quotation.customerEmail && <div>Email: {quotation.customerEmail}</div>}
           {quotation.customerPhone && <div>Phone: {quotation.customerPhone}</div>}
         </div>
+        {formattedAddress && (
+          <div className="space-y-0.5 border-t border-slate-100 pt-2 text-xs text-slate-600">
+            <div className="font-semibold text-slate-700">Quotation / Site Address</div>
+            <div className="whitespace-pre-line">{formattedAddress}</div>
+          </div>
+        )}
         {quotation.customerNotes && (
           <div className="mt-2 rounded bg-slate-50 p-2.5 text-xs text-slate-600 border border-slate-100 whitespace-pre-line">
             {quotation.customerNotes}

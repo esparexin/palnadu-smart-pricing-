@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import {
   PublicProductDto,
   PublicProductQuery,
@@ -6,9 +6,15 @@ import {
   PublicRecommendationListResponseSchema,
 } from '@palnadu/contracts';
 import type { DbExecutor } from './client.js';
-import { buildPublicCatalogueFilter } from './public-catalogue-filters.js';
+import { resolveEffectiveEnabledCategoryIds } from './category-hierarchy.js';
+import {
+  buildEnabledCategoriesFilter,
+  buildPublicCatalogueFilter,
+} from './public-catalogue-filters.js';
 import { hydratePublicProducts } from './public-catalogue-hydration.js';
-import { brands, categories, productCategories, productRelationships, products } from './schema.js';
+import { productRelationships, products } from './schema.js';
+
+export { listPublicBrands, listPublicCategories } from './public-catalogue-taxonomy.js';
 
 const publicProductColumns = {
   id: products.id,
@@ -31,16 +37,20 @@ export async function findPublicProductBySlug(
   slug: string,
 ): Promise<PublicProductDto | null> {
   const normalized = slug.trim().toLowerCase();
+  const enabledCategoryIds = await resolveEffectiveEnabledCategoryIds(db, shopId);
+  const enabledClause = buildEnabledCategoriesFilter(enabledCategoryIds);
+
+  const conditions: SQL[] = [
+    eq(products.shopId, shopId),
+    eq(sql`lower(btrim(${products.slug}))`, normalized),
+    eq(products.status, 'published'),
+  ];
+  if (enabledClause) conditions.push(enabledClause);
+
   const [product] = await db
     .select(publicProductColumns)
     .from(products)
-    .where(
-      and(
-        eq(products.shopId, shopId),
-        eq(sql`lower(btrim(${products.slug}))`, normalized),
-        eq(products.status, 'published'),
-      ),
-    )
+    .where(and(...conditions))
     .limit(1);
 
   if (!product) return null;
@@ -55,7 +65,8 @@ export async function listPublicProducts(
   query: PublicProductQuery,
 ): Promise<{ items: PublicProductDto[]; total: number }> {
   const { limit, offset, sort } = query;
-  const filter = buildPublicCatalogueFilter(shopId, query);
+  const enabledCategoryIds = await resolveEffectiveEnabledCategoryIds(db, shopId);
+  const filter = buildPublicCatalogueFilter(shopId, query, { enabledCategoryIds });
   const orderCols =
     sort === 'newest'
       ? [desc(products.createdAt), asc(products.name), asc(products.id)]
@@ -94,6 +105,9 @@ export async function listPublicRecommendations(
   const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
     productIdOrSlug,
   );
+  const enabledCategoryIds = await resolveEffectiveEnabledCategoryIds(db, shopId);
+  const enabledClause = buildEnabledCategoriesFilter(enabledCategoryIds);
+
   const [sourceProduct] = await db
     .select({ id: products.id })
     .from(products)
@@ -104,6 +118,7 @@ export async function listPublicRecommendations(
           ? eq(products.id, productIdOrSlug)
           : eq(sql`lower(btrim(${products.slug}))`, productIdOrSlug.trim().toLowerCase()),
         eq(products.status, 'published'),
+        ...(enabledClause ? [enabledClause] : []),
       ),
     )
     .limit(1);
@@ -124,6 +139,7 @@ export async function listPublicRecommendations(
         eq(productRelationships.confirmedByAdmin, true),
         eq(products.shopId, shopId),
         eq(products.status, 'published'),
+        ...(enabledClause ? [enabledClause] : []),
       ),
     )
     .orderBy(productRelationships.createdAt);
@@ -151,57 +167,4 @@ export async function listPublicRecommendations(
   }
 
   return PublicRecommendationListResponseSchema.parse(results);
-}
-
-export async function listPublicCategories(
-  db: DbExecutor,
-  shopId: string,
-  params?: { q?: string },
-): Promise<Array<typeof categories.$inferSelect>> {
-  const conditions = [
-    sql`(${categories.shopId} = ${shopId} OR ${categories.scope} = 'global')`,
-    sql`EXISTS (
-      SELECT 1 FROM ${productCategories} pc
-      INNER JOIN ${products} p ON pc.product_id = p.id
-      WHERE (pc.category_id = ${categories.id} OR pc.category_id IN (
-        SELECT sub.id FROM ${categories} sub WHERE sub.parent_id = ${categories.id} AND (sub.shop_id = ${shopId} OR sub.scope = 'global')
-      ))
-      AND p.shop_id = ${shopId}
-      AND p.status = 'published'
-    )`,
-  ];
-  if (params?.q) {
-    const term = `%${params.q.trim()}%`;
-    conditions.push(or(ilike(categories.name, term), ilike(categories.slug, term))!);
-  }
-  return db
-    .select()
-    .from(categories)
-    .where(and(...conditions))
-    .orderBy(categories.name);
-}
-
-export async function listPublicBrands(
-  db: DbExecutor,
-  shopId: string,
-  params?: { q?: string },
-): Promise<Array<typeof brands.$inferSelect>> {
-  const conditions = [
-    sql`(${brands.shopId} = ${shopId} OR ${brands.scope} = 'global')`,
-    sql`EXISTS (
-      SELECT 1 FROM ${products} p
-      WHERE p.brand_id = ${brands.id}
-      AND p.shop_id = ${shopId}
-      AND p.status = 'published'
-    )`,
-  ];
-  if (params?.q) {
-    const term = `%${params.q.trim()}%`;
-    conditions.push(or(ilike(brands.name, term), ilike(brands.slug, term))!);
-  }
-  return db
-    .select()
-    .from(brands)
-    .where(and(...conditions))
-    .orderBy(brands.name);
 }

@@ -1,5 +1,15 @@
 import { sql } from 'drizzle-orm';
-import { check, index, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import {
+  check,
+  index,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
+import type { CustomerAddress } from '@palnadu/contracts';
 import { DEFAULT_SHOP_ID, shops } from './shops.schema.js';
 
 const timestamps = {
@@ -19,6 +29,7 @@ export const guestSessions = pgTable(
     customerName: text('customer_name'),
     customerEmail: text('customer_email'),
     customerPhone: text('customer_phone'),
+    customerAddress: jsonb('customer_address').$type<CustomerAddress | null>(),
     verifiedEmail: text('verified_email'),
     emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),

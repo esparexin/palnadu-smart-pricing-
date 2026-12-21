@@ -37,9 +37,11 @@ export const APP_ROUTE_MATRIX = [
     dir: 'apps/storefront',
     routes: [
       '/s/palnadu-demo',
+      '/s/palnadu-demo?view=all',
       '/s/palnadu-demo/categories',
       '/s/palnadu-demo/products/demo-dome-camera',
       '/s/palnadu-demo/basket',
+      '/s/palnadu-demo/profile',
       '/s/palnadu-demo/quotations',
     ],
   },

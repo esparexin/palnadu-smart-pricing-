@@ -1,7 +1,11 @@
 import { useState, useRef, useEffect } from 'react';
+import {
+  addressToDraft,
+  type CustomerAddressDraft,
+  type GuestProfileDto,
+} from '@palnadu/contracts';
 import { useNavigationDrafts } from '../../context/navigation';
 import type { BasketItem } from '../../context/basket-context';
-import type { GuestProfileDto } from '@palnadu/contracts';
 
 function resolveInitialField(
   draft: string | undefined,
@@ -21,6 +25,9 @@ export function useBasketDraft(items: BasketItem[], initialProfile?: GuestProfil
   const [customerPhone, setCustomerPhone] = useState(() =>
     resolveInitialField(drafts.basket?.customerPhone, initialProfile?.customerPhone),
   );
+  const [customerAddress, setCustomerAddress] = useState<CustomerAddressDraft>(
+    () => drafts.basket?.customerAddress ?? addressToDraft(initialProfile?.customerAddress),
+  );
   const [customerNotes, setCustomerNotes] = useState(drafts.basket?.customerNotes ?? '');
   const [termsAccepted, setTermsAccepted] = useState(
     drafts.basket?.items === items && drafts.basket.termsAccepted,
@@ -34,6 +41,7 @@ export function useBasketDraft(items: BasketItem[], initialProfile?: GuestProfil
       customerName,
       customerEmail,
       customerPhone,
+      customerAddress,
       customerNotes,
       items,
       termsAccepted,
@@ -44,6 +52,7 @@ export function useBasketDraft(items: BasketItem[], initialProfile?: GuestProfil
     customerName,
     customerEmail,
     customerPhone,
+    customerAddress,
     customerNotes,
     items,
     marketingOptIn,
@@ -56,6 +65,9 @@ export function useBasketDraft(items: BasketItem[], initialProfile?: GuestProfil
     setCustomerName((prev) => prev || initialProfile.customerName || '');
     setCustomerEmail((prev) => prev || initialProfile.customerEmail || '');
     setCustomerPhone((prev) => prev || initialProfile.customerPhone || '');
+    if (initialProfile.customerAddress) {
+      setCustomerAddress(addressToDraft(initialProfile.customerAddress));
+    }
   }, [initialProfile]);
 
   return {
@@ -65,6 +77,8 @@ export function useBasketDraft(items: BasketItem[], initialProfile?: GuestProfil
     setCustomerEmail,
     customerPhone,
     setCustomerPhone,
+    customerAddress,
+    setCustomerAddress,
     customerNotes,
     setCustomerNotes,
     termsAccepted,

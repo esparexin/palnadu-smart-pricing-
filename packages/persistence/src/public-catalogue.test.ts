@@ -60,11 +60,14 @@ describe('Public Catalogue Persistence Queries', () => {
           const res = [mockBrand];
           return Object.assign(Promise.resolve(res), {
             orderBy: () => Promise.resolve([mockImage]),
-            limit: () => ({
-              offset: () => ({
-                orderBy: () => Promise.resolve([mockProduct]),
-              }),
-            }),
+            limit: (n?: number) => {
+              if (n === 1) return Promise.resolve([{ categoriesConfigured: false }]);
+              return {
+                offset: () => ({
+                  orderBy: () => Promise.resolve([mockProduct]),
+                }),
+              };
+            },
           });
         }),
         innerJoin: vi.fn().mockReturnValue({
@@ -75,6 +78,15 @@ describe('Public Catalogue Persistence Queries', () => {
 
       const flexibleDb = {
         select: vi.fn().mockImplementation((fields?: unknown) => {
+          if (fields && typeof fields === 'object' && 'categoriesConfigured' in fields) {
+            return {
+              from: () => ({
+                where: () => ({
+                  limit: () => Promise.resolve([{ categoriesConfigured: false }]),
+                }),
+              }),
+            };
+          }
           if (fields && typeof fields === 'object' && 'count' in fields) {
             return {
               from: () => ({
@@ -108,6 +120,15 @@ describe('Public Catalogue Persistence Queries', () => {
     it('returns empty result when no published products match', async () => {
       const mockDb = {
         select: vi.fn().mockImplementation((fields?: unknown) => {
+          if (fields && typeof fields === 'object' && 'categoriesConfigured' in fields) {
+            return {
+              from: () => ({
+                where: () => ({
+                  limit: () => Promise.resolve([{ categoriesConfigured: false }]),
+                }),
+              }),
+            };
+          }
           if (fields && typeof fields === 'object' && 'count' in fields) {
             return {
               from: () => ({
@@ -143,6 +164,15 @@ describe('Public Catalogue Persistence Queries', () => {
       const capturedWhere: SQL[] = [];
       const mockDb = {
         select: vi.fn().mockImplementation((fields?: unknown) => {
+          if (fields && typeof fields === 'object' && 'categoriesConfigured' in fields) {
+            return {
+              from: () => ({
+                where: () => ({
+                  limit: () => Promise.resolve([{ categoriesConfigured: false }]),
+                }),
+              }),
+            };
+          }
           if (fields && typeof fields === 'object' && 'count' in fields) {
             return { from: () => ({ where: () => Promise.resolve([{ count: 0 }]) }) };
           }
@@ -225,9 +255,15 @@ describe('Public Catalogue Persistence Queries', () => {
       ];
 
       const mockDb = {
-        select: () => ({
+        select: (fields?: Record<string, unknown>) => ({
           from: () => ({
             where: () => ({
+              limit: () =>
+                Promise.resolve(
+                  fields && 'categoriesConfigured' in fields
+                    ? [{ categoriesConfigured: false }]
+                    : [],
+                ),
               orderBy: () => Promise.resolve(mockCategories),
             }),
           }),
@@ -252,9 +288,15 @@ describe('Public Catalogue Persistence Queries', () => {
       ];
 
       const mockDb = {
-        select: () => ({
+        select: (fields?: Record<string, unknown>) => ({
           from: () => ({
             where: () => ({
+              limit: () =>
+                Promise.resolve(
+                  fields && 'categoriesConfigured' in fields
+                    ? [{ categoriesConfigured: false }]
+                    : [],
+                ),
               orderBy: () => Promise.resolve(mockBrands),
             }),
           }),
@@ -267,16 +309,16 @@ describe('Public Catalogue Persistence Queries', () => {
   });
 
   describe('Technical Attribute Spec Filters & Facets', () => {
-    it('builds parameterized JSONB spec filter SQL supporting scalar and array values', () => {
+    it('builds parameterized JSONB containment spec filter SQL supporting scalar, numeric, and array values', () => {
       const dialect = new PgDialect();
-      const cond = buildSpecValueMatchCondition('resolution', ['4mp', '2-4mp']);
+      const cond = buildSpecValueMatchCondition(DEFAULT_SHOP_ID, 'resolution', ['4mp', '2-4mp']);
       const query = dialect.sqlToQuery(cond);
-      expect(query.sql).toContain('jsonb_exists');
-      expect(query.sql).toContain('jsonb_array_elements_text');
+      expect(query.sql).toContain('@>');
+      expect(query.sql).toContain('jsonb_build_object');
+      expect(query.sql).toContain('jsonb_build_array');
       expect(query.params).toContain('resolution');
       expect(query.params).toContain('4mp');
       expect(query.params).toContain('2-4mp');
-      expect(query.params).toHaveLength(9);
     });
 
     it('derives disjunctive facet counts from matching products and excludes noisy singletons/deprecated keys', async () => {
@@ -302,12 +344,21 @@ describe('Public Catalogue Persistence Queries', () => {
       const mockDb = {
         select: vi.fn().mockImplementation((fields?: Record<string, unknown>) => ({
           from: () => ({
-            where: () => ({
-              orderBy: () => {
-                if (fields && 'specifications' in fields) return Promise.resolve(mockProducts);
-                return Promise.resolve([]);
-              },
-            }),
+            where: () => {
+              if (fields && 'options' in fields) return Promise.resolve([]);
+              return {
+                limit: () =>
+                  Promise.resolve(
+                    fields && 'categoriesConfigured' in fields
+                      ? [{ categoriesConfigured: false }]
+                      : [],
+                  ),
+                orderBy: () => {
+                  if (fields && 'specifications' in fields) return Promise.resolve(mockProducts);
+                  return Promise.resolve([]);
+                },
+              };
+            },
           }),
         })),
       } as unknown as DbExecutor;
@@ -331,17 +382,22 @@ describe('Public Catalogue Persistence Queries', () => {
     it('passes deterministic sort column sets including unique id tie-breaker to orderBy', async () => {
       const capturedOrderArgs: unknown[][] = [];
       const mockDb = {
-        select: vi.fn().mockImplementation(() => ({
+        select: vi.fn().mockImplementation((fields?: Record<string, unknown>) => ({
           from: () => ({
             where: () => ({
-              limit: () => ({
-                offset: () => ({
-                  orderBy: (...args: unknown[]) => {
-                    capturedOrderArgs.push(args);
-                    return Promise.resolve([]);
-                  },
-                }),
-              }),
+              limit: () => {
+                if (fields && 'categoriesConfigured' in fields) {
+                  return Promise.resolve([{ categoriesConfigured: false }]);
+                }
+                return {
+                  offset: () => ({
+                    orderBy: (...args: unknown[]) => {
+                      capturedOrderArgs.push(args);
+                      return Promise.resolve([]);
+                    },
+                  }),
+                };
+              },
             }),
           }),
         })),

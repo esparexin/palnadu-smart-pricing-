@@ -16,15 +16,17 @@ import { useCategoryAttributesState } from './use-category-attributes';
 export function CategoryAttributesModal({
   category,
   categories = [],
+  isSuperAdmin = false,
   onClose,
 }: {
   category: CategoryResponse | null;
   categories?: CategoryResponse[];
+  isSuperAdmin?: boolean;
   onClose: () => void;
 }) {
   const [search, setSearch] = useState('');
   const [addingNew, setAddingNew] = useState(false);
-  const state = useCategoryAttributesState(category, categories, onClose);
+  const state = useCategoryAttributesState(category, categories, onClose, isSuperAdmin);
 
   useEffect(() => {
     if (!category) return;

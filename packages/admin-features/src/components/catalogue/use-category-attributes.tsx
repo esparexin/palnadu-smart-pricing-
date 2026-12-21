@@ -21,6 +21,7 @@ export function useCategoryAttributesState(
   category: CategoryResponse | null,
   categories: CategoryResponse[],
   onClose: () => void,
+  isSuperAdmin = false,
 ) {
   const { notify } = useNotification();
   const [attributes, setAttributes] = useState<MasterAttributeDto[]>([]);
@@ -88,7 +89,11 @@ export function useCategoryAttributesState(
           isRequired: Boolean(mapped.get(a.id)?.isRequired),
           sortOrder: idx,
         }));
-      await apiClient.masterData.setCategoryAttributes(category.id, items);
+      if (isSuperAdmin && category.scope === 'global') {
+        await apiClient.masterData.setGlobalCategoryAttributes(category.id, items);
+      } else {
+        await apiClient.masterData.setCategoryAttributes(category.id, items);
+      }
       notify({ type: 'success', message: `Saved fields for ${category.name}.` });
       onClose();
     } catch (err: unknown) {

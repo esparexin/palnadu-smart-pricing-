@@ -50,6 +50,7 @@ export function serializeQuotationRevision(
     discountTotalPaise: rev.discountTotalPaise,
     grandTotalPaise: rev.grandTotalPaise,
     itemsSnapshot: rev.itemsSnapshot as QuotationLineItemDto[],
+    customerAddressSnapshot: rev.customerAddressSnapshot ?? null,
     createdAt: rev.createdAt.toISOString(),
   };
 }
@@ -71,6 +72,7 @@ export async function recordQuotationRevision(
       grandTotalPaise: quotation.grandTotalPaise,
       itemsSnapshot: itemRows.map(serializeQuotationItem),
       companySnapshot: quotation.companySnapshot ?? null,
+      customerAddressSnapshot: quotation.customerAddress ?? null,
     })
     .onConflictDoNothing();
 }

@@ -1,16 +1,24 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import type { GuestProfileDto } from '@palnadu/contracts';
+import {
+  parseCustomerAddressDraft,
+  type CustomerAddress,
+  type CustomerAddressDraft,
+  type GuestProfileDto,
+} from '@palnadu/contracts';
 import { InlineAlert } from '@palnadu/ui/inline-alert';
 import { useFormValidation } from '@palnadu/ui/use-form-validation';
 import type { BasketItem } from '../../context/basket-context';
 import { calculateBasketItemCount } from '../../context/basket-helpers';
+import { BasketAddressSection } from './basket-address-section';
 import { BasketContactFields } from './basket-contact-fields';
 import {
   BASKET_FIELD_IDS,
   BASKET_VALIDATORS,
   BasketConsentFields,
+  BasketContactSectionHeader,
+  BasketOrderSummary,
   type BasketValues,
 } from './basket-submission-fields';
 import { useBasketDraft } from './use-basket-draft';
@@ -22,6 +30,7 @@ export interface BasketSubmissionFormProps {
     customerName: string;
     customerEmail?: string;
     customerPhone?: string;
+    customerAddress?: CustomerAddress | null;
     customerNotes?: string;
   }) => Promise<void>;
   onBack?: () => void;
@@ -44,6 +53,8 @@ export function BasketSubmissionForm({
     setCustomerEmail,
     customerPhone,
     setCustomerPhone,
+    customerAddress,
+    setCustomerAddress,
     customerNotes,
     setCustomerNotes,
     termsAccepted,
@@ -53,6 +64,10 @@ export function BasketSubmissionForm({
   } = useBasketDraft(items, initialProfile);
 
   const [editingContact, setEditingContact] = useState(() => !customerName.trim());
+  const [addressErrors, setAddressErrors] = useState<
+    Partial<Record<keyof CustomerAddressDraft, string>>
+  >({});
+  const [addressForceOpen, setAddressForceOpen] = useState(false);
 
   useEffect(() => {
     if (customerName.trim() && initialProfile?.customerName) {
@@ -90,7 +105,11 @@ export function BasketSubmissionForm({
       BASKET_VALIDATORS.customerPhone(values),
     );
     if (contactInvalid) setEditingContact(true);
-    if (!validation.validateForm(values)) return;
+    const parsedAddr = parseCustomerAddressDraft(customerAddress);
+    setAddressErrors(parsedAddr.fieldErrors);
+    const hasAddressError = Object.keys(parsedAddr.fieldErrors).length > 0;
+    if (hasAddressError) setAddressForceOpen(true);
+    if (!validation.validateForm(values) || hasAddressError) return;
 
     const name = customerName.trim();
     const email = customerEmail.trim();
@@ -103,6 +122,7 @@ export function BasketSubmissionForm({
       customerName: name,
       customerEmail: email || undefined,
       customerPhone: phone || undefined,
+      customerAddress: parsedAddr.address,
       customerNotes: fullNotes,
     });
   };
@@ -136,60 +156,17 @@ export function BasketSubmissionForm({
         </span>
       </div>
 
-      <details className="border-b border-line pb-3 text-xs">
-        <summary className="flex min-h-[36px] cursor-pointer items-center justify-between font-semibold text-ink select-none">
-          <span>
-            Order summary ({totalQty} {totalQty === 1 ? 'item' : 'items'}, {items.length}{' '}
-            {items.length === 1 ? 'line' : 'lines'})
-          </span>
-          <span className="text-accent">Review</span>
-        </summary>
-        <ul className="mt-2 divide-y divide-line border-t border-line">
-          {items.map((item) => (
-            <li
-              key={`${item.productId}-${item.variantId ?? 'base'}`}
-              className="flex items-baseline justify-between gap-3 py-1.5"
-            >
-              <span className="min-w-0 truncate text-ink">{item.productName}</span>
-              <span className="sq-tabular shrink-0 font-medium text-ink-muted">
-                {item.quantity} {item.unit}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </details>
+      <BasketOrderSummary items={items} totalQty={totalQty} />
 
       {error && <InlineAlert tone="error" message={error} />}
 
-      {!editingContact && hasSavedSummary ? (
-        <div className="flex items-center justify-between gap-3 border-b border-line pb-3">
-          <div className="min-w-0">
-            <h2 className="text-xs font-semibold text-ink sm:text-sm">Contact Details</h2>
-            <p className="mt-0.5 truncate text-xs text-ink-muted sm:text-sm">{contactSummary}</p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setEditingContact(true)}
-            aria-expanded={false}
-            className="sq-press touch-target shrink-0 rounded-lg border border-line bg-surface-card px-3 text-xs font-semibold text-ink hover:border-accent hover:text-accent"
-          >
-            Edit
-          </button>
-        </div>
-      ) : (
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold text-ink sm:text-base">Contact Details</h2>
-          {hasSavedSummary && (
-            <button
-              type="button"
-              onClick={() => setEditingContact(false)}
-              className="inline-flex min-h-[36px] items-center text-xs font-semibold text-accent hover:underline"
-            >
-              Done
-            </button>
-          )}
-        </div>
-      )}
+      <BasketContactSectionHeader
+        editingContact={editingContact}
+        hasSavedSummary={hasSavedSummary}
+        contactSummary={contactSummary}
+        onEdit={() => setEditingContact(true)}
+        onDone={() => setEditingContact(false)}
+      />
 
       <BasketContactFields
         values={values}
@@ -202,6 +179,19 @@ export function BasketSubmissionForm({
         onEmailChange={setCustomerEmail}
         onPhoneChange={setCustomerPhone}
         onNotesChange={setCustomerNotes}
+      />
+
+      <BasketAddressSection
+        value={customerAddress}
+        errors={addressErrors}
+        disabled={isSubmitting}
+        forceOpen={addressForceOpen}
+        onChange={(next) => {
+          setCustomerAddress(next);
+          if (Object.keys(addressErrors).length > 0) {
+            setAddressErrors(parseCustomerAddressDraft(next).fieldErrors);
+          }
+        }}
       />
 
       <BasketConsentFields

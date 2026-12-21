@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { ResolvedProductFieldDto } from './form-templates.js';
 import { getCategoryAncestorChain, mergeResolvedFieldLists } from './form-template-resolution.js';
+import { isSafeValidationRegex } from './master-data.js';
 import {
   applyFieldDefaultValues,
   cleanSpecificationsForSave,
+  findConditionalRuleCycle,
+  isAlignedToStep,
   isConditionalRuleSatisfied,
   validateSpecificationsAgainstFields,
 } from './form-template-validation.js';
@@ -283,5 +286,41 @@ describe('form-template-validation SSOT', () => {
         { enforceRequired: false },
       ),
     ).toContain('required format');
+  });
+
+  it('rejects ReDoS regexes, validates numeric steps, and detects conditional dependency cycles', () => {
+    expect(isSafeValidationRegex('^[A-Z0-9-]+$')).toBe(true);
+    expect(isSafeValidationRegex('(a+)+$')).toBe(false);
+    expect(isSafeValidationRegex('(a|aa)+$')).toBe(false);
+    expect(isSafeValidationRegex('[unclosed')).toBe(false);
+
+    expect(isAlignedToStep(4.5, 0.5, 1)).toBe(true);
+    expect(isAlignedToStep(4.3, 0.5, 1)).toBe(false);
+
+    const cycle = findConditionalRuleCycle([
+      {
+        slug: 'a',
+        conditionalRule: { dependsOnAttributeSlug: 'b', operator: 'eq', value: 'yes' },
+      },
+      {
+        slug: 'b',
+        conditionalRule: { dependsOnAttributeSlug: 'a', operator: 'eq', value: 'yes' },
+      },
+    ]);
+    expect(cycle).not.toBeNull();
+
+    expect(
+      findConditionalRuleCycle([
+        {
+          slug: 'wifi-band',
+          conditionalRule: {
+            dependsOnAttributeSlug: 'camera-connectivity',
+            operator: 'eq',
+            value: 'wi-fi',
+          },
+        },
+        { slug: 'camera-connectivity', conditionalRule: null },
+      ]),
+    ).toBeNull();
   });
 });

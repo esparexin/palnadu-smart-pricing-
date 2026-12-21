@@ -68,7 +68,7 @@ describe('WorkflowDialog and compact catalogue modals', () => {
     const categoryHtml = renderToStaticMarkup(
       <CategoryModal isOpen categories={[]} onClose={vi.fn()} onSuccess={vi.fn()} save={vi.fn()} />,
     );
-    expect(categoryHtml).toContain('max-w-md');
+    expect(categoryHtml).toContain('max-w-xl');
     expect(categoryHtml).toContain('Cancel');
     expect(categoryHtml).toContain('Create Category');
     expect(categoryHtml).not.toContain('id="cat-slug"');
@@ -147,6 +147,14 @@ describe('WorkflowDialog and compact catalogue modals', () => {
         { value: '2-8mm', label: '2.8mm' },
         { value: '3-6mm', label: '3.6mm' },
       ],
+      minValue: null,
+      maxValue: null,
+      stepValue: null,
+      validationRegex: null,
+      displayGroup: null,
+      isSearchable: true,
+      isFilterable: true,
+      isDisplayable: true,
     });
   });
 
@@ -196,7 +204,7 @@ describe('WorkflowDialog and compact catalogue modals', () => {
         onModelChange={vi.fn()}
         options={{}}
         onOptionsChange={vi.fn()}
-        variantOptionFields={[SAMPLE_ATTR]}
+        variantOptionFields={[{ ...SAMPLE_ATTR, attributeId: SAMPLE_ATTR.id }]}
       />,
     );
     expect(variantHtml).toContain('xl:grid-cols-4');

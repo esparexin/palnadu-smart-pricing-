@@ -1,5 +1,5 @@
 import { and, eq, gt } from 'drizzle-orm';
-import type { GuestProfileDto, GuestProfileUpdate } from '@palnadu/contracts';
+import type { CustomerAddress, GuestProfileDto, GuestProfileUpdate } from '@palnadu/contracts';
 import type { DbExecutor } from './client.js';
 import { generateSessionToken, hashSessionToken } from './crypto.js';
 import { guestSessions } from './schema.js';
@@ -17,6 +17,7 @@ export function toGuestProfileDto(session: GuestSessionRecord): GuestProfileDto 
     customerName: session.customerName ?? null,
     customerEmail: normalizeGuestEmail(session.customerEmail),
     customerPhone: session.customerPhone ?? null,
+    customerAddress: session.customerAddress ?? null,
     expiresAt: session.expiresAt.toISOString(),
   };
 }
@@ -29,6 +30,7 @@ export async function createGuestSession(
     customerName?: string | null;
     customerEmail?: string | null;
     customerPhone?: string | null;
+    customerAddress?: CustomerAddress | null;
   },
 ): Promise<{ session: GuestSessionRecord; sessionToken: string }> {
   const sessionToken = generateSessionToken();
@@ -41,6 +43,7 @@ export async function createGuestSession(
       customerName: input.customerName?.trim() || null,
       customerEmail: normalizedEmail,
       customerPhone: input.customerPhone?.trim() || null,
+      customerAddress: input.customerAddress ?? null,
       expiresAt: input.expiresAt,
     })
     .returning();
@@ -100,6 +103,8 @@ export async function updateGuestProfile(
     updates.customerEmail !== undefined
       ? normalizeGuestEmail(updates.customerEmail)
       : normalizeGuestEmail(session.customerEmail);
+  const nextAddress =
+    updates.customerAddress !== undefined ? updates.customerAddress : session.customerAddress;
 
   const [updated] = await db
     .update(guestSessions)
@@ -107,6 +112,7 @@ export async function updateGuestProfile(
       customerName: nextName,
       customerEmail: nextEmail,
       customerPhone: nextPhone,
+      customerAddress: nextAddress,
       updatedAt: new Date(),
     })
     .where(eq(guestSessions.id, session.id))
@@ -122,6 +128,7 @@ export async function syncGuestSessionFromEnquiry(
     customerName: string;
     customerEmail?: string | null;
     customerPhone?: string | null;
+    customerAddress?: CustomerAddress | null;
   },
   expiresAt: Date,
 ): Promise<GuestSessionRecord> {
@@ -132,6 +139,8 @@ export async function syncGuestSessionFromEnquiry(
       customerName: input.customerName.trim() || session.customerName,
       customerEmail: submittedEmail ?? session.customerEmail,
       customerPhone: input.customerPhone?.trim() || session.customerPhone,
+      customerAddress:
+        input.customerAddress !== undefined ? input.customerAddress : session.customerAddress,
       expiresAt,
       updatedAt: new Date(),
     })

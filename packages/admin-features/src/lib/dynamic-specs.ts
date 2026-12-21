@@ -13,6 +13,7 @@ import {
   type AdminProductDetailResponse,
   type CategoryAttributeDto,
   type PricingDiscountType,
+  type ProductRole,
   type ProductStatus,
   type ProductVariantInput,
   type ResolvedProductFieldDto,
@@ -38,8 +39,12 @@ export interface ProductFormDraft {
   name: string;
   slug: string;
   isManualSlug: boolean;
+  productRole: ProductRole;
   model: string;
   modelId: string;
+  mpn: string;
+  barcode: string;
+  gtin: string;
   unit: string;
   unitId: string;
   brandId: string;
@@ -58,8 +63,12 @@ export function buildDuplicateDraft(product: AdminProductDetailResponse): Produc
     name: copyName,
     slug: slugify(`${product.slug}-copy`).slice(0, 120),
     isManualSlug: false,
+    productRole: product.productRole ?? 'main_product',
     model: product.model ?? '',
     modelId: product.modelId ?? '',
+    mpn: '',
+    barcode: '',
+    gtin: '',
     unit: product.unit,
     unitId: product.unitId ?? '',
     brandId: product.brandId ?? '',

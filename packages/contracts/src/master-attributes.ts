@@ -9,22 +9,63 @@ export const MasterAttributeValueTypeSchema = z.enum([
   'multi_select',
 ]);
 
-const SafeValidationRegexSchema = z
-  .string()
-  .trim()
-  .min(1)
-  .max(200)
-  .refine(
-    (pattern) => {
-      try {
-        new RegExp(pattern);
+interface GroupState {
+  hasQuantifier: boolean;
+  hasAlternation: boolean;
+}
+
+function isRepeatingQuantifier(ch: string | undefined): boolean {
+  return ch === '+' || ch === '*' || ch === '{';
+}
+
+function hasUnsafeQuantifiedGroup(trimmed: string): boolean {
+  let state: GroupState = { hasQuantifier: false, hasAlternation: false };
+  const stack: GroupState[] = [];
+  for (let i = 0; i < trimmed.length; i += 1) {
+    const ch = trimmed[i];
+    if (ch === '\\') {
+      i += 1;
+      continue;
+    }
+    if (ch === '(') {
+      stack.push(state);
+      state = { hasQuantifier: false, hasAlternation: false };
+    } else if (ch === ')') {
+      const inner = state;
+      state = stack.pop() ?? { hasQuantifier: false, hasAlternation: false };
+      if ((inner.hasQuantifier || inner.hasAlternation) && isRepeatingQuantifier(trimmed[i + 1])) {
         return true;
-      } catch {
-        return false;
       }
-    },
-    { message: 'validationRegex must be a valid regular expression' },
-  );
+    } else if (ch === '|') {
+      state.hasAlternation = true;
+    } else if (isRepeatingQuantifier(ch)) {
+      if ((ch === '+' || ch === '*') && isRepeatingQuantifier(trimmed[i + 1])) return true;
+      state.hasQuantifier = true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Rejects syntactically invalid patterns, backreferences, lookarounds, quantified alternations,
+ * and nested quantifiers that can trigger catastrophic backtracking (ReDoS).
+ */
+export function isSafeValidationRegex(pattern: string): boolean {
+  const trimmed = pattern.trim();
+  if (!trimmed || trimmed.length > 200) return false;
+  if (/\\[1-9]/.test(trimmed) || /\(\?[<=!]/.test(trimmed)) return false;
+  if (hasUnsafeQuantifiedGroup(trimmed)) return false;
+  try {
+    new RegExp(trimmed);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const SafeValidationRegexSchema = z.string().trim().min(1).max(200).refine(isSafeValidationRegex, {
+  message: 'validationRegex must be a valid, ReDoS-safe regular expression',
+});
 
 export const MasterAttributeOptionSchema = z
   .object({

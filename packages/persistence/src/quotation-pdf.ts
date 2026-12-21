@@ -1,4 +1,5 @@
 import {
+  formatCustomerAddress,
   formatPaiseDecimal,
   SMARTQUOTE_BRAND,
   type AdminQuotationDetail,
@@ -35,6 +36,10 @@ function buildQuotationPdfLines(q: AdminQuotationDetail): string[] {
   const divider = '------------------------------------------------------------------------';
   const revLabel = q.revisionNumber > 0 ? `   Rev: #${q.revisionNumber}` : '';
   const hasAwaited = q.items.some((i) => i.pricingStatus === 'price_awaited');
+  const addressLines = formatCustomerAddress(q.customerAddress)
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
   const lines: string[] = [
     ...buildCompanyLines(company),
     divider,
@@ -46,6 +51,9 @@ function buildQuotationPdfLines(q: AdminQuotationDetail): string[] {
     `Customer: ${q.customerName}`,
     ...(q.customerEmail ? [`Email: ${q.customerEmail}`] : []),
     ...(q.customerPhone ? [`Phone: ${q.customerPhone}`] : []),
+    ...(addressLines.length > 0
+      ? [`Quotation / Site Address: ${addressLines[0]}`, ...addressLines.slice(1)]
+      : []),
     divider,
     'Items:',
   ];

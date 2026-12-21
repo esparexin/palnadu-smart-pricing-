@@ -1,7 +1,7 @@
 'use client';
 import React, { createContext, useContext, useState } from 'react';
 
-import type { PublicProductSort } from '@palnadu/contracts';
+import type { CustomerAddressDraft, PublicProductSort } from '@palnadu/contracts';
 import type { BasketItem } from './basket-helpers';
 interface Drafts {
   catalogue?: {
@@ -23,9 +23,15 @@ interface Drafts {
     customerName: string;
     customerEmail: string;
     customerPhone: string;
+    customerAddress: CustomerAddressDraft;
     customerNotes: string;
   };
-  profile?: { name?: string; email?: string; phone?: string };
+  profile?: {
+    name?: string;
+    email?: string;
+    phone?: string;
+    address?: CustomerAddressDraft;
+  };
 }
 
 const NavigationContext = createContext<Drafts | null>(null);

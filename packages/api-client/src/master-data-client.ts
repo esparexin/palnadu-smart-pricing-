@@ -1,6 +1,7 @@
 import type {
   AdminBrandCreate,
   AdminCategoryCreate,
+  AdminCategoryUpdate,
   BrandResponse,
   CategoryAttributeDto,
   CategoryResponse,
@@ -190,6 +191,29 @@ export class MasterDataClient {
       method: 'POST',
       body: JSON.stringify(data),
     });
+  }
+
+  public updateGlobalCategory(id: string, data: AdminCategoryUpdate) {
+    return this.api.request<CategoryResponse>(`/api/v1/admin/super-master-data/categories/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    });
+  }
+
+  public deleteGlobalCategory(id: string) {
+    return this.api.request<{ success: true }>(`/api/v1/admin/super-master-data/categories/${id}`, {
+      method: 'DELETE',
+    });
+  }
+
+  public setGlobalCategoryAttributes(
+    categoryId: string,
+    items: Array<{ attributeId: string; isRequired?: boolean; sortOrder?: number }>,
+  ) {
+    return this.api.request<{ items: CategoryAttributeDto[] }>(
+      `/api/v1/admin/super-master-data/categories/${categoryId}/attributes`,
+      { method: 'PUT', body: JSON.stringify({ items }) },
+    );
   }
 
   public createGlobalUnit(data: MasterUnitCreate) {

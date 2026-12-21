@@ -23,6 +23,7 @@ import { errorResponse, requireAdminAuth, requireAdminPermission } from '../auth
 import { formatBrand, formatCategory } from '../catalogue/catalogue.helpers.js';
 import { formatMasterUnit } from './master-data.helpers.js';
 import { superMasterDataCatalogCreateRoutes } from './super-master-data-catalog-create.routes.js';
+import { superMasterDataMutationsRoutes } from './super-master-data-mutations.routes.js';
 
 export const superMasterDataCreateRoutes: FastifyPluginAsync<{
   database: DatabaseClient;
@@ -124,4 +125,5 @@ export const superMasterDataCreateRoutes: FastifyPluginAsync<{
   );
 
   await rawApp.register(superMasterDataCatalogCreateRoutes, { database });
+  await rawApp.register(superMasterDataMutationsRoutes, { database });
 };

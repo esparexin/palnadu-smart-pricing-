@@ -1,4 +1,5 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import type { CustomerAddress } from '@palnadu/contracts';
 import type { ServerConfig } from '@palnadu/server-config';
 import {
   createGuestSession,
@@ -84,6 +85,7 @@ export async function getOrCreateGuestSession(
     customerName?: string | null;
     customerEmail?: string | null;
     customerPhone?: string | null;
+    customerAddress?: CustomerAddress | null;
   },
 ): Promise<GuestSessionRecord> {
   const expiresAt = computeGuestExpiry(config);
@@ -99,6 +101,7 @@ export async function getOrCreateGuestSession(
     customerName: initialProfile?.customerName ?? null,
     customerEmail: initialProfile?.customerEmail ?? null,
     customerPhone: initialProfile?.customerPhone ?? null,
+    customerAddress: initialProfile?.customerAddress ?? null,
   });
   setGuestSessionCookie(reply, shop, created.sessionToken, config, expiresAt);
   return created.session;

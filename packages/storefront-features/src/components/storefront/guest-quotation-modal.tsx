@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import type { GuestQuotationDetail } from '@palnadu/contracts';
+import { formatCustomerAddress, type GuestQuotationDetail } from '@palnadu/contracts';
 import { shareOrDownloadPdf, type PdfShareOutcome } from '@palnadu/ui/pdf-share';
 import { QuotationDocument, QuotationDocumentActions } from '@palnadu/ui/quotation-document';
 import { WorkflowDialog } from '@palnadu/ui/workflow-dialog';
@@ -212,7 +212,19 @@ export function GuestQuotationModal({
             onShareResult={onShareResult}
           />
         ) : (
-          <GuestRequestedItemsList items={quotation.requestedItems} />
+          <div className="space-y-3">
+            <div className="rounded-lg border border-line bg-surface-card p-3 text-xs">
+              <div className="font-semibold text-ink">Customer: {quotation.customerName}</div>
+              {formatCustomerAddress(quotation.customerAddress) && (
+                <div className="mt-1 whitespace-pre-line text-ink-muted">
+                  <span className="font-medium text-ink">Site / Quotation Address:</span>
+                  {'\n'}
+                  {formatCustomerAddress(quotation.customerAddress)}
+                </div>
+              )}
+            </div>
+            <GuestRequestedItemsList items={quotation.requestedItems} />
+          </div>
         )}
       </div>
     </WorkflowDialog>

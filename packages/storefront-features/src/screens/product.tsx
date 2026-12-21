@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import type { PublicProductDto } from '@palnadu/contracts';
+import type { ProductRole, PublicProductDto } from '@palnadu/contracts';
 import { DetailSkeleton } from '@palnadu/ui/skeleton';
 import { ErrorState } from '@palnadu/ui/error-state';
 import { useStorefront } from '../provider';
@@ -18,6 +18,12 @@ import { ProductActionBar } from '../components/storefront/product-action-bar';
 import { PricingDisclosure } from '../components/storefront/pricing-disclosure';
 
 const DESCRIPTION_PREVIEW_CHARS = 220;
+const PRODUCT_ROLE_LABELS: Partial<Record<ProductRole, string>> = {
+  accessory: 'Accessory',
+  component: 'Component',
+  spare_part: 'Spare Part',
+  consumable: 'Consumable',
+};
 
 function ExpandableDescription({ text }: { text: string }) {
   const [expanded, setExpanded] = useState(false);
@@ -97,6 +103,11 @@ function ProductDetailContent({
           )}
 
           <div>
+            {product.productRole && PRODUCT_ROLE_LABELS[product.productRole] && (
+              <span className="mb-1 inline-flex items-center rounded-full border border-line bg-surface-card px-2 py-0.5 text-[11px] font-semibold text-ink-muted">
+                {PRODUCT_ROLE_LABELS[product.productRole]}
+              </span>
+            )}
             <h1 className="break-words text-lg font-bold tracking-tight text-ink sm:text-2xl">
               {product.name}
             </h1>
@@ -105,6 +116,7 @@ function ProductDetailContent({
                 product.model && !product.name.includes(product.model)
                   ? `Model: ${product.model}`
                   : null,
+                product.mpn ? `MPN: ${product.mpn}` : null,
                 `Unit: ${product.unit}`,
                 product.variants.length > 0 ? `${product.variants.length} options` : null,
               ]

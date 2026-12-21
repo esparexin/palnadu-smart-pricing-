@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CustomerAddressSchema } from './customer-address.js';
 import { PricingDiscountTypeSchema } from './pricing.js';
 import { CompanyProfileSchema } from './company-settings.js';
 import {
@@ -56,6 +57,7 @@ export const CustomerEnquiryCreateSchema = z
     customerName: z.string().trim().min(1).max(100),
     customerEmail: z.string().trim().email().nullable().optional(),
     customerPhone: z.string().trim().min(10).max(20).nullable().optional(),
+    customerAddress: CustomerAddressSchema.nullable().optional(),
     customerNotes: z.string().trim().max(1000).nullable().optional(),
     items: z.array(CustomerEnquiryItemSchema).min(1).max(100),
     idempotencyKey: z.string().trim().max(128).nullable().optional(),
@@ -104,6 +106,7 @@ export const AdminQuotationDetailSchema = z
     customerName: z.string(),
     customerEmail: z.string().nullable(),
     customerPhone: z.string().nullable(),
+    customerAddress: CustomerAddressSchema.nullable().optional(),
     customerNotes: z.string().nullable(),
     status: QuotationStatusSchema,
     revisionNumber: z.number().int().nonnegative().default(0),

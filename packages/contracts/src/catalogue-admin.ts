@@ -4,7 +4,9 @@ import {
   BrandAliasArraySchema,
   BrandResponseSchema,
   CategoryResponseSchema,
+  CategoryStatusSchema,
   OptionalBarcodeSchema,
+  OptionalCategoryImageUrlSchema,
   OptionalGtinSchema,
   OptionalMpnSchema,
   ProductRoleSchema,
@@ -47,11 +49,18 @@ export const AdminCategoryUpdateSchema = z
     name: z.string().trim().min(1).max(100).optional(),
     slug: SlugSchema.optional(),
     parentId: z.string().uuid().nullable().optional(),
+    description: z.string().trim().max(1000).nullable().optional(),
+    imageUrl: OptionalCategoryImageUrlSchema,
+    displayOrder: z.number().int().min(0).max(10000).optional(),
+    status: CategoryStatusSchema.optional(),
   })
   .strict();
 
 export const CategoryListQuerySchema = PaginationQuerySchema.extend({
   parentId: z.string().uuid().nullable().optional(),
+  status: z.enum(['active', 'archived', 'all']).optional(),
+  scope: z.enum(['all', 'global', 'shop']).optional(),
+  enabledOnly: z.coerce.boolean().optional(),
 }).strict();
 
 export const CategoryListResponseSchema = z

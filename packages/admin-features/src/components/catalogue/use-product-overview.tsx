@@ -3,6 +3,7 @@
 import { useCallback, useRef, useState } from 'react';
 import type {
   AdminProductDetailResponse,
+  ProductRole,
   ProductStatus,
   ResolvedProductFieldDto,
 } from '@palnadu/contracts';
@@ -18,8 +19,14 @@ export function useProductOverviewState(
   onFieldsChange?: (fields: ResolvedProductFieldDto[]) => void,
 ) {
   const [name, setName] = useState(product.name);
+  const [productRole, setProductRole] = useState<ProductRole>(
+    product.productRole ?? 'main_product',
+  );
   const [model, setModel] = useState(product.model ?? '');
   const [modelId, setModelId] = useState(product.modelId ?? '');
+  const [mpn, setMpn] = useState(product.mpn ?? '');
+  const [barcode, setBarcode] = useState(product.barcode ?? '');
+  const [gtin, setGtin] = useState(product.gtin ?? '');
   const [unit, setUnit] = useState(product.unit);
   const [unitId, setUnitId] = useState(product.unitId ?? '');
   const [brandId, setBrandId] = useState(product.brandId ?? '');
@@ -77,8 +84,12 @@ export function useProductOverviewState(
         brandId: brandId || null,
         templateId,
         categoryIds: selectedCategoryIds,
+        productRole,
         model: model.trim() || null,
         modelId: modelId || null,
+        mpn: mpn.trim() || null,
+        barcode: barcode.trim() || null,
+        gtin: gtin.trim() || null,
         unit: unit.trim() || 'piece',
         unitId: unitId || null,
         compatibleModelIds,
@@ -98,13 +109,38 @@ export function useProductOverviewState(
     }
   };
 
+  const handleConfirmSpecReview = async () => {
+    if (submitLock.current) return;
+    submitLock.current = true;
+    setIsSubmitting(true);
+    setError(null);
+    try {
+      await apiClient.catalogue.updateProduct(product.id, { specReviewRequired: false });
+      setSuccessMessage('Specifications marked as reviewed.');
+      onRefresh();
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to confirm specification review');
+    } finally {
+      submitLock.current = false;
+      setIsSubmitting(false);
+    }
+  };
+
   return {
     name,
     setName,
+    productRole,
+    setProductRole,
     model,
     setModel,
     modelId,
     setModelId,
+    mpn,
+    setMpn,
+    barcode,
+    setBarcode,
+    gtin,
+    setGtin,
     unit,
     setUnit,
     unitId,
@@ -132,6 +168,7 @@ export function useProductOverviewState(
     successMessage,
     setSuccessMessage,
     handleFieldsLoaded,
+    handleConfirmSpecReview,
     handleSave,
   };
 }

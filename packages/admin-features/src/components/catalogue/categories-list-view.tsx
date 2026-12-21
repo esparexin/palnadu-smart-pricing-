@@ -40,9 +40,9 @@ export function CategoriesContent({
         description={
           search
             ? 'No categories matched your search criteria.'
-            : 'Create categories to organize products and category-specific fields.'
+            : 'Create categories or switch tabs to organize products and category-specific fields.'
         }
-        action={canManage ? { label: '+ Create First Category', onClick: onAddRoot } : undefined}
+        action={canManage ? { label: '+ Create Category', onClick: onAddRoot } : undefined}
       />
     );
   }
@@ -56,13 +56,16 @@ export function CategoriesContent({
       <div className="hidden overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm md:block">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm text-slate-700">
-            <thead className="border-b border-slate-200 bg-slate-50 font-semibold text-xs text-slate-600">
+            <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
               <tr>
                 <th scope="col" className="px-5 py-3">
                   Category
                 </th>
                 <th scope="col" className="px-5 py-3">
                   Slug
+                </th>
+                <th scope="col" className="px-5 py-3">
+                  Storefront
                 </th>
                 <th scope="col" className="px-5 py-3 text-right">
                   Actions

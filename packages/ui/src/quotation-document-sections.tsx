@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   formatCurrencyFromPaise,
+  formatCustomerAddress,
   formatDateDisplay,
   SMARTQUOTE_BRAND,
   type AdminQuotationDetail,
@@ -101,8 +102,12 @@ export function QuotationDocumentHeader({
 }
 
 export function QuotationBillTo({ quotation }: { quotation: AdminQuotationDetail }) {
+  const formattedAddress = formatCustomerAddress(quotation.customerAddress);
   const hasSecondary = Boolean(
-    quotation.customerPhone || quotation.customerEmail || quotation.customerNotes,
+    quotation.customerPhone ||
+    quotation.customerEmail ||
+    quotation.customerNotes ||
+    formattedAddress,
   );
 
   return (
@@ -112,6 +117,11 @@ export function QuotationBillTo({ quotation }: { quotation: AdminQuotationDetail
           Prepared For:{' '}
         </span>
         <span className="text-sm font-bold text-slate-900">{quotation.customerName}</span>
+        {formattedAddress && (
+          <div className="mt-1 hidden whitespace-pre-line text-xs text-slate-700 sm:block print:block">
+            {formattedAddress}
+          </div>
+        )}
         <div className="mt-1 hidden sm:block print:block">
           {quotation.customerPhone && (
             <div className="text-xs text-slate-600">Phone: {quotation.customerPhone}</div>
@@ -136,9 +146,12 @@ export function QuotationBillTo({ quotation }: { quotation: AdminQuotationDetail
       {hasSecondary && (
         <details className="mt-1 sm:hidden print:hidden">
           <summary className="inline-flex min-h-[44px] cursor-pointer items-center text-xs font-semibold text-accent">
-            Customer contact &amp; notes
+            Customer address, contact &amp; notes
           </summary>
-          <div className="space-y-0.5 pt-1 text-xs text-slate-600">
+          <div className="space-y-1 pt-1 text-xs text-slate-600">
+            {formattedAddress && (
+              <div className="whitespace-pre-line text-slate-700">{formattedAddress}</div>
+            )}
             {quotation.customerPhone && <div>Phone: {quotation.customerPhone}</div>}
             {quotation.customerEmail && <div>Email: {quotation.customerEmail}</div>}
             {quotation.customerNotes && (

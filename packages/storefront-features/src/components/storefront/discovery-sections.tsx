@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import type { BrandResponse, CategoryResponse } from '@palnadu/contracts';
 import { BrandLogo } from '@palnadu/ui/brand-logo';
+import { CatalogueImage } from './catalogue-image';
 
 const MAX_DISCOVERY_CATEGORIES = 12;
 const MAX_DISCOVERY_BRANDS = 12;
@@ -50,17 +51,32 @@ export function DiscoveryCategorySection({
             <Link
               key={cat.id}
               href={href(`/?category=${encodeURIComponent(cat.slug)}`)}
-              className="sq-press sq-snap-start flex min-w-[152px] shrink-0 flex-col justify-between gap-1 rounded-xl border border-line bg-surface-card p-3 transition hover:border-accent hover:bg-accent-soft/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus sm:min-w-0"
+              className="sq-press sq-snap-start flex min-w-[164px] shrink-0 items-center gap-3 rounded-xl border border-line bg-surface-card p-3 transition hover:border-accent hover:bg-accent-soft/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus sm:min-w-0"
             >
-              <span className="line-clamp-2 text-xs font-semibold text-ink sm:text-sm">
-                {cat.name}
-              </span>
-              <span className="text-[11px] font-medium text-ink-muted">
-                {subCount > 0
-                  ? `${subCount} ${subCount === 1 ? 'subcategory' : 'subcategories'}`
-                  : 'View products'}{' '}
-                &rarr;
-              </span>
+              {cat.imageUrl && (
+                <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-lg border border-line bg-white">
+                  <CatalogueImage
+                    sizes="44px"
+                    src={cat.imageUrl}
+                    alt={cat.name}
+                    className="h-full w-full object-contain p-1"
+                  />
+                </div>
+              )}
+              <div className="flex min-w-0 flex-1 flex-col justify-between gap-0.5">
+                <span className="line-clamp-2 text-xs font-semibold text-ink sm:text-sm">
+                  {cat.name}
+                </span>
+                {cat.description && (
+                  <span className="line-clamp-1 text-[11px] text-ink-muted">{cat.description}</span>
+                )}
+                <span className="text-[11px] font-medium text-ink-muted">
+                  {subCount > 0
+                    ? `${subCount} ${subCount === 1 ? 'subcategory' : 'subcategories'}`
+                    : 'View products'}{' '}
+                  &rarr;
+                </span>
+              </div>
             </Link>
           );
         })}

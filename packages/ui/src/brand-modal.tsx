@@ -9,7 +9,7 @@ import { useFormValidation } from './use-form-validation';
 import { DialogFooterActions, WorkflowDialog } from './workflow-dialog';
 
 export interface BrandModalProps {
-  save: (data: { name: string; slug: string }) => Promise<unknown>;
+  save: (data: { name: string; slug: string; aliases?: string[] }) => Promise<unknown>;
   brand?: BrandResponse | null;
   isOpen: boolean;
   onClose: () => void;
@@ -19,14 +19,26 @@ export interface BrandModalProps {
 type BrandValues = { name: string; slug: string };
 const FIELD_IDS = { name: 'brand-name', slug: 'brand-slug' } as const;
 
+function parseAliasesCsv(raw: string): string[] {
+  const seen = new Map<string, string>();
+  for (const part of raw.split(',')) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    const key = trimmed.toLowerCase();
+    if (!seen.has(key)) seen.set(key, trimmed);
+  }
+  return Array.from(seen.values()).slice(0, 50);
+}
+
 export function BrandModal({ brand, isOpen, onClose, onSuccess, save }: BrandModalProps) {
   const isEditing = Boolean(brand);
+  const initialAliases = (brand?.aliases ?? []).join(', ');
   const [name, setName] = useState(brand?.name ?? '');
   const [slug, setSlug] = useState(brand?.slug ?? '');
+  const [aliasesCsv, setAliasesCsv] = useState(initialAliases);
   const [isManualSlug, setIsManualSlug] = useState(isEditing);
   const [showSlugEditor, setShowSlugEditor] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-
   const validators = useMemo(
     () => ({
       name: (v: BrandValues) => (v.name.trim() ? null : 'Brand name is required.'),
@@ -34,12 +46,10 @@ export function BrandModal({ brand, isOpen, onClose, onSuccess, save }: BrandMod
     }),
     [],
   );
-
   const validation = useFormValidation<BrandValues, 'name' | 'slug'>({
     validators,
     fieldIds: FIELD_IDS,
   });
-
   const submitting = useRef(false);
   const formId = useId();
   if (!isOpen) return null;
@@ -60,16 +70,18 @@ export function BrandModal({ brand, isOpen, onClose, onSuccess, save }: BrandMod
     if (submitting.current) return;
     const normalizedSlug = isManualSlug ? slugify(slug) : slugify(name);
     if (!isManualSlug) setSlug(normalizedSlug);
-
     if (!validation.validateForm({ name, slug: normalizedSlug })) {
       if (validateSlug(normalizedSlug)) setShowSlugEditor(true);
       return;
     }
-
     submitting.current = true;
     setIsSubmitting(true);
     try {
-      const saved = await save({ name: name.trim(), slug: normalizedSlug });
+      const saved = await save({
+        name: name.trim(),
+        slug: normalizedSlug,
+        aliases: parseAliasesCsv(aliasesCsv),
+      });
       onSuccess(saved as BrandResponse | undefined);
       onClose();
     } catch (err: unknown) {
@@ -80,12 +92,15 @@ export function BrandModal({ brand, isOpen, onClose, onSuccess, save }: BrandMod
     }
   };
 
+  const dirty =
+    name !== (brand?.name ?? '') || slug !== (brand?.slug ?? '') || aliasesCsv !== initialAliases;
+
   return (
     <WorkflowDialog
       size="sm"
       title={isEditing ? 'Edit Brand' : 'Add Brand'}
       onClose={onClose}
-      dirty={name !== (brand?.name ?? '') || slug !== (brand?.slug ?? '')}
+      dirty={dirty}
       busy={isSubmitting}
       footer={
         <DialogFooterActions
@@ -104,7 +119,6 @@ export function BrandModal({ brand, isOpen, onClose, onSuccess, save }: BrandMod
             onDismiss={() => validation.setFormError(null)}
           />
         )}
-
         <FormField id="brand-name" label="Brand Name" required error={validation.getError('name')}>
           {(controlProps) => (
             <input
@@ -121,7 +135,19 @@ export function BrandModal({ brand, isOpen, onClose, onSuccess, save }: BrandMod
             />
           )}
         </FormField>
-
+        <FormField id="brand-aliases" label="Brand Aliases (comma separated, optional)">
+          {(controlProps) => (
+            <input
+              {...controlProps}
+              disabled={isSubmitting}
+              type="text"
+              value={aliasesCsv}
+              onChange={(e) => setAliasesCsv(e.target.value)}
+              placeholder="e.g. Hik, Hikvision Digital"
+              className={fieldInputClass(false)}
+            />
+          )}
+        </FormField>
         <SlugEditorControl
           id="brand-slug"
           placeholder="e.g. hikvision"

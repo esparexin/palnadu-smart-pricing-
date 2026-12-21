@@ -1,22 +1,41 @@
 'use client';
 
 import React, { useId, useRef, useState } from 'react';
-import { slugify, validateSlug, type CategoryResponse } from '@palnadu/contracts';
+import {
+  slugify,
+  validateSlug,
+  type CategoryResponse,
+  type CategoryStatus,
+} from '@palnadu/contracts';
+import { CategoryMetadataFields } from './category-metadata-fields';
 import {
   CATEGORY_FIELD_IDS,
   CATEGORY_VALIDATORS,
   CategoryFormFields,
   initialCategoryFields,
+  resolveCategoryModalTitle,
   type CategoryValues,
 } from './category-modal-fields';
 import { InlineAlert } from './inline-alert';
 import { useFormValidation } from './use-form-validation';
 import { DialogFooterActions, WorkflowDialog } from './workflow-dialog';
 
+export interface CategorySavePayload {
+  name: string;
+  slug: string;
+  parentId?: string | null;
+  description?: string | null;
+  imageUrl?: string | null;
+  displayOrder?: number;
+  status?: CategoryStatus;
+}
+
 export interface CategoryModalProps {
-  save: (data: { name: string; slug: string; parentId?: string | null }) => Promise<unknown>;
+  save: (data: CategorySavePayload) => Promise<unknown>;
+  uploadImage?: (file: File) => Promise<string>;
   category?: CategoryResponse | null;
   defaultParentId?: string | null;
+  globalMode?: boolean;
   categories: CategoryResponse[];
   isOpen: boolean;
   onClose: () => void;
@@ -26,11 +45,13 @@ export interface CategoryModalProps {
 export function CategoryModal({
   category,
   defaultParentId,
+  globalMode = false,
   categories,
   isOpen,
   onClose,
   onSuccess,
   save,
+  uploadImage,
 }: CategoryModalProps) {
   const initial = initialCategoryFields(category, defaultParentId);
   const isEditing = Boolean(category);
@@ -38,15 +59,17 @@ export function CategoryModal({
   const [name, setName] = useState(initial.name);
   const [slug, setSlug] = useState(initial.slug);
   const [parentId, setParentId] = useState<string>(initial.parentId);
+  const [description, setDescription] = useState(initial.description);
+  const [imageUrl, setImageUrl] = useState(initial.imageUrl);
+  const [displayOrder, setDisplayOrder] = useState(initial.displayOrder);
+  const [status, setStatus] = useState<CategoryStatus>(initial.status);
   const [isManualSlug, setIsManualSlug] = useState(isEditing);
   const [showSlugEditor, setShowSlugEditor] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-
   const validation = useFormValidation<CategoryValues, 'name' | 'slug'>({
     validators: CATEGORY_VALIDATORS,
     fieldIds: CATEGORY_FIELD_IDS,
   });
-
   const submitting = useRef(false);
   const formId = useId();
   if (!isOpen) return null;
@@ -67,12 +90,10 @@ export function CategoryModal({
     if (submitting.current) return;
     const normalizedSlug = isManualSlug ? slugify(slug) : slugify(name);
     if (!isManualSlug) setSlug(normalizedSlug);
-
     if (!validation.validateForm({ name, slug: normalizedSlug })) {
       if (validateSlug(normalizedSlug)) setShowSlugEditor(true);
       return;
     }
-
     submitting.current = true;
     setIsSubmitting(true);
     try {
@@ -80,6 +101,10 @@ export function CategoryModal({
         name: name.trim(),
         slug: normalizedSlug,
         parentId: parentId.trim() || null,
+        description: description.trim() || null,
+        imageUrl: imageUrl.trim() || null,
+        displayOrder,
+        ...(isEditing ? { status } : {}),
       });
       onSuccess(saved as CategoryResponse | undefined);
       onClose();
@@ -91,12 +116,27 @@ export function CategoryModal({
     }
   };
 
+  const dirty =
+    name !== initial.name ||
+    slug !== initial.slug ||
+    parentId !== initial.parentId ||
+    description !== initial.description ||
+    imageUrl !== initial.imageUrl ||
+    displayOrder !== initial.displayOrder ||
+    status !== initial.status;
+  const title = resolveCategoryModalTitle({
+    isEditing,
+    isSubcategory,
+    globalMode,
+    categoryScope: category?.scope,
+  });
+
   return (
     <WorkflowDialog
-      size="sm"
-      title={isEditing ? 'Edit Category' : isSubcategory ? 'Add Subcategory' : 'Add Category'}
+      size="md"
+      title={title}
       onClose={onClose}
-      dirty={name !== initial.name || slug !== initial.slug || parentId !== initial.parentId}
+      dirty={dirty}
       busy={isSubmitting}
       footer={
         <DialogFooterActions
@@ -115,7 +155,6 @@ export function CategoryModal({
             onDismiss={() => validation.setFormError(null)}
           />
         )}
-
         <CategoryFormFields
           isSubcategory={isSubcategory}
           isEditing={isEditing}
@@ -128,6 +167,7 @@ export function CategoryModal({
           slugError={validation.getError('slug')}
           categories={categories}
           editingCategoryId={category?.id}
+          globalParentOnly={globalMode || category?.scope === 'global'}
           onNameChange={handleNameChange}
           onNameBlur={() => validation.onFieldBlur('name', { name, slug })}
           onParentChange={setParentId}
@@ -142,6 +182,20 @@ export function CategoryModal({
             setSlug(normalized);
             validation.onFieldBlur('slug', { name, slug: normalized });
           }}
+        />
+        <CategoryMetadataFields
+          isEditing={isEditing}
+          isSubmitting={isSubmitting}
+          description={description}
+          imageUrl={imageUrl}
+          displayOrder={displayOrder}
+          status={status}
+          uploadImage={uploadImage}
+          onDescriptionChange={setDescription}
+          onImageUrlChange={setImageUrl}
+          onDisplayOrderChange={setDisplayOrder}
+          onStatusChange={setStatus}
+          onUploadError={(msg) => validation.setFormError(msg)}
         />
       </form>
     </WorkflowDialog>
