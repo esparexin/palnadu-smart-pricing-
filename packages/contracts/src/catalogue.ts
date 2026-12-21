@@ -152,6 +152,12 @@ export const AdminProductCreateSchema = z
     },
   );
 
+const PublicRefSchema = z.object({
+  id: z.string().uuid(),
+  name: z.string(),
+  slug: z.string(),
+});
+
 export const PublicProductDtoSchema = z
   .object({
     id: z.string().uuid(),
@@ -161,20 +167,8 @@ export const PublicProductDtoSchema = z
     description: z.string().nullable(),
     unit: z.string(),
     specifications: z.record(z.string(), z.unknown()),
-    brand: z
-      .object({
-        id: z.string().uuid(),
-        name: z.string(),
-        slug: z.string(),
-      })
-      .nullable(),
-    categories: z.array(
-      z.object({
-        id: z.string().uuid(),
-        name: z.string(),
-        slug: z.string(),
-      }),
-    ),
+    brand: PublicRefSchema.nullable(),
+    categories: z.array(PublicRefSchema),
     variants: z.array(
       z.object({
         id: z.string().uuid(),
@@ -213,6 +207,9 @@ export const PublicProductListResponseSchema = z
   })
   .strict();
 
+export const PublicProductSortSchema = z.enum(['newest', 'name_asc', 'name_desc']);
+export type PublicProductSort = z.infer<typeof PublicProductSortSchema>;
+
 export const PublicProductQuerySchema = z
   .object({
     limit: z.coerce.number().int().min(1).max(100).default(50),
@@ -222,6 +219,8 @@ export const PublicProductQuerySchema = z
     categoryId: z.string().uuid().optional(),
     brandSlug: SlugSchema.optional(),
     categorySlug: SlugSchema.optional(),
+    specs: z.string().trim().max(500).optional(),
+    sort: PublicProductSortSchema.optional(),
     shopSlug: SlugSchema.optional(),
   })
   .strict();

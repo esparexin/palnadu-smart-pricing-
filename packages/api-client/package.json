@@ -6,6 +6,7 @@
     ".": "./src/api-client.ts",
     "./request": "./src/request.ts",
     "./*-client": "./src/*-client.ts",
+    "./storefront-facets": "./src/storefront-facets.ts",
     "./transport": "./src/transport.ts",
     "./transport-helpers": "./src/transport-helpers.ts"
   },

@@ -28,6 +28,7 @@ export * from './catalogue-images.js';
 export * from './catalogue-relationships.js';
 export * from './public-catalogue.js';
 export * from './public-catalogue-hydration.js';
+export * from './public-facets.js';
 export * from './quotations.js';
 export * from './quotation-calculation.js';
 export * from './quotation-delivery.js';

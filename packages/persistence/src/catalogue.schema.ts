@@ -71,6 +71,7 @@ export const products = pgTable(
     index('products_model_id_idx').on(table.modelId),
     index('products_status_idx').on(table.status),
     index('products_status_name_idx').on(table.status, table.name),
+    index('products_specifications_gin_idx').using('gin', table.specifications),
   ],
 );
 

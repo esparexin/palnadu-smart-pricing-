@@ -1,4 +1,4 @@
-import { and, count, eq, ilike, inArray, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import {
   PublicProductDto,
   PublicProductQuery,
@@ -6,15 +6,9 @@ import {
   PublicRecommendationListResponseSchema,
 } from '@palnadu/contracts';
 import type { DbExecutor } from './client.js';
+import { buildPublicCatalogueFilter } from './public-catalogue-filters.js';
 import { hydratePublicProducts } from './public-catalogue-hydration.js';
-import {
-  brands,
-  categories,
-  productCategories,
-  productRelationships,
-  products,
-  productVariants,
-} from './schema.js';
+import { brands, categories, productCategories, productRelationships, products } from './schema.js';
 
 const publicProductColumns = {
   id: products.id,
@@ -56,47 +50,21 @@ export async function listPublicProducts(
   shopId: string,
   query: PublicProductQuery,
 ): Promise<{ items: PublicProductDto[]; total: number }> {
-  const { limit, offset, q, brandId, categoryId, brandSlug, categorySlug } = query;
-  const conditions = [eq(products.shopId, shopId), eq(products.status, 'published')];
-
-  if (q) {
-    const term = `%${q.trim()}%`;
-    const searchFilter = or(
-      ilike(products.name, term),
-      ilike(products.slug, term),
-      ilike(products.model, term),
-      sql`EXISTS (SELECT 1 FROM ${productVariants} pv WHERE pv.product_id = ${products.id} AND pv.shop_id = ${shopId} AND (pv.sku ILIKE ${term} OR pv.model ILIKE ${term}))`,
-      sql`EXISTS (SELECT 1 FROM ${brands} b WHERE b.id = ${products.brandId} AND (b.shop_id = ${shopId} OR b.scope = 'global') AND b.name ILIKE ${term})`,
-    );
-    if (searchFilter) conditions.push(searchFilter);
-  }
-  if (brandId) conditions.push(eq(products.brandId, brandId));
-  if (brandSlug) {
-    const normBrandSlug = brandSlug.trim().toLowerCase();
-    conditions.push(
-      sql`${products.brandId} IN (SELECT id FROM brands WHERE (shop_id = ${shopId} OR scope = 'global') AND lower(btrim(slug)) = ${normBrandSlug})`,
-    );
-  }
-  if (categoryId) {
-    conditions.push(
-      sql`${products.id} IN (SELECT pc.product_id FROM product_categories pc JOIN categories c ON pc.category_id = c.id WHERE pc.category_id = ${categoryId} AND (c.shop_id = ${shopId} OR c.scope = 'global'))`,
-    );
-  }
-  if (categorySlug) {
-    const normCatSlug = categorySlug.trim().toLowerCase();
-    conditions.push(
-      sql`${products.id} IN (SELECT pc.product_id FROM product_categories pc JOIN categories c ON pc.category_id = c.id WHERE (c.shop_id = ${shopId} OR c.scope = 'global') AND lower(btrim(c.slug)) = ${normCatSlug})`,
-    );
-  }
-
-  const filter = and(...conditions);
+  const { limit, offset, sort } = query;
+  const filter = buildPublicCatalogueFilter(shopId, query);
+  const orderCols =
+    sort === 'newest'
+      ? [desc(products.createdAt), asc(products.name), asc(products.id)]
+      : sort === 'name_desc'
+        ? [desc(products.name), asc(products.id)]
+        : [asc(products.name), asc(products.id)];
   const productRows = await db
     .select(publicProductColumns)
     .from(products)
     .where(filter)
     .limit(limit)
     .offset(offset)
-    .orderBy(products.name);
+    .orderBy(...orderCols);
 
   let total: number;
   if (offset === 0 && productRows.length < limit) {

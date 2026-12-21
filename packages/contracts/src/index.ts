@@ -23,6 +23,8 @@ export * from './owner-auth.js';
 export * from './shops.js';
 export * from './pricing.js';
 export * from './catalogue.js';
+export * from './catalogue-facets.js';
+export * from './catalogue-route-state.js';
 export * from './catalogue-admin.js';
 export * from './master-data.js';
 export * from './master-data-helpers.js';
