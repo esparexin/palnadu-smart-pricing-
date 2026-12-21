@@ -109,7 +109,7 @@ describe('Product Form Templates & Dynamic Validation (PostgreSQL)', () => {
     );
     expect(res.statusCode).toBe(200);
     const body = res.json() as { items: FormTemplateDto[]; total: number };
-    expect(body.total).toBe(9);
+    expect(body.total).toBe(10);
 
     const slugs = body.items.map((t) => t.slug);
     expect(slugs).toEqual(
@@ -117,6 +117,7 @@ describe('Product Form Templates & Dynamic Validation (PostgreSQL)', () => {
         'cctv-cameras',
         'dvr-nvr-xvr',
         'cctv-accessories-power-connectors',
+        'storage-memory',
         'laptops-desktops',
         'laptop-spare-parts',
         'mobiles-mobile-spare-parts',
@@ -131,22 +132,18 @@ describe('Product Form Templates & Dynamic Validation (PostgreSQL)', () => {
     expect(fieldSlugs).toEqual(
       expect.arrayContaining([
         'camera-shape',
+        'camera-technology',
+        'camera-movement',
         'camera-connectivity',
         'recorder-compatibility',
         'resolution',
+        'ip-rating',
       ]),
     );
     const connectivity = cctv.fields.find((f) => f.attribute.slug === 'camera-connectivity')!;
-    expect(connectivity.attribute.valueType).toBe('select');
+    expect(connectivity.attribute.valueType).toBe('multi_select');
     expect(connectivity.attribute.options.map((o) => o.value)).toEqual(
-      expect.arrayContaining([
-        'bnc',
-        'ethernet-ip',
-        'wi-fi',
-        'wi-fi-lan',
-        'sim-4g-5g',
-        'wi-fi-sim',
-      ]),
+      expect.arrayContaining(['bnc', 'ethernet-ip', 'wi-fi', 'sim-4g-5g', '5g']),
     );
   });
 
@@ -300,7 +297,7 @@ describe('Product Form Templates & Dynamic Validation (PostgreSQL)', () => {
         status: 'published',
         specifications: {
           'camera-shape': 'dome',
-          'camera-connectivity': 'wi-fi-lan',
+          'camera-connectivity': ['wi-fi', 'ethernet-ip'],
           'recorder-compatibility': 'nvr-ip',
           resolution: '4mp',
           legacyKey: 'keep-me',
@@ -320,7 +317,7 @@ describe('Product Form Templates & Dynamic Validation (PostgreSQL)', () => {
         status: 'published',
         specifications: {
           'camera-shape': 'dome',
-          'camera-connectivity': 'wi-fi-lan',
+          'camera-connectivity': ['wi-fi', 'ethernet-ip'],
           'wifi-band': 'dual-band',
           'recorder-compatibility': 'nvr-ip',
           resolution: '4mp',

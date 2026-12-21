@@ -11,6 +11,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
+import type { CustomerAddress } from '@palnadu/contracts';
 import { products, productVariants } from './catalogue.schema.js';
 import { guestSessions } from './guest.schema.js';
 import { DEFAULT_SHOP_ID, shops } from './shops.schema.js';
@@ -32,6 +33,7 @@ export const quotationRequests = pgTable(
     customerName: text('customer_name').notNull(),
     customerEmail: text('customer_email'),
     customerPhone: text('customer_phone'),
+    customerAddress: jsonb('customer_address').$type<CustomerAddress | null>(),
     customerNotes: text('customer_notes'),
     status: text('status').default('submitted').notNull(),
     revisionNumber: integer('revision_number').default(0).notNull(),
@@ -154,6 +156,7 @@ export const quotationRevisions = pgTable(
     grandTotalPaise: bigint('grand_total_paise', { mode: 'number' }).default(0).notNull(),
     itemsSnapshot: jsonb('items_snapshot').notNull(),
     companySnapshot: jsonb('company_snapshot'),
+    customerAddressSnapshot: jsonb('customer_address_snapshot').$type<CustomerAddress | null>(),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [

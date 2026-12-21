@@ -49,8 +49,15 @@ function validateProduct(row: PlannedRow) {
     if (brand.status === 'ambiguous')
       problem(row, 'brandName', `Ambiguous brand '${data.brandName}'. ${brand.reason}`);
   }
-  if (target && data.categoryName)
-    problem(row, 'categoryName', 'Use the product editor for category changes');
+  if (target && data.categoryName) {
+    const incomingCat = data.categoryName.trim().toLowerCase();
+    const matchesExisting = target.categoryNames.some(
+      (c) => c.trim().toLowerCase() === incomingCat,
+    );
+    if (!matchesExisting) {
+      problem(row, 'categoryName', 'Use the product editor for category changes');
+    }
+  }
   if (data.imageUrls && target?.images.some((img) => img.variantId))
     problem(row, 'imageUrls', 'Cannot replace images linked to variants');
 }
@@ -79,6 +86,11 @@ function describeFields(row: PlannedRow, target: Target) {
     description: data.description,
     status: data.status,
     brandName: data.brandName,
+    productRole: data.productRole,
+    model: data.model,
+    mpn: data.mpn,
+    barcode: data.barcode,
+    gtin: data.gtin,
   };
   const current = { ...product, brandName: target.brandName };
   for (const [key, value] of Object.entries(fields)) {

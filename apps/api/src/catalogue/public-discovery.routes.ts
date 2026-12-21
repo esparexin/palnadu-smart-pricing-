@@ -5,6 +5,8 @@ import {
   ApiErrorResponseSchema,
   BrandResponseSchema,
   CategoryResponseSchema,
+  PublicCatalogueFacetsResponseSchema,
+  PublicFacetQuerySchema,
   PublicShopListResponseSchema,
   PublicShopProfileSchema,
   PublicShopQuerySchema,
@@ -13,6 +15,7 @@ import {
 import {
   listActivePublicShopsForSitemap,
   listPublicBrands,
+  listPublicCatalogueFacets,
   listPublicCategories,
   type DatabaseClient,
 } from '@palnadu/persistence';
@@ -79,6 +82,28 @@ export const publicDiscoveryRoutes: FastifyPluginAsync<{ database: DatabaseClien
       setPublicCacheHeaders(reply, shop.id, shop.slug);
       const items = await listPublicBrands(database.db, shop.id, { q: request.query.q });
       return z.array(BrandResponseSchema).parse(items.map(formatBrand));
+    },
+  );
+
+  app.get(
+    '/facets',
+    {
+      schema: {
+        querystring: PublicFacetQuerySchema,
+        response: {
+          200: PublicCatalogueFacetsResponseSchema,
+          400: ApiErrorResponseSchema,
+          404: ApiErrorResponseSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const shop = await resolvePublicShopContext(database, request, reply, request.query.shopSlug);
+      if (!shop) return;
+      setPublicCacheHeaders(reply, shop.id, shop.slug);
+      return PublicCatalogueFacetsResponseSchema.parse(
+        await listPublicCatalogueFacets(database.db, shop.id, request.query),
+      );
     },
   );
 

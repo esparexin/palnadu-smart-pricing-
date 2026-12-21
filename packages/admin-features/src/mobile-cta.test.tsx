@@ -110,10 +110,11 @@ describe('Admin mobile CTA centralization and visibility', () => {
     expect(categoryHtml).toContain('Create Category');
   });
 
-  it('positions floating NotificationBanner clear of safe-area bottom CTA bars', () => {
+  it('positions floating NotificationBanner top-anchored clear of mobile form inputs and bottom CTA bars', () => {
     expect(FLOATING_NOTIFICATION_CONTAINER_CLASS).toContain(
-      'bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))]',
+      'top-[calc(3.75rem+env(safe-area-inset-top,0px))]',
     );
+    expect(FLOATING_NOTIFICATION_CONTAINER_CLASS).not.toContain('bottom-[calc(');
     const emptyHtml = renderToStaticMarkup(
       <NotificationProvider>
         <NotificationBanner variant="floating" />

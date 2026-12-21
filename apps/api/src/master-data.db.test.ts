@@ -180,6 +180,20 @@ describe('Centralized Master Data & Super Admin Governance (PostgreSQL)', () => 
         shopAId,
       )
     ).json();
+    const parentAttrA = (
+      await req(
+        'POST',
+        '/api/v1/admin/master-data/attributes',
+        ownerACookie,
+        {
+          name: `Series ${slug}`,
+          slug: `series-${slug}`,
+          valueType: 'select',
+          options: [{ value: 'pro', label: 'Pro' }],
+        },
+        shopAId,
+      )
+    ).json();
     const attrA = (
       await req(
         'POST',
@@ -191,7 +205,11 @@ describe('Centralized Master Data & Super Admin Governance (PostgreSQL)', () => 
           valueType: 'select',
           unitId: unitA.id,
           options: [{ value: '4mp', label: '4 MP' }],
-          conditionalRule: { dependsOnAttributeSlug: `a-${slug}`, operator: 'eq', value: '4mp' },
+          conditionalRule: {
+            dependsOnAttributeSlug: parentAttrA.slug,
+            operator: 'eq',
+            value: 'pro',
+          },
         },
         shopAId,
       )
@@ -199,16 +217,40 @@ describe('Centralized Master Data & Super Admin Governance (PostgreSQL)', () => 
     expect(attrA.scope).toBe('shop');
     expect(attrA.visibility).toBe('private');
 
+    // Circular conditional rule must be rejected with 400
+    const cycleAttr = await req(
+      'POST',
+      '/api/v1/admin/master-data/attributes',
+      ownerACookie,
+      {
+        name: `Cycle ${slug}`,
+        slug: `cycle-${slug}`,
+        valueType: 'text',
+        conditionalRule: {
+          dependsOnAttributeSlug: `cycle-${slug}`,
+          operator: 'eq',
+          value: 'x',
+        },
+      },
+      shopAId,
+    );
+    expect(cycleAttr.statusCode).toBe(400);
+
     // Category attribute assignment + product linkage using shop A's unit, model, and compatible models
     const assignRes = await req(
       'PUT',
       `/api/v1/admin/master-data/categories/${catA.id}/attributes`,
       ownerACookie,
-      { items: [{ attributeId: attrA.id, isRequired: true, sortOrder: 1 }] },
+      {
+        items: [
+          { attributeId: parentAttrA.id, isRequired: false, sortOrder: 0 },
+          { attributeId: attrA.id, isRequired: true, sortOrder: 1 },
+        ],
+      },
       shopAId,
     );
     expect(assignRes.statusCode).toBe(200);
-    expect(assignRes.json().items).toHaveLength(1);
+    expect(assignRes.json().items).toHaveLength(2);
 
     const prodA = await req(
       'POST',
@@ -237,6 +279,7 @@ describe('Centralized Master Data & Super Admin Governance (PostgreSQL)', () => 
       ownerACookie,
       {
         specifications: {
+          [`series-${slug}`]: 'pro',
           [`a-${slug}`]: '4mp',
           protocols: ['onvif', 'rtsp'],
           customNote: 'Indoor metal housing',
@@ -247,6 +290,7 @@ describe('Centralized Master Data & Super Admin Governance (PostgreSQL)', () => 
     );
     expect(patchProdA.statusCode).toBe(200);
     expect(patchProdA.json().specifications).toEqual({
+      [`series-${slug}`]: 'pro',
       [`a-${slug}`]: '4mp',
       protocols: ['onvif', 'rtsp'],
       customNote: 'Indoor metal housing',

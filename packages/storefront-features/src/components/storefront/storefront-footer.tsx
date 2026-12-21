@@ -12,15 +12,15 @@ export function StorefrontFooter({ address }: { address?: string }) {
   const contact = [shop?.contactPhone, shop?.contactEmail].filter(Boolean).join(' · ');
 
   return (
-    <footer className="border-t border-slate-200 bg-white">
-      <div className="mx-auto max-w-7xl space-y-3 px-3 py-5 text-xs text-slate-600 sm:px-6 lg:px-8">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+    <footer className="border-t border-line bg-surface-card">
+      <div className="mx-auto max-w-7xl px-3 py-3 text-xs text-ink-muted sm:px-6 md:space-y-3 md:py-4 lg:px-8">
+        <div className="hidden flex-col gap-3 md:flex md:flex-row md:items-start md:justify-between">
           <div className="space-y-1">
-            <p className="text-sm font-semibold text-slate-900">{displayName}</p>
+            <p className="text-sm font-semibold text-ink">{displayName}</p>
             {displayAddress && (
-              <address className="not-italic text-slate-600">{displayAddress}</address>
+              <address className="not-italic text-ink-muted">{displayAddress}</address>
             )}
-            {contact && <p className="text-slate-500">{contact}</p>}
+            {contact && <p className="text-ink-muted">{contact}</p>}
           </div>
 
           <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
@@ -28,7 +28,7 @@ export function StorefrontFooter({ address }: { address?: string }) {
               <Link
                 key={item.subPath}
                 href={href(item.subPath)}
-                className="inline-flex min-h-[44px] items-center hover:text-blue-600 focus:outline-none focus:underline"
+                className="inline-flex min-h-[44px] items-center hover:text-accent focus:outline-none focus:underline"
               >
                 {item.label}
               </Link>
@@ -36,12 +36,14 @@ export function StorefrontFooter({ address }: { address?: string }) {
           </nav>
         </div>
 
-        <div className="flex flex-col gap-1 border-t border-slate-100 pt-3 text-slate-500 sm:flex-row sm:items-center sm:justify-between">
-          <span>
-            &copy; {new Date().getFullYear()} {displayName}. Prices are shared via official quote.
+        <div className="flex items-center justify-between gap-2 text-ink-muted md:border-t md:border-line md:pt-3">
+          <span className="truncate">
+            &copy; {new Date().getFullYear()} {displayName}
+            <span className="hidden md:inline">. Prices are shared via official quote.</span>
           </span>
-          <a href="/" className="font-medium text-slate-600 hover:text-emerald-700">
-            Powered by {SMARTQUOTE_BRAND.name}
+          <a href="/" className="shrink-0 font-medium text-ink-muted hover:text-accent">
+            <span className="hidden md:inline">Powered by </span>
+            {SMARTQUOTE_BRAND.name}
           </a>
         </div>
       </div>

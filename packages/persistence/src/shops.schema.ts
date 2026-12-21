@@ -38,6 +38,7 @@ export const shops = pgTable(
     bankDetails: text('bank_details'),
     autoIssueQuotations: boolean('auto_issue_quotations').default(false).notNull(),
     responseTimeframe: text('response_timeframe'),
+    categoriesConfigured: boolean('categories_configured').default(false).notNull(),
     termsVersion: text('terms_version'),
     privacyVersion: text('privacy_version'),
     termsAcceptedAt: timestamp('terms_accepted_at', { withTimezone: true }),

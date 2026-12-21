@@ -8,6 +8,7 @@ import {
   type FormTemplateDto,
   type MasterModelDto,
   type MasterUnitDto,
+  type ProductRole,
   type ProductStatus,
   type ResolvedProductFieldDto,
 } from '@palnadu/contracts';
@@ -38,6 +39,14 @@ export interface ProductCoreFieldsProps {
   model: string;
   modelId: string;
   onModelChange: (model: string, modelId: string) => void;
+  productRole?: ProductRole;
+  onProductRoleChange?: (role: ProductRole) => void;
+  mpn?: string;
+  onMpnChange?: (val: string) => void;
+  barcode?: string;
+  onBarcodeChange?: (val: string) => void;
+  gtin?: string;
+  onGtinChange?: (val: string) => void;
   compatibleModelIds: string[];
   onCompatibleToggle: (id: string) => void;
   units: MasterUnitDto[];

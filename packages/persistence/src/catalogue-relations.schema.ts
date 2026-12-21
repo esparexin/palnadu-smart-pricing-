@@ -57,7 +57,7 @@ export const productRelationships = pgTable(
   (table) => [
     check(
       'product_relationships_type_ck',
-      sql`${table.relationshipType} in ('related', 'complementary', 'compatible')`,
+      sql`${table.relationshipType} in ('related', 'complementary', 'compatible', 'required_dependency', 'optional_accessory', 'recommended_upgrade', 'installation_requirement')`,
     ),
     check(
       'product_relationships_no_self_ck',

@@ -42,7 +42,7 @@ export interface NotificationBannerProps {
 }
 
 export const FLOATING_NOTIFICATION_CONTAINER_CLASS =
-  'pointer-events-none fixed inset-x-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] z-50 mx-auto flex max-w-sm flex-col gap-2 sm:inset-x-auto sm:top-20 sm:right-4 sm:bottom-auto sm:w-full';
+  'pointer-events-none fixed inset-x-3 top-[calc(3.75rem+env(safe-area-inset-top,0px))] z-50 mx-auto flex max-w-sm flex-col gap-2 sm:inset-x-auto sm:top-20 sm:right-4 sm:bottom-auto sm:w-full';
 
 export function NotificationBanner({ variant = 'inline' }: NotificationBannerProps) {
   const { notifications, dismiss, pauseDismiss, resumeDismiss } = useNotification();

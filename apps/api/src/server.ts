@@ -27,7 +27,6 @@ import {
 } from '@palnadu/persistence';
 import {
   authPlugin,
-  createCsrfProtection,
   requireAdminAuth,
   requireAdminPermission,
   validateCsrfProtection,
@@ -167,7 +166,6 @@ export {
   requireAdminAuth,
   requireAdminPermission,
   validateCsrfProtection,
-  createCsrfProtection,
   SESSION_COOKIE_NAME,
   GUEST_SESSION_COOKIE_NAME,
 };

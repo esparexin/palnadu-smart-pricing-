@@ -52,4 +52,25 @@ describe('formatProductSpecifications', () => {
       { key: 'cctv-accessory-type', label: 'Accessory Type', value: 'DVR / Network Rack' },
     ]);
   });
+
+  it('normalizes verified warranty duration strings and omits unitless numbers or stray punctuation', () => {
+    expect(
+      formatProductSpecifications({
+        warranty: '1',
+        resolution: '`',
+      }),
+    ).toEqual([]);
+
+    expect(
+      formatProductSpecifications({
+        warranty: '1Year',
+      }),
+    ).toEqual([{ key: 'warranty', label: 'Warranty', value: '1 Year' }]);
+
+    expect(
+      formatProductSpecifications({
+        warranty: '24months',
+      }),
+    ).toEqual([{ key: 'warranty', label: 'Warranty', value: '24 Months' }]);
+  });
 });

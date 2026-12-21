@@ -1,27 +1,11 @@
 'use client';
 
 import React from 'react';
-import { slugify, validateSlug, type CategoryResponse } from '@palnadu/contracts';
+import { slugify, type CategoryResponse } from '@palnadu/contracts';
 import { fieldInputClass, FormField } from './form-field';
 import { SlugEditorControl } from './slug-editor-control';
 
-export type CategoryValues = { name: string; slug: string };
-export const CATEGORY_FIELD_IDS = { name: 'cat-name', slug: 'cat-slug' } as const;
-export const CATEGORY_VALIDATORS = {
-  name: (v: CategoryValues) => (v.name.trim() ? null : 'Category name is required.'),
-  slug: (v: CategoryValues) => validateSlug(v.slug),
-};
-
-export function initialCategoryFields(
-  category?: CategoryResponse | null,
-  defaultParentId?: string | null,
-) {
-  return {
-    name: category?.name ?? '',
-    slug: category?.slug ?? '',
-    parentId: category?.parentId ?? defaultParentId ?? '',
-  };
-}
+export * from './category-modal-helpers';
 
 export function CategoryFormFields({
   isSubcategory,
@@ -35,6 +19,7 @@ export function CategoryFormFields({
   slugError,
   categories,
   editingCategoryId,
+  globalParentOnly = false,
   onNameChange,
   onNameBlur,
   onParentChange,
@@ -54,6 +39,7 @@ export function CategoryFormFields({
   slugError: string | null;
   categories: CategoryResponse[];
   editingCategoryId?: string;
+  globalParentOnly?: boolean;
   onNameChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onNameBlur: () => void;
   onParentChange: (value: string) => void;
@@ -63,7 +49,9 @@ export function CategoryFormFields({
   onSlugBlur: (normalized: string) => void;
 }) {
   const validParentOptions = categories.filter(
-    (c) => !editingCategoryId || c.id !== editingCategoryId,
+    (c) =>
+      (!editingCategoryId || c.id !== editingCategoryId) &&
+      (!globalParentOnly || c.scope === 'global'),
   );
   const parentNameMap = new Map(categories.map((c) => [c.id, c.name]));
 

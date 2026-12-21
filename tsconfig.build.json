@@ -1,0 +1,9 @@
+{
+  "files": [],
+  "references": [
+    { "path": "packages/contracts" },
+    { "path": "packages/server-config" },
+    { "path": "packages/persistence" },
+    { "path": "apps/api" }
+  ]
+}

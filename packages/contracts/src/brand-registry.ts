@@ -8,7 +8,7 @@ export type BrandResolutionResult =
   | { status: 'ambiguous'; rawInput: string; candidateSlugs: readonly string[]; reason: string }
   | { status: 'unresolved'; rawInput: string };
 
-function normalizeKey(str: string): string {
+export function normalizeBrandLookupKey(str: string): string {
   return str.trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
@@ -18,10 +18,46 @@ const ALIAS_TO_BRAND = new Map<string, { brand: CanonicalBrand; matchedAlias: st
 
 for (const b of CANONICAL_BRANDS) {
   CANONICAL_BY_SLUG.set(b.slug, b);
-  CANONICAL_BY_NAME.set(normalizeKey(b.name), b);
+  CANONICAL_BY_NAME.set(normalizeBrandLookupKey(b.name), b);
   for (const alias of b.aliases) {
-    ALIAS_TO_BRAND.set(normalizeKey(alias), { brand: b, matchedAlias: alias });
+    ALIAS_TO_BRAND.set(normalizeBrandLookupKey(alias), { brand: b, matchedAlias: alias });
   }
+}
+
+export interface CatalogBrandRecord {
+  id: string;
+  name: string;
+  slug: string;
+  aliases?: readonly string[];
+}
+
+/**
+ * Resolves a raw brand string against database-backed brand records (name, slug, aliases)
+ * before falling back to static canonical aliases, ensuring consistent multi-domain normalization.
+ */
+export function resolveBrandFromCatalog<T extends CatalogBrandRecord>(
+  input: string,
+  catalogBrands: readonly T[],
+): { match: T; matchedVia: 'slug' | 'name' | 'alias' } | null {
+  const norm = normalizeBrandLookupKey(input);
+  if (!norm) return null;
+  for (const brand of catalogBrands) {
+    if (normalizeBrandLookupKey(brand.slug) === norm) {
+      return { match: brand, matchedVia: 'slug' };
+    }
+    if (normalizeBrandLookupKey(brand.name) === norm) {
+      return { match: brand, matchedVia: 'name' };
+    }
+    if (brand.aliases?.some((alias) => normalizeBrandLookupKey(alias) === norm)) {
+      return { match: brand, matchedVia: 'alias' };
+    }
+  }
+  const canonicalFallback = resolveCanonicalBrand(input);
+  if (canonicalFallback.status === 'canonical' || canonicalFallback.status === 'alias') {
+    const byCanonicalSlug = catalogBrands.find((b) => b.slug === canonicalFallback.brand.slug);
+    if (byCanonicalSlug) return { match: byCanonicalSlug, matchedVia: 'alias' };
+  }
+  return null;
 }
 
 export function getCanonicalBrandBySlug(slug: string): CanonicalBrand | undefined {
@@ -29,11 +65,11 @@ export function getCanonicalBrandBySlug(slug: string): CanonicalBrand | undefine
 }
 
 export function getCanonicalBrandByName(name: string): CanonicalBrand | undefined {
-  return CANONICAL_BY_NAME.get(normalizeKey(name));
+  return CANONICAL_BY_NAME.get(normalizeBrandLookupKey(name));
 }
 
 export function resolveCanonicalBrand(input: string): BrandResolutionResult {
-  const norm = normalizeKey(input);
+  const norm = normalizeBrandLookupKey(input);
   if (!norm) return { status: 'unresolved', rawInput: input };
 
   const bySlug = CANONICAL_BY_SLUG.get(norm);

@@ -2,12 +2,21 @@
 
 import React, { useMemo, useState } from 'react';
 import { useFormValidation } from '@palnadu/ui/use-form-validation';
+import { DialogFooterActions, WorkflowDialog } from '@palnadu/ui/workflow-dialog';
 import { useBasket } from '../../context/basket-context';
 import { UnlistedItemFields, type UnlistedValues } from './unlisted-item-fields';
 
 const FIELD_IDS = { name: 'unlisted-name', quantity: 'unlisted-qty' } as const;
 
-export function UnlistedItemForm() {
+export function UnlistedItemForm({
+  variant = 'row',
+  className = '',
+  defaultName = '',
+}: {
+  variant?: 'row' | 'button';
+  className?: string;
+  defaultName?: string;
+} = {}) {
   const { addItem } = useBasket();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
@@ -32,19 +41,18 @@ export function UnlistedItemForm() {
     fieldIds: FIELD_IDS,
   });
 
-  if (!open) {
-    return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="touch-target inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50"
-      >
-        + Add unlisted item
-      </button>
-    );
-  }
+  const resetForm = () => {
+    setName('');
+    setModel('');
+    setUnit('piece');
+    setSpecs('');
+    setQuantity('1');
+    validation.resetValidation();
+    setOpen(false);
+  };
 
   const values: UnlistedValues = { name, quantity };
+  const dirty = Boolean(name.trim() || model.trim() || specs.trim() || quantity !== '1');
 
   const handleAdd = (e: React.FormEvent) => {
     e.preventDefault();
@@ -66,57 +74,75 @@ export function UnlistedItemForm() {
       },
       Math.max(1, Number(quantity) || 1),
     );
-    setName('');
-    setModel('');
-    setSpecs('');
-    setQuantity('1');
-    validation.resetValidation();
-    setOpen(false);
+    resetForm();
   };
 
   return (
-    <form
-      onSubmit={handleAdd}
-      noValidate
-      className="space-y-3 rounded-xl border border-slate-200 bg-white p-3.5 text-left shadow-sm"
-    >
-      <div className="flex items-center justify-between">
-        <h3 className="text-sm font-bold text-slate-900">Add unlisted item</h3>
+    <>
+      {variant === 'button' ? (
         <button
           type="button"
           onClick={() => {
-            validation.resetValidation();
-            setOpen(false);
+            if (defaultName) setName(defaultName);
+            setOpen(true);
           }}
-          className="inline-flex min-h-[36px] items-center px-2 text-xs font-medium text-slate-500 hover:text-slate-800"
+          className={`sq-press touch-target inline-flex min-h-[44px] items-center justify-center rounded-lg border border-line-strong bg-surface-card px-4 text-sm font-semibold text-ink hover:border-accent hover:text-accent ${className}`}
         >
-          Cancel
+          Request a Product
         </button>
-      </div>
-
-      <UnlistedItemFields
-        values={values}
-        model={model}
-        unit={unit}
-        specs={specs}
-        getError={validation.getError}
-        onFieldChange={validation.onFieldChange}
-        onFieldBlur={validation.onFieldBlur}
-        onNameChange={setName}
-        onModelChange={setModel}
-        onQuantityChange={setQuantity}
-        onUnitChange={setUnit}
-        onSpecsChange={setSpecs}
-      />
-
-      <div className="flex justify-end">
-        <button
-          type="submit"
-          className="touch-target rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white hover:bg-accent-hover"
+      ) : (
+        <div
+          className={`flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 ${className}`}
         >
-          Add item
-        </button>
-      </div>
-    </form>
+          <p className="text-xs font-medium text-ink-muted sm:text-sm">
+            Can&apos;t find the product you need?
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              if (defaultName) setName(defaultName);
+              setOpen(true);
+            }}
+            className="sq-press touch-target rounded-lg border border-line-strong bg-surface-card px-3.5 py-2 text-xs font-semibold text-ink hover:border-accent hover:text-accent sm:text-sm"
+          >
+            Request a product
+          </button>
+        </div>
+      )}
+
+      {open && (
+        <WorkflowDialog
+          title="Request a product"
+          size="sm"
+          mobileSheet
+          dirty={dirty}
+          onClose={resetForm}
+          footer={
+            <DialogFooterActions
+              formId="unlisted-item-form"
+              submitLabel="Add to Cart"
+              onCancel={resetForm}
+            />
+          }
+        >
+          <form id="unlisted-item-form" onSubmit={handleAdd} noValidate className="text-left">
+            <UnlistedItemFields
+              values={values}
+              model={model}
+              unit={unit}
+              specs={specs}
+              getError={validation.getError}
+              onFieldChange={validation.onFieldChange}
+              onFieldBlur={validation.onFieldBlur}
+              onNameChange={setName}
+              onModelChange={setModel}
+              onQuantityChange={setQuantity}
+              onUnitChange={setUnit}
+              onSpecsChange={setSpecs}
+            />
+          </form>
+        </WorkflowDialog>
+      )}
+    </>
   );
 }

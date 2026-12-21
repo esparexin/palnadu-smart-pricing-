@@ -40,7 +40,11 @@ function createMockDatabase(overrides: Partial<DatabaseClient> = {}): DatabaseCl
           const isShops = tableName === 'shops';
           return {
             where: vi.fn().mockReturnThis(),
-            limit: vi.fn().mockResolvedValue(isShops ? [defaultShop] : []),
+            limit: vi.fn().mockImplementation(() =>
+              Object.assign(Promise.resolve(isShops ? [defaultShop] : []), {
+                offset: vi.fn().mockReturnValue({ orderBy: vi.fn().mockResolvedValue([]) }),
+              }),
+            ),
             offset: vi.fn().mockReturnThis(),
             orderBy: vi.fn().mockResolvedValue([]),
           };
@@ -77,6 +81,7 @@ describe('Public Catalogue API & Price Confidentiality', () => {
       expect(doc.paths['/api/v1/public/products/{productId}/recommendations']?.get).toBeDefined();
       expect(doc.paths['/api/v1/public/categories']?.get).toBeDefined();
       expect(doc.paths['/api/v1/public/brands']?.get).toBeDefined();
+      expect(doc.paths['/api/v1/public/facets']?.get).toBeDefined();
       expect(doc.paths['/api/v1/public/shop']?.get).toBeDefined();
       expect(doc.paths['/api/v1/public/shops']?.get).toBeDefined();
 
@@ -87,6 +92,7 @@ describe('Public Catalogue API & Price Confidentiality', () => {
       ).toBeDefined();
       expect(doc.paths['/api/v1/catalogue/categories']?.get).toBeDefined();
       expect(doc.paths['/api/v1/catalogue/brands']?.get).toBeDefined();
+      expect(doc.paths['/api/v1/catalogue/facets']?.get).toBeDefined();
     });
   });
 
@@ -334,6 +340,34 @@ describe('Public Catalogue API & Price Confidentiality', () => {
       expect(body.gstin).toBeUndefined();
       expect(body.bankDetails).toBeUndefined();
       expect(body.quotationTerms).toBeUndefined();
+    });
+
+    it('returns schema-validated technical attribute facets from /api/v1/public/facets', async () => {
+      const server = await buildServer({
+        config,
+        database: createMockDatabase(),
+      });
+      servers.push(server);
+
+      const res = await server.inject({
+        method: 'GET',
+        url: '/api/v1/public/facets?categorySlug=dome-cameras&specs=resolution%3D4mp',
+      });
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).toEqual({ attributes: [] });
+
+      const sortedRes = await server.inject({
+        method: 'GET',
+        url: '/api/v1/public/products?sort=newest',
+      });
+      expect(sortedRes.statusCode).toBe(200);
+      expect(sortedRes.json()).toEqual({ items: [], total: 0 });
+
+      const invalidSortRes = await server.inject({
+        method: 'GET',
+        url: '/api/v1/public/products?sort=price_asc',
+      });
+      expect(invalidSortRes.statusCode).toBe(400);
     });
   });
 });

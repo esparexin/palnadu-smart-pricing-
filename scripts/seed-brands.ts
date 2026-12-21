@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CANONICAL_BRANDS } from '../packages/contracts/src/index.js';
+import { CANONICAL_BRANDS } from '../packages/contracts/dist/index.js';
 import {
   createBrand,
   createDatabase,
@@ -9,8 +9,8 @@ import {
   findBrandByNormalizedNameOrSlug,
   type DatabaseClient,
   type DbExecutor,
-} from '../packages/persistence/src/index.js';
-import { parseServerConfig } from '../packages/server-config/src/index.js';
+} from '../packages/persistence/dist/index.js';
+import { parseServerConfig } from '../packages/server-config/dist/index.js';
 
 export interface SeedBrandsOptions {
   env?: Record<string, string | undefined>;

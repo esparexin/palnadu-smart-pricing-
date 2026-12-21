@@ -30,19 +30,29 @@ export async function listProducts(
     brandId?: string;
     categoryId?: string;
     status?: 'draft' | 'published' | 'archived';
+    productRole?: 'main_product' | 'accessory' | 'component' | 'spare_part' | 'consumable';
     limit?: number;
     offset?: number;
   },
 ) {
-  const { limit = 50, offset = 0, q, brandId, categoryId, status } = params;
+  const { limit = 50, offset = 0, q, brandId, categoryId, status, productRole } = params;
   const conditions = [eq(products.shopId, shopId)];
 
   if (q) {
-    const search = or(ilike(products.name, `%${q.trim()}%`), ilike(products.slug, `%${q.trim()}%`));
+    const term = `%${q.trim()}%`;
+    const search = or(
+      ilike(products.name, term),
+      ilike(products.slug, term),
+      ilike(products.model, term),
+      ilike(products.mpn, term),
+      ilike(products.barcode, term),
+      ilike(products.gtin, term),
+    );
     if (search) conditions.push(search);
   }
   if (brandId) conditions.push(eq(products.brandId, brandId));
   if (status) conditions.push(eq(products.status, status));
+  if (productRole) conditions.push(eq(products.productRole, productRole));
   if (categoryId) {
     conditions.push(
       sql`${products.id} IN (

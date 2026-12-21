@@ -6,12 +6,7 @@ import {
   type MasterModelDto,
   type MasterUnitDto,
 } from '@palnadu/contracts';
-import { apiClient } from '@palnadu/api-client';
-import {
-  toMasterAttributePayload,
-  validateAttributeDraft,
-  type AttributeDraft,
-} from '../catalogue/attribute-form-fields';
+import { validateAttributeDraft, type AttributeDraft } from '../catalogue/attribute-form-fields';
 
 export function validateBeforeMasterSave(params: {
   kind: MasterDataKind;
@@ -64,14 +59,43 @@ export const MASTER_KIND_LABELS: Record<MasterDataKind, string> = {
   attributes: 'Attribute',
 };
 
+function strOrEmpty(v: unknown): string {
+  return v !== undefined && v !== null ? String(v) : '';
+}
+
 export function initialAttributeDraft(item?: MasterDataCreatedEntity | null): AttributeDraft {
   const attr = item && 'valueType' in item ? item : null;
+  if (!attr) {
+    return {
+      name: '',
+      valueType: 'text',
+      unitId: '',
+      optionsCsv: '',
+      conditionalRule: null,
+      minValue: '',
+      maxValue: '',
+      stepValue: '',
+      validationRegex: '',
+      displayGroup: '',
+      isSearchable: true,
+      isFilterable: true,
+      isDisplayable: true,
+    };
+  }
   return {
-    name: attr?.name ?? '',
-    valueType: attr?.valueType ?? 'text',
-    unitId: attr?.unitId ?? '',
-    optionsCsv: attr ? formatAttributeOptionsCsv(attr.options) : '',
-    conditionalRule: attr?.conditionalRule ?? null,
+    name: attr.name,
+    valueType: attr.valueType,
+    unitId: strOrEmpty(attr.unitId),
+    optionsCsv: formatAttributeOptionsCsv(attr.options),
+    conditionalRule: attr.conditionalRule ?? null,
+    minValue: strOrEmpty(attr.minValue),
+    maxValue: strOrEmpty(attr.maxValue),
+    stepValue: strOrEmpty(attr.stepValue),
+    validationRegex: strOrEmpty(attr.validationRegex),
+    displayGroup: strOrEmpty(attr.displayGroup),
+    isSearchable: attr.isSearchable ?? true,
+    isFilterable: attr.isFilterable ?? true,
+    isDisplayable: attr.isDisplayable ?? true,
   };
 }
 
@@ -82,65 +106,11 @@ export function extractInitialMasterValues(
   const unitItem = item && 'symbol' in item ? item : null;
   const modelItem = item && 'modelNumber' in item ? item : null;
   return {
-    name: item?.name ?? '',
-    symbol: unitItem?.symbol ?? modelItem?.modelNumber ?? '',
-    brandId: modelItem?.brandId ?? defaultBrandId ?? '',
+    name: strOrEmpty(item?.name),
+    symbol: strOrEmpty(unitItem?.symbol ?? modelItem?.modelNumber),
+    brandId: strOrEmpty(modelItem?.brandId ?? defaultBrandId),
+    mpn: strOrEmpty(modelItem?.mpn),
+    barcode: strOrEmpty(modelItem?.barcode),
+    gtin: strOrEmpty(modelItem?.gtin),
   };
-}
-
-export function checkMasterDirty(params: {
-  kind: MasterDataKind;
-  item?: MasterDataCreatedEntity | null;
-  defaultBrandId?: string;
-  name: string;
-  symbolOrCode: string;
-  brandId: string;
-  attrDraft: AttributeDraft;
-}): boolean {
-  if (params.kind === 'attributes') {
-    return JSON.stringify(params.attrDraft) !== JSON.stringify(initialAttributeDraft(params.item));
-  }
-  const initial = extractInitialMasterValues(params.item, params.defaultBrandId);
-  return (
-    params.name !== initial.name ||
-    params.symbolOrCode !== initial.symbol ||
-    params.brandId !== initial.brandId
-  );
-}
-
-export async function saveMasterRecord(params: {
-  kind: MasterDataKind;
-  item?: MasterDataCreatedEntity | null;
-  name: string;
-  symbolOrCode: string;
-  brandId: string;
-  defaultBrandId?: string;
-  defaultCategoryId?: string;
-  attrDraft: AttributeDraft;
-}): Promise<MasterDataCreatedEntity> {
-  const trimmed = params.name.trim();
-  const slug = slugify(trimmed);
-  if (params.kind === 'units') {
-    const payload = { name: trimmed, symbol: params.symbolOrCode.trim() || trimmed, slug };
-    return params.item
-      ? apiClient.masterData.updateUnit(params.item.id, payload)
-      : apiClient.masterData.createUnit(payload);
-  }
-  if (params.kind === 'models') {
-    const modelItem = params.item && 'modelNumber' in params.item ? params.item : null;
-    const payload = {
-      name: trimmed,
-      slug,
-      brandId: params.brandId || params.defaultBrandId || null,
-      categoryId: modelItem?.categoryId ?? params.defaultCategoryId ?? null,
-      modelNumber: params.symbolOrCode.trim() || null,
-    };
-    return params.item
-      ? apiClient.masterData.updateModel(params.item.id, payload)
-      : apiClient.masterData.createModel(payload);
-  }
-  const payload = toMasterAttributePayload(params.attrDraft);
-  return params.item
-    ? apiClient.masterData.updateAttribute(params.item.id, payload)
-    : apiClient.masterData.createAttribute(payload);
 }

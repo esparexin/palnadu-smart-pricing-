@@ -1,83 +1,37 @@
 import { z } from 'zod';
+import { SlugSchema } from './catalogue-taxonomy.js';
 import { PricingDiscountTypeSchema } from './pricing.js';
 
+export * from './catalogue-taxonomy.js';
+
 export const ProductStatusSchema = z.enum(['draft', 'published', 'archived']);
-export const MasterDataScopeSchema = z.enum(['global', 'shop']);
-export const MasterDataVisibilitySchema = z.enum(['private', 'shared_pending', 'approved_global']);
-
-export const SlugSchema = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .min(1)
-  .max(120)
-  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, {
-    message: 'Slug must contain only lowercase alphanumeric characters and single hyphens',
-  });
-
-/** Generates a URL-safe lowercase hyphenated slug matching SlugSchema. */
-export function slugify(text: string): string {
-  return text
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-}
-
-/** Validates a slug against SlugSchema and returns the first error message or null. */
-export function validateSlug(value: string): string | null {
-  const result = SlugSchema.safeParse(value);
-  return result.success ? null : (result.error.issues[0]?.message ?? 'Invalid slug');
-}
-
+export const ProductRoleSchema = z.enum([
+  'main_product',
+  'accessory',
+  'component',
+  'spare_part',
+  'consumable',
+]);
 export const ProductUnitSchema = z.string().trim().min(1).max(50).default('piece');
 
-export const AdminBrandCreateSchema = z
-  .object({
-    name: z.string().trim().min(1).max(100),
-    slug: SlugSchema,
+export const OptionalMpnSchema = z.string().trim().min(1).max(100).nullable().optional();
+export const OptionalBarcodeSchema = z.string().trim().min(1).max(64).nullable().optional();
+export const OptionalGtinSchema = z
+  .string()
+  .trim()
+  .regex(/^(?:\d{8}|\d{12}|\d{13}|\d{14})$/, {
+    message: 'GTIN must be an 8, 12, 13, or 14 digit numeric code',
   })
-  .strict();
-
-export const BrandResponseSchema = z
-  .object({
-    id: z.string().uuid(),
-    name: z.string(),
-    slug: z.string(),
-    scope: MasterDataScopeSchema.optional(),
-    visibility: MasterDataVisibilitySchema.optional(),
-    canonicalId: z.string().uuid().nullable().optional(),
-    createdAt: z.string().datetime(),
-    updatedAt: z.string().datetime(),
-  })
-  .strict();
-
-export const AdminCategoryCreateSchema = z
-  .object({
-    name: z.string().trim().min(1).max(100),
-    slug: SlugSchema,
-    parentId: z.string().uuid().nullable().optional(),
-  })
-  .strict();
-
-export const CategoryResponseSchema = z
-  .object({
-    id: z.string().uuid(),
-    name: z.string(),
-    slug: z.string(),
-    parentId: z.string().uuid().nullable(),
-    scope: MasterDataScopeSchema.optional(),
-    visibility: MasterDataVisibilitySchema.optional(),
-    canonicalId: z.string().uuid().nullable().optional(),
-    createdAt: z.string().datetime(),
-    updatedAt: z.string().datetime(),
-  })
-  .strict();
+  .nullable()
+  .optional();
 
 export const ProductVariantInputSchema = z
   .object({
     sku: z.string().trim().min(1).max(100).nullable().optional(),
     model: z.string().trim().max(100).nullable().optional(),
+    mpn: OptionalMpnSchema,
+    barcode: OptionalBarcodeSchema,
+    gtin: OptionalGtinSchema,
     options: z.record(z.string(), z.unknown()).default({}),
     mrpPaise: z.number().int().nonnegative().nullable().optional(),
     offerPricePaise: z.number().int().nonnegative().nullable().optional(),
@@ -101,7 +55,15 @@ export const ProductImageInputSchema = z
   })
   .strict();
 
-export const ProductRelationshipTypeSchema = z.enum(['related', 'complementary', 'compatible']);
+export const ProductRelationshipTypeSchema = z.enum([
+  'related',
+  'complementary',
+  'compatible',
+  'required_dependency',
+  'optional_accessory',
+  'recommended_upgrade',
+  'installation_requirement',
+]);
 
 export const AdminProductCreateSchema = z
   .object({
@@ -110,13 +72,18 @@ export const AdminProductCreateSchema = z
     templateId: z.string().uuid().nullable().optional(),
     name: z.string().trim().min(1).max(255),
     slug: SlugSchema,
+    productRole: ProductRoleSchema.optional(),
     model: z.string().trim().max(100).nullable().optional(),
     modelId: z.string().uuid().nullable().optional(),
+    mpn: OptionalMpnSchema,
+    barcode: OptionalBarcodeSchema,
+    gtin: OptionalGtinSchema,
     compatibleModelIds: z.array(z.string().uuid()).max(50).optional(),
     description: z.string().trim().max(5000).nullable().optional(),
     unit: ProductUnitSchema,
     unitId: z.string().uuid().nullable().optional(),
     specifications: z.record(z.string(), z.unknown()).default({}),
+    specReviewRequired: z.boolean().optional(),
     status: ProductStatusSchema.default('draft'),
     mrpPaise: z.number().int().nonnegative().default(0),
     offerPricePaise: z.number().int().nonnegative().default(0),
@@ -152,34 +119,35 @@ export const AdminProductCreateSchema = z
     },
   );
 
+const PublicRefSchema = z.object({
+  id: z.string().uuid(),
+  name: z.string(),
+  slug: z.string(),
+});
+
 export const PublicProductDtoSchema = z
   .object({
     id: z.string().uuid(),
     slug: z.string(),
     name: z.string(),
+    productRole: ProductRoleSchema.optional(),
     model: z.string().nullable(),
+    mpn: z.string().optional(),
+    barcode: z.string().optional(),
+    gtin: z.string().optional(),
     description: z.string().nullable(),
     unit: z.string(),
     specifications: z.record(z.string(), z.unknown()),
-    brand: z
-      .object({
-        id: z.string().uuid(),
-        name: z.string(),
-        slug: z.string(),
-      })
-      .nullable(),
-    categories: z.array(
-      z.object({
-        id: z.string().uuid(),
-        name: z.string(),
-        slug: z.string(),
-      }),
-    ),
+    brand: PublicRefSchema.nullable(),
+    categories: z.array(PublicRefSchema),
     variants: z.array(
       z.object({
         id: z.string().uuid(),
         sku: z.string().nullable(),
         model: z.string().nullable(),
+        mpn: z.string().optional(),
+        barcode: z.string().optional(),
+        gtin: z.string().optional(),
         options: z.record(z.string(), z.unknown()),
       }),
     ),
@@ -194,12 +162,7 @@ export const PublicProductDtoSchema = z
   .strict();
 
 export type ProductStatus = z.infer<typeof ProductStatusSchema>;
-export type MasterDataScope = z.infer<typeof MasterDataScopeSchema>;
-export type MasterDataVisibility = z.infer<typeof MasterDataVisibilitySchema>;
-export type AdminBrandCreate = z.infer<typeof AdminBrandCreateSchema>;
-export type BrandResponse = z.infer<typeof BrandResponseSchema>;
-export type AdminCategoryCreate = z.infer<typeof AdminCategoryCreateSchema>;
-export type CategoryResponse = z.infer<typeof CategoryResponseSchema>;
+export type ProductRole = z.infer<typeof ProductRoleSchema>;
 export type ProductVariantInput = z.infer<typeof ProductVariantInputSchema>;
 export type ProductImageInput = z.infer<typeof ProductImageInputSchema>;
 export type ProductRelationshipType = z.infer<typeof ProductRelationshipTypeSchema>;
@@ -213,6 +176,9 @@ export const PublicProductListResponseSchema = z
   })
   .strict();
 
+export const PublicProductSortSchema = z.enum(['newest', 'name_asc', 'name_desc']);
+export type PublicProductSort = z.infer<typeof PublicProductSortSchema>;
+
 export const PublicProductQuerySchema = z
   .object({
     limit: z.coerce.number().int().min(1).max(100).default(50),
@@ -222,6 +188,8 @@ export const PublicProductQuerySchema = z
     categoryId: z.string().uuid().optional(),
     brandSlug: SlugSchema.optional(),
     categorySlug: SlugSchema.optional(),
+    specs: z.string().trim().max(500).optional(),
+    sort: PublicProductSortSchema.optional(),
     shopSlug: SlugSchema.optional(),
   })
   .strict();

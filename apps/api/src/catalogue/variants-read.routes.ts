@@ -37,7 +37,7 @@ export const variantReadRoutes: FastifyPluginAsync<{ database: DatabaseClient }>
           .send(errorResponse('PRODUCT_NOT_FOUND', 'Product not found', request.id));
       }
       const items = await listVariantsByProductId(database.db, shopId, productId);
-      return items.map(toVariantDto);
+      return z.array(VariantResponseSchema).parse(items.map(toVariantDto));
     },
   );
 

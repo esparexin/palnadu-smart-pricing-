@@ -14,15 +14,20 @@ import {
   findProductById,
   findVariantById,
   findVariantByNormalizedSku,
-  resolveEffectivePricing,
   updateVariant,
   type DatabaseClient,
 } from '@palnadu/persistence';
 import { errorResponse } from '../auth/auth.guards.js';
 import { buildCatalogueGuards } from './catalogue-guards.js';
 import { bumpCatalogueRevision } from './catalogue-revision.js';
-import { ProductIdParamSchema, toVariantDto, VariantIdParamSchema } from './catalogue.helpers.js';
+import {
+  mapUniqueConstraintError,
+  ProductIdParamSchema,
+  toVariantDto,
+  VariantIdParamSchema,
+} from './catalogue.helpers.js';
 import { variantReadRoutes } from './variants-read.routes.js';
+import { validateVariantPricingOrError } from './variants.helpers.js';
 
 export interface CatalogueRouteOptions {
   database: DatabaseClient;
@@ -67,24 +72,18 @@ export const variantsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (
           .send(errorResponse('DUPLICATE_SKU', 'SKU already exists', request.id));
       }
 
-      try {
-        resolveEffectivePricing(
-          {
-            mrpPaise: product.mrpPaise,
-            offerPricePaise: product.offerPricePaise,
-            discountType: product.discountType as PricingDiscountType,
-            discountValue: product.discountValue,
-          },
-          data,
-        );
-      } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : 'Invalid pricing';
-        return reply.status(400).send(errorResponse('INVALID_PRICING', message, request.id));
-      }
+      const pricingErr = validateVariantPricingOrError(product, data, request.id);
+      if (pricingErr) return reply.status(400).send(pricingErr);
 
-      const created = await createVariant(database.db, shopId, productId, data);
-      bumpCatalogueRevision(shopId, request.log);
-      return reply.status(201).send(toVariantDto(created));
+      try {
+        const created = await createVariant(database.db, shopId, productId, data);
+        bumpCatalogueRevision(shopId, request.log);
+        return reply.status(201).send(VariantResponseSchema.parse(toVariantDto(created)));
+      } catch (err: unknown) {
+        const conflict = mapUniqueConstraintError(err, request.id);
+        if (conflict) return reply.status(409).send(conflict);
+        throw err;
+      }
     },
   );
 
@@ -136,25 +135,18 @@ export const variantsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (
         discountValue:
           data.discountValue !== undefined ? data.discountValue : existing.discountValue,
       };
+      const pricingErr = validateVariantPricingOrError(product, merged, request.id);
+      if (pricingErr) return reply.status(400).send(pricingErr);
 
       try {
-        resolveEffectivePricing(
-          {
-            mrpPaise: product.mrpPaise,
-            offerPricePaise: product.offerPricePaise,
-            discountType: product.discountType as PricingDiscountType,
-            discountValue: product.discountValue,
-          },
-          merged,
-        );
+        const updated = await updateVariant(database.db, shopId, productId, id, data);
+        bumpCatalogueRevision(shopId, request.log);
+        return VariantResponseSchema.parse(toVariantDto(updated!));
       } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : 'Invalid pricing';
-        return reply.status(400).send(errorResponse('INVALID_PRICING', message, request.id));
+        const conflict = mapUniqueConstraintError(err, request.id);
+        if (conflict) return reply.status(409).send(conflict);
+        throw err;
       }
-
-      const updated = await updateVariant(database.db, shopId, productId, id, data);
-      bumpCatalogueRevision(shopId, request.log);
-      return toVariantDto(updated!);
     },
   );
 
@@ -178,7 +170,7 @@ export const variantsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (
 
       await deleteVariant(database.db, shopId, productId, id);
       bumpCatalogueRevision(shopId, request.log);
-      return { success: true as const };
+      return SuccessResponseSchema.parse({ success: true });
     },
   );
 

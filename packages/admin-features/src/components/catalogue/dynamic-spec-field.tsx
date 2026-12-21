@@ -96,7 +96,12 @@ export function DynamicSpecField({
           {...controlProps}
           type={isNumeric ? 'number' : 'text'}
           inputMode={isNumeric ? 'decimal' : 'text'}
-          step={isNumeric ? 'any' : undefined}
+          min={isNumeric && typeof field.minValue === 'number' ? field.minValue : undefined}
+          max={isNumeric && typeof field.maxValue === 'number' ? field.maxValue : undefined}
+          step={
+            isNumeric ? (typeof field.stepValue === 'number' ? field.stepValue : 'any') : undefined
+          }
+          pattern={!isNumeric && field.validationRegex ? field.validationRegex : undefined}
           disabled={disabled}
           value={value === undefined || value === null ? '' : String(value)}
           onChange={(e) => {

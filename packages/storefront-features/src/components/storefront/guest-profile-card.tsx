@@ -1,34 +1,36 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import type { GuestProfileDto } from '@palnadu/contracts';
+import {
+  addressToDraft,
+  formatCustomerAddress,
+  parseCustomerAddressDraft,
+  type CustomerAddressDraft,
+  type GuestProfileDto,
+} from '@palnadu/contracts';
 import { useNotification } from '@palnadu/ui/notification-context';
 import { useNavigationDrafts } from '../../context/navigation';
 import { useStorefront } from '../../provider';
-import { GuestProfileForm, type GuestProfileValues } from './guest-profile-form';
+import { GuestProfileForm } from './guest-profile-form';
+import {
+  GuestProfileSummaryList,
+  hasAnyProfileData,
+  resolveProfileValues,
+} from './guest-profile-summary';
 
 export interface GuestProfileCardProps {
   profile: GuestProfileDto | null;
+  loaded?: boolean;
+  defaultOpenWhenEmpty?: boolean;
   onProfileChange: (profile: GuestProfileDto) => void;
 }
 
-function resolveProfileValues(
-  edits: { name?: string; email?: string; phone?: string } | undefined,
-  profile: GuestProfileDto | null,
-): GuestProfileValues {
-  return {
-    customerName: edits?.name ?? profile?.customerName ?? '',
-    customerEmail: edits?.email ?? profile?.customerEmail ?? '',
-    customerPhone: edits?.phone ?? profile?.customerPhone ?? '',
-  };
-}
-
-function getProfileToggleLabel(expanded: boolean, hasSummary: boolean): string {
-  if (expanded) return 'Close';
-  return hasSummary ? 'Edit' : 'Add';
-}
-
-export function GuestProfileCard({ profile, onProfileChange }: GuestProfileCardProps) {
+export function GuestProfileCard({
+  profile,
+  loaded = true,
+  defaultOpenWhenEmpty = false,
+  onProfileChange,
+}: GuestProfileCardProps) {
   const drafts = useNavigationDrafts();
   const storefront = useStorefront();
   const { notify } = useNotification();
@@ -36,29 +38,39 @@ export function GuestProfileCard({ profile, onProfileChange }: GuestProfileCardP
   const [saving, setSaving] = useState(false);
   const [expanded, setExpanded] = useState(false);
 
+  const values = resolveProfileValues(edits, profile);
+  const addressDraft = edits?.address ?? addressToDraft(profile?.customerAddress);
+  const formattedAddress = formatCustomerAddress(
+    parseCustomerAddressDraft(addressDraft).address ?? profile?.customerAddress,
+  );
+  const hasSavedProfile = hasAnyProfileData(profile);
+  const hasAnyValue = Boolean(hasAnyProfileData(values) || formattedAddress);
+
   useEffect(() => {
-    if (typeof window !== 'undefined' && window.location.hash === '#guest-profile') {
+    if (loaded && defaultOpenWhenEmpty && !hasSavedProfile) {
       setExpanded(true);
     }
-  }, []);
-
-  const values = resolveProfileValues(edits, profile);
-  const summary = [values.customerName, values.customerEmail, values.customerPhone]
-    .filter(Boolean)
-    .join(' · ');
+  }, [loaded, defaultOpenWhenEmpty, hasSavedProfile]);
 
   function edit(field: 'name' | 'email' | 'phone', value: string) {
     drafts.profile = { ...drafts.profile, [field]: value };
     setEdits(drafts.profile);
   }
 
+  function editAddress(next: CustomerAddressDraft) {
+    drafts.profile = { ...drafts.profile, address: next };
+    setEdits(drafts.profile);
+  }
+
   async function handleSave() {
     setSaving(true);
     try {
+      const parsedAddr = parseCustomerAddressDraft(addressDraft);
       const updated = await storefront.updateGuestProfile({
         customerName: values.customerName.trim() || null,
         customerEmail: values.customerEmail.trim() || null,
         customerPhone: values.customerPhone.trim() || null,
+        customerAddress: parsedAddr.address,
       });
       delete drafts.profile;
       setEdits(undefined);
@@ -78,28 +90,35 @@ export function GuestProfileCard({ profile, onProfileChange }: GuestProfileCardP
 
   return (
     <section
-      id="guest-profile"
-      className="scroll-mt-20 rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm sm:p-4"
+      aria-label="Saved contact details"
+      className="divide-y divide-line border-y border-line"
     >
-      <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="text-sm font-bold text-slate-900">Profile (Guest)</h2>
-          <p className="truncate text-xs text-slate-500">
-            {summary || 'Save your name, email, or phone for faster quote requests.'}
-          </p>
+      <div className="flex items-start justify-between gap-3 py-3">
+        <div className="min-w-0 space-y-1">
+          <div className="text-xs font-medium text-ink-muted">Contact Details</div>
+          <GuestProfileSummaryList values={values} formattedAddress={formattedAddress} />
         </div>
         <button
           type="button"
           aria-expanded={expanded}
           onClick={() => setExpanded((prev) => !prev)}
-          className="inline-flex min-h-[44px] shrink-0 items-center rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+          className="touch-target shrink-0 rounded-lg border border-line bg-surface-card px-3 text-xs font-semibold text-ink hover:bg-surface"
         >
-          {getProfileToggleLabel(expanded, Boolean(summary))}
+          {expanded ? 'Close' : hasAnyValue ? 'Edit' : 'Add details'}
         </button>
       </div>
 
       {expanded && (
-        <GuestProfileForm values={values} saving={saving} onEdit={edit} onSave={handleSave} />
+        <div className="pb-4">
+          <GuestProfileForm
+            values={values}
+            address={addressDraft}
+            saving={saving}
+            onEdit={edit}
+            onAddressChange={editAddress}
+            onSave={handleSave}
+          />
+        </div>
       )}
     </section>
   );

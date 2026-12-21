@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CustomerAddressSchema } from './customer-address.js';
 import { PricingDiscountTypeSchema } from './pricing.js';
 
 export const QuotationLineItemTypeSchema = z.enum(['catalogue', 'unlisted']);
@@ -40,6 +41,7 @@ export const QuotationRevisionDtoSchema = z
     discountTotalPaise: z.number().int().nonnegative(),
     grandTotalPaise: z.number().int().nonnegative(),
     itemsSnapshot: z.array(QuotationRevisionItemSnapshotSchema),
+    customerAddressSnapshot: CustomerAddressSchema.nullable().optional(),
     createdAt: z.string().datetime(),
   })
   .strict();

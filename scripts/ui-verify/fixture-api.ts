@@ -82,6 +82,7 @@ const ADMIN_STATIC_ROUTES: Record<string, unknown> = {
   },
   '/api/v1/admin/brands': { items: FIXTURE_BRANDS, total: FIXTURE_BRANDS.length },
   '/api/v1/admin/categories': { items: FIXTURE_CATEGORIES, total: FIXTURE_CATEGORIES.length },
+  '/api/v1/admin/categories/enabled': { categoryIds: [], isConfigured: false },
   '/api/v1/admin/master-data/units': { items: FIXTURE_UNITS, total: FIXTURE_UNITS.length },
   '/api/v1/admin/master-data/models': { items: FIXTURE_MODELS, total: FIXTURE_MODELS.length },
   '/api/v1/admin/products': {

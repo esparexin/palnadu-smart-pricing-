@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 
 export const MOBILE_ACTION_BAR_SURFACE_CLASS =
-  'border-t border-slate-200 bg-white/95 pt-3 shadow-lg backdrop-blur pl-[max(0.875rem,env(safe-area-inset-left,0px))] pr-[max(0.875rem,env(safe-area-inset-right,0px))] pb-[max(0.875rem,env(safe-area-inset-bottom,0px))]';
+  'border-t border-line bg-surface-card backdrop-blur pt-2.5 pl-[max(0.875rem,env(safe-area-inset-left,0px))] pr-[max(0.875rem,env(safe-area-inset-right,0px))] pb-[max(0.75rem,env(safe-area-inset-bottom,0px))]';
 
 const NON_TEXT_INPUT_TYPES = new Set([
   'button',

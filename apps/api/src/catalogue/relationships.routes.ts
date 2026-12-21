@@ -92,14 +92,23 @@ export const relationshipsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = as
           );
       }
 
-      const created = await createProductRelationship(database.db, shopId, productId, {
-        targetProductId,
-        relationshipType,
-        confirmedByAdmin,
-        notes,
-      });
-      bumpCatalogueRevision(shopId, request.log);
-      return reply.status(201).send(toRelationshipDto(created));
+      try {
+        const created = await createProductRelationship(database.db, shopId, productId, {
+          targetProductId,
+          relationshipType,
+          confirmedByAdmin,
+          notes,
+        });
+        bumpCatalogueRevision(shopId, request.log);
+        return reply.status(201).send(RelationshipResponseSchema.parse(toRelationshipDto(created)));
+      } catch (err: unknown) {
+        if ((err as { code?: string }).code === 'DEPENDENCY_CYCLE') {
+          return reply
+            .status(409)
+            .send(errorResponse('DEPENDENCY_CYCLE', (err as Error).message, request.id));
+        }
+        throw err;
+      }
     },
   );
 
@@ -151,9 +160,18 @@ export const relationshipsRoutes: FastifyPluginAsync<CatalogueRouteOptions> = as
         }
       }
 
-      const updated = await updateProductRelationship(database.db, shopId, productId, id, data);
-      bumpCatalogueRevision(shopId, request.log);
-      return toRelationshipDto(updated!);
+      try {
+        const updated = await updateProductRelationship(database.db, shopId, productId, id, data);
+        bumpCatalogueRevision(shopId, request.log);
+        return RelationshipResponseSchema.parse(toRelationshipDto(updated!));
+      } catch (err: unknown) {
+        if ((err as { code?: string }).code === 'DEPENDENCY_CYCLE') {
+          return reply
+            .status(409)
+            .send(errorResponse('DEPENDENCY_CYCLE', (err as Error).message, request.id));
+        }
+        throw err;
+      }
     },
   );
 

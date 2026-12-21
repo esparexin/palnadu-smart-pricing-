@@ -2,15 +2,16 @@
 
 import React, { useCallback, useId, useRef, useState } from 'react';
 import { ErrorBoundary } from './error-boundary';
+import { useModalHistoryAndScrollLock } from './use-modal-lifecycle';
 import { WorkflowActivityContext, type WorkflowActivity } from './workflow-activity';
 import {
   containTabFocus,
-  DIALOG_SIZE_CLASS,
   DialogFooterActions,
   WRAPPER_SIZE_CLASS,
   type DialogFooterActionsProps,
   type WorkflowDialogSize,
 } from './workflow-dialog-controls';
+import { bodyClassName, dialogClassName, DialogHeaderBar } from './workflow-dialog-header';
 import {
   DiscardConfirmBanner,
   useDialogLifecycle,
@@ -22,10 +23,13 @@ export { DialogFooterActions, type DialogFooterActionsProps, type WorkflowDialog
 export interface WorkflowDialogProps {
   title: string;
   children: React.ReactNode;
+  headerAction?: React.ReactNode;
+  hideHeaderClose?: boolean;
   footer?: React.ReactNode;
   onClose: () => void;
   fullScreen?: boolean;
   size?: WorkflowDialogSize;
+  mobileSheet?: boolean;
   dirty?: boolean;
   busy?: boolean;
 }
@@ -34,10 +38,13 @@ export interface WorkflowDialogProps {
 export function WorkflowDialog({
   title,
   children,
+  headerAction,
+  hideHeaderClose = false,
   footer,
   onClose,
   fullScreen = false,
   size,
+  mobileSheet = false,
   dirty: suppliedDirty = false,
   busy: suppliedBusy = false,
 }: WorkflowDialogProps) {
@@ -57,15 +64,24 @@ export function WorkflowDialog({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
-  const requestClose = () => {
-    if (busy) return;
+  const modalId = useId();
+
+  const requestClose = (): boolean => {
+    if (busy) return false;
     if (dirty && !confirmingDiscard) {
       setConfirmingDiscard(true);
-      return;
+      return false;
     }
     setConfirmingDiscard(false);
     onClose();
+    return true;
   };
+
+  useModalHistoryAndScrollLock({
+    open: true,
+    modalId,
+    onBackRequest: requestClose,
+  });
 
   useDialogLifecycle(dialogRef, closeRef, busy, dirty);
 
@@ -80,24 +96,24 @@ export function WorkflowDialog({
         event.preventDefault();
         requestClose();
       }}
-      className={`m-auto overflow-hidden overscroll-contain backdrop:overscroll-contain bg-surface-card p-0 text-ink backdrop:bg-slate-900/50 ${DIALOG_SIZE_CLASS[resolvedSize]}`}
+      onClick={(event) => {
+        if (event.target === dialogRef.current) {
+          requestClose();
+        }
+      }}
+      className={dialogClassName(mobileSheet, resolvedSize)}
     >
       <WorkflowDialogPrintStyle />
       <div className={WRAPPER_SIZE_CLASS[resolvedSize]}>
-        <header className="flex shrink-0 items-center justify-between gap-4 border-b border-line px-4 py-3 sm:px-5">
-          <h2 id={titleId} className="truncate text-base font-bold text-ink sm:text-lg">
-            {title}
-          </h2>
-          <button
-            ref={closeRef}
-            type="button"
-            onClick={requestClose}
-            disabled={busy}
-            className="min-h-11 min-w-11 shrink-0 rounded-md px-3 text-sm font-medium text-ink-muted hover:bg-surface disabled:opacity-50"
-          >
-            Close
-          </button>
-        </header>
+        <DialogHeaderBar
+          title={title}
+          titleId={titleId}
+          headerAction={headerAction}
+          hideHeaderClose={hideHeaderClose}
+          busy={busy}
+          closeRef={closeRef}
+          onClose={() => void requestClose()}
+        />
         {confirmingDiscard && (
           <DiscardConfirmBanner
             onKeepEditing={() => setConfirmingDiscard(false)}
@@ -107,17 +123,13 @@ export function WorkflowDialog({
             }}
           />
         )}
-        <div
-          className={`min-h-0 overflow-y-auto overscroll-contain p-4 sm:px-5 ${
-            resolvedSize === 'full' ? 'flex-1' : ''
-          } ${footer ? '' : 'pb-[max(1rem,env(safe-area-inset-bottom))]'}`}
-        >
+        <div className={bodyClassName(resolvedSize, Boolean(footer))}>
           <WorkflowActivityContext.Provider value={report}>
             <ErrorBoundary title="Workflow rendering error">{children}</ErrorBoundary>
           </WorkflowActivityContext.Provider>
         </div>
         {footer && (
-          <footer className="shrink-0 border-t border-line bg-surface px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5">
+          <footer className="shrink-0 border-t border-line bg-surface px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5 print:hidden">
             {footer}
           </footer>
         )}

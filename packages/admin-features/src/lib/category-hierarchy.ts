@@ -11,6 +11,9 @@ export interface CategoryTreeRow {
   category: CategoryResponse;
   depth: number;
   parentName: string | null;
+  hasChildren: boolean;
+  childCount: number;
+  isExpanded: boolean;
 }
 
 export interface InheritedAttributeEntry {
@@ -36,11 +39,6 @@ export function mergeCategoryAttributes(lists: CategoryAttributeDto[][]): Catego
   );
 }
 
-/**
- * Resolves attributes for selected categories including inherited parent attributes.
- * Within a branch (parent -> child), explicit child mapping overrides parent flags/order.
- * Across sibling selected categories, stricter required flags win.
- */
 export function resolveInheritedCategoryAttributes(
   selectedCategoryIds: string[],
   categories: CategoryResponse[],
@@ -80,38 +78,72 @@ export function getInheritedParentAttributes(
   );
 }
 
-export function buildCategoryTreeRows(categories: CategoryResponse[]): CategoryTreeRow[] {
+function filterAncestorPreserving(
+  categories: CategoryResponse[],
+  search: string,
+): CategoryResponse[] {
+  const term = search.trim().toLowerCase();
+  if (!term) return categories;
   const byId = new Map(categories.map((c) => [c.id, c]));
+  const included = new Set<string>();
+  for (const cat of categories) {
+    const matches =
+      cat.name.toLowerCase().includes(term) ||
+      cat.slug.toLowerCase().includes(term) ||
+      Boolean(cat.description?.toLowerCase().includes(term));
+    if (!matches) continue;
+    let curr: CategoryResponse | undefined = cat;
+    const seen = new Set<string>();
+    while (curr && !seen.has(curr.id)) {
+      seen.add(curr.id);
+      included.add(curr.id);
+      curr = curr.parentId ? byId.get(curr.parentId) : undefined;
+    }
+  }
+  return categories.filter((c) => included.has(c.id));
+}
+
+export function buildCategoryTreeRows(
+  categories: CategoryResponse[],
+  options?: { search?: string; collapsedIds?: ReadonlySet<string> },
+): CategoryTreeRow[] {
+  const filtered = options?.search
+    ? filterAncestorPreserving(categories, options.search)
+    : categories;
+  const byId = new Map(filtered.map((c) => [c.id, c]));
   const childrenMap = new Map<string | null, CategoryResponse[]>();
-  for (const c of categories) {
+  for (const c of filtered) {
     const key = c.parentId && byId.has(c.parentId) ? c.parentId : null;
     const list = childrenMap.get(key) ?? [];
     list.push(c);
     childrenMap.set(key, list);
   }
   for (const list of childrenMap.values()) {
-    list.sort((a, b) => a.name.localeCompare(b.name));
+    list.sort(
+      (a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0) || a.name.localeCompare(b.name),
+    );
   }
 
+  const forceExpand = Boolean(options?.search?.trim());
   const rows: CategoryTreeRow[] = [];
   const visited = new Set<string>();
   const visit = (parentId: string | null, depth: number) => {
     for (const cat of childrenMap.get(parentId) ?? []) {
       if (visited.has(cat.id)) continue;
       visited.add(cat.id);
+      const children = childrenMap.get(cat.id) ?? [];
+      const isExpanded = forceExpand || !options?.collapsedIds?.has(cat.id);
       rows.push({
         category: cat,
         depth,
         parentName: cat.parentId ? (byId.get(cat.parentId)?.name ?? null) : null,
+        hasChildren: children.length > 0,
+        childCount: children.length,
+        isExpanded,
       });
-      visit(cat.id, depth + 1);
+      if (isExpanded) visit(cat.id, depth + 1);
     }
   };
   visit(null, 0);
-  for (const cat of categories) {
-    if (!visited.has(cat.id)) {
-      rows.push({ category: cat, depth: 0, parentName: null });
-    }
-  }
   return rows;
 }

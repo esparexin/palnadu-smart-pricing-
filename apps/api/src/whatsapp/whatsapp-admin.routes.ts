@@ -50,18 +50,25 @@ export const whatsappAdminRoutes: FastifyPluginAsync<WhatsAppAdminRoutesOptions>
   };
 
   // Get Config
-  app.get('/whatsapp/config', { preHandler: adminRead }, async (request, reply) => {
-    const baseUrl = getBaseUrl(request);
-    const data = await getWhatsAppConfig(database.db, baseUrl);
-    return reply.send(WhatsAppConfigSchema.parse(data));
-  });
+  app.get(
+    '/whatsapp/config',
+    { preHandler: adminRead, schema: { response: { 200: WhatsAppConfigSchema } } },
+    async (request, reply) => {
+      const baseUrl = getBaseUrl(request);
+      const data = await getWhatsAppConfig(database.db, baseUrl);
+      return reply.send(WhatsAppConfigSchema.parse(data));
+    },
+  );
 
   // Update Config
   app.patch(
     '/whatsapp/config',
     {
       preHandler: adminWrite,
-      schema: { body: UpdateWhatsAppConfigRequestSchema },
+      schema: {
+        body: UpdateWhatsAppConfigRequestSchema,
+        response: { 200: WhatsAppConfigSchema },
+      },
     },
     async (request, reply) => {
       const baseUrl = getBaseUrl(request);

@@ -3,6 +3,7 @@ import {
   CANONICAL_BRANDS,
   getCanonicalBrandByName,
   getCanonicalBrandBySlug,
+  resolveBrandFromCatalog,
   resolveCanonicalBrand,
 } from './brand-registry.js';
 import { SlugSchema } from './catalogue.js';
@@ -149,6 +150,24 @@ describe('Canonical Brand Registry', () => {
     it('returns unresolved for unknown brands without inventing records', () => {
       const res = resolveCanonicalBrand('Acme Cameras Inc');
       expect(res.status).toBe('unresolved');
+    });
+
+    it('resolves database-backed multi-domain brands via slug, name, aliases, and fallback', () => {
+      const dbBrands = [
+        { id: 'b-dell', name: 'Dell', slug: 'dell', aliases: ['Dell Technologies', 'Dell Inc'] },
+        {
+          id: 'b-wd',
+          name: 'Western Digital',
+          slug: 'western-digital',
+          aliases: ['WD', 'WD Purple'],
+        },
+        { id: 'b-tp', name: 'TP-Link', slug: 'tp-link', aliases: [] },
+      ];
+
+      expect(resolveBrandFromCatalog('WD Purple', dbBrands)?.match.id).toBe('b-wd');
+      expect(resolveBrandFromCatalog('  dell   technologies ', dbBrands)?.match.id).toBe('b-dell');
+      expect(resolveBrandFromCatalog('Tapo', dbBrands)?.match.id).toBe('b-tp');
+      expect(resolveBrandFromCatalog('Unknown OEM', dbBrands)).toBeNull();
     });
   });
 });

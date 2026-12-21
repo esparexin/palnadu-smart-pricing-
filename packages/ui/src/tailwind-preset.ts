@@ -1,6 +1,9 @@
 export const smartQuoteTailwindPreset = {
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['var(--font-sans)'],
+      },
       colors: {
         surface: {
           DEFAULT: 'var(--sq-surface)',
@@ -12,12 +15,16 @@ export const smartQuoteTailwindPreset = {
         },
         line: {
           DEFAULT: 'var(--sq-line)',
+          strong: 'var(--sq-line-strong)',
         },
         accent: {
           DEFAULT: 'var(--sq-accent)',
           hover: 'var(--sq-accent-hover)',
           soft: 'var(--sq-accent-soft)',
           focus: 'var(--sq-focus)',
+        },
+        danger: {
+          DEFAULT: 'var(--sq-danger)',
         },
         brand: {
           50: '#f0fdf4',

@@ -1,18 +1,21 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React from 'react';
 import { CatalogueImage } from './catalogue-image';
+import { GalleryArrowButton, GalleryThumbnailsRow } from './product-gallery-controls';
+import { ProductGalleryZoomModal } from './product-gallery-zoom';
+import { useProductGallery } from './use-product-gallery';
 
 export interface ProductGalleryProps {
   images: Array<{ url: string; altText: string; isPrimary: boolean }>;
   productName: string;
 }
 
-function GalleryFallback() {
+function EmptyGalleryPlaceholder() {
   return (
-    <div className="flex h-full w-full items-center justify-center p-3">
+    <div className="flex h-full w-full items-center justify-center p-3 text-slate-300">
       <svg
-        className="h-14 w-14 text-slate-300"
+        className="h-12 w-12"
         fill="none"
         viewBox="0 0 24 24"
         stroke="currentColor"
@@ -29,168 +32,83 @@ function GalleryFallback() {
   );
 }
 
-function GalleryToolbar({
-  images,
-  productName,
-  selectedIndex,
-  onSelect,
-}: {
-  images: ProductGalleryProps['images'];
-  productName: string;
-  selectedIndex: number;
-  onSelect: (idx: number) => void;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-2">
-      <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto pb-1">
-        {images.map((img, idx) => (
-          <button
-            key={idx}
-            type="button"
-            aria-label={`View image ${idx + 1} of ${images.length}`}
-            aria-pressed={selectedIndex === idx}
-            onClick={() => onSelect(idx)}
-            className={`relative h-14 w-14 min-h-[44px] min-w-[44px] shrink-0 overflow-hidden rounded-lg border-2 bg-surface-card p-1 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus ${
-              selectedIndex === idx ? 'border-accent' : 'border-line opacity-75 hover:opacity-100'
-            }`}
-          >
-            <CatalogueImage
-              sizes="56px"
-              src={img.url}
-              alt={img.altText || `${productName} image ${idx + 1}`}
-              className="h-full w-full object-contain"
-            />
-          </button>
-        ))}
-      </div>
-      <div className="flex shrink-0 items-center gap-1">
-        <button
-          type="button"
-          aria-label="Previous image"
-          onClick={() => onSelect((selectedIndex - 1 + images.length) % images.length)}
-          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-line bg-surface-card text-sm font-semibold text-ink hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus"
-        >
-          &lsaquo;
-        </button>
-        <span className="min-w-[2.5rem] text-center text-xs font-medium text-ink-muted">
-          {selectedIndex + 1}/{images.length}
-        </span>
-        <button
-          type="button"
-          aria-label="Next image"
-          onClick={() => onSelect((selectedIndex + 1) % images.length)}
-          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-line bg-surface-card text-sm font-semibold text-ink hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus"
-        >
-          &rsaquo;
-        </button>
-      </div>
-    </div>
-  );
-}
-
+/** Swipeable gallery with centered navigation arrows and separate thumbnail strip. */
 export function ProductGallery({ images, productName }: ProductGalleryProps) {
-  const primaryIdx = Math.max(
-    0,
-    images.findIndex((img) => img.isPrimary),
-  );
-  const [selectedIndex, setSelectedIndex] = useState(primaryIdx);
-  const trackRef = useRef<HTMLDivElement>(null);
-  const targetIndexRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    const el = trackRef.current;
-    if (!el || images.length <= 1 || primaryIdx === 0) return;
-    el.scrollTo({ left: primaryIdx * el.clientWidth, behavior: 'auto' });
-  }, [images.length, primaryIdx]);
-
-  const selectSlide = (nextIdx: number) => {
-    const bounded = Math.max(0, Math.min(images.length - 1, nextIdx));
-    setSelectedIndex(bounded);
-    const el = trackRef.current;
-    if (!el) return;
-    targetIndexRef.current = bounded;
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    el.scrollTo({
-      left: bounded * el.clientWidth,
-      behavior: reduceMotion ? 'auto' : 'smooth',
-    });
-  };
-
-  const handleTrackScroll = () => {
-    const el = trackRef.current;
-    if (!el || el.clientWidth === 0) return;
-    const idx = Math.round(el.scrollLeft / el.clientWidth);
-    if (targetIndexRef.current !== null) {
-      if (idx === targetIndexRef.current) targetIndexRef.current = null;
-      return;
-    }
-    if (idx !== selectedIndex && idx >= 0 && idx < images.length) setSelectedIndex(idx);
-  };
-
-  const handleTrackKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === 'ArrowRight') {
-      e.preventDefault();
-      selectSlide((selectedIndex + 1) % images.length);
-    } else if (e.key === 'ArrowLeft') {
-      e.preventDefault();
-      selectSlide((selectedIndex - 1 + images.length) % images.length);
-    }
-  };
-
-  const singleImage = images[selectedIndex];
+  const g = useProductGallery(images);
 
   return (
-    <div className="flex flex-col gap-2.5">
-      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-line bg-surface-card shadow-sm">
-        {images.length === 0 || !singleImage ? (
-          <GalleryFallback />
-        ) : images.length === 1 ? (
-          <div className="flex h-full w-full items-center justify-center p-3">
-            <CatalogueImage
-              priority
-              sizes="(min-width: 1280px) 600px, (min-width: 1024px) 48vw, 94vw"
-              src={singleImage.url}
-              alt={singleImage.altText || productName}
-              className="h-full w-full object-contain"
-            />
-          </div>
+    <div className="space-y-2.5">
+      <div className="relative aspect-[4/3] max-h-[320px] w-full overflow-hidden rounded-xl border border-line bg-white sm:max-h-[400px] lg:aspect-[5/4] lg:max-h-[440px]">
+        {images.length === 0 ? (
+          <EmptyGalleryPlaceholder />
         ) : (
           <div
-            ref={trackRef}
-            onScroll={handleTrackScroll}
-            onKeyDown={handleTrackKeyDown}
-            tabIndex={0}
-            role="region"
-            aria-roledescription="carousel"
-            aria-label={`${productName} image gallery`}
-            className="flex h-full w-full snap-x snap-mandatory overflow-x-auto scroll-smooth motion-reduce:scroll-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            ref={g.hasMultiple ? g.trackRef : undefined}
+            onScroll={g.hasMultiple ? g.handleTrackScroll : undefined}
+            onKeyDown={g.hasMultiple ? g.handleKeyDown : undefined}
+            tabIndex={g.hasMultiple ? 0 : undefined}
+            role={g.hasMultiple ? 'region' : undefined}
+            aria-roledescription={g.hasMultiple ? 'carousel' : undefined}
+            aria-label={g.hasMultiple ? `${productName} image gallery` : undefined}
+            className={
+              g.hasMultiple
+                ? 'sq-no-scrollbar flex h-full w-full snap-x snap-mandatory overflow-x-auto scroll-smooth motion-reduce:scroll-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus'
+                : 'h-full w-full'
+            }
           >
             {images.map((img, idx) => (
-              <div
+              <button
                 key={idx}
-                className="flex h-full w-full shrink-0 snap-center items-center justify-center p-3"
+                type="button"
+                onClick={() => g.setZoomOpen(true)}
+                aria-label={`Enlarge ${img.altText || `${productName}${g.hasMultiple ? ` image ${idx + 1}` : ''}`}`}
+                className={`flex h-full w-full shrink-0 cursor-zoom-in items-center justify-center p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-focus ${g.hasMultiple ? 'snap-center' : ''}`}
               >
-                <CatalogueImage
-                  priority={idx === primaryIdx}
-                  sizes="(min-width: 1280px) 600px, (min-width: 1024px) 48vw, 94vw"
-                  src={img.url}
-                  alt={img.altText || `${productName} view ${idx + 1}`}
-                  className="h-full w-full object-contain"
-                />
-              </div>
+                <span className="relative block h-full w-full">
+                  <CatalogueImage
+                    priority={idx === g.primaryIdx}
+                    sizes="(min-width: 1280px) 600px, (min-width: 1024px) 48vw, 94vw"
+                    src={img.url}
+                    alt={img.altText || `${productName}${g.hasMultiple ? ` view ${idx + 1}` : ''}`}
+                    className="h-full w-full object-contain"
+                  />
+                </span>
+              </button>
             ))}
           </div>
         )}
+
+        {g.hasMultiple && (
+          <>
+            <GalleryArrowButton
+              direction="prev"
+              onClick={() => g.selectSlide((g.selectedIndex - 1 + images.length) % images.length)}
+            />
+            <GalleryArrowButton
+              direction="next"
+              onClick={() => g.selectSlide((g.selectedIndex + 1) % images.length)}
+            />
+          </>
+        )}
       </div>
 
-      {images.length > 1 && (
-        <GalleryToolbar
+      {g.hasMultiple && (
+        <GalleryThumbnailsRow
           images={images}
           productName={productName}
-          selectedIndex={selectedIndex}
-          onSelect={selectSlide}
+          selectedIndex={g.selectedIndex}
+          onSelect={g.selectSlide}
         />
       )}
+
+      <ProductGalleryZoomModal
+        open={g.zoomOpen}
+        images={images}
+        productName={productName}
+        activeIndex={g.selectedIndex}
+        onSelectIndex={g.selectSlide}
+        onClose={() => g.setZoomOpen(false)}
+      />
     </div>
   );
 }

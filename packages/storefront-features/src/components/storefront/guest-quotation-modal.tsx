@@ -2,12 +2,17 @@
 
 import React, { useEffect, useState } from 'react';
 import type { GuestQuotationDetail } from '@palnadu/contracts';
-import type { PdfShareOutcome } from '@palnadu/ui/pdf-share';
-import { QuotationDocument } from '@palnadu/ui/quotation-document';
+import { shareOrDownloadPdf, type PdfShareOutcome } from '@palnadu/ui/pdf-share';
 import { WorkflowDialog } from '@palnadu/ui/workflow-dialog';
 import { useNotification } from '@palnadu/ui/notification-context';
 import { useStorefront } from '../../provider';
-import { formatQuotationStatus, GuestRequestedItemsList } from './guest-quotation-parts';
+import { GuestQuotationEmailEditor } from './guest-quotation-detail-parts';
+import {
+  GuestQuotationBody,
+  QuotationModalFooter,
+  ShareHeaderButton,
+} from './guest-quotation-modal-sections';
+import { formatQuotationStatus } from './guest-quotation-parts';
 
 export interface GuestQuotationModalProps {
   quotation: GuestQuotationDetail | null;
@@ -26,20 +31,31 @@ export function GuestQuotationModal({
   const { notify } = useNotification();
   const [editEmail, setEditEmail] = useState(quotation?.customerEmail || '');
   const [savingEmail, setSavingEmail] = useState(false);
+  const [emailOpen, setEmailOpen] = useState(false);
+  const [sharing, setSharing] = useState(false);
 
   useEffect(() => {
     setEditEmail(quotation?.customerEmail || '');
+    setEmailOpen(false);
   }, [quotation]);
 
   if (!quotation) return null;
 
+  const pdfUrl = quotation.issuedDocument
+    ? storefront.getGuestQuotationPdfUrl(quotation.id)
+    : undefined;
+  const hasAwaited = quotation.requestedItems.some((i) => i.pricingStatus === 'price_awaited');
+
   const handleCorrectEmail = async (e: React.FormEvent) => {
     e.preventDefault();
-    const clean = editEmail.trim();
     setSavingEmail(true);
     try {
-      const updated = await storefront.updateGuestQuotationEmail(quotation.id, clean || null);
+      const updated = await storefront.updateGuestQuotationEmail(
+        quotation.id,
+        editEmail.trim() || null,
+      );
       onUpdated(updated);
+      setEmailOpen(false);
       notify({ type: 'success', message: 'Contact email updated.' });
     } catch (err) {
       notify({
@@ -51,64 +67,82 @@ export function GuestQuotationModal({
     }
   };
 
-  return (
-    <WorkflowDialog fullScreen title={`Quotation ${quotation.referenceNumber}`} onClose={onClose}>
-      <div className="mx-auto max-w-4xl space-y-4">
-        <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5 print:hidden">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-semibold text-slate-800">
-                Status: {formatQuotationStatus(quotation.status)}
-              </span>
-              {quotation.revisionNumber > 0 && (
-                <span className="font-mono text-slate-600">· Rev #{quotation.revisionNumber}</span>
-              )}
-            </div>
-            {quotation.expectedResponseText &&
-              quotation.requestedItems.some((i) => i.pricingStatus === 'price_awaited') && (
-                <p className="font-medium text-amber-800">
-                  Expected reply: {quotation.expectedResponseText}
-                </p>
-              )}
-          </div>
+  const handleSharePdf = async () => {
+    if (!pdfUrl) return;
+    setSharing(true);
+    try {
+      const { outcome } = await shareOrDownloadPdf({
+        url: pdfUrl,
+        filename: `Quotation-${quotation.referenceNumber}.pdf`,
+        title: `Quotation ${quotation.referenceNumber}`,
+      });
+      onShareResult?.(outcome);
+    } catch (err) {
+      onShareResult?.('error', err instanceof Error ? err.message : 'Could not share PDF.');
+    } finally {
+      setSharing(false);
+    }
+  };
 
-          <form
-            onSubmit={handleCorrectEmail}
-            className="flex flex-col gap-2 sm:flex-row sm:items-end"
-          >
-            <div className="flex-1">
-              <label htmlFor="quote-email-fix" className="block text-xs font-medium text-slate-700">
-                Contact email (optional)
-              </label>
-              <input
-                id="quote-email-fix"
-                type="email"
-                value={editEmail}
-                onChange={(e) => setEditEmail(e.target.value)}
-                placeholder="name@company.com"
-                className="mt-1 min-h-[44px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
-              />
+  return (
+    <WorkflowDialog
+      fullScreen
+      title={quotation.referenceNumber}
+      headerAction={
+        pdfUrl ? (
+          <ShareHeaderButton sharing={sharing} onShare={() => void handleSharePdf()} />
+        ) : undefined
+      }
+      hideHeaderClose
+      onClose={onClose}
+      footer={<QuotationModalFooter quotation={quotation} pdfUrl={pdfUrl} onClose={onClose} />}
+    >
+      <div className="mx-auto max-w-4xl space-y-3">
+        <div className="space-y-1 border-b border-line pb-1 text-xs print:hidden">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0 truncate">
+              {!quotation.issuedDocument && (
+                <>
+                  <span className="font-semibold text-ink">
+                    {formatQuotationStatus(quotation.status)}
+                  </span>
+                  {quotation.revisionNumber > 0 && (
+                    <span className="font-mono text-ink-muted">
+                      {' '}
+                      · Rev #{quotation.revisionNumber}
+                    </span>
+                  )}
+                  <span className="text-ink-muted"> · </span>
+                </>
+              )}
+              <span className="text-ink-muted">
+                {quotation.customerEmail || 'No contact email'}
+              </span>
             </div>
             <button
-              type="submit"
-              disabled={savingEmail}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-100 disabled:opacity-50"
+              type="button"
+              aria-expanded={emailOpen}
+              onClick={() => setEmailOpen((prev) => !prev)}
+              className="inline-flex min-h-[44px] shrink-0 items-center text-xs font-semibold text-accent hover:underline"
             >
-              {savingEmail ? 'Saving...' : 'Update Email'}
+              {emailOpen ? 'Cancel' : quotation.customerEmail ? 'Update email' : 'Add email'}
             </button>
-          </form>
+          </div>
+          {quotation.expectedResponseText && hasAwaited && (
+            <p className="font-medium text-amber-800">
+              Expected reply: {quotation.expectedResponseText}
+            </p>
+          )}
+          {emailOpen && (
+            <GuestQuotationEmailEditor
+              value={editEmail}
+              saving={savingEmail}
+              onChange={setEditEmail}
+              onSubmit={handleCorrectEmail}
+            />
+          )}
         </div>
-
-        {quotation.issuedDocument ? (
-          <QuotationDocument
-            quotation={quotation.issuedDocument}
-            companyProfile={null}
-            pdfDownloadUrl={storefront.getGuestQuotationPdfUrl(quotation.id)}
-            onShareResult={onShareResult}
-          />
-        ) : (
-          <GuestRequestedItemsList items={quotation.requestedItems} />
-        )}
+        <GuestQuotationBody quotation={quotation} pdfUrl={pdfUrl} onShareResult={onShareResult} />
       </div>
     </WorkflowDialog>
   );

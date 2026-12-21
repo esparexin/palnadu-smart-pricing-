@@ -99,6 +99,7 @@ function buildEnquiryInsert(params: {
     customerName: input.customerName.trim(),
     customerEmail: input.customerEmail?.trim() || null,
     customerPhone: input.customerPhone?.trim() || null,
+    customerAddress: input.customerAddress ?? null,
     customerNotes: input.customerNotes?.trim() || null,
     guestSessionId: params.guestSessionId ?? null,
     status: shouldAutoIssue ? 'issued' : 'submitted',

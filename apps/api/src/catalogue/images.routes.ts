@@ -73,7 +73,7 @@ export const imagesRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (ra
           createProductImage(tx, shopId, productId, data),
         );
         bumpCatalogueRevision(shopId, request.log);
-        return reply.status(201).send(toImageDto(created));
+        return reply.status(201).send(ImageResponseSchema.parse(toImageDto(created)));
       } catch (err: unknown) {
         const errWithCode = err as { code?: string; message?: string };
         if (errWithCode.code === 'IMAGE_LIMIT_EXCEEDED') {
@@ -132,7 +132,7 @@ export const imagesRoutes: FastifyPluginAsync<CatalogueRouteOptions> = async (ra
         updateProductImage(tx, shopId, productId, id, data),
       );
       bumpCatalogueRevision(shopId, request.log);
-      return toImageDto(updated!);
+      return ImageResponseSchema.parse(toImageDto(updated!));
     },
   );
 

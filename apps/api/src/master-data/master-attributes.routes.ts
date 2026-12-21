@@ -14,7 +14,6 @@ import {
   createMasterAttribute,
   deleteMasterAttribute,
   findMasterAttributeById,
-  findMasterAttributeConflict,
   listMasterAttributes,
   updateMasterAttribute,
   type DatabaseClient,
@@ -22,6 +21,7 @@ import {
 import { errorResponse, requireAdminAuth, requireAdminPermission } from '../auth/auth.guards.js';
 import { requireShopContext } from '../auth/shop-context.guards.js';
 import { formatMasterAttribute, IdParamSchema } from './master-data.helpers.js';
+import { validateAttributeWrite } from './master-attributes.helpers.js';
 
 export const masterAttributesRoutes: FastifyPluginAsync<{ database: DatabaseClient }> = async (
   rawApp,
@@ -69,6 +69,7 @@ export const masterAttributesRoutes: FastifyPluginAsync<{ database: DatabaseClie
         body: MasterAttributeCreateSchema,
         response: {
           201: MasterAttributeDtoSchema,
+          400: ApiErrorResponseSchema,
           404: ApiErrorResponseSchema,
           409: ApiErrorResponseSchema,
         },
@@ -76,25 +77,21 @@ export const masterAttributesRoutes: FastifyPluginAsync<{ database: DatabaseClie
     },
     async (request, reply) => {
       const shopId = request.shop!.id;
-      if (
-        await findMasterAttributeConflict(database.db, shopId, {
-          name: request.body.name,
-          slug: request.body.slug,
-        })
-      ) {
-        return reply
-          .status(409)
-          .send(
-            errorResponse(
-              'DUPLICATE_ATTRIBUTE',
-              'Attribute name or slug already exists',
-              request.id,
-            ),
-          );
-      }
+      const err = await validateAttributeWrite(
+        database.db,
+        shopId,
+        request.body.slug,
+        request.body.conditionalRule,
+        { name: request.body.name, slug: request.body.slug },
+        request.id,
+      );
+      if (err) return reply.status(err.status).send(err.error);
+
       try {
         const created = await createMasterAttribute(database.db, shopId, request.body);
-        return reply.status(201).send(formatMasterAttribute(created));
+        return reply
+          .status(201)
+          .send(MasterAttributeDtoSchema.parse(formatMasterAttribute(created)));
       } catch (err: unknown) {
         if ((err as { code?: string }).code === 'UNIT_NOT_FOUND') {
           return reply
@@ -115,6 +112,7 @@ export const masterAttributesRoutes: FastifyPluginAsync<{ database: DatabaseClie
         body: MasterAttributeUpdateSchema,
         response: {
           200: MasterAttributeDtoSchema,
+          400: ApiErrorResponseSchema,
           404: ApiErrorResponseSchema,
           409: ApiErrorResponseSchema,
         },
@@ -130,29 +128,26 @@ export const masterAttributesRoutes: FastifyPluginAsync<{ database: DatabaseClie
             errorResponse('ATTRIBUTE_NOT_FOUND', 'Editable shop attribute not found', request.id),
           );
       }
-      if (
-        (request.body.name || request.body.slug) &&
-        (await findMasterAttributeConflict(
-          database.db,
-          shopId,
-          { name: request.body.name, slug: request.body.slug },
-          existing.id,
-        ))
-      ) {
-        return reply
-          .status(409)
-          .send(
-            errorResponse(
-              'DUPLICATE_ATTRIBUTE',
-              'Attribute name or slug already exists',
-              request.id,
-            ),
-          );
-      }
+      const nextSlug = request.body.slug ?? existing.slug;
+      const nextRule =
+        request.body.conditionalRule !== undefined
+          ? request.body.conditionalRule
+          : existing.conditionalRule;
+      const err = await validateAttributeWrite(
+        database.db,
+        shopId,
+        nextSlug,
+        nextRule,
+        { name: request.body.name, slug: request.body.slug },
+        request.id,
+        existing.id,
+      );
+      if (err) return reply.status(err.status).send(err.error);
+
       try {
         const updated = await updateMasterAttribute(database.db, shopId, existing.id, request.body);
         return updated
-          ? formatMasterAttribute(updated)
+          ? MasterAttributeDtoSchema.parse(formatMasterAttribute(updated))
           : reply
               .status(404)
               .send(errorResponse('ATTRIBUTE_NOT_FOUND', 'Attribute not found', request.id));
@@ -179,7 +174,7 @@ export const masterAttributesRoutes: FastifyPluginAsync<{ database: DatabaseClie
     async (request, reply) => {
       const deleted = await deleteMasterAttribute(database.db, request.shop!.id, request.params.id);
       return deleted
-        ? { success: true as const }
+        ? SuccessResponseSchema.parse({ success: true })
         : reply
             .status(404)
             .send(

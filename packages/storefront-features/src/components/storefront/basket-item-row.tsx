@@ -16,22 +16,26 @@ export function BasketItemRow({ item, onUpdateQuantity, onRemove }: BasketItemRo
   const { href } = useShop();
   const isUnlisted = item.itemType === 'unlisted';
   const productUrl = href(`/products/${item.productSlug}`);
-
-  const metaParts = [item.variantModel || item.model, item.sku, item.unit].filter(Boolean);
+  const metaParts = [
+    isUnlisted ? 'Custom request' : null,
+    item.variantModel || item.model,
+    item.sku,
+    item.unit,
+  ].filter(Boolean);
 
   const infoContent = (
-    <div className="flex min-w-0 flex-1 items-center gap-3">
-      <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
+    <div className="flex min-w-0 flex-1 items-center gap-2.5">
+      <div className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line bg-white">
         {item.imageUrl ? (
           <CatalogueImage
-            sizes="56px"
+            sizes="44px"
             src={item.imageUrl}
             alt={item.productName}
             className="h-full w-full object-contain p-1"
           />
         ) : (
           <svg
-            className="h-6 w-6 text-slate-400"
+            className="h-5 w-5 text-slate-300"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -48,53 +52,50 @@ export function BasketItemRow({ item, onUpdateQuantity, onRemove }: BasketItemRo
       </div>
 
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-1.5">
-          <span className="truncate text-sm font-semibold text-slate-900">{item.productName}</span>
-          {isUnlisted && (
-            <span className="shrink-0 text-xs font-medium text-amber-700">(Unlisted)</span>
-          )}
-        </div>
+        <p className="line-clamp-2 break-words text-xs font-semibold leading-snug text-ink sm:text-sm">
+          {item.productName}
+        </p>
         {metaParts.length > 0 && (
-          <p className="mt-0.5 truncate text-xs text-slate-500">{metaParts.join(' · ')}</p>
+          <p className="mt-0.5 truncate text-[11px] text-ink-muted">{metaParts.join(' · ')}</p>
         )}
         {item.requestedSpecs && (
-          <p className="mt-0.5 line-clamp-1 text-xs text-slate-500">{item.requestedSpecs}</p>
+          <p className="mt-0.5 line-clamp-1 text-[11px] text-ink-muted">{item.requestedSpecs}</p>
         )}
       </div>
     </div>
   );
 
   return (
-    <div className="flex flex-col gap-3 bg-white p-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-wrap items-center justify-between gap-2 py-2.5 sm:flex-nowrap sm:gap-3">
       {isUnlisted ? (
         infoContent
       ) : (
         <Link
           href={productUrl}
-          className="flex min-w-0 flex-1 rounded-lg hover:text-blue-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+          className="flex min-w-0 flex-1 rounded-lg hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus"
         >
           {infoContent}
         </Link>
       )}
 
-      <div className="flex items-center justify-between gap-3 sm:justify-end">
-        <div className="flex items-center rounded-lg border border-slate-300 bg-white">
+      <div className="ml-auto flex shrink-0 items-center gap-1">
+        <div className="flex items-center rounded-lg border border-line bg-surface-card">
           <button
             type="button"
             onClick={() => onUpdateQuantity(item.quantity - 1)}
             aria-label={`Decrease quantity for ${item.productName}`}
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-l-lg text-slate-600 hover:bg-slate-100"
+            className="sq-press flex min-h-[44px] min-w-[40px] items-center justify-center rounded-l-lg text-ink hover:bg-surface"
           >
             -
           </button>
-          <span className="w-9 text-center text-sm font-semibold text-slate-900 select-none">
+          <span className="sq-tabular w-8 text-center text-xs font-semibold text-ink select-none sm:text-sm">
             {item.quantity}
           </span>
           <button
             type="button"
             onClick={() => onUpdateQuantity(item.quantity + 1)}
             aria-label={`Increase quantity for ${item.productName}`}
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-r-lg text-slate-600 hover:bg-slate-100"
+            className="sq-press flex min-h-[44px] min-w-[40px] items-center justify-center rounded-r-lg text-ink hover:bg-surface"
           >
             +
           </button>
@@ -104,10 +105,10 @@ export function BasketItemRow({ item, onUpdateQuantity, onRemove }: BasketItemRo
           type="button"
           onClick={onRemove}
           aria-label={`Remove ${item.productName} from basket`}
-          className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-ink-muted hover:bg-red-50 hover:text-red-600"
+          className="flex min-h-[44px] min-w-[40px] items-center justify-center rounded-lg text-ink-muted hover:bg-red-50 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus"
         >
           <svg
-            className="h-5 w-5"
+            className="h-4 w-4"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"

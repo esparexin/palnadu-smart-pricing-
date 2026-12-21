@@ -139,7 +139,7 @@ export const masterUnitsRoutes: FastifyPluginAsync<{ database: DatabaseClient }>
       }
       const deleted = await deleteMasterUnit(database.db, shopId, request.params.id);
       return deleted
-        ? { success: true as const }
+        ? SuccessResponseSchema.parse({ success: true })
         : reply
             .status(404)
             .send(errorResponse('UNIT_NOT_FOUND', 'Editable shop unit not found', request.id));

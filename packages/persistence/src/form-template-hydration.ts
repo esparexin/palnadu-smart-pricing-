@@ -1,6 +1,9 @@
 import { and, asc, count, eq, ilike, inArray, or } from 'drizzle-orm';
 import {
   FormTemplateDtoSchema,
+  MasterAttributeDtoSchema,
+  nullToUndefined,
+  omitUndefined,
   type FormTemplateDto,
   type MasterAttributeDto,
   type MasterDataScope,
@@ -18,22 +21,33 @@ import { scopedReadFilter } from './master-data.helpers.js';
 export function toMasterAttributeDto(
   row: typeof masterAttributes.$inferSelect,
 ): MasterAttributeDto {
-  return {
-    id: row.id,
-    shopId: row.shopId,
-    scope: row.scope as MasterDataScope,
-    visibility: row.visibility as MasterDataVisibility,
-    canonicalId: row.canonicalId,
-    name: row.name,
-    slug: row.slug,
-    valueType: row.valueType as MasterAttributeDto['valueType'],
-    unitId: row.unitId,
-    allowMultiple: row.allowMultiple,
-    options: row.options ?? [],
-    conditionalRule: row.conditionalRule ?? null,
-    createdAt: row.createdAt.toISOString(),
-    updatedAt: row.updatedAt.toISOString(),
-  };
+  return MasterAttributeDtoSchema.parse(
+    omitUndefined({
+      id: row.id,
+      shopId: row.shopId,
+      scope: row.scope as MasterDataScope,
+      visibility: row.visibility as MasterDataVisibility,
+      canonicalId: row.canonicalId,
+      name: row.name,
+      slug: row.slug,
+      valueType: row.valueType as MasterAttributeDto['valueType'],
+      unitId: row.unitId,
+      allowMultiple: row.allowMultiple,
+      options: row.options ?? [],
+      conditionalRule: row.conditionalRule ?? null,
+      minValue: nullToUndefined(row.minValue),
+      maxValue: nullToUndefined(row.maxValue),
+      stepValue: nullToUndefined(row.stepValue),
+      validationRegex: nullToUndefined(row.validationRegex),
+      displayGroup: nullToUndefined(row.displayGroup),
+      isSearchable: row.isSearchable,
+      isFilterable: row.isFilterable,
+      isDisplayable: row.isDisplayable,
+      schemaVersion: row.schemaVersion,
+      createdAt: row.createdAt.toISOString(),
+      updatedAt: row.updatedAt.toISOString(),
+    }),
+  );
 }
 
 function groupEffectiveCategories(
@@ -127,6 +141,7 @@ export async function hydrateFormTemplates(
       slug: tpl.slug,
       description: tpl.description ?? null,
       isActive: tpl.isActive,
+      schemaVersion: tpl.schemaVersion,
       fields: fieldsByTemplate.get(tpl.id) ?? [],
       assignedCategoryIds: categoriesByTemplate.get(tpl.id) ?? [],
       createdAt: tpl.createdAt.toISOString(),

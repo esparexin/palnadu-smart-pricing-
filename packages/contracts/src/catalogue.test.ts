@@ -8,10 +8,21 @@ import {
   PublicProductListResponseSchema,
   PublicProductQuerySchema,
   PublicRecommendationItemSchema,
+  ProductRoleSchema,
+  ProductRelationshipTypeSchema,
+  ShopEnabledCategoriesUpdateSchema,
   SlugSchema,
   slugify,
   validateSlug,
 } from './catalogue.js';
+import { parseStorefrontCatalogueRouteState } from './catalogue-route-state.js';
+import {
+  encodeSpecFilters,
+  parseSpecFilters,
+  PublicCatalogueFacetsResponseSchema,
+  PublicFacetQuerySchema,
+  toggleSpecFilterValue,
+} from './catalogue-facets.js';
 import { CategoryAttributeAssignSchema } from './master-data.js';
 import {
   formatAttributeOptionsCsv,
@@ -158,6 +169,65 @@ describe('Catalogue Contracts (packages/contracts)', () => {
     expect(listResponse.total).toBe(0);
   });
 
+  it('parses, serializes, toggles, and validates dynamic spec filter facets cleanly', () => {
+    const encoded = encodeSpecFilters({
+      resolution: ['4mp', '2-4mp'],
+      'camera-connectivity': ['ethernet-ip'],
+    });
+    expect(encoded).toBe('camera-connectivity=ethernet-ip;resolution=2-4mp,4mp');
+    expect(parseSpecFilters(encoded)).toEqual({
+      'camera-connectivity': ['ethernet-ip'],
+      resolution: ['2-4mp', '4mp'],
+    });
+    expect(parseSpecFilters('__proto__=bad;resolution=4mp;empty=')).toEqual({
+      resolution: ['4mp'],
+    });
+    expect(toggleSpecFilterValue({ resolution: ['4mp'] }, 'resolution', '4mp')).toEqual({});
+    expect(toggleSpecFilterValue({}, 'Resolution', '4mp')).toEqual({ resolution: ['4mp'] });
+
+    const q = PublicProductQuerySchema.parse({ specs: encoded, categorySlug: 'cctv-cameras' });
+    expect(q.specs).toBe(encoded);
+
+    const facetQ = PublicFacetQuerySchema.parse({ specs: encoded, brandSlug: 'cpplus' });
+    expect(facetQ.brandSlug).toBe('cpplus');
+
+    const facets = PublicCatalogueFacetsResponseSchema.parse({
+      attributes: [
+        {
+          slug: 'resolution',
+          name: 'Resolution',
+          valueType: 'select',
+          unitSymbol: null,
+          sortOrder: 0,
+          values: [{ value: '4mp', label: '4MP', count: 2 }],
+        },
+      ],
+    });
+    expect(facets.attributes[0]?.values[0]?.count).toBe(2);
+
+    expect(parseStorefrontCatalogueRouteState(new URLSearchParams(''))).toMatchObject({
+      isListing: false,
+      viewAll: false,
+      q: '',
+      category: '',
+      brand: '',
+    });
+    expect(
+      parseStorefrontCatalogueRouteState({ q: '   ', category: 'BAD SLUG!', sort: 'price_asc' })
+        .isListing,
+    ).toBe(false);
+    expect(parseStorefrontCatalogueRouteState({ view: 'all', sort: 'newest', page: '2' })).toEqual({
+      isListing: true,
+      viewAll: true,
+      q: '',
+      category: '',
+      brand: '',
+      specs: '',
+      sort: 'newest',
+      page: 2,
+    });
+  });
+
   it('validates public recommendation item contract without pricing', () => {
     const item = PublicRecommendationItemSchema.parse({
       relationshipType: 'complementary',
@@ -290,5 +360,38 @@ describe('Catalogue Contracts (packages/contracts)', () => {
         ],
       }),
     ).toThrow(/Duplicate attributes/);
+  });
+
+  it('validates multi-business roles, relationships, identifiers, and shop-enabled categories', () => {
+    expect(ProductRoleSchema.options).toEqual([
+      'main_product',
+      'accessory',
+      'component',
+      'spare_part',
+      'consumable',
+    ]);
+    expect(ProductRelationshipTypeSchema.options).toContain('required_dependency');
+    expect(ProductRelationshipTypeSchema.options).toContain('installation_requirement');
+
+    const catA = randomUUID();
+    expect(ShopEnabledCategoriesUpdateSchema.parse({ categoryIds: [catA] }).categoryIds).toEqual([
+      catA,
+    ]);
+    expect(() => ShopEnabledCategoriesUpdateSchema.parse({ categoryIds: [catA, catA] })).toThrow();
+
+    const parsed = AdminProductCreateSchema.parse({
+      name: 'WD Purple 4TB Surveillance HDD',
+      slug: 'wd-purple-4tb',
+      productRole: 'component',
+      mpn: 'WD42EJRX',
+      barcode: '718037885919',
+      gtin: '00718037885919',
+      variants: [{ sku: 'WD-4TB', mpn: 'WD42EJRX-V1' }],
+    });
+    expect(parsed.productRole).toBe('component');
+    expect(parsed.gtin).toBe('00718037885919');
+    expect(() =>
+      AdminProductCreateSchema.parse({ name: 'Bad GTIN', slug: 'bad-gtin', gtin: '123' }),
+    ).toThrow(/GTIN/);
   });
 });

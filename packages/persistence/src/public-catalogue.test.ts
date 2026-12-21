@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import type { SQL } from 'drizzle-orm';
+import { PgDialect } from 'drizzle-orm/pg-core';
 import { describe, expect, it, vi } from 'vitest';
 import type { DbExecutor } from './client.js';
 import { DEFAULT_SHOP_ID } from './shops.schema.js';
@@ -8,6 +10,8 @@ import {
   listPublicCategories,
   listPublicProducts,
 } from './public-catalogue.js';
+import { buildSpecValueMatchCondition } from './public-catalogue-filters.js';
+import { listPublicCatalogueFacets } from './public-facets.js';
 
 describe('Public Catalogue Persistence Queries', () => {
   describe('listPublicProducts', () => {
@@ -56,11 +60,14 @@ describe('Public Catalogue Persistence Queries', () => {
           const res = [mockBrand];
           return Object.assign(Promise.resolve(res), {
             orderBy: () => Promise.resolve([mockImage]),
-            limit: () => ({
-              offset: () => ({
-                orderBy: () => Promise.resolve([mockProduct]),
-              }),
-            }),
+            limit: (n?: number) => {
+              if (n === 1) return Promise.resolve([{ categoriesConfigured: false }]);
+              return {
+                offset: () => ({
+                  orderBy: () => Promise.resolve([mockProduct]),
+                }),
+              };
+            },
           });
         }),
         innerJoin: vi.fn().mockReturnValue({
@@ -71,6 +78,15 @@ describe('Public Catalogue Persistence Queries', () => {
 
       const flexibleDb = {
         select: vi.fn().mockImplementation((fields?: unknown) => {
+          if (fields && typeof fields === 'object' && 'categoriesConfigured' in fields) {
+            return {
+              from: () => ({
+                where: () => ({
+                  limit: () => Promise.resolve([{ categoriesConfigured: false }]),
+                }),
+              }),
+            };
+          }
           if (fields && typeof fields === 'object' && 'count' in fields) {
             return {
               from: () => ({
@@ -104,6 +120,15 @@ describe('Public Catalogue Persistence Queries', () => {
     it('returns empty result when no published products match', async () => {
       const mockDb = {
         select: vi.fn().mockImplementation((fields?: unknown) => {
+          if (fields && typeof fields === 'object' && 'categoriesConfigured' in fields) {
+            return {
+              from: () => ({
+                where: () => ({
+                  limit: () => Promise.resolve([{ categoriesConfigured: false }]),
+                }),
+              }),
+            };
+          }
           if (fields && typeof fields === 'object' && 'count' in fields) {
             return {
               from: () => ({
@@ -133,6 +158,69 @@ describe('Public Catalogue Persistence Queries', () => {
 
       expect(result.total).toBe(0);
       expect(result.items).toEqual([]);
+    });
+
+    it('includes descendant categories under parent categorySlug and categoryId with shop/global isolation', async () => {
+      const capturedWhere: SQL[] = [];
+      const mockDb = {
+        select: vi.fn().mockImplementation((fields?: unknown) => {
+          if (fields && typeof fields === 'object' && 'categoriesConfigured' in fields) {
+            return {
+              from: () => ({
+                where: () => ({
+                  limit: () => Promise.resolve([{ categoriesConfigured: false }]),
+                }),
+              }),
+            };
+          }
+          if (fields && typeof fields === 'object' && 'count' in fields) {
+            return { from: () => ({ where: () => Promise.resolve([{ count: 0 }]) }) };
+          }
+          return {
+            from: () => ({
+              where: (expr: SQL) => {
+                capturedWhere.push(expr);
+                return {
+                  limit: () => ({
+                    offset: () => ({
+                      orderBy: () => Promise.resolve([]),
+                    }),
+                  }),
+                };
+              },
+            }),
+          };
+        }),
+      } as unknown as DbExecutor;
+
+      const parentId = randomUUID();
+      await listPublicProducts(mockDb, DEFAULT_SHOP_ID, {
+        limit: 12,
+        offset: 0,
+        categorySlug: 'cctv-cameras',
+      });
+      await listPublicProducts(mockDb, DEFAULT_SHOP_ID, {
+        limit: 12,
+        offset: 0,
+        categoryId: parentId,
+      });
+
+      const dialect = new PgDialect();
+      const slugQuery = dialect.sqlToQuery(capturedWhere[0]!);
+      expect(slugQuery.sql).toContain('WITH RECURSIVE target_categories AS');
+      expect(slugQuery.sql).toContain('INNER JOIN target_categories tc ON child.parent_id = tc.id');
+      expect(slugQuery.sql).toContain('"products"."shop_id" = $1');
+      expect(slugQuery.sql).toContain('"products"."status" = $2');
+      expect(slugQuery.sql).toContain('"categories"."scope" = \'global\'');
+      expect(slugQuery.params).toContain('cctv-cameras');
+      expect(slugQuery.params).toContain(DEFAULT_SHOP_ID);
+      expect(slugQuery.params).toContain('published');
+
+      const idQuery = dialect.sqlToQuery(capturedWhere[1]!);
+      expect(idQuery.sql).toContain('WITH RECURSIVE target_categories AS');
+      expect(idQuery.sql).toContain('"categories"."id" = $');
+      expect(idQuery.params).toContain(parentId);
+      expect(idQuery.params).toContain(DEFAULT_SHOP_ID);
     });
   });
 
@@ -167,9 +255,15 @@ describe('Public Catalogue Persistence Queries', () => {
       ];
 
       const mockDb = {
-        select: () => ({
+        select: (fields?: Record<string, unknown>) => ({
           from: () => ({
             where: () => ({
+              limit: () =>
+                Promise.resolve(
+                  fields && 'categoriesConfigured' in fields
+                    ? [{ categoriesConfigured: false }]
+                    : [],
+                ),
               orderBy: () => Promise.resolve(mockCategories),
             }),
           }),
@@ -194,9 +288,15 @@ describe('Public Catalogue Persistence Queries', () => {
       ];
 
       const mockDb = {
-        select: () => ({
+        select: (fields?: Record<string, unknown>) => ({
           from: () => ({
             where: () => ({
+              limit: () =>
+                Promise.resolve(
+                  fields && 'categoriesConfigured' in fields
+                    ? [{ categoriesConfigured: false }]
+                    : [],
+                ),
               orderBy: () => Promise.resolve(mockBrands),
             }),
           }),
@@ -205,6 +305,115 @@ describe('Public Catalogue Persistence Queries', () => {
 
       const result = await listPublicBrands(mockDb, DEFAULT_SHOP_ID);
       expect(result).toEqual(mockBrands);
+    });
+  });
+
+  describe('Technical Attribute Spec Filters & Facets', () => {
+    it('builds parameterized JSONB containment spec filter SQL supporting scalar, numeric, and array values', () => {
+      const dialect = new PgDialect();
+      const cond = buildSpecValueMatchCondition(DEFAULT_SHOP_ID, 'resolution', ['4mp', '2-4mp']);
+      const query = dialect.sqlToQuery(cond);
+      expect(query.sql).toContain('@>');
+      expect(query.sql).toContain('jsonb_build_object');
+      expect(query.sql).toContain('jsonb_build_array');
+      expect(query.params).toContain('resolution');
+      expect(query.params).toContain('4mp');
+      expect(query.params).toContain('2-4mp');
+    });
+
+    it('derives disjunctive facet counts from matching products and excludes noisy singletons/deprecated keys', async () => {
+      const mockProducts = [
+        {
+          id: 'p1',
+          specifications: {
+            resolution: '4mp',
+            'camera-shape': 'dome',
+            'power-supply': '12v-dc',
+            warranty: '`',
+          },
+        },
+        {
+          id: 'p2',
+          specifications: {
+            resolution: '2mp',
+            'camera-shape': 'dome',
+          },
+        },
+      ];
+
+      const mockDb = {
+        select: vi.fn().mockImplementation((fields?: Record<string, unknown>) => ({
+          from: () => ({
+            where: () => {
+              if (fields && 'options' in fields) return Promise.resolve([]);
+              return {
+                limit: () =>
+                  Promise.resolve(
+                    fields && 'categoriesConfigured' in fields
+                      ? [{ categoriesConfigured: false }]
+                      : [],
+                  ),
+                orderBy: () => {
+                  if (fields && 'specifications' in fields) return Promise.resolve(mockProducts);
+                  return Promise.resolve([]);
+                },
+              };
+            },
+          }),
+        })),
+      } as unknown as DbExecutor;
+
+      const facets = await listPublicCatalogueFacets(mockDb, DEFAULT_SHOP_ID, {
+        specs: 'resolution=4mp',
+      });
+
+      const resFacet = facets.attributes.find((a) => a.slug === 'resolution');
+      expect(resFacet?.values.map((v) => ({ value: v.value, count: v.count }))).toEqual([
+        { value: '2mp', count: 1 },
+        { value: '4mp', count: 1 },
+      ]);
+      // camera-shape is identical ("dome") across both products and unselected -> omitted
+      expect(facets.attributes.find((a) => a.slug === 'camera-shape')).toBeUndefined();
+      // deprecated camera key & punctuation warranty excluded
+      expect(facets.attributes.find((a) => a.slug === 'power-supply')).toBeUndefined();
+      expect(facets.attributes.find((a) => a.slug === 'warranty')).toBeUndefined();
+    });
+
+    it('passes deterministic sort column sets including unique id tie-breaker to orderBy', async () => {
+      const capturedOrderArgs: unknown[][] = [];
+      const mockDb = {
+        select: vi.fn().mockImplementation((fields?: Record<string, unknown>) => ({
+          from: () => ({
+            where: () => ({
+              limit: () => {
+                if (fields && 'categoriesConfigured' in fields) {
+                  return Promise.resolve([{ categoriesConfigured: false }]);
+                }
+                return {
+                  offset: () => ({
+                    orderBy: (...args: unknown[]) => {
+                      capturedOrderArgs.push(args);
+                      return Promise.resolve([]);
+                    },
+                  }),
+                };
+              },
+            }),
+          }),
+        })),
+      } as unknown as DbExecutor;
+
+      await listPublicProducts(mockDb, DEFAULT_SHOP_ID, { limit: 12, offset: 0, sort: 'newest' });
+      await listPublicProducts(mockDb, DEFAULT_SHOP_ID, {
+        limit: 12,
+        offset: 0,
+        sort: 'name_desc',
+      });
+      await listPublicProducts(mockDb, DEFAULT_SHOP_ID, { limit: 12, offset: 0, sort: 'name_asc' });
+
+      expect(capturedOrderArgs[0]).toHaveLength(3);
+      expect(capturedOrderArgs[1]).toHaveLength(2);
+      expect(capturedOrderArgs[2]).toHaveLength(2);
     });
   });
 });

@@ -1,4 +1,5 @@
 import { and, eq, sql } from 'drizzle-orm';
+import type { ProductRelationshipType } from '@palnadu/contracts';
 import type { DbExecutor } from './client.js';
 import { productRelationships, products } from './schema.js';
 
@@ -11,13 +12,52 @@ async function productInShop(db: DbExecutor, shopId: string, productId: string):
   return Boolean(row);
 }
 
+const DEPENDENCY_CYCLE_TYPES = new Set<ProductRelationshipType>([
+  'required_dependency',
+  'installation_requirement',
+]);
+
+async function assertNoDependencyCycle(
+  db: DbExecutor,
+  shopId: string,
+  sourceProductId: string,
+  targetProductId: string,
+  relationshipType: ProductRelationshipType,
+): Promise<void> {
+  if (!DEPENDENCY_CYCLE_TYPES.has(relationshipType)) return;
+  const cycleRows = await db.execute<{ id: string }>(sql`
+    WITH RECURSIVE reachable AS (
+      SELECT pr.target_product_id AS product_id
+      FROM ${productRelationships} pr
+      INNER JOIN ${products} p ON p.id = pr.source_product_id
+      WHERE pr.source_product_id = ${targetProductId}
+        AND p.shop_id = ${shopId}
+        AND pr.relationship_type IN ('required_dependency', 'installation_requirement')
+      UNION
+      SELECT pr.target_product_id AS product_id
+      FROM ${productRelationships} pr
+      INNER JOIN reachable r ON r.product_id = pr.source_product_id
+      INNER JOIN ${products} p ON p.id = pr.source_product_id
+      WHERE p.shop_id = ${shopId}
+        AND pr.relationship_type IN ('required_dependency', 'installation_requirement')
+    )
+    SELECT product_id AS id FROM reachable WHERE product_id = ${sourceProductId} LIMIT 1
+  `);
+  if (cycleRows.length > 0) {
+    throw Object.assign(
+      new Error('Circular product dependency detected between source and target products'),
+      { code: 'DEPENDENCY_CYCLE' },
+    );
+  }
+}
+
 export async function createProductRelationship(
   db: DbExecutor,
   shopId: string,
   sourceProductId: string,
   input: {
     targetProductId: string;
-    relationshipType: 'related' | 'complementary' | 'compatible';
+    relationshipType: ProductRelationshipType;
     confirmedByAdmin?: boolean;
     notes?: string | null;
   },
@@ -31,6 +71,14 @@ export async function createProductRelationship(
       code: 'PRODUCT_NOT_FOUND',
     });
   }
+
+  await assertNoDependencyCycle(
+    db,
+    shopId,
+    sourceProductId,
+    input.targetProductId,
+    input.relationshipType,
+  );
 
   const [created] = await db
     .insert(productRelationships)
@@ -113,13 +161,23 @@ export async function updateProductRelationship(
   sourceProductId: string,
   id: string,
   input: {
-    relationshipType?: 'related' | 'complementary' | 'compatible';
+    relationshipType?: ProductRelationshipType;
     confirmedByAdmin?: boolean;
     notes?: string | null;
   },
 ) {
   const existing = await findProductRelationshipById(db, shopId, sourceProductId, id);
   if (!existing) return null;
+
+  if (input.relationshipType) {
+    await assertNoDependencyCycle(
+      db,
+      shopId,
+      sourceProductId,
+      existing.targetProductId,
+      input.relationshipType,
+    );
+  }
 
   const [updated] = await db
     .update(productRelationships)

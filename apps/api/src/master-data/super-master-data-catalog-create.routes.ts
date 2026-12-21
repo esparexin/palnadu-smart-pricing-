@@ -49,7 +49,11 @@ export const superMasterDataCatalogCreateRoutes: FastifyPluginAsync<{
       try {
         return reply
           .status(201)
-          .send(formatMasterModel(await createMasterModel(database.db, null, request.body)));
+          .send(
+            MasterModelDtoSchema.parse(
+              formatMasterModel(await createMasterModel(database.db, null, request.body)),
+            ),
+          );
       } catch (err: unknown) {
         const ec = (err as { code?: string }).code;
         if (ec === 'BRAND_NOT_FOUND' || ec === 'CATEGORY_NOT_FOUND') {
@@ -90,7 +94,9 @@ export const superMasterDataCatalogCreateRoutes: FastifyPluginAsync<{
         return reply
           .status(201)
           .send(
-            formatMasterAttribute(await createMasterAttribute(database.db, null, request.body)),
+            MasterAttributeDtoSchema.parse(
+              formatMasterAttribute(await createMasterAttribute(database.db, null, request.body)),
+            ),
           );
       } catch (err: unknown) {
         if ((err as { code?: string }).code === 'UNIT_NOT_FOUND') {

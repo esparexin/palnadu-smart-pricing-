@@ -7,12 +7,12 @@ import { useQuoteItem } from '../../context/use-quote-item';
 import { useShop } from '../../context/shop-context';
 import { CatalogueImage } from './catalogue-image';
 
-// Product grid columns minus page gutters, gaps, borders and image padding.
 const cardImageSizes = [
   '(min-width: 1280px) 224px',
   '(min-width: 1024px) calc(25vw - 44px)',
   '(min-width: 640px) calc(33.34vw - 40px)',
-  'calc(50vw - 24px)',
+  '(min-width: 360px) calc(50vw - 24px)',
+  '96px',
 ].join(', ');
 
 export interface ProductCardProps {
@@ -33,8 +33,8 @@ export const ProductCard = React.memo(function ProductCard({
   const metaLine = [product.brand?.name, product.categories[0]?.name].filter(Boolean).join(' · ');
 
   return (
-    <article className="sq-card group relative flex flex-col justify-between overflow-hidden rounded-xl border border-line bg-surface-card hover:border-slate-300 focus-within:ring-2 focus-within:ring-accent-focus">
-      <div className="relative flex h-32 w-full items-center justify-center overflow-hidden border-b border-slate-100 bg-white sm:h-36">
+    <article className="sq-card group relative flex h-full flex-col justify-between overflow-hidden rounded-xl border border-line bg-surface-card transition-colors hover:border-line-strong focus-within:ring-2 focus-within:ring-accent-focus max-[359px]:flex-row">
+      <div className="relative flex aspect-[4/3] w-full shrink-0 items-center justify-center overflow-hidden bg-slate-50/75 max-[359px]:aspect-auto max-[359px]:w-24">
         {primaryImage ? (
           <CatalogueImage
             sizes={cardImageSizes}
@@ -45,7 +45,7 @@ export const ProductCard = React.memo(function ProductCard({
           />
         ) : (
           <svg
-            className="h-9 w-9 text-slate-300"
+            className="h-8 w-8 text-slate-300"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -61,10 +61,12 @@ export const ProductCard = React.memo(function ProductCard({
         )}
       </div>
 
-      <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 p-2.5">
-        <div className="min-w-0">
-          {metaLine && <p className="truncate text-[11px] text-slate-500">{metaLine}</p>}
-          <h2 className="mt-0.5 line-clamp-2 break-words text-xs font-semibold leading-snug text-ink group-hover:text-accent sm:text-sm">
+      <div className="flex min-w-0 flex-1 flex-col justify-between gap-2.5 p-3">
+        <div className="min-w-0 space-y-1">
+          {metaLine && (
+            <p className="truncate text-[11px] font-medium text-ink-muted">{metaLine}</p>
+          )}
+          <h2 className="min-h-[2.375rem] line-clamp-2 break-words text-[13px] font-semibold leading-snug text-ink group-hover:text-accent sm:text-sm">
             <Link
               href={productUrl}
               className="after:absolute after:inset-0 focus:outline-none focus:underline"
@@ -73,7 +75,7 @@ export const ProductCard = React.memo(function ProductCard({
             </Link>
           </h2>
           {product.model && !product.name.includes(product.model) && (
-            <p className="mt-0.5 truncate font-mono text-[11px] text-slate-500">{product.model}</p>
+            <p className="truncate font-mono text-[11px] text-ink-muted">{product.model}</p>
           )}
         </div>
 
@@ -81,26 +83,29 @@ export const ProductCard = React.memo(function ProductCard({
           {hasVariants ? (
             <Link
               href={productUrl}
-              className="flex min-h-[44px] w-full items-center justify-center whitespace-nowrap rounded-lg border border-accent bg-surface-card px-2 py-1.5 text-xs font-semibold text-accent transition hover:bg-accent-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus lg:min-h-[38px]"
+              className="sq-press flex min-h-[44px] w-full items-center justify-center whitespace-nowrap rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 text-xs font-semibold text-ink transition hover:border-accent hover:bg-accent-soft hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus lg:min-h-[40px]"
             >
               Options ({product.variants.length})
             </Link>
           ) : isInBasket ? (
-            <div className="flex min-h-[44px] items-center justify-between rounded-lg border border-accent bg-accent-soft text-xs font-semibold text-accent lg:min-h-[38px]">
+            <div className="flex min-h-[44px] items-center justify-between rounded-lg border border-accent bg-accent-soft text-xs font-semibold text-accent lg:min-h-[40px]">
               <button
                 type="button"
                 onClick={() => setCartQuantity(cartQuantity - 1)}
                 aria-label={`Decrease quantity for ${product.name}`}
-                className="flex h-full min-h-[44px] min-w-[44px] items-center justify-center rounded-l-lg hover:bg-accent/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus lg:min-h-[38px] lg:min-w-[38px]"
+                className="sq-press flex h-full min-h-[44px] min-w-[44px] items-center justify-center rounded-l-lg hover:bg-accent/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus lg:min-h-[40px] lg:min-w-[40px]"
               >
                 -
               </button>
-              <span className="truncate px-1">{cartQuantity} in Cart</span>
+              <span className="sq-tabular px-1" aria-label={`${cartQuantity} in cart`}>
+                {cartQuantity}
+                <span className="hidden sm:inline"> in Cart</span>
+              </span>
               <button
                 type="button"
                 onClick={() => setCartQuantity(cartQuantity + 1)}
                 aria-label={`Increase quantity for ${product.name}`}
-                className="flex h-full min-h-[44px] min-w-[44px] items-center justify-center rounded-r-lg hover:bg-accent/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus lg:min-h-[38px] lg:min-w-[38px]"
+                className="sq-press flex h-full min-h-[44px] min-w-[44px] items-center justify-center rounded-r-lg hover:bg-accent/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus lg:min-h-[40px] lg:min-w-[40px]"
               >
                 +
               </button>
@@ -110,7 +115,7 @@ export const ProductCard = React.memo(function ProductCard({
               type="button"
               onClick={() => add()}
               aria-live="polite"
-              className="flex min-h-[44px] w-full items-center justify-center whitespace-nowrap rounded-lg bg-accent px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus lg:min-h-[38px]"
+              className="sq-press flex min-h-[44px] w-full items-center justify-center whitespace-nowrap rounded-lg border border-accent/40 bg-accent-soft/80 px-2.5 py-1.5 text-xs font-semibold text-accent transition hover:border-accent hover:bg-accent hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-focus lg:min-h-[40px]"
             >
               {added ? 'Added' : 'Add to Quote'}
             </button>

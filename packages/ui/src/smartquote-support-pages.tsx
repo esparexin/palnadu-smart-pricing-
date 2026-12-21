@@ -1,6 +1,6 @@
 import React from 'react';
 import { SMARTQUOTE_BRAND } from '@palnadu/contracts/brand';
-import { GETTING_STARTED_STEPS } from './smartquote-content';
+import { WORKFLOW_STEPS } from './smartquote-content';
 import { SmartQuoteIcon } from './smartquote-icons';
 import { LandingFaqSection } from './smartquote-landing-faq';
 import { PageContainer } from './smartquote-legal-pages';
@@ -82,7 +82,7 @@ export function SmartQuoteSupportPage() {
       <section className="space-y-3 rounded-xl border border-line bg-surface-card p-4 sm:p-5">
         <h2 className="text-base font-bold text-ink">Getting Started</h2>
         <ol className="grid grid-cols-2 gap-2.5 sm:gap-3">
-          {GETTING_STARTED_STEPS.map((step) => (
+          {WORKFLOW_STEPS.map((step) => (
             <li key={step.step} className="rounded-lg border border-line bg-surface p-3 sm:p-3.5">
               <div className="flex items-center gap-2">
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent-soft text-xs font-bold text-accent">

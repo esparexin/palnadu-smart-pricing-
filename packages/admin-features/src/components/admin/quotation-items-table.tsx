@@ -7,7 +7,7 @@ export interface QuotationItemsTableProps {
   items: QuotationLineItemDto[];
 }
 
-const formatInr = (paise: number) => formatCurrencyFromPaise(paise, { maximumFractionDigits: 0 });
+const formatInr = (paise: number) => formatCurrencyFromPaise(paise, { maximumFractionDigits: 2 });
 
 export function QuotationItemsTable({ items }: QuotationItemsTableProps) {
   return (

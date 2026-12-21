@@ -1,64 +1,50 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
-import { PERMISSION_GROUPS, type CategoryResponse } from '@palnadu/contracts';
+import {
+  CANONICAL_PERMISSIONS,
+  PERMISSION_GROUPS,
+  type CategoryResponse,
+} from '@palnadu/contracts';
 import { apiClient } from '@palnadu/api-client';
 import { ConfirmDialog } from '@palnadu/ui/confirm-dialog';
 import { MobileActionBar } from '@palnadu/ui/mobile-action-bar';
 import { useNotification } from '@palnadu/ui/notification-context';
 import { CategoriesContent } from '../components/catalogue/categories-list-view';
+import { CategoriesToolbar } from '../components/catalogue/categories-toolbar';
 import { CategoryAttributesModal } from '../components/catalogue/category-attributes-modal';
 import type { CategoryRowActions } from '../components/catalogue/category-list-items';
 import { CategoryModal } from '../components/catalogue/category-modal';
 import { useAuth } from '../context/auth-context';
-import { fetchAllPaginated } from '../lib/catalogue-pagination';
-import { buildCategoryTreeRows } from '../lib/category-hierarchy';
+import { useCategoriesScreen } from '../hooks/use-categories-screen';
 
 export default function CategoriesPage() {
-  const { hasAnyPermission } = useAuth();
+  const { hasAnyPermission, hasPermission } = useAuth();
   const canManage = hasAnyPermission(PERMISSION_GROUPS.CATALOGUE_MANAGE);
-  const [categories, setCategories] = useState<CategoryResponse[]>([]);
-  const [total, setTotal] = useState(0);
-  const [search, setSearch] = useState('');
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const isSuperAdmin = hasPermission(CANONICAL_PERMISSIONS.SUPER_ADMIN_MANAGE);
+  const state = useCategoriesScreen(isSuperAdmin);
+  const { notify } = useNotification();
 
   const [modalOpen, setModalOpen] = useState(false);
+  const [globalCreateMode, setGlobalCreateMode] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<CategoryResponse | null>(null);
   const [defaultParentId, setDefaultParentId] = useState<string | null>(null);
   const [fieldsCategory, setFieldsCategory] = useState<CategoryResponse | null>(null);
   const [pendingDelete, setPendingDelete] = useState<CategoryResponse | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
-  const { notify } = useNotification();
-
-  const loadCategories = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const items = await fetchAllPaginated<CategoryResponse>((offset, limit) =>
-        apiClient.catalogue.listCategories({ q: search.trim() || undefined, limit, offset }),
-      );
-      setCategories(items);
-      setTotal(items.length);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to load categories');
-    } finally {
-      setIsLoading(false);
-    }
-  }, [search]);
-
-  useEffect(() => {
-    loadCategories();
-  }, [loadCategories]);
 
   const handleDelete = async () => {
     if (!pendingDelete) return;
     setIsDeleting(true);
     try {
-      await apiClient.catalogue.deleteCategory(pendingDelete.id);
+      if (pendingDelete.scope === 'global' && isSuperAdmin) {
+        await apiClient.masterData.deleteGlobalCategory(pendingDelete.id);
+      } else {
+        await apiClient.catalogue.deleteCategory(pendingDelete.id);
+      }
       setPendingDelete(null);
-      loadCategories();
+      await state.loadCategories();
     } catch (err: unknown) {
       notify({
         type: 'error',
@@ -70,26 +56,35 @@ export default function CategoriesPage() {
     }
   };
 
-  const openCreateCategory = (parentId: string | null = null) => {
+  const openCreateCategory = (parentId: string | null = null, globalMode = false) => {
     setSelectedCategory(null);
     setDefaultParentId(parentId);
+    setGlobalCreateMode(globalMode);
     setModalOpen(true);
   };
 
   const openEditCategory = (cat: CategoryResponse) => {
     setSelectedCategory(cat);
     setDefaultParentId(null);
+    setGlobalCreateMode(cat.scope === 'global');
     setModalOpen(true);
   };
 
-  const treeRows = buildCategoryTreeRows(categories);
   const hasOverlay = modalOpen || Boolean(fieldsCategory) || Boolean(pendingDelete);
-  const showMobileBar = canManage && !hasOverlay && !isLoading && !error && treeRows.length > 0;
+  const showMobileBar =
+    canManage && !hasOverlay && !state.isLoading && !state.error && state.treeRows.length > 0;
+
   const rowActions: CategoryRowActions = {
     canManage,
-    onSubcategory: (cat) => openCreateCategory(cat.id),
+    isSuperAdmin,
+    enabledSet: state.enabledSet,
+    onToggleExpand: state.toggleExpand,
+    onToggleEnabled: state.toggleEnableCategory,
+    onSubcategory: (cat, globalMode) => openCreateCategory(cat.id, globalMode),
     onFields: setFieldsCategory,
     onEdit: openEditCategory,
+    onArchiveToggle: (cat) =>
+      void state.setCategoryStatus(cat, cat.status === 'archived' ? 'active' : 'archived'),
     onDelete: setPendingDelete,
   };
 
@@ -99,9 +94,12 @@ export default function CategoriesPage() {
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="font-bold text-2xl text-slate-900 tracking-tight">Categories</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Categories</h1>
           <p className="mt-0.5 text-xs text-slate-600">
-            Categories, subcategories, and reusable field mappings ({total}).
+            {state.isConfigured
+              ? `${state.enabledSet.size} categories enabled for this storefront`
+              : 'All active categories visible on storefront (custom enablement not yet set)'}
+            .
           </p>
         </div>
         {canManage && (
@@ -112,10 +110,19 @@ export default function CategoriesPage() {
             >
               Form Templates
             </Link>
+            {isSuperAdmin && (
+              <button
+                type="button"
+                onClick={() => openCreateCategory(null, true)}
+                className="touch-target inline-flex items-center justify-center rounded-lg border border-emerald-600 bg-white px-3 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-50"
+              >
+                + Global Category
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => openCreateCategory(null)}
-              className="hidden touch-target items-center justify-center rounded-lg bg-accent px-4 py-2 font-medium text-sm text-white hover:bg-accent-hover md:inline-flex"
+              onClick={() => openCreateCategory(null, false)}
+              className="hidden touch-target items-center justify-center rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-hover md:inline-flex"
             >
               + Add Category
             </button>
@@ -123,36 +130,35 @@ export default function CategoriesPage() {
         )}
       </div>
 
-      <div>
-        <label htmlFor="cat-search" className="sr-only">
-          Search categories
-        </label>
-        <input
-          id="cat-search"
-          type="search"
-          placeholder="Search categories or subcategories..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="touch-target w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none sm:max-w-sm"
-        />
-      </div>
+      <CategoriesToolbar
+        viewTab={state.viewTab}
+        onTabChange={state.setViewTab}
+        search={state.search}
+        onSearchChange={state.setSearch}
+        canManage={canManage}
+        hasEnabledChanges={state.hasEnabledChanges}
+        isSavingEnabled={state.isSavingEnabled}
+        onExpandAll={state.expandAll}
+        onCollapseAll={state.collapseAll}
+        onSaveEnabled={() => void state.saveEnabledCategories()}
+      />
 
       <CategoriesContent
-        isLoading={isLoading}
-        error={error}
-        treeRows={treeRows}
-        search={search}
+        isLoading={state.isLoading}
+        error={state.error}
+        treeRows={state.treeRows}
+        search={state.search}
         canManage={canManage}
         rowActions={rowActions}
-        onRetry={loadCategories}
-        onAddRoot={() => openCreateCategory(null)}
+        onRetry={() => void state.loadCategories()}
+        onAddRoot={() => openCreateCategory(null, false)}
       />
 
       <MobileActionBar ariaLabel="Category actions" visible={showMobileBar}>
         <button
           type="button"
-          onClick={() => openCreateCategory(null)}
-          className="touch-target flex w-full items-center justify-center rounded-lg bg-accent px-4 py-2.5 font-semibold text-sm text-white shadow-sm hover:bg-accent-hover"
+          onClick={() => openCreateCategory(null, false)}
+          className="touch-target flex w-full items-center justify-center rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-accent-hover"
         >
           + Add Category
         </button>
@@ -162,26 +168,31 @@ export default function CategoriesPage() {
         isOpen={Boolean(pendingDelete)}
         title="Delete Category"
         message={
-          pendingDelete ? `Are you sure you want to delete category "${pendingDelete.name}"?` : ''
+          pendingDelete
+            ? `Are you sure you want to delete "${pendingDelete.name}"? Deletion is blocked if subcategories, products, templates, or attributes still reference it.`
+            : ''
         }
         confirmLabel="Delete Category"
         busy={isDeleting}
-        onConfirm={handleDelete}
+        onConfirm={() => void handleDelete()}
         onCancel={() => setPendingDelete(null)}
       />
 
       <CategoryModal
         category={selectedCategory}
         defaultParentId={defaultParentId}
-        categories={categories}
+        globalMode={globalCreateMode}
+        isSuperAdmin={isSuperAdmin}
+        categories={state.categories}
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
-        onSuccess={loadCategories}
+        onSuccess={() => void state.loadCategories()}
       />
 
       <CategoryAttributesModal
         category={fieldsCategory}
-        categories={categories}
+        categories={state.categories}
+        isSuperAdmin={isSuperAdmin}
         onClose={() => setFieldsCategory(null)}
       />
     </div>

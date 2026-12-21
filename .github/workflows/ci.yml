@@ -57,7 +57,13 @@ jobs:
         run: pnpm check:workspace
 
       - name: Enforce engineering governance policies
-        run: pnpm check:governance
+        run: ./check-line-budget.sh
+
+      - name: Check unused code and dependencies
+        run: pnpm check:knip
+
+      - name: Check duplicate code baseline
+        run: pnpm check:jscpd
 
       - name: Build workspace packages
         run: pnpm build

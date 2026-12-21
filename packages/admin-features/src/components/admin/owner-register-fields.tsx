@@ -3,13 +3,6 @@
 import React from 'react';
 import { FieldError, fieldInputClass, FormField } from '@palnadu/ui/form-field';
 import { CredentialPinInput } from './credential-pin-input';
-import {
-  OWNER_REGISTER_FIELD_IDS,
-  OWNER_REGISTER_VALIDATORS,
-  type RegisterValues,
-} from './owner-register-validation';
-
-export { OWNER_REGISTER_FIELD_IDS, OWNER_REGISTER_VALIDATORS, type RegisterValues };
 
 export function OwnerIdentityFields({
   name,

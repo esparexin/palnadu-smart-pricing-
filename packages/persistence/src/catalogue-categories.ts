@@ -1,28 +1,39 @@
-import { and, count, eq, ilike, or, sql } from 'drizzle-orm';
+import { and, asc, count, eq, ilike, inArray, or, sql } from 'drizzle-orm';
+import { omitUndefined, type CategoryStatus } from '@palnadu/contracts';
 import type { DbExecutor } from './client.js';
+import {
+  assertSafeCategoryParent,
+  inspectCategoryDependencies,
+  resolveEffectiveEnabledCategoryIds,
+} from './category-hierarchy.js';
 import { scopedReadFilter } from './master-data.helpers.js';
-import { categories, productCategories } from './schema.js';
+import { categories } from './schema.js';
+
+export interface CategoryMutationInput {
+  name?: string;
+  slug?: string;
+  parentId?: string | null;
+  description?: string | null;
+  imageUrl?: string | null;
+  displayOrder?: number;
+  status?: CategoryStatus;
+}
 
 export async function createCategory(
   db: DbExecutor,
   shopId: string | null,
-  input: { name: string; slug: string; parentId?: string | null },
+  input: {
+    name: string;
+    slug: string;
+    parentId?: string | null;
+    description?: string | null;
+    imageUrl?: string | null;
+    displayOrder?: number;
+    status?: CategoryStatus;
+  },
 ) {
   if (input.parentId) {
-    const parent = shopId
-      ? await findCategoryById(db, shopId, input.parentId)
-      : ((
-          await db
-            .select()
-            .from(categories)
-            .where(and(eq(categories.id, input.parentId), eq(categories.scope, 'global')))
-            .limit(1)
-        )[0] ?? null);
-    if (!parent) {
-      const err = new Error('Parent category does not exist') as Error & { code?: string };
-      err.code = 'PARENT_NOT_FOUND';
-      throw err;
-    }
+    await assertSafeCategoryParent(db, shopId, null, input.parentId);
   }
   const [created] = await db
     .insert(categories)
@@ -33,6 +44,10 @@ export async function createCategory(
       name: input.name.trim(),
       slug: input.slug.trim().toLowerCase(),
       parentId: input.parentId ?? null,
+      description: input.description?.trim() || null,
+      imageUrl: input.imageUrl?.trim() || null,
+      displayOrder: input.displayOrder ?? 0,
+      status: input.status ?? 'active',
     })
     .returning();
   return created;
@@ -45,6 +60,15 @@ export async function findCategoryById(db: DbExecutor, shopId: string, id: strin
     .where(
       and(eq(categories.id, id), scopedReadFilter(categories.shopId, categories.scope, shopId)),
     )
+    .limit(1);
+  return rows[0] ?? null;
+}
+
+export async function findGlobalCategoryById(db: DbExecutor, id: string) {
+  const rows = await db
+    .select()
+    .from(categories)
+    .where(and(eq(categories.id, id), eq(categories.scope, 'global')))
     .limit(1);
   return rows[0] ?? null;
 }
@@ -84,13 +108,33 @@ export async function listCategories(
     q?: string;
     parentId?: string | null;
     scope?: 'all' | 'global' | 'shop';
+    status?: 'active' | 'archived' | 'all';
+    enabledOnly?: boolean;
     limit?: number;
     offset?: number;
   },
 ) {
-  const { limit = 50, offset = 0, q, parentId, scope = 'all' } = params;
+  const {
+    limit = 50,
+    offset = 0,
+    q,
+    parentId,
+    scope = 'all',
+    status = 'all',
+    enabledOnly,
+  } = params;
   const conditions = [scopedReadFilter(categories.shopId, categories.scope, shopId, scope)];
 
+  if (status !== 'all') {
+    conditions.push(eq(categories.status, status));
+  }
+  if (enabledOnly) {
+    const enabledIds = await resolveEffectiveEnabledCategoryIds(db, shopId);
+    if (enabledIds !== null) {
+      if (enabledIds.length === 0) return { items: [], total: 0 };
+      conditions.push(inArray(categories.id, enabledIds));
+    }
+  }
   if (q) {
     const search = or(
       ilike(categories.name, `%${q.trim()}%`),
@@ -107,7 +151,13 @@ export async function listCategories(
   const filter = and(...conditions);
 
   const [items, totalResult] = await Promise.all([
-    db.select().from(categories).where(filter).limit(limit).offset(offset).orderBy(categories.name),
+    db
+      .select()
+      .from(categories)
+      .where(filter)
+      .limit(limit)
+      .offset(offset)
+      .orderBy(asc(categories.displayOrder), asc(categories.name)),
     db.select({ count: count() }).from(categories).where(filter),
   ]);
 
@@ -116,93 +166,61 @@ export async function listCategories(
 
 export async function assertNoCategoryCycle(
   db: DbExecutor,
-  shopId: string,
+  shopId: string | null,
   categoryId: string,
   newParentId: string,
 ): Promise<void> {
-  if (newParentId === categoryId) {
-    const error = new Error('Category cannot be its own parent') as Error & { code?: string };
-    error.code = 'CYCLE_DETECTED';
-    throw error;
-  }
-
-  await db.execute(
-    sql`SELECT id FROM categories WHERE shop_id = ${shopId} AND id IN (${categoryId}, ${newParentId}) FOR UPDATE`,
-  );
-
-  const [parent] = await db
-    .select({ id: categories.id })
-    .from(categories)
-    .where(
-      and(
-        eq(categories.id, newParentId),
-        scopedReadFilter(categories.shopId, categories.scope, shopId),
-      ),
-    )
-    .limit(1);
-
-  if (!parent) {
-    const error = new Error('Parent category does not exist') as Error & { code?: string };
-    error.code = 'PARENT_NOT_FOUND';
-    throw error;
-  }
-
-  const cycleResult = await db.execute(sql`
-    WITH RECURSIVE ancestors AS (
-      SELECT id, parent_id FROM categories WHERE id = ${newParentId} AND (shop_id = ${shopId} OR scope = 'global')
-      UNION ALL
-      SELECT c.id, c.parent_id FROM categories c JOIN ancestors a ON c.id = a.parent_id WHERE (c.shop_id = ${shopId} OR c.scope = 'global')
-    )
-    SELECT id FROM ancestors WHERE id = ${categoryId} LIMIT 1
-  `);
-
-  if (cycleResult.length > 0) {
-    const error = new Error('Circular category hierarchy detected') as Error & { code?: string };
-    error.code = 'CYCLE_DETECTED';
-    throw error;
-  }
+  return assertSafeCategoryParent(db, shopId, categoryId, newParentId);
 }
 
 export async function updateCategory(
   db: DbExecutor,
-  shopId: string,
+  shopId: string | null,
   id: string,
-  input: { name?: string; slug?: string; parentId?: string | null },
+  input: CategoryMutationInput,
 ) {
+  const patch = omitUndefined({
+    name: input.name ? input.name.trim() : undefined,
+    slug: input.slug ? input.slug.trim().toLowerCase() : undefined,
+    parentId: input.parentId,
+    description: input.description !== undefined ? input.description?.trim() || null : undefined,
+    imageUrl: input.imageUrl !== undefined ? input.imageUrl?.trim() || null : undefined,
+    displayOrder: input.displayOrder,
+    status: input.status,
+  });
+
+  const ownership = shopId ? eq(categories.shopId, shopId) : eq(categories.scope, 'global');
   const [updated] = await db
     .update(categories)
-    .set({
-      ...(input.name ? { name: input.name.trim() } : {}),
-      ...(input.slug ? { slug: input.slug.trim().toLowerCase() } : {}),
-      ...(input.parentId !== undefined ? { parentId: input.parentId } : {}),
-      updatedAt: new Date(),
-    })
-    .where(and(eq(categories.id, id), eq(categories.shopId, shopId)))
+    .set({ ...patch, updatedAt: new Date() })
+    .where(and(eq(categories.id, id), ownership))
     .returning();
   return updated ?? null;
 }
 
-export async function countSubcategories(db: DbExecutor, shopId: string, categoryId: string) {
-  const [result] = await db
-    .select({ count: count() })
-    .from(categories)
-    .where(and(eq(categories.parentId, categoryId), eq(categories.shopId, shopId)));
-  return result?.count ?? 0;
+export async function countSubcategories(
+  db: DbExecutor,
+  shopId: string | null,
+  categoryId: string,
+) {
+  return (await inspectCategoryDependencies(db, shopId, categoryId)).subcategories;
 }
 
-export async function countCategoryProducts(db: DbExecutor, shopId: string, categoryId: string) {
-  const [result] = await db
-    .select({ count: count() })
-    .from(productCategories)
-    .innerJoin(categories, eq(productCategories.categoryId, categories.id))
-    .where(and(eq(productCategories.categoryId, categoryId), eq(categories.shopId, shopId)));
-  return result?.count ?? 0;
+export async function countCategoryProducts(
+  db: DbExecutor,
+  shopId: string | null,
+  categoryId: string,
+) {
+  return (await inspectCategoryDependencies(db, shopId, categoryId)).products;
 }
 
-export async function deleteCategory(db: DbExecutor, shopId: string, id: string) {
+export { inspectCategoryDependencies };
+
+export async function deleteCategory(db: DbExecutor, shopId: string | null, id: string) {
+  const ownership = shopId ? eq(categories.shopId, shopId) : eq(categories.scope, 'global');
   const deleted = await db
     .delete(categories)
-    .where(and(eq(categories.id, id), eq(categories.shopId, shopId)))
+    .where(and(eq(categories.id, id), ownership))
     .returning({ id: categories.id });
   return deleted.length > 0;
 }

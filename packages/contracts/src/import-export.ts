@@ -1,5 +1,12 @@
 import { z } from 'zod';
-import { PRODUCT_IMAGE_LIMITS, ProductStatusSchema } from './catalogue.js';
+import {
+  OptionalBarcodeSchema,
+  OptionalGtinSchema,
+  OptionalMpnSchema,
+  PRODUCT_IMAGE_LIMITS,
+  ProductRoleSchema,
+  ProductStatusSchema,
+} from './catalogue.js';
 
 export const ImportModeSchema = z.enum(['create_only', 'update_existing']);
 export type ImportMode = z.infer<typeof ImportModeSchema>;
@@ -22,6 +29,11 @@ export const ProductImportRowInputSchema = z.object({
   variantId: z.string().uuid().optional(),
   rowType: z.enum(['product', 'variant']).optional(),
   sku: z.string().min(1).max(100).optional(),
+  productRole: ProductRoleSchema.optional(),
+  model: z.string().trim().max(100).optional(),
+  mpn: OptionalMpnSchema,
+  barcode: OptionalBarcodeSchema,
+  gtin: OptionalGtinSchema,
   name: z.string().min(1).max(255),
   slug: z
     .string()

@@ -20,6 +20,7 @@ export function toGuestQuotationDetail(
     customerName: quotation.customerName,
     customerEmail: normalizeGuestEmail(quotation.customerEmail),
     customerPhone: quotation.customerPhone ?? null,
+    customerAddress: quotation.customerAddress ?? null,
     customerNotes: quotation.customerNotes ?? null,
     status: quotation.status as QuotationStatus,
     revisionNumber: quotation.revisionNumber ?? 0,

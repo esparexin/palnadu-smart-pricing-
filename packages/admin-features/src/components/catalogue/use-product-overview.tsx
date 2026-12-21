@@ -1,15 +1,16 @@
 'use client';
 
 import { useCallback, useRef, useState } from 'react';
-import type {
-  AdminProductDetailResponse,
-  ProductStatus,
-  ResolvedProductFieldDto,
-} from '@palnadu/contracts';
+import type { AdminProductDetailResponse, ResolvedProductFieldDto } from '@palnadu/contracts';
 import { apiClient } from '@palnadu/api-client';
 import { productPricing, type PricingState } from '@palnadu/ui/pricing-fields';
 import { useWorkflowActivity } from '@palnadu/ui/workflow-activity';
-import { cleanSpecificationsForSave, validateProductCore } from '../../lib/dynamic-specs';
+import { validateProductCore } from '../../lib/dynamic-specs';
+import {
+  buildOverviewUpdatePayload,
+  initialOverviewFields,
+  type OverviewFieldsState,
+} from './product-overview-payload';
 
 export function useProductOverviewState(
   product: AdminProductDetailResponse,
@@ -17,25 +18,8 @@ export function useProductOverviewState(
   onRefresh: () => void,
   onFieldsChange?: (fields: ResolvedProductFieldDto[]) => void,
 ) {
-  const [name, setName] = useState(product.name);
-  const [model, setModel] = useState(product.model ?? '');
-  const [modelId, setModelId] = useState(product.modelId ?? '');
-  const [unit, setUnit] = useState(product.unit);
-  const [unitId, setUnitId] = useState(product.unitId ?? '');
-  const [brandId, setBrandId] = useState(product.brandId ?? '');
-  const [templateId, setTemplateId] = useState<string | null>(product.templateId ?? null);
-  const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>(
-    product.categories.map((c) => c.id),
-  );
-  const [compatibleModelIds, setCompatibleModelIds] = useState<string[]>(
-    product.compatibleModelIds ?? [],
-  );
-  const [specifications, setSpecifications] = useState<Record<string, unknown>>(
-    product.specifications ?? {},
-  );
+  const [fields, setFields] = useState<OverviewFieldsState>(() => initialOverviewFields(product));
   const [resolvedFields, setResolvedFields] = useState<ResolvedProductFieldDto[]>([]);
-  const [description, setDescription] = useState(product.description ?? '');
-  const [status, setStatus] = useState<ProductStatus>(product.status);
   const [pricing, setPricing] = useState<PricingState>(initialPricing);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const activity = useWorkflowActivity(isSubmitting);
@@ -43,86 +27,77 @@ export function useProductOverviewState(
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
+  const setField = useCallback(
+    <K extends keyof OverviewFieldsState>(key: K, value: OverviewFieldsState[K]) => {
+      setFields((prev) => ({ ...prev, [key]: value }));
+    },
+    [],
+  );
+
+  const updateFields = useCallback((patch: Partial<OverviewFieldsState>) => {
+    setFields((prev) => ({ ...prev, ...patch }));
+  }, []);
+
   const handleFieldsLoaded = useCallback(
-    (fields: ResolvedProductFieldDto[]) => {
-      setResolvedFields(fields);
-      onFieldsChange?.(fields);
+    (loaded: ResolvedProductFieldDto[]) => {
+      setResolvedFields(loaded);
+      onFieldsChange?.(loaded);
     },
     [onFieldsChange],
   );
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const runAction = async (fn: () => Promise<void>, fallbackError: string) => {
     if (submitLock.current) return;
-    setError(null);
-    setSuccessMessage(null);
-
-    const prices = productPricing(pricing);
-    const validationErr = validateProductCore({
-      name,
-      status,
-      imageCount: product.images.length,
-      mrpPaise: prices.mrpPaise,
-      offerPricePaise: prices.offerPricePaise,
-      fields: resolvedFields,
-      specifications,
-    });
-    if (validationErr) return setError(validationErr);
-
     submitLock.current = true;
     setIsSubmitting(true);
+    setError(null);
     try {
-      await apiClient.catalogue.updateProduct(product.id, {
-        name: name.trim(),
-        brandId: brandId || null,
-        templateId,
-        categoryIds: selectedCategoryIds,
-        model: model.trim() || null,
-        modelId: modelId || null,
-        unit: unit.trim() || 'piece',
-        unitId: unitId || null,
-        compatibleModelIds,
-        specifications: cleanSpecificationsForSave(specifications, resolvedFields),
-        description: description.trim() || null,
-        status,
-        ...prices,
-      });
-      setSuccessMessage('Product updated.');
-      activity.markSaved();
-      onRefresh();
+      await fn();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to update product');
+      setError(err instanceof Error ? err.message : fallbackError);
     } finally {
       submitLock.current = false;
       setIsSubmitting(false);
     }
   };
 
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSuccessMessage(null);
+    const prices = productPricing(pricing);
+    const validationErr = validateProductCore({
+      name: fields.name,
+      status: fields.status,
+      imageCount: product.images.length,
+      mrpPaise: prices.mrpPaise,
+      offerPricePaise: prices.offerPricePaise,
+      fields: resolvedFields,
+      specifications: fields.specifications,
+    });
+    if (validationErr) return setError(validationErr);
+
+    await runAction(async () => {
+      await apiClient.catalogue.updateProduct(
+        product.id,
+        buildOverviewUpdatePayload(fields, resolvedFields, prices),
+      );
+      setSuccessMessage('Product updated.');
+      activity.markSaved();
+      onRefresh();
+    }, 'Failed to update product');
+  };
+
+  const handleConfirmSpecReview = () =>
+    runAction(async () => {
+      await apiClient.catalogue.updateProduct(product.id, { specReviewRequired: false });
+      setSuccessMessage('Specifications marked as reviewed.');
+      onRefresh();
+    }, 'Failed to confirm specification review');
+
   return {
-    name,
-    setName,
-    model,
-    setModel,
-    modelId,
-    setModelId,
-    unit,
-    setUnit,
-    unitId,
-    setUnitId,
-    brandId,
-    setBrandId,
-    templateId,
-    setTemplateId,
-    selectedCategoryIds,
-    setSelectedCategoryIds,
-    compatibleModelIds,
-    setCompatibleModelIds,
-    specifications,
-    setSpecifications,
-    description,
-    setDescription,
-    status,
-    setStatus,
+    fields,
+    setField,
+    updateFields,
     pricing,
     setPricing,
     isSubmitting,
@@ -132,6 +107,7 @@ export function useProductOverviewState(
     successMessage,
     setSuccessMessage,
     handleFieldsLoaded,
+    handleConfirmSpecReview,
     handleSave,
   };
 }

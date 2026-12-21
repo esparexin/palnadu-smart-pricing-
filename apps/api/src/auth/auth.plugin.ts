@@ -13,7 +13,6 @@ import { clearAdminSessionCookie, revokeIncomingAdminSession } from './auth-cook
 import {
   SESSION_COOKIE_NAME,
   createCsrfProtection,
-  errorResponse,
   requireAdminAuth,
   requireAdminPermission,
   validateCsrfProtection,
@@ -22,14 +21,7 @@ import { handleLoginRequest } from './login-handler.js';
 import { LoginThrottle } from './login-throttle.js';
 import { ownerAuthRoutes } from './owner-auth.routes.js';
 
-export {
-  SESSION_COOKIE_NAME,
-  createCsrfProtection,
-  errorResponse,
-  requireAdminAuth,
-  requireAdminPermission,
-  validateCsrfProtection,
-};
+export { SESSION_COOKIE_NAME, requireAdminAuth, requireAdminPermission, validateCsrfProtection };
 
 export interface AuthPluginOptions {
   config: ServerConfig;

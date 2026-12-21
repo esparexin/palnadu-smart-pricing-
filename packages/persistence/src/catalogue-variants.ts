@@ -1,4 +1,5 @@
 import { and, eq, sql } from 'drizzle-orm';
+import { omitUndefined } from '@palnadu/contracts';
 import type { DbExecutor } from './client.js';
 import { productVariants } from './schema.js';
 
@@ -9,6 +10,9 @@ export async function createVariant(
   input: {
     sku?: string | null;
     model?: string | null;
+    mpn?: string | null;
+    barcode?: string | null;
+    gtin?: string | null;
     options?: Record<string, unknown>;
     mrpPaise?: number | null;
     offerPricePaise?: number | null;
@@ -23,6 +27,9 @@ export async function createVariant(
       productId,
       sku: input.sku ? input.sku.trim() : null,
       model: input.model ?? null,
+      mpn: input.mpn ?? null,
+      barcode: input.barcode ?? null,
+      gtin: input.gtin ?? null,
       options: input.options ?? {},
       mrpPaise: input.mrpPaise ?? null,
       offerPricePaise: input.offerPricePaise ?? null,
@@ -90,6 +97,9 @@ export async function updateVariant(
   input: {
     sku?: string | null;
     model?: string | null;
+    mpn?: string | null;
+    barcode?: string | null;
+    gtin?: string | null;
     options?: Record<string, unknown>;
     mrpPaise?: number | null;
     offerPricePaise?: number | null;
@@ -100,7 +110,7 @@ export async function updateVariant(
   const [updated] = await db
     .update(productVariants)
     .set({
-      ...input,
+      ...omitUndefined(input),
       ...(input.sku !== undefined ? { sku: input.sku ? input.sku.trim() : null } : {}),
       updatedAt: new Date(),
     })

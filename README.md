@@ -29,6 +29,27 @@ cp .env.example .env
 
 Never commit `.env`, reuse example credentials in production, or point `TEST_DATABASE_URL` at production data.
 
+## Daily Local Development
+
+Start the managed local development stack (`tsc -b --watch`, `apps/api` on `127.0.0.1:3001`, and `apps/web` on `127.0.0.1:3000`):
+
+```sh
+pnpm dev          # Foreground supervisor (Ctrl+C stops all services cleanly)
+pnpm dev:start    # Background start with readiness checks (logs in .palnadu-dev/logs/)
+pnpm dev:status   # Show supervisor, service ports, HTTP health/ready, and DB status
+pnpm dev:restart  # Gracefully stop and restart background dev services
+pnpm dev:stop     # Gracefully stop managed dev services
+pnpm dev:recover  # Clean stale workspace-owned ports/.next-dev and rebuild shared packages
+```
+
+Optional flags: pass `--all` to also run `apps/storefront` (`:3002`) and `apps/admin` (`:3003`), or `--apps=web,storefront`.
+
+- Next.js build directories are isolated by mode: `.next-dev` (`next dev`), `.next` (`pnpm build` / production), and `.next-verify` (`pnpm test:ui`).
+- Shared package edits in `packages/ui`, `packages/storefront-features`, `packages/admin-features`, `packages/api-client`, and `packages/contracts` propagate without manual cache deletion or full rebuilds.
+- Database migrations stay decoupled from frontend restarts: run `pnpm db:ready` to verify connectivity and `pnpm db:migrate` only when applying schema changes.
+
+## Local Checks
+
 ```sh
 pnpm check:workspace
 pnpm check:governance
@@ -37,6 +58,7 @@ pnpm lint
 pnpm build
 pnpm typecheck
 pnpm test:unit
+pnpm db:ready
 pnpm db:check
 pnpm db:migrate
 pnpm test

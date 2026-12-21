@@ -133,6 +133,24 @@ export async function validateProductPatchPricing(
   );
 }
 
+export function mapUniqueConstraintError(err: unknown, requestId: string) {
+  const pgErr = err as {
+    code?: string;
+    constraint_name?: string;
+    cause?: { code?: string; constraint_name?: string };
+  };
+  const code = pgErr.code ?? pgErr.cause?.code;
+  if (code !== '23505') return null;
+  const constraint = pgErr.constraint_name ?? pgErr.cause?.constraint_name ?? '';
+  if (constraint.includes('mpn')) {
+    return errorResponse('DUPLICATE_MPN', 'Manufacturer part number already exists', requestId);
+  }
+  if (constraint.includes('sku')) {
+    return errorResponse('DUPLICATE_SKU', 'SKU already exists', requestId);
+  }
+  return errorResponse('DUPLICATE_RECORD', 'Record already exists', requestId);
+}
+
 export { IdParamSchema };
 export const ProductIdParamSchema = z.object({ productId: z.string().uuid() }).strict();
 export const VariantIdParamSchema = z

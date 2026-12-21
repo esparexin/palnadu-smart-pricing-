@@ -23,6 +23,7 @@ import { errorResponse, requireAdminAuth, requireAdminPermission } from '../auth
 import { formatBrand, formatCategory } from '../catalogue/catalogue.helpers.js';
 import { formatMasterUnit } from './master-data.helpers.js';
 import { superMasterDataCatalogCreateRoutes } from './super-master-data-catalog-create.routes.js';
+import { superMasterDataMutationsRoutes } from './super-master-data-mutations.routes.js';
 
 export const superMasterDataCreateRoutes: FastifyPluginAsync<{
   database: DatabaseClient;
@@ -57,7 +58,11 @@ export const superMasterDataCreateRoutes: FastifyPluginAsync<{
       }
       return reply
         .status(201)
-        .send(formatBrand(await createBrand(database.db, null, request.body)));
+        .send(
+          BrandResponseSchema.parse(
+            formatBrand(await createBrand(database.db, null, request.body)),
+          ),
+        );
     },
   );
 
@@ -90,7 +95,11 @@ export const superMasterDataCreateRoutes: FastifyPluginAsync<{
       try {
         return reply
           .status(201)
-          .send(formatCategory(await createCategory(database.db, null, request.body)));
+          .send(
+            CategoryResponseSchema.parse(
+              formatCategory(await createCategory(database.db, null, request.body)),
+            ),
+          );
       } catch (err: unknown) {
         if ((err as { code?: string }).code === 'PARENT_NOT_FOUND') {
           return reply
@@ -119,9 +128,14 @@ export const superMasterDataCreateRoutes: FastifyPluginAsync<{
       }
       return reply
         .status(201)
-        .send(formatMasterUnit(await createMasterUnit(database.db, null, request.body)));
+        .send(
+          MasterUnitDtoSchema.parse(
+            formatMasterUnit(await createMasterUnit(database.db, null, request.body)),
+          ),
+        );
     },
   );
 
   await rawApp.register(superMasterDataCatalogCreateRoutes, { database });
+  await rawApp.register(superMasterDataMutationsRoutes, { database });
 };

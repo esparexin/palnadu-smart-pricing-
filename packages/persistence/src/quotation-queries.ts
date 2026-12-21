@@ -32,6 +32,7 @@ export function toQuotationDetail(
     customerName: quotation.customerName,
     customerEmail: quotation.customerEmail,
     customerPhone: quotation.customerPhone,
+    customerAddress: quotation.customerAddress ?? null,
     customerNotes: quotation.customerNotes,
     status: quotation.status as QuotationStatus,
     revisionNumber: quotation.revisionNumber ?? 0,

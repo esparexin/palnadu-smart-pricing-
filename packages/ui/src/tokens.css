@@ -2,17 +2,40 @@
 @tailwind components;
 @tailwind utilities;
 
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('./fonts/plus-jakarta-sans-latin-wght.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+FEFF, U+FFFD;
+}
+
 :root {
-  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-sans:
+    'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    sans-serif;
   --sq-surface: #f8fafc;
   --sq-card: #ffffff;
   --sq-ink: #0f172a;
   --sq-ink-muted: #475569;
   --sq-line: #e2e8f0;
+  --sq-line-strong: #cbd5e1;
   --sq-accent: #047857;
   --sq-accent-hover: #065f46;
   --sq-accent-soft: #ecfdf5;
-  --sq-focus: #16a34a;
+  --sq-focus: #047857;
+  --sq-danger: #b91c1c;
+  --sq-radius: 0.375rem;
+  --sq-motion-press: 100ms;
+  --sq-scale-press: 0.985;
+  --sq-motion-fast: 120ms;
+  --sq-motion-drawer-enter: 280ms;
+  --sq-motion-drawer-exit: 200ms;
+  --sq-ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --sq-ease-exit: cubic-bezier(0.4, 0, 1, 1);
 }
 
 /* Platform surface: emerald operational identity */
@@ -20,7 +43,7 @@
   --sq-accent: #047857;
   --sq-accent-hover: #065f46;
   --sq-accent-soft: #ecfdf5;
-  --sq-focus: #16a34a;
+  --sq-focus: #047857;
 }
 
 /* Public & tenant storefront surface: commerce cobalt identity */
@@ -37,7 +60,7 @@
   --sq-accent: #047857;
   --sq-accent-hover: #065f46;
   --sq-accent-soft: #ecfdf5;
-  --sq-focus: #16a34a;
+  --sq-focus: #047857;
 }
 
 body {
@@ -56,9 +79,9 @@ body {
   background-color: var(--sq-ink);
   color: #ffffff;
   font-weight: 600;
-  border-radius: 0.375rem;
+  border-radius: var(--sq-radius);
   z-index: 100;
-  transition: top 0.2s ease-in-out;
+  transition: top var(--sq-motion-fast) ease-out;
 }
 
 .skip-link:focus {
@@ -78,6 +101,10 @@ body {
   }
 }
 
+.sq-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
 /* Accessible focus ring */
 :focus-visible {
   outline: 2px solid var(--sq-focus);
@@ -86,5 +113,5 @@ body {
 
 /* Safe area padding for mobile devices with home indicator / gesture bar (iOS / Android) */
 .pb-safe {
-  padding-bottom: max(0.875rem, env(safe-area-inset-bottom, 0.875rem));
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0.75rem));
 }

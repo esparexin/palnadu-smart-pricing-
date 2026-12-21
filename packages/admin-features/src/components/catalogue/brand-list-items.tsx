@@ -47,6 +47,11 @@ export function BrandTableRow({
             </span>
           )}
         </div>
+        {b.aliases && b.aliases.length > 0 && (
+          <div className="mt-0.5 text-xs font-normal text-slate-500">
+            Aliases: {b.aliases.join(', ')}
+          </div>
+        )}
       </td>
       <td className="break-all px-6 py-4 font-mono text-xs text-slate-500">{b.slug}</td>
       <td className="whitespace-nowrap px-6 py-4 text-xs text-slate-500">

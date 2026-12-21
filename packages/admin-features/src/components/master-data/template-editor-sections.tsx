@@ -3,26 +3,13 @@
 import React from 'react';
 import type { MasterAttributeDto, MasterUnitDto } from '@palnadu/contracts';
 import { fieldInputClass, FormField } from '@palnadu/ui/form-field';
-import {
-  buildTemplateFormState,
-  getTemplateModalTitle,
-  moveTemplateFieldItem,
-  resolveInitialTemplateTab,
-  type TemplateModalTab,
-} from './template-editor-helpers';
+import { moveTemplateFieldItem } from './template-editor-helpers';
 import {
   createFieldDraftFromAttribute,
   TemplateFieldRow,
   type TemplateFieldDraft,
 } from './template-field-row';
 import { TemplateAttributeAdder } from './template-picker-controls';
-
-export {
-  buildTemplateFormState,
-  getTemplateModalTitle,
-  resolveInitialTemplateTab,
-  type TemplateModalTab,
-};
 
 export function TemplateMetadataInputs({
   name,

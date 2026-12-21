@@ -8,10 +8,9 @@ import {
   SuccessResponseSchema,
 } from '@palnadu/contracts';
 import {
-  countCategoryProducts,
-  countSubcategories,
   deleteCategory,
   findCategoryById,
+  inspectCategoryDependencies,
   listCategories,
   type DatabaseClient,
 } from '@palnadu/persistence';
@@ -37,12 +36,15 @@ export const categoryReadDeleteRoutes: FastifyPluginAsync<{ database: DatabaseCl
       },
     },
     async (request) => {
-      const { limit, offset, q, parentId } = request.query;
+      const { limit, offset, q, parentId, status, scope, enabledOnly } = request.query;
       const { items, total } = await listCategories(database.db, request.shop!.id, {
         limit,
         offset,
         q,
         parentId,
+        status,
+        scope,
+        enabledOnly,
       });
       return CategoryListResponseSchema.parse({ items: items.map(formatAdminCategory), total });
     },
@@ -90,11 +92,19 @@ export const categoryReadDeleteRoutes: FastifyPluginAsync<{ database: DatabaseCl
       if (!existing || existing.shopId !== shopId) {
         return sendErr(404, 'CATEGORY_NOT_FOUND', 'Category not found');
       }
-      if ((await countSubcategories(database.db, shopId, id)) > 0) {
+      const deps = await inspectCategoryDependencies(database.db, shopId, id);
+      if (deps.subcategories > 0) {
         return sendErr(409, 'CATEGORY_HAS_CHILDREN', 'Cannot delete category with subcategories');
       }
-      if ((await countCategoryProducts(database.db, shopId, id)) > 0) {
+      if (deps.products > 0) {
         return sendErr(409, 'CATEGORY_IN_USE', 'Cannot delete category with associated products');
+      }
+      if (deps.templateAssignments > 0 || deps.categoryAttributes > 0 || deps.masterModels > 0) {
+        return sendErr(
+          409,
+          'CATEGORY_IN_USE',
+          'Cannot delete category while templates, attributes, or master models reference it',
+        );
       }
 
       await deleteCategory(database.db, shopId, id);

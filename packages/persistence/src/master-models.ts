@@ -1,4 +1,5 @@
 import { and, count, eq, ilike, or, sql } from 'drizzle-orm';
+import { omitUndefined } from '@palnadu/contracts';
 import type { DbExecutor } from './client.js';
 import { masterModels } from './master-data.schema.js';
 import { brands, categories } from './catalogue-classification.schema.js';
@@ -44,6 +45,9 @@ export async function createMasterModel(
     name: string;
     slug: string;
     modelNumber?: string | null;
+    mpn?: string | null;
+    barcode?: string | null;
+    gtin?: string | null;
   },
 ) {
   await assertModelLinksAllowed(db, shopId, input.brandId, input.categoryId);
@@ -60,6 +64,9 @@ export async function createMasterModel(
       name: input.name.trim(),
       slug: input.slug.trim().toLowerCase(),
       modelNumber: input.modelNumber?.trim() || null,
+      mpn: input.mpn?.trim() || null,
+      barcode: input.barcode?.trim() || null,
+      gtin: input.gtin?.trim() || null,
     })
     .returning();
   return created;
@@ -133,6 +140,11 @@ export async function listMasterModels(
   return { items, total: totalResult[0]?.count ?? 0 };
 }
 
+function trimOptionalCode(val: string | null | undefined): string | null | undefined {
+  if (val === undefined) return undefined;
+  return val ? val.trim() || null : null;
+}
+
 export async function updateMasterModel(
   db: DbExecutor,
   shopId: string,
@@ -143,21 +155,25 @@ export async function updateMasterModel(
     name?: string;
     slug?: string;
     modelNumber?: string | null;
+    mpn?: string | null;
+    barcode?: string | null;
+    gtin?: string | null;
   },
 ) {
   await assertModelLinksAllowed(db, shopId, input.brandId, input.categoryId);
+  const patch = omitUndefined({
+    brandId: input.brandId,
+    categoryId: input.categoryId,
+    name: input.name ? input.name.trim() : undefined,
+    slug: input.slug ? input.slug.trim().toLowerCase() : undefined,
+    modelNumber: trimOptionalCode(input.modelNumber),
+    mpn: trimOptionalCode(input.mpn),
+    barcode: trimOptionalCode(input.barcode),
+    gtin: trimOptionalCode(input.gtin),
+  });
   const [updated] = await db
     .update(masterModels)
-    .set({
-      ...(input.brandId !== undefined ? { brandId: input.brandId } : {}),
-      ...(input.categoryId !== undefined ? { categoryId: input.categoryId } : {}),
-      ...(input.name ? { name: input.name.trim() } : {}),
-      ...(input.slug ? { slug: input.slug.trim().toLowerCase() } : {}),
-      ...(input.modelNumber !== undefined
-        ? { modelNumber: input.modelNumber?.trim() || null }
-        : {}),
-      updatedAt: new Date(),
-    })
+    .set({ ...patch, updatedAt: new Date() })
     .where(and(eq(masterModels.id, id), eq(masterModels.shopId, shopId)))
     .returning();
   return updated ?? null;

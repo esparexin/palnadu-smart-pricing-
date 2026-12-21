@@ -1,6 +1,10 @@
 import React from 'react';
 import { notFound } from 'next/navigation';
-import { buildShopProductPath, buildShopStorefrontPath } from '@palnadu/contracts';
+import {
+  buildShopProductPath,
+  buildShopStorefrontPath,
+  parseStorefrontCatalogueRouteState,
+} from '@palnadu/contracts';
 import { metadataFor, privateMetadata, publicOrigin, siteName } from './site';
 import { ShopProvider } from '../context/shop-context';
 import Home from '../screens/home';
@@ -11,11 +15,6 @@ type HomeProps = {
   params?: Promise<{ shopSlug?: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
-
-async function filtered(props: HomeProps) {
-  const params = await props.searchParams;
-  return Boolean(params.q || params.category || params.categorySlug);
-}
 
 async function loadHomeContext(props: HomeProps) {
   const shopSlug = props.params ? (await props.params).shopSlug : undefined;
@@ -50,28 +49,47 @@ function buildHomeMeta(shopSlug: string | undefined, shop: Awaited<ReturnType<ty
 export async function homeMetadata(props: HomeProps) {
   const { shopSlug, shop } = await loadHomeContext(props);
   if (shopSlug && shop === null) return privateMetadata;
+  const routeState = parseStorefrontCatalogueRouteState(await props.searchParams);
   const meta = buildHomeMeta(shopSlug, shop);
   const initial = await readHome(shopSlug);
   const hasProducts = Boolean(initial?.data.items.length);
-  return (await filtered(props)) || !hasProducts
-    ? { ...meta, robots: privateMetadata.robots }
-    : meta;
+  const shopTitle = shop?.tradingName ?? shop?.name ?? siteName;
+
+  if (!routeState.isListing) {
+    return !hasProducts ? { ...meta, robots: privateMetadata.robots } : meta;
+  }
+
+  // Contextual metadata for categories/brands while marking search/sort/viewAll permutations noindex
+  const matchedCat = routeState.category
+    ? initial?.categories.find((c) => c.slug === routeState.category)
+    : undefined;
+  const contextTitle = matchedCat
+    ? `${matchedCat.name} | ${shopTitle}`
+    : routeState.brand
+      ? `${routeState.brand} Products | ${shopTitle}`
+      : `All Products | ${shopTitle}`;
+
+  return {
+    ...meta,
+    title: contextTitle,
+    robots: privateMetadata.robots,
+  };
 }
 
 export async function HomePage(props: HomeProps) {
   const { shopSlug, shop } = await loadHomeContext(props);
   if (shopSlug && shop === null) notFound();
+  const routeState = parseStorefrontCatalogueRouteState(await props.searchParams);
 
   const wrap = (node: React.ReactNode) =>
     !shopSlug && shop ? <ShopProvider shop={shop}>{node}</ShopProvider> : node;
 
-  if (await filtered(props)) {
-    const { q, category, categorySlug } = await props.searchParams;
-    return wrap(<Home key={JSON.stringify([shopSlug, q, category, categorySlug])} />);
+  if (routeState.isListing) {
+    return wrap(<Home routeState={routeState} />);
   }
   const initial = await readHome(shopSlug);
   const origin = publicOrigin();
-  if (!initial || !origin) return wrap(<Home initial={initial} />);
+  if (!initial || !origin) return wrap(<Home initial={initial} routeState={routeState} />);
 
   const atRoot = !shopSlug;
   const slug = shop?.slug ?? shopSlug;
@@ -95,7 +113,7 @@ export async function HomePage(props: HomeProps) {
           itemList(products),
         ]}
       />
-      <Home initial={initial} address={formatAddress(business)} />
+      <Home initial={initial} routeState={routeState} address={formatAddress(business)} />
     </>,
   );
 }

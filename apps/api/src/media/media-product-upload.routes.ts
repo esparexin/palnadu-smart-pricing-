@@ -1,5 +1,5 @@
 import type { FastifyPluginAsync } from 'fastify';
-import { IdParamSchema, PERMISSION_GROUPS } from '@palnadu/contracts';
+import { IdParamSchema, ImageResponseSchema, PERMISSION_GROUPS } from '@palnadu/contracts';
 import { z } from 'zod';
 import {
   createProductImage,
@@ -70,7 +70,7 @@ export const mediaProductUploadRoutes: FastifyPluginAsync<MediaProductUploadOpti
           rightsStatus: 'manual_upload',
         });
         bumpCatalogueRevision(shopId, request.log);
-        return reply.status(201).send(toImageDto(created));
+        return reply.status(201).send(ImageResponseSchema.parse(toImageDto(created)));
       } catch (err: unknown) {
         const ec = (err as { code?: string })?.code;
         if (ec === 'IMAGE_LIMIT_EXCEEDED') {
@@ -120,7 +120,7 @@ export const mediaProductUploadRoutes: FastifyPluginAsync<MediaProductUploadOpti
             .send(errorResponse('IMAGE_NOT_FOUND', 'Image not found', request.id));
         }
         bumpCatalogueRevision(shopId, request.log);
-        return reply.status(200).send(toImageDto(updated));
+        return reply.status(200).send(ImageResponseSchema.parse(toImageDto(updated)));
       } catch (err: unknown) {
         const message = err instanceof Error ? err.message : 'Image replacement failed';
         return reply.status(400).send(errorResponse('IMAGE_REPLACE_ERROR', message, request.id));

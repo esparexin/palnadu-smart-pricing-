@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ImageResponseSchema } from './catalogue-admin-relations.js';
 
 export const CandidateSourceTypeSchema = z.enum([
   'manufacturer',
@@ -58,6 +59,14 @@ export const ApproveCandidateRequestSchema = z
   })
   .strict();
 export type ApproveCandidateRequest = z.infer<typeof ApproveCandidateRequestSchema>;
+
+export const ApproveCandidateResponseSchema = z
+  .object({
+    candidate: ImageCandidateResponseSchema,
+    image: ImageResponseSchema,
+  })
+  .strict();
+export type ApproveCandidateResponse = z.infer<typeof ApproveCandidateResponseSchema>;
 
 export const MediaUploadResponseSchema = z
   .object({
