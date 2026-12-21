@@ -81,6 +81,7 @@ describe('Stage D Storefront Discovery & Customer Quotation Address UI', () => {
       />,
     );
     expect(html).toContain('Sri Balaji Infra');
+    expect(html).toContain('Quotation / Site Address');
     expect(html).toContain('NH-16 Industrial Corridor');
     expect(html).toContain('Guntur, Andhra Pradesh - 522001, India');
   });

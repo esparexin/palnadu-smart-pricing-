@@ -118,8 +118,13 @@ export function QuotationBillTo({ quotation }: { quotation: AdminQuotationDetail
         </span>
         <span className="text-sm font-bold text-slate-900">{quotation.customerName}</span>
         {formattedAddress && (
-          <div className="mt-1 hidden whitespace-pre-line text-xs text-slate-700 sm:block print:block">
-            {formattedAddress}
+          <div className="mt-1.5 hidden sm:block print:block">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+              Quotation / Site Address:
+            </div>
+            <div className="mt-0.5 whitespace-pre-line text-xs text-slate-700">
+              {formattedAddress}
+            </div>
           </div>
         )}
         <div className="mt-1 hidden sm:block print:block">
@@ -150,7 +155,10 @@ export function QuotationBillTo({ quotation }: { quotation: AdminQuotationDetail
           </summary>
           <div className="space-y-1 pt-1 text-xs text-slate-600">
             {formattedAddress && (
-              <div className="whitespace-pre-line text-slate-700">{formattedAddress}</div>
+              <div>
+                <div className="font-semibold text-slate-700">Quotation / Site Address</div>
+                <div className="whitespace-pre-line text-slate-700">{formattedAddress}</div>
+              </div>
             )}
             {quotation.customerPhone && <div>Phone: {quotation.customerPhone}</div>}
             {quotation.customerEmail && <div>Email: {quotation.customerEmail}</div>}
