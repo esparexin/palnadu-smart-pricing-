@@ -4,9 +4,10 @@ services:
     runtime: node
     plan: starter
     region: singapore
+    autoDeploy: false
     buildCommand: pnpm install --frozen-lockfile && pnpm --filter @palnadu/server-config build && pnpm --filter @palnadu/contracts build && pnpm --filter @palnadu/persistence build && pnpm --filter @palnadu/api build
     startCommand: node apps/api/dist/main.js
-    healthCheckPath: /api/v1/health
+    healthCheckPath: /api/v1/ready
     envVars:
       - key: NODE_ENV
         value: production

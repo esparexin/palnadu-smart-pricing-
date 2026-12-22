@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ApiErrorResponseSchema, ReadinessResponseSchema } from '@palnadu/contracts';
 import { parseServerConfig } from '@palnadu/server-config';
 import { buildServer, LOGGER_REDACT_PATHS } from './server.js';
 import type { DatabaseClient } from '@palnadu/persistence';
@@ -13,6 +14,19 @@ function createMockDatabase(overrides: Partial<DatabaseClient> = {}): DatabaseCl
   return {
     close: vi.fn(),
     ping: vi.fn().mockResolvedValue(undefined),
+    verifySchemaCompatibility: vi.fn().mockResolvedValue({
+      status: 'compatible',
+      compatible: true,
+      appliedCount: 32,
+      expectedCount: 32,
+      pendingTags: [],
+      aheadCount: 0,
+      hashMismatches: [],
+      orderViolations: [],
+      missingTables: [],
+      missingColumns: [],
+      incompatibleSchemaChanges: [],
+    }),
     db: {} as unknown as DatabaseClient['db'],
     ...overrides,
   };
@@ -59,6 +73,133 @@ describe('API foundation', () => {
       },
     });
     expect(response.body).not.toContain('secret connection detail');
+  });
+
+  it('returns 503 without leaking schema diagnostics when DB migrations are behind or corrupted', async () => {
+    const behindDb = createMockDatabase({
+      verifySchemaCompatibility: vi.fn().mockResolvedValue({
+        status: 'behind',
+        compatible: false,
+        appliedCount: 28,
+        expectedCount: 32,
+        pendingTags: [
+          '0028_products_specifications_gin_idx',
+          '0029_phase1_multi_business_foundation',
+        ],
+        aheadCount: 0,
+        hashMismatches: [],
+        orderViolations: [],
+        missingTables: ['shop_enabled_categories'],
+        missingColumns: ['products.product_role'],
+        incompatibleSchemaChanges: [],
+      }),
+    });
+    const behindServer = await buildServer({ config, database: behindDb });
+    servers.push(behindServer);
+
+    const behindRes = await behindServer.inject({ method: 'GET', url: '/api/v1/ready' });
+    expect(behindRes.statusCode).toBe(503);
+    expect(ApiErrorResponseSchema.safeParse(behindRes.json()).success).toBe(true);
+    expect(behindRes.json()).toMatchObject({
+      error: { code: 'SERVICE_UNAVAILABLE', message: 'Service is not ready' },
+    });
+    expect(behindRes.body).not.toContain('0028_products_specifications_gin_idx');
+    expect(behindRes.body).not.toContain('shop_enabled_categories');
+    expect(behindRes.body).not.toContain('product_role');
+
+    const corruptedDb = createMockDatabase({
+      verifySchemaCompatibility: vi.fn().mockResolvedValue({
+        status: 'corrupted',
+        compatible: false,
+        appliedCount: 32,
+        expectedCount: 32,
+        pendingTags: [],
+        aheadCount: 0,
+        hashMismatches: [
+          {
+            tag: '0029_phase1_multi_business_foundation',
+            expectedHash: 'expected-sha256',
+            actualHash: 'tampered-sha256',
+            appliedId: 30,
+          },
+        ],
+        orderViolations: [],
+        missingTables: [],
+        missingColumns: [],
+        incompatibleSchemaChanges: [],
+      }),
+    });
+    const corruptedServer = await buildServer({ config, database: corruptedDb });
+    servers.push(corruptedServer);
+
+    const corruptedRes = await corruptedServer.inject({ method: 'GET', url: '/api/v1/ready' });
+    expect(corruptedRes.statusCode).toBe(503);
+    expect(ApiErrorResponseSchema.safeParse(corruptedRes.json()).success).toBe(true);
+    expect(corruptedRes.body).not.toContain('tampered-sha256');
+  });
+
+  it('allows ahead_compatible additive schema, rejects incompatible_ahead, and blocks missing verifier in production', async () => {
+    const aheadDb = createMockDatabase({
+      verifySchemaCompatibility: vi.fn().mockResolvedValue({
+        status: 'ahead_compatible',
+        compatible: true,
+        appliedCount: 33,
+        expectedCount: 32,
+        pendingTags: [],
+        aheadCount: 1,
+        hashMismatches: [],
+        orderViolations: [],
+        missingTables: [],
+        missingColumns: [],
+        incompatibleSchemaChanges: [],
+      }),
+    });
+    const aheadServer = await buildServer({ config, database: aheadDb });
+    servers.push(aheadServer);
+
+    const okRes = await aheadServer.inject({ method: 'GET', url: '/api/v1/ready' });
+    expect(okRes.statusCode).toBe(200);
+    expect(ReadinessResponseSchema.safeParse(okRes.json()).success).toBe(true);
+    expect(okRes.json()).toEqual({ status: 'ready' });
+
+    const incompatibleAheadDb = createMockDatabase({
+      verifySchemaCompatibility: vi.fn().mockResolvedValue({
+        status: 'incompatible_ahead',
+        compatible: false,
+        appliedCount: 33,
+        expectedCount: 32,
+        pendingTags: [],
+        aheadCount: 0,
+        hashMismatches: [],
+        orderViolations: [],
+        missingTables: [],
+        missingColumns: [],
+        incompatibleSchemaChanges: ['Unsupported extra column products.breaking_col'],
+      }),
+    });
+    const incompatServer = await buildServer({ config, database: incompatibleAheadDb });
+    servers.push(incompatServer);
+    const incompatRes = await incompatServer.inject({ method: 'GET', url: '/api/v1/ready' });
+    expect(incompatRes.statusCode).toBe(503);
+    expect(ApiErrorResponseSchema.safeParse(incompatRes.json()).success).toBe(true);
+    expect(incompatRes.body).not.toContain('breaking_col');
+
+    const prodConfig = parseServerConfig({
+      DATABASE_URL: 'postgres://user:pass@localhost:5432/catalog',
+      LOG_LEVEL: 'silent',
+      NODE_ENV: 'production',
+      SESSION_SECRET: 'production-only-test-session-secret-min-32-characters',
+    });
+    const noVerifierDb = {
+      close: vi.fn(),
+      ping: vi.fn().mockResolvedValue(undefined),
+      db: {},
+    } as unknown as DatabaseClient;
+    const prodServer = await buildServer({ config: prodConfig, database: noVerifierDb });
+    servers.push(prodServer);
+
+    const prodRes = await prodServer.inject({ method: 'GET', url: '/api/v1/ready' });
+    expect(prodRes.statusCode).toBe(503);
   });
 
   it('exposes an OpenAPI document derived from registered routes', async () => {

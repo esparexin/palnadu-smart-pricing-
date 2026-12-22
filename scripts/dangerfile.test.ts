@@ -53,6 +53,15 @@ describe('dangerfile PR governance enforcement', () => {
       }),
     );
     await mkdir(join(root, 'apps/web/src/app/demo'), { recursive: true });
+    await mkdir(join(root, 'packages/persistence'), { recursive: true });
+    await writeFile(
+      join(root, 'render.yaml'),
+      'services:\n  - type: web\n    autoDeploy: true\n    healthCheckPath: /api/v1/health\n',
+    );
+    await writeFile(
+      join(root, 'packages/persistence/package.json'),
+      JSON.stringify({ scripts: { 'db:migrate': 'drizzle-kit migrate' } }),
+    );
     await writeFile(
       join(root, 'apps/web/src/app/demo/page.tsx'),
       Array.from({ length: 101 }, () => 'export default function P() { return null; }').join('\n') +
@@ -66,7 +75,7 @@ describe('dangerfile PR governance enforcement', () => {
     vi.stubGlobal('danger', {
       git: {
         created_files: [],
-        modified_files: ['scripts/governance-policy.ts'],
+        modified_files: ['scripts/governance-policy.ts', 'render.yaml'],
         deleted_files: [],
       },
     });
@@ -74,6 +83,9 @@ describe('dangerfile PR governance enforcement', () => {
     await runDangerPrGovernance(root);
     expect(fails.some((m) => m.includes('Zero-Baseline Permanent Lock'))).toBe(true);
     expect(fails.some((m) => m.includes('page.tsx'))).toBe(true);
+    expect(fails.some((m) => m.includes('autoDeploy: false'))).toBe(true);
+    expect(fails.some((m) => m.includes('/api/v1/ready'))).toBe(true);
+    expect(fails.some((m) => m.includes('db-migrate.ts'))).toBe(true);
     expect(warns).toHaveLength(1);
   });
 });

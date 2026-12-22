@@ -1,5 +1,32 @@
 export { createDatabase } from './client.js';
 export type { DatabaseClient, DbExecutor } from './client.js';
+export { formatDbTargetSummary, isPooledDatabaseUrl, resolveDbSslOption } from './db-url.js';
+export {
+  collectSchemaExpectations,
+  readLocalMigrationJournal,
+  resolveDefaultMigrationsFolder,
+} from './migration-journal.js';
+export type {
+  LocalMigrationEntry,
+  SchemaColumnExpectation,
+  SchemaTableExpectation,
+} from './migration-journal.js';
+export { evaluateMigrationCompatibility } from './migration-state.js';
+export type {
+  AppliedMigrationRow,
+  DatabaseMigrationReport,
+  LiveColumnMetadata,
+  MigrationCompatibilityStatus,
+  MigrationHashMismatch,
+} from './migration-state.js';
+export { inspectDatabaseCompatibility } from './migration-inspect.js';
+export {
+  DEFAULT_MIGRATION_LOCK_TIMEOUT_MS,
+  DEFAULT_MIGRATION_STATEMENT_TIMEOUT_MS,
+  MIGRATION_ADVISORY_LOCK_KEY,
+  runControlledMigrations,
+} from './migration-runner.js';
+export type { ControlledMigrationOptions, ControlledMigrationResult } from './migration-runner.js';
 export { migrate } from 'drizzle-orm/postgres-js/migrator';
 export { and, eq } from 'drizzle-orm';
 export * from './schema.js';
